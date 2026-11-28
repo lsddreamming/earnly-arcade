@@ -29,5 +29,28 @@ for (const role of ['authenticated','anon']) {
   await assert.rejects(record('fake',1,'ads','settled',900),/permission denied/);
   await assert.rejects(summary(),/permission denied/);
 }
+await db.exec('reset role');
+await db.exec(await readFile('supabase/migrations/20261128210000_earnly_studio_reinvestment.sql','utf8'));
+const request = 'ecad625f-d3ac-4281-bcbb-3cee39cc92f1';
+const reserve = (id,maximum) => db.query('select studio_reserve_reinvestment($1,$2) as added',[id,maximum]);
+const finalize = actual => db.query('select studio_finalize_reinvestment($1,$2) as changed',[request,actual]);
+await assert.rejects(reserve(request,1),/PAUSED/);
+await db.exec('update studio_reinvestment_control set enabled=true; set role service_role');
+await assert.rejects(reserve(request,1),/LIMIT/);
+await record('refund',2,'refunds','settled',0);
+await assert.rejects(reserve(request,59),/LIMIT/);
+assert.equal((await reserve(request,58)).rows[0].added,true);
+assert.equal((await reserve(request,58)).rows[0].added,false);
+await assert.rejects(finalize(59),/RECONCILE_AMOUNT/);
+assert.equal((await finalize(48)).rows[0].changed,true);
+assert.equal((await finalize(48)).rows[0].changed,false);
+await assert.rejects(finalize(0),/CONFLICT/);
+const next = 'ecad625f-d3ac-4281-bcbb-3cee39cc92f2';
+await assert.rejects(reserve(next,11),/LIMIT/);
+await reserve(next,10);
+await record('refund',3,'refunds','settled',93);
+await assert.rejects(reserve('ecad625f-d3ac-4281-bcbb-3cee39cc92f3',1),/LIMIT/);
+await db.exec('reset role; set role authenticated');
+await assert.rejects(reserve(next,1),/permission denied/);
 await db.close();
 console.log('PASS: settlement revisions, obligations, allocation, refunds, replay and access controls');

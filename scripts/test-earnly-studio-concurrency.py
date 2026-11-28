@@ -19,6 +19,17 @@ load("tests/commerce-fixture.sql")
 sql("create role service_role bypassrls; create schema storage; create table storage.buckets(id text primary key, name text, public boolean,file_size_limit bigint,allowed_mime_types text[])")
 for migration in sorted(pathlib.Path("supabase/migrations").glob("*earnly_studio*.sql")):
     load(migration)
+# Only one of these sessions can claim the last 70% of a settled test dollar.
+sql("update studio_reinvestment_control set enabled=true")
+sql("select studio_record_finance('fixture','payout',1,'ads','settled',1000000)")
+def reserve_revenue(request):
+    return sql(f"select studio_reserve_reinvestment('{request}',700000)", check=False)
+
+with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+    attempts = list(pool.map(reserve_revenue, [uuid.uuid4() for _ in range(8)]))
+assert sum(result.returncode == 0 for result in attempts) == 1
+assert all(result.returncode == 0 or "STUDIO_REINVESTMENT_LIMIT" in result.stderr for result in attempts)
+
 uid = "00000000-0000-4000-8000-000000000001"
 sql(f"insert into studio_accounts(user_id,pilot,credits) values('{uid}',true,100);update studio_control set enabled=true,quote_expires=now()+interval '1 day',daily_limit=60000,user_jobs=50,concurrent_jobs=8")
 
