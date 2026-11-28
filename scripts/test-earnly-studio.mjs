@@ -14,6 +14,13 @@ const db=new PGlite();
 await db.exec(await readFile('tests/commerce-fixture.sql','utf8'));
 await db.exec('create role service_role bypassrls');
 await db.exec(await readFile('supabase/migrations/20261127170000_earnly_studio.sql','utf8'));
+// Simulate an existing pilot configured above the newly authorized ceiling.
+await db.exec('update studio_control set enabled=true, daily_limit=2000000');
+await db.exec(await readFile('supabase/migrations/20261128180000_earnly_studio_subsidy.sql','utf8'));
+assert.deepEqual((await db.query('select enabled,daily_limit from studio_control')).rows,
+  [{enabled:false,daily_limit:1000000}]);
+await assert.rejects(db.exec('update studio_control set daily_limit=1000001'), /studio_owner_daily_subsidy_ceiling/);
+await db.exec('update studio_control set daily_limit=500000');
 const uid='00000000-0000-4000-8000-000000000001';
 const val=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
 const reserve=(key=randomUUID(),kind='video',prompt='A dancing potato')=>val('select studio_reserve($1,$2,$3,$4,$5)',[uid,key,kind,prompt,'9:16']);
