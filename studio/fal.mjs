@@ -5,7 +5,7 @@ export function specification(job) {
   if (!Object.hasOwn(sizes, job.ratio)) throw Error('Unsupported ratio');
   if (job.kind === 'image') {
     const [width,height] = sizes[job.ratio];
-    return {endpoint:'fal-ai/flux/schnell', units:['megapixel'], maximum:0.003,
+    return {endpoint:'fal-ai/flux/schnell', units:['megapixel','megapixels'], maximum:0.003,
       input:{prompt:job.prompt,image_size:{width,height},num_images:1,enable_safety_checker:true,output_format:'jpeg'}};
   }
   const animation=job.kind==='animation';
