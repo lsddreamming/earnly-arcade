@@ -39,3 +39,19 @@ assert sql("select count(*),sum(reserved_usd_micro) from studio_jobs").stdout.st
 assert sql("select credits from studio_accounts").stdout.strip() == "80"
 assert sql("select public from storage.buckets where id='studio-private'").stdout.strip() == "f"
 print("PASS: concurrent duplicate submissions, competing budget reservations, two exclusive worker claims, private bucket, and consistent wallet totals.")
+
+# Two already-reserved videos consume 60,000 micro-USD. Let a new video and a
+# hosting reservation compete for the same last 30,000, in separate sessions.
+sql("update studio_control set daily_limit=1000000")
+expense = "select studio_reserve_owner_expense('hosting-a','hosting',910000)"
+assert sql(expense).stdout.strip() == "t"
+assert sql(expense).stdout.strip() == "f"
+def race(kind):
+    if kind == 'video':
+        return reserve(uuid.uuid4())
+    return sql("select studio_reserve_owner_expense('storage-a','storage',30000)", check=False)
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    results = list(pool.map(race, ['video','storage']))
+assert sum(result.returncode == 0 for result in results) == 1
+assert any("STUDIO_OWNER_BUDGET_LIMIT" in result.stderr for result in results)
+print("PASS: generation and operating expenses share one concurrent owner subsidy limit.")
