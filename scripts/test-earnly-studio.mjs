@@ -68,6 +68,17 @@ const spec=specification(job);
 const verify=price=>falProvider('unit-test',async()=>Response.json({prices:[{endpoint_id:spec.endpoint,...price}]})).verifyPrice(job);
 await verify({currency:'USD',unit:'video',unit_price:.025});
 for(const price of [{currency:'USD',unit:'second',unit_price:.025},{currency:'USD',unit:'video',unit_price:.026},{currency:'EUR',unit:'video',unit_price:.01}])await assert.rejects(verify(price),/Price/);
+const imageJob = { ...job, kind: 'image' };
+const fluxPrice = { endpoint_id: 'fal-ai/flux/schnell', currency: 'USD', unit: 'megapixels', unit_price: 0.003 };
+const checkFlux = (overrides = {}, request = imageJob) => falProvider('test', async () =>
+  Response.json({ prices: [{ ...fluxPrice, ...overrides }] })).verifyPrice(request);
+await checkFlux();
+await checkFlux({ unit: 'megapixel' });
+for (const invalid of [{ unit_price: 0.003001 }, { currency: 'EUR' }, { unit: 'second' },
+  { unit_price: '0.003' }, { endpoint_id: 'another/model' }]) {
+  await assert.rejects(checkFlux(invalid), /Price/);
+}
+await assert.rejects(checkFlux({ endpoint_id: spec.endpoint }, job), /Price/);
 await db.close();
 console.log('PASS: pilot access, atomic reservation and retry, independent limits, hard lifetime ceiling, dispatch once, review gates, refunds, receipt replay, database permissions, model pricing and Arcade Coin isolation.');
 const settlement=new PGlite();
