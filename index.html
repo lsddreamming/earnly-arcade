@@ -59,23 +59,23 @@
 
     <section id="studioPreviewEntry" hidden class="home-section">
       <a href="earnly-studio.html" style="display:block;border-radius:18px;padding:18px;color:#f7f2ff;background:linear-gradient(115deg,#4a2780,#183d69);text-decoration:none">
-        <strong>✦ Earnly Studio</strong><br><span>Imagine it. Create it. Share it. ↗</span>
+        <strong>✦ Earnly Studio</strong><br><span>Open your image and video drafts →</span>
       </a>
     </section>
     <section class="daily-arcade" id="daily-arcade" aria-labelledby="dailyArcadeHeading">
       <details class="daily-challenge-disclosure">
         <summary class="daily-challenge-summary">
-          <span class="daily-challenge-copy"><strong id="dailyArcadeHeading">Daily challenge</strong><span data-summary-status>Three games · One daily stamp</span></span>
+          <span class="daily-challenge-copy"><strong id="dailyArcadeHeading">Play for the weekly trophy</strong><span data-summary-status>Three games · One daily stamp</span></span>
           <span class="daily-challenge-action"><span data-count>3 goals</span><span class="daily-challenge-chevron" aria-hidden="true">⌄</span></span>
         </summary>
         <div class="daily-challenge-content">
       <p data-daily-bonus hidden></p>
       <ol data-goals aria-label="Today’s game goals"></ol>
-      <details class="daily-reward-details"><summary>Weekly collectible <span data-week-summary>0 / 4 days</span></summary>
+      <section class="daily-reward-details"><h3>Weekly collectible <span data-week-summary>0 / 4 days</span></h3>
       <div class="daily-arcade-prize"><img src="arcade-weekly-cup.svg" alt="Blue Arcade All-Star Cup"><div><span class="daily-arcade-kicker">This week’s reward</span><strong data-prize-name>Arcade All-Star Cup</strong><p data-reward-status>Complete all three goals on any four days this week. Missing a day never wipes your progress.</p><div class="daily-arcade-stamps"><div data-stamps class="daily-arcade-stamps"></div><b data-week-count>0 / 4 days</b></div></div></div>
       <details class="daily-room-preview"><summary>Preview in a room</summary><canvas data-room-preview role="img" aria-label="Weekly collectible on a room floor"></canvas><p>Yours to keep and place in your World room.</p></details>
       <p data-next-reward hidden></p>
-      </details>
+      </section>
       <p data-message role="status" aria-live="polite">Checking saved progress…</p>
       <a data-signin href="account.html" hidden>Sign in to earn your trophy</a>
       <button data-retry type="button" hidden>Check progress again</button>
@@ -120,7 +120,24 @@
     <a class="rank-discovery" href="leaderboards.html"><span aria-hidden="true">🏆</span><span><strong>Ranks</strong><small>Top scores</small></span><b aria-hidden="true">→</b></a>
     </nav>
     </section>
-    <details class="home-rewards-disclosure"><summary><span>Your rewards &amp; progress<small>Coins, daily bonuses and challenges</small></span><b aria-hidden="true">⌄</b></summary>
+    <section class="home-section">
+      <div class="home-section-heading">
+        <span>Daily bonus</span>
+      </div>
+      <div class="home-panel">
+        <div class="home-action-row">
+          <div class="home-action-icon">🎁</div>
+          <div class="home-action-copy">
+            <strong>Daily Bonus</strong>
+            <span id="bonusText">Claim +10 Arcade Coins</span>
+          </div>
+          <button class="home-row-button green" id="dailyBonusButton" type="button">Claim</button>
+        </div>
+
+
+      </div>
+    </section>
+
     <section class="home-overview" aria-label="Earnly overview">
       <a class="home-metric" href="rewards.html" aria-label="View Arcade Coin rewards">
         <span class="home-metric-label">Arcade Coins</span>
@@ -143,27 +160,9 @@
       </div>
     </section>
 
-    <section class="home-section">
-      <div class="home-section-heading">
-        <span>Today</span>
-      </div>
-      <div class="home-panel">
-        <div class="home-action-row">
-          <div class="home-action-icon">🎁</div>
-          <div class="home-action-copy">
-            <strong>Daily Bonus</strong>
-            <span id="bonusText">Claim +10 Arcade Coins</span>
-          </div>
-          <button class="home-row-button green" id="dailyBonusButton" type="button">Claim</button>
-        </div>
-
-
-      </div>
-    </section>
-
     <details class="home-section home-daily-disclosure" id="dailyMissionsSection">
       <summary class="home-section-heading">
-        <span>Daily Challenges</span>
+        <span>Today’s XP missions</span>
         <span class="home-count-pill" id="dailyMissionCount">0/3</span>
         <span class="home-expand-cue">View all <span aria-hidden="true">⌄</span></span>
       </summary>
@@ -185,8 +184,6 @@
       <div class="home-panel" id="dailyMissionList"></div>
     </details>
 
-    <details class="home-more-progress"><summary>Your progress <span>Streaks, missions & achievements</span></summary>
-    <p class="daily-challenge-intro">Find daily bonuses and available ad rewards in Earn Coins.</p>
     <details class="home-section home-disclosure" id="streakRewardCard">
       <summary>
         <div>
@@ -222,10 +219,6 @@
         </a>
       </div>
     </section>
-
-    </details>
-
-    </details>
 
     <a class="home-account-shortcut" id="homeAccountShortcut" href="account.html" aria-label="Create an Earnly account or sign in">
       <span class="home-account-shortcut-icon">🔐</span>
