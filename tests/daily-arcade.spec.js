@@ -7,7 +7,7 @@ async function setup(page,data=state,expanded=true){
  await expect(page.locator('#daily-arcade')).toHaveAttribute('aria-busy','false');
  if(expanded){
   await page.locator('.daily-challenge-summary').click();
-  await page.locator('.daily-reward-details>summary').click();
+  await expect(page.locator('.daily-arcade-prize')).toBeVisible();
  }
 }
 test('visible card has three direct game links and saved weekly progress',async({page},testInfo)=>{
@@ -71,8 +71,6 @@ for(const width of [320,390,440]) test(`Home challenge stays compact until opene
  expect((await card.boundingBox()).height).toBeLessThan(120);
  await card.locator('.daily-challenge-summary').click();
  await expect(card.getByRole('link',{name:'Play Bounce Run',exact:true})).toBeVisible();
- await expect(card.locator('.daily-arcade-prize')).toBeHidden();
- await card.locator('.daily-reward-details>summary').click();
  await expect(card.locator('.daily-arcade-prize')).toBeVisible();
  await card.locator('.daily-challenge-summary').click();
  await expect(card.locator('[data-goals]')).toBeHidden();
