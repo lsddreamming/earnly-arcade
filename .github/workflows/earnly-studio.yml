@@ -24,6 +24,7 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
       - run: npm ci
       - run: node scripts/test-earnly-studio.mjs
+      - run: node scripts/test-earnly-studio-finance.mjs
       - run: node scripts/test-earnly-studio-community.mjs
       - run: node scripts/test-earnly-studio-media.mjs
       - run: node --experimental-strip-types scripts/test-earnly-studio-stripe.mjs

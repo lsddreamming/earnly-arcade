@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+
+const db = new PGlite();
+await db.exec('create role anon; create role authenticated; create role service_role;');
+await db.exec(await readFile('supabase/migrations/20261128190000_earnly_studio_finance.sql','utf8'));
+const record = async (item,rev,category,stage,amount) =>
+  (await db.query("select studio_record_finance('fixture',$1,$2,$3,$4,$5) as added",
+    [item,rev,category,stage,amount])).rows[0].added;
+const summary = async () => (await db.query('select * from studio_finance_summary')).rows[0];
+await db.exec('set role service_role');
+await record('payout',1,'ads','estimated',100);
+await record('payout',2,'ads','confirmed',99);
+await record('liability',1,'credit_obligation','confirmed',10);
+assert.equal((await summary()).net_micro,'-10');
+await record('payout',4,'ads','settled',93);
+await record('payout',3,'ads','confirmed',95);
+assert.equal(await record('payout',4,'ads','settled',93),false);
+await assert.rejects(record('payout',4,'ads','settled',94),/REVISION_CONFLICT/);
+await assert.rejects(record('payout',5,'fees','settled',1),/CATEGORY_CONFLICT/);
+assert.deepEqual(await summary(),{estimated_micro:'0',confirmed_micro:'0',settled_micro:'93',
+  deductions_micro:'10',net_micro:'83',reinvestment_micro:'58',retained_micro:'25'});
+await record('refund',1,'refunds','confirmed',93);
+assert.equal((await summary()).reinvestment_micro,'0');
+await assert.rejects(db.exec('delete from studio_finance_entries'),/permission denied/);
+for (const role of ['authenticated','anon']) {
+  await db.exec('reset role; set role '+role);
+  await assert.rejects(record('fake',1,'ads','settled',900),/permission denied/);
+  await assert.rejects(summary(),/permission denied/);
+}
+await db.close();
+console.log('PASS: settlement revisions, obligations, allocation, refunds, replay and access controls');
