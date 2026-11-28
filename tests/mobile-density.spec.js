@@ -67,9 +67,9 @@ test('Home starts with direct game choices; extras and progress stay secondary',
  await expect(page.locator('#home-coin-shop')).toHaveAttribute('href','avatars.html');await expect(page.locator('dialog[open]')).toHaveCount(0);
  await expect(page.locator('#homeChatSlot #arcadeChatButton')).toBeVisible();
  await page.locator('#arcadeChatButton').click();await expect(page.locator('#arcadeChat')).toBeVisible();await page.getByRole('button',{name:'Close chat',exact:true}).click();
- await expect(page.locator('#challengeButton')).not.toBeVisible();await page.locator('.home-rewards-disclosure > summary').click();await page.locator('#dailyMissionsSection > summary').click();await expect(page.locator('#challengeButton')).toBeVisible();
- await page.locator('#dailyMissionsSection > summary').click();await page.locator('.home-more-progress > summary').click();await expect(page.locator('#streakRewardCard')).toBeVisible();
- await page.locator('.home-more-progress > summary').click();await page.locator('.home-rewards-disclosure > summary').click();await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:test.info().outputPath('home-iphone.png'),fullPage:true});
+ await expect(page.locator('#challengeButton')).not.toBeVisible();await page.locator('#dailyMissionsSection > summary').click();await expect(page.locator('#challengeButton')).toBeVisible();
+ await page.locator('#dailyMissionsSection > summary').click();await expect(page.locator('#streakRewardCard')).toBeVisible();
+ await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:test.info().outputPath('home-iphone.png'),fullPage:true});
  await page.setViewportSize({width:320,height:844});
  const overflow=await page.locator('body *').evaluateAll(nodes=>nodes.filter(n=>n.getBoundingClientRect().right>innerWidth+1&&n.getBoundingClientRect().width>0).map(n=>({tag:n.tagName,cls:n.className,width:n.getBoundingClientRect().width,right:n.getBoundingClientRect().right})));
  expect(overflow).toEqual([]);
