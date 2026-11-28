@@ -6,7 +6,7 @@ test.beforeEach(async ({page}) => {
 
 test('daily challenges show three goals and award each XP reward only once', async ({ page }) => {
   await page.goto('/index.html');
-  await expect(page.locator('#dailyMissionsSection')).toContainText('Daily Challenges');
+  await expect(page.locator('#dailyMissionsSection')).toContainText('Today’s XP missions');
   await expect(page.locator('#dailyMissionList .daily-mission-row')).toHaveCount(3);
   const rewards = await page.evaluate(() => {
     Arcade.dailyMissionStatus();
