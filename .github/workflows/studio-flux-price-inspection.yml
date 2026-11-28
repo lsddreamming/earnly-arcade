@@ -1,0 +1,41 @@
+name: Studio FLUX pricing inspection
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/studio-flux-price-inspection.yml']
+permissions: {}
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: studio-private
+    timeout-minutes: 2
+    steps:
+      - name: Read FLUX price metadata
+        env:
+          STUDIO_FAL_KEY: ${{ secrets.STUDIO_FAL_KEY }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const endpoint = 'fal-ai/flux/schnell';
+          const key = process.env.STUDIO_FAL_KEY;
+          if (!key) throw Error('Studio worker credential missing');
+          const url = new URL('https://api.fal.ai/v1/models/pricing');
+          url.searchParams.set('endpoint_id', endpoint);
+          const response = await fetch(url, {
+            headers: { Authorization: 'Key ' + key },
+            redirect: 'error',
+            signal: AbortSignal.timeout(20000)
+          });
+          if (!response.ok) throw Error('Pricing returned HTTP ' + response.status);
+          const { prices } = await response.json();
+          const rows = Array.isArray(prices) ? prices.filter(p => p?.endpoint_id === endpoint) : [];
+          if (rows.length !== 1) throw Error('Expected one matching FLUX pricing row, found ' + rows.length);
+          const { currency, unit, unit_price: price } = rows[0];
+          const label = value => typeof value === 'string' && /^[a-zA-Z][a-zA-Z0-9 ._/-]{0,39}$/.test(value)
+            ? value : '[unrecognized]';
+          const amount = typeof price === 'number' && Number.isFinite(price) ||
+            typeof price === 'string' && /^\d{1,6}(\.\d{1,12})?$/.test(price) ? price : '[unrecognized]';
+          console.log(JSON.stringify({ endpoint, currency: label(currency), unit: label(unit), unit_price: amount, price_type: typeof price }));
+          JS
