@@ -1,0 +1,139 @@
+name: Earnly development continuation
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths: [.github/workflows/development-continuation.yml]
+  workflow_run:
+    workflows:
+      - Earnly automated tests
+      - Publish Earnly Pages after QA
+      - Earnly iOS native build
+      - Earnly world grid engine
+      - Earnly Studio contracts
+      - Big Fish Energy release checks
+      - Alien Invasion AR prototype
+      - Neon Slice polish QA
+      - Earnly iPhone quit stress
+      - Tower architecture QA
+      - Spuddy Evolution QA
+      - Memory polish QA
+      - Metal Mayhem release checks
+      - Neon Breach Sector Run QA
+      - Arcade trio polish QA
+      - Spuddy Turf QA
+      - Daily Arcade challenge QA
+      - Safari save clarity QA
+      - Spiral Drop polish QA
+      - Bubble Pop release checks
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: earnly-dev-ci-${{ github.event.workflow_run.id || github.run_id }}-${{ github.event.workflow_run.run_attempt || github.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  prove-delivery:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'automation/development-continuation' &&
+      github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Publish a harmless bridge delivery probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --raw-field "body=<!-- earnly-dev-bridge-probe:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT --> Earnly coordinator delivery probe."
+
+  notify:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'pull_request' ||
+      (github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.event == 'push' ||
+        (github.event.workflow_run.event == 'workflow_run' &&
+         github.event.workflow_run.path == '.github/workflows/pages-after-qa.yml'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send a GitHub event to the development coordinator
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          api = f"https://api.github.com/repos/{repo}"
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+              run = json.load(event)["workflow_run"]
+
+          def request(path, data=None):
+              req = urllib.request.Request(
+                  f"{api}/{path}",
+                  data=json.dumps(data).encode() if data is not None else None,
+                  headers={
+                      "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  },
+              )
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  return json.load(response), response.headers.get("Link", "")
+
+          def pages(path):
+              sep = "&" if "?" in path else "?"
+              for page in range(1, 11):
+                  results, links = request(f"{path}{sep}per_page=100&page={page}")
+                  yield from results
+                  if 'rel="next"' not in links:
+                      return
+              raise RuntimeError("GitHub pagination exceeded the coordinator limit")
+
+          sha = run["head_sha"]
+          linked = {pr["number"] for pr in run["pull_requests"]}
+          linked.update(pr["number"] for pr in pages(f"commits/{sha}/pulls"))
+          marker = f"<!-- earnly-dev-ci:{run['id']}:{run['run_attempt']} -->"
+          for number in sorted(linked):
+              pr, _ = request(f"pulls/{number}")
+              if (pr["base"]["ref"] != "main" or pr["draft"]
+                      or (pr["head"].get("repo") or {}).get("full_name") != repo):
+                  continue
+              if run["event"] == "pull_request":
+                  if pr["state"] != "open" or pr["head"]["sha"] != sha:
+                      continue
+              elif not pr["merged"] or pr["merge_commit_sha"] != sha:
+                  continue
+              comments = list(pages(f"issues/{number}/comments"))
+              enrolled = (
+                  pr["head"]["ref"] == "automation/development-continuation" or
+                  pr["head"]["ref"].startswith("automation/queue-")
+              ) or any(
+                  c["user"]["login"] == repo.split("/")[0] and
+                  c["body"].strip() == "<!-- earnly-dev-enrolled -->"
+                  for c in comments
+              )
+              if not enrolled:
+                  continue
+              if any(
+                  c["user"]["login"] == "github-actions[bot]" and marker in c["body"]
+                  for c in comments
+              ):
+                  continue
+              body = (
+                  f"{marker}\n"
+                  f"CI finished for `{sha}`. "
+                  f"[Workflow run](https://github.com/{repo}/actions/runs/{run['id']})."
+              )
+              request(f"issues/{number}/comments", {"body": body})
+          PY
