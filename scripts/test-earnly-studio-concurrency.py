@@ -33,6 +33,26 @@ assert all(result.returncode == 0 or "STUDIO_REINVESTMENT_LIMIT" in result.stder
 uid = "00000000-0000-4000-8000-000000000001"
 sql(f"insert into studio_accounts(user_id,pilot,credits) values('{uid}',true,100);update studio_control set enabled=true,quote_expires=now()+interval '1 day',daily_limit=60000,user_jobs=50,concurrent_jobs=8")
 
+# Run through the normal reservation path and roll back the isolated fixture.
+starter = "A potato superhero opens a violet portal in a mushroom forest. Tiny floating lanterns follow him through."
+def route_case(kind, prompt):
+    return f"select studio_reserve('{uid}',gen_random_uuid(),'{kind}','{prompt}','9:16');"
+
+routing = sql("begin;" + route_case("image", "Fantasy style. " + starter)
+              + route_case("image", starter + " Extra text.")
+              + route_case("video", starter)
+              + "select state from studio_jobs order by kind,prompt;"
+              + "select credits from studio_accounts;"
+              + "rollback;").stdout.splitlines()
+assert routing[-4:] == ["review", "queued", "review", "88"], routing
+
+repeat = sql("begin;" + route_case("image", "A toy moon")
+             + "update studio_jobs set state='ready';"
+             + route_case("image", "A toy moon")
+             + "select count(*) from studio_jobs where state='queued';"
+             + "rollback;").stdout.splitlines()
+assert repeat[-1] == "1", repeat
+
 def reserve(request):
     return sql(f"select studio_reserve('{uid}','{request}','video','A smiling potato','9:16')", check=False)
 
