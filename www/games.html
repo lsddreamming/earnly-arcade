@@ -68,7 +68,13 @@
   <link rel="stylesheet" href="arcade-chat.css?v=1">
   <link rel="stylesheet" href="rank-discovery.css">
   <style>
+    .studio-search-row { display: contents; }
     @media (max-width: 360px) {
+      .studio-search-row { display: flex; align-items: stretch; gap: 6px; }
+      .studio-search-row .game-search-wrap { flex: 1; min-width: 0; }
+      .studio-search-row input { width: 100%; min-width: 0; }
+      #gamesStudioEntry a { height: 100%; box-sizing: border-box; min-height: 44px; margin: 0 !important; padding: 0 8px !important; font-size: 13px; }
+      #gamesStudioEntry br, #gamesStudioEntry small, #gamesStudioEntry a > strong { display: none; }
       body.games-dashboard .game-browser-tools { margin-block: 2px !important; padding-block: 3px !important; }
       body.games-dashboard .game-browse-heading { margin-block: 4px !important; }
     }
@@ -101,18 +107,19 @@
       </button>
     </section>
 
-    <aside id="gamesStudioEntry" hidden aria-label="Creative tools">
+    <section class="game-browser-tools" aria-label="Find a game">
+      <div class="studio-search-row">
+    <aside id="gamesStudioEntry" aria-label="Creative tools">
       <a href="earnly-studio.html" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin:8px 0;border:1px solid #aa94ec;border-radius:14px;background:linear-gradient(110deg,#433269,#253959);color:#fff;text-decoration:none">
         <span><strong>Earnly Studio</strong><br><small>Create image and video drafts</small></span>
         <strong>Open ›</strong>
       </a>
     </aside>
-
-    <section class="game-browser-tools" aria-label="Find a game">
       <label class="game-search-wrap" for="gameSearch">
         <span>🔎</span>
         <input id="gameSearch" type="search" inputmode="search" autocomplete="off" placeholder="Search games…" aria-label="Search games">
       </label>
+      </div>
       <div class="game-filter-row" id="gameFilters" aria-label="Game categories">
         <button type="button" class="game-filter active" data-filter="starter" aria-pressed="true">Fresh picks</button>
         <button type="button" class="game-filter" data-filter="all" aria-pressed="false">All games</button>
@@ -696,22 +703,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud.js"></script>
-  <script>
-    (() => {
-      const entry = document.getElementById('gamesStudioEntry');
-      let revision = 0;
-      async function refresh() {
-        const current = ++revision;
-        entry.hidden = true;
-        try {
-          const user = await window.EarnlyCloud?.user();
-          if (current === revision) entry.hidden = user?.app_metadata?.studio_preview !== true;
-        } catch { /* Keep the private preview hidden when signed out or offline. */ }
-      }
-      window.addEventListener('earnly-cloud-auth-change', refresh);
-      refresh();
-    })();
-  </script>
 <script src="potato-rig.js"></script>
 <script src="arcade-chat.js"></script>
 <script defer src="metricool-web.js"></script></body>
