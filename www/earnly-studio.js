@@ -500,24 +500,39 @@
     if (!list.childElementCount) list.append(empty(online ? 'Your submitted jobs will appear here.' :
       accountMessage || 'AI generation is closed during this preview. Explore your drafts below.'));
   }
-  async function refreshLibrary() {
+  async function refreshLibrary(manual = false) {
     if (!userId) return;
     const sequence = ++librarySequence;
+    const status = byId('refreshStatus');
+    const refresh = byId('refresh');
+    if (manual) {
+      status.hidden = false;
+      status.textContent = 'Checking your creations…';
+      refresh.disabled = true;
+    }
     try {
       const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio', {body:{action:'library'}});
       if (sequence !== librarySequence) return;
       if (error || !Array.isArray(data?.jobs) || !Number.isSafeInteger(data.credits)) throw Error();
       const newlyReady=data.jobs.filter(job=>job.state==='ready'&&jobs.some(old=>old.id===job.id&&old.state!=='ready'));
       online = true; available = data.enabled === true; credits = data.credits; jobs = data.jobs;
+      if (!status.hidden) {
+        const latest = jobs[0];
+        const result = latest ? 'Latest request: ' + (jobLabels[latest.state] || 'Pending') : 'No submitted creations yet';
+        const time = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+        status.textContent = 'Checked at ' + time + ' · ' + result + '.';
+      }
       if(newlyReady.length)tell('Your creation is ready in My Library.');
       setCommunity(data.community === true);
       prices = data.prices || {}; admin = data.admin === true; adOffer = data.adOffer === true;
       accountMessage = available ? '' : 'Generation is currently paused. Your existing jobs remain in My Library.';
     } catch {
       if (sequence !== librarySequence) return;
+      if (!status.hidden) status.textContent = 'Couldn’t check your creations. Tap Refresh to try again.';
       online = false; available = false; credits = null; jobs = []; prices = {}; setCommunity(false);
       accountMessage = 'Studio generation is unavailable for this account. You can still save device drafts.';
     }
+    refresh.disabled = false;
     refreshControls(); renderLibrary();
   }
   async function accountChanged() {
@@ -529,6 +544,9 @@
         if(!testingPilot && current?.app_metadata?.studio_billing_tester)import('./earnly-studio-billing.js').then(m=>m.openSandboxStore(container,current)).catch(()=>{container.textContent='Sandbox storefront unavailable.';});
         clearSource(); userId = current?.id || ''; draftId = ''; adOffer = false; adTicket = null; byId('rewardStatus').textContent = ''; pendingRequest = null; jobs = []; credits = null;
         byId('requestHelp').hidden = true;
+        byId('refreshStatus').hidden = true;
+        byId('refreshStatus').textContent = '';
+        byId('refresh').disabled = false;
         librarySequence++; setCommunity(false); online = false; available = false; prices = {}; byId('consent').checked = false;
       }
       if (userId) await refreshLibrary();
@@ -574,7 +592,7 @@
     }
     finally { submitting = false; await refreshLibrary(); refreshControls(); }
   });
-  byId('refresh').addEventListener('click', refreshLibrary);
+  byId('refresh').addEventListener('click', () => refreshLibrary(true));
   document.querySelector('#library .section-head a').addEventListener('click', () => edit({prompt:'',ratio:'9:16',kind:'video'}));
   window.addEventListener('hashchange', navigate);
   function loadScript(src) {
