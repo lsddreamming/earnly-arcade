@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['.github/workflows/studio-flux-price-inspection.yml']
-permissions: {}
+permissions:
+  contents: read
 jobs:
   inspect:
     if: github.ref == 'refs/heads/main'
@@ -12,12 +13,16 @@ jobs:
     environment: studio-private
     timeout-minutes: 2
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Read FLUX price metadata
         env:
           STUDIO_FAL_KEY: ${{ secrets.STUDIO_FAL_KEY }}
         shell: bash
         run: |
           node --input-type=module <<'JS'
+          import { falProvider } from './studio/fal.mjs';
           const endpoint = 'fal-ai/flux/schnell';
           const key = process.env.STUDIO_FAL_KEY;
           if (!key) throw Error('Studio worker credential missing');
@@ -38,4 +43,11 @@ jobs:
           const amount = typeof price === 'number' && Number.isFinite(price) ||
             typeof price === 'string' && /^\d{1,6}(\.\d{1,12})?$/.test(price) ? price : '[unrecognized]';
           console.log(JSON.stringify({ endpoint, currency: label(currency), unit: label(unit), unit_price: amount, price_type: typeof price }));
+          const provider = falProvider(key);
+          await provider.verifyPrice({kind:'image', ratio:'9:16', prompt:''});
+          const balance = await provider.balance();
+          if (!Number.isSafeInteger(balance) || balance - 4000 < 75000000) {
+            throw Error('Insufficient verified balance for the private image reserve');
+          }
+          console.log('FLUX price accepted and protected balance verified for one $0.004 reservation.');
           JS
