@@ -10,8 +10,8 @@
     ['Cosmic Spuddy', 'Fantasy', 'game-preview-spuddy-evolution.webp', 'A potato superhero opens a violet portal in a mushroom forest. Tiny floating lanterns follow him through.']
   ];
   const jobLabels = {
-    review:'Awaiting prompt review', queued:'Queued', dispatching:'Sending to provider',
-    submitted:'Generating', output_review:'Awaiting media review', ready:'Ready',
+    review:'Waiting for a moderator to approve your prompt', queued:'Approved · waiting to start', dispatching:'Sending your request',
+    submitted:'Generating your creation', output_review:'Created · waiting for final review', ready:'Ready',
     failed:'Failed · credits refunded', uncertain:'Checking provider receipt'
   };
   let userId = '';
@@ -345,13 +345,13 @@
     byId('prompt').maxLength = style ? 1200 - (style + ' style. ').length : 1200;
     const cost = prices[kind];
     byId('format').textContent = kind === 'image' ? 'Still image' : '5 seconds · Preview';
-    byId('cost').textContent = Number.isSafeInteger(cost) && cost > 0 ? cost + ' Studio Credits' : 'Quote unavailable';
+    byId('cost').textContent = Number.isSafeInteger(cost) && cost > 0 ? cost + (cost === 1 ? ' Studio Credit' : ' Studio Credits') : 'Quote unavailable';
     const eligible = available && online && Number.isSafeInteger(cost) && cost > 0;
     byId('generate').disabled = !eligible || !byId('consent').checked || submitting || credits < cost || (kind === 'animation' && !sourceImage);
     byId('generate').textContent = submitting ? 'Requesting…' : 'Generate';
     byId('consentRow').hidden = !eligible;
     byId('save').textContent = draftId ? 'Save changes' : 'Save draft';
-    byId('availability').textContent = eligible ? 'Private generation. You can leave Studio after your request is accepted.' :
+    byId('availability').textContent = eligible ? (credits < cost ? 'You need more Studio credits to send this request. You can still save a draft.' : 'Generate sends your prompt for review. Track it in My Library. You can leave while you wait.') :
       accountMessage || 'Drafts are saved on this device. AI generation is closed during this preview.';
     const wallet = byId('pilotWallet');
     if (wallet) wallet.textContent = online
@@ -361,6 +361,7 @@
     byId('refresh').hidden = !userId;
     byId('admin').hidden = !online || !admin;
     byId('reward').hidden = !(online && adOffer && window.EarnlyNativeAds?.isNative && !window.EarnlyNativeAds.testMode);
+    byId('creditOfferLink').hidden = !eligible || credits >= cost || byId('reward').hidden;
     byId('offer').hidden = !!adTicket;
     byId('offer').disabled = adBusy;
     byId('rewardTerms').hidden = !adTicket;
@@ -459,6 +460,9 @@
       const opts = element('div'); opts.className = 'actions';
       opts.append(button('Remix prompt', () => { edit(job); location.hash = 'create'; }));
       card.append(element('small', job.kind + ' · ' + (jobLabels[job.state] || 'Pending')), element('p', job.prompt), opts);
+      if (['review','queued','dispatching','submitted','output_review','uncertain'].includes(job.state)) {
+        card.insertBefore(element('p', 'You can leave this page. Check My Library for updates. No ad or game is required.'), opts);
+      }
       if (job.state === 'ready' && typeof job.url === 'string') {
         let mediaUrl;
         try { mediaUrl = new URL(job.url); } catch {}
@@ -524,6 +528,7 @@
         previous.replaceWith(container);
         if(!testingPilot && current?.app_metadata?.studio_billing_tester)import('./earnly-studio-billing.js').then(m=>m.openSandboxStore(container,current)).catch(()=>{container.textContent='Sandbox storefront unavailable.';});
         clearSource(); userId = current?.id || ''; draftId = ''; adOffer = false; adTicket = null; byId('rewardStatus').textContent = ''; pendingRequest = null; jobs = []; credits = null;
+        byId('requestHelp').hidden = true;
         librarySequence++; setCommunity(false); online = false; available = false; prices = {}; byId('consent').checked = false;
       }
       if (userId) await refreshLibrary();
@@ -561,8 +566,12 @@
       if (error || data?.error || !data) throw Error();
       try { sessionStorage.removeItem(requestKey); } catch {}
       pendingRequest = null; byId('consent').checked = false;
-      location.hash = 'library'; tell('Request accepted. Follow it in My Library.');
-    } catch { tell('Could not confirm the request. Check My Library before retrying.'); }
+      byId('requestHelp').hidden = true;
+      location.hash = 'library'; tell('Request received. You can follow its progress here.');
+    } catch {
+      byId('requestHelp').hidden = false;
+      tell('Could not confirm the request. Check My Library before retrying.');
+    }
     finally { submitting = false; await refreshLibrary(); refreshControls(); }
   });
   byId('refresh').addEventListener('click', refreshLibrary);

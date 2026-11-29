@@ -66,9 +66,12 @@ test('authenticated Studio fixture reuses the same reservation after an ambiguou
   await expect(page.locator('#generate')).toBeDisabled();
   await page.locator('#consent').check();
   await page.locator('#generate').click();
-  await expect(page.locator('#notice')).toContainText('Could not confirm');
+  await expect(page.locator('#requestHelp a')).toHaveAttribute('href','#library');
+  await expect(page.locator('#requestHelp')).toBeVisible();
   await page.locator('#generate').click();
   await expect(page.locator('#jobs article')).toHaveCount(1);
+  await expect(page.locator('#jobs article')).toContainText('Waiting for a moderator to approve your prompt');
+  await expect(page.locator('#jobs article')).toContainText('No ad or game is required.');
   const calls=await page.evaluate(()=>window.studioFixtureRequests);
   expect(calls.length).toBe(2);
   expect(calls[0].request_id).toBe(calls[1].request_id);
