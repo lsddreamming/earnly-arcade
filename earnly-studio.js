@@ -597,6 +597,10 @@
         const panel = element('aside', '');
         const message = element('p', 'Private Studio pilot');
         message.id = 'pilotWallet';
+        const reviewLink = byId('admin');
+        reviewLink.href = 'earnly-studio-admin.html?pilot=testing#queue';
+        reviewLink.textContent = 'Open Studio review queue';
+        panel.append(reviewLink);
         message.setAttribute('role','status');
         const form = document.createElement('form');
         form.innerHTML = '<label>Email <input name="email" type="email" autocomplete="username" required></label> <label>Password <input name="password" type="password" autocomplete="current-password" required></label> <button type="submit">Sign in to Studio</button>';

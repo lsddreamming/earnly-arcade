@@ -11,10 +11,21 @@
     user_jobs:{label:'Daily jobs per user',max:50},
     concurrent_jobs:{label:'Concurrent jobs',max:8}
   };
+  const testing = location.protocol === 'https:' && ['earnlyarcade.com','www.earnlyarcade.com'].includes(location.hostname) && new URLSearchParams(location.search).get('pilot') === 'testing';
+  let client;
+  if (testing) {
+    const back = document.querySelector('a[href="earnly-studio.html"]');
+    back.href = 'earnly-studio.html?pilot=testing';
+    back.textContent = '← Studio pilot sign-in';
+    client = window.supabase.createClient('https://wphqfogbnpdsfkquvdsu.supabase.co',
+          'sb_publishable_kyez8nhpp8htaPAdh7Hmfw_5NCyK6RI', {auth:{storageKey:'earnly-coin-sandbox-auth',detectSessionInUrl:false}});
+  } else {
+    client = window.EarnlyCloud.client;
+  }
   let config;
   let sequence = 0;
   async function call(body) {
-    const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio',{body});
+    const {data,error} = await client.functions.invoke('earnly-studio',{body});
     if (error || !data || data.error) throw Error('Studio could not complete this request. Check your account or refresh.');
     return data;
   }
