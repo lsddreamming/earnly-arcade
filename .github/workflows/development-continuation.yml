@@ -1,6 +1,9 @@
 name: Earnly development continuation
 
 on:
+  pull_request:
+    types: [opened, synchronize]
+    paths: [.github/workflows/development-continuation.yml]
   workflow_run:
     workflows:
       - Earnly automated tests
@@ -29,12 +32,30 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: earnly-dev-ci-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
+  group: earnly-dev-ci-${{ github.event.workflow_run.id || github.run_id }}-${{ github.event.workflow_run.run_attempt || github.run_attempt }}
   cancel-in-progress: false
 
 jobs:
+  prove-delivery:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'automation/development-continuation' &&
+      github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Publish a harmless bridge delivery probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --raw-field "body=<!-- earnly-dev-bridge-probe:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT --> Earnly coordinator delivery probe."
+
   notify:
     if: >-
+      github.event_name == 'workflow_run' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       (github.event.workflow_run.event == 'pull_request' ||
       (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
@@ -89,9 +110,17 @@ jobs:
                       continue
               elif not pr["merged"] or pr["merge_commit_sha"] != sha:
                   continue
+              comments = list(pages(f"issues/{number}/comments"))
+              enrolled = pr["head"]["ref"].startswith("automation/queue-") or any(
+                  c["user"]["login"] == repo.split("/")[0] and
+                  c["body"].strip() == "<!-- earnly-dev-enrolled -->"
+                  for c in comments
+              )
+              if not enrolled:
+                  continue
               if any(
                   c["user"]["login"] == "github-actions[bot]" and marker in c["body"]
-                  for c in pages(f"issues/{number}/comments")
+                  for c in comments
               ):
                   continue
               body = (
