@@ -1,5 +1,12 @@
 (() => {
   'use strict';
+  // Keep a shareable entry that opens the testing library even without query parameters.
+  if (location.hash === '#testing-library') {
+    const url = new URL(location.href);
+    url.searchParams.set('pilot', 'testing');
+    url.hash = 'library';
+    history.replaceState(null, '', url);
+  }
   const byId = (id) => document.getElementById(id);
   const studioSections = ['discover', 'create', 'library', 'premium'];
   const integrated = ['earnlyarcade.com', 'www.earnlyarcade.com'].includes(location.hostname) ||
@@ -623,7 +630,18 @@
         const form = document.createElement('form');
         form.innerHTML = '<label>Email <input name="email" type="email" autocomplete="username" required></label> <label>Password <input name="password" type="password" autocomplete="current-password" required></label> <button type="submit">Sign in to Studio</button>';
         form.hidden = true;
-        panel.append(message, form);
+        const identity = element('p');
+        const switchAccount = button('Switch testing account', async () => {
+          switchAccount.disabled = true;
+          try {
+            const {error} = await client.auth.signOut({scope:'local'});
+            if (error) throw error;
+            form.elements.email.focus();
+          } catch { tell('Could not sign out. Please try again.'); }
+          finally { switchAccount.disabled = false; }
+        });
+        switchAccount.hidden = true;
+        panel.append(identity, switchAccount, message, form);
         document.querySelector('main').prepend(panel);
         form.onsubmit = async event => {
           event.preventDefault();
@@ -639,6 +657,8 @@
           finally { button.disabled = false; }
         };
         client.auth.onAuthStateChange((_event,session) => {
+          identity.textContent = session?.user?.email ? 'Signed in as ' + session.user.email : '';
+          switchAccount.hidden = !session;
           form.hidden = !!session;
           setTimeout(accountChanged, 0);
         });
