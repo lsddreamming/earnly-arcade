@@ -103,7 +103,25 @@
     body.taprush-page .earnly-session-dock [hidden]{display:none!important}
     body.taprush-page.game-active .tap-board{height:min(475px,calc(100dvh - 350px));min-height:220px;aspect-ratio:auto}
     @media(max-width:699px){body.taprush-page.game-active .tap-board{width:min(88vw,360px)!important;height:min(110vw,calc(100dvh - 285px))!important;min-height:220px;aspect-ratio:auto}}
-    @media(prefers-reduced-motion:reduce){.rush-meter span{transition:none}}
+    body.taprush-page .tap-board{
+      isolation:isolate;
+      background:radial-gradient(ellipse at 50% 42%,#12354a55,transparent 70%),repeating-linear-gradient(0deg,transparent 0 27px,#67e8f90c 28px 29px),repeating-linear-gradient(90deg,transparent 0 27px,#67e8f90c 28px 29px),linear-gradient(155deg,#10253c,#070f20)!important;
+      box-shadow:inset 0 0 45px #020617a0,0 12px 36px #02061799!important;
+    }
+    .target{z-index:2;border-color:#bcfbd8;background:radial-gradient(circle at 32% 24%,#f0fdf4 0%,#9affbc 13%,#29e67c 43%,#078b51 75%,#064e3b 100%);box-shadow:inset 0 -6px 9px #052e1688,inset 0 3px 5px #ffffff66,0 0 0 4px #22d3ee,0 0 23px #34d39988,0 8px 12px #02061799}
+    .target::after{content:"";position:absolute;inset:17%;border:2px solid #d1fae588;border-radius:50%;box-shadow:inset 0 0 8px #ffffff33;pointer-events:none}
+    .rush-stats{display:flex;justify-content:space-between;gap:8px;width:min(88vw,360px);margin:5px auto;color:#a5f3fc;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}
+    .rush-stats span:last-child{color:#fcd34d}
+    .rush-burst{position:absolute;z-index:3;width:68px;height:68px;pointer-events:none;border:3px solid #86efac;border-radius:50%;transform:translate(-50%,-50%);animation:rush-burst .32s ease-out forwards;box-shadow:0 0 13px #5eead4}
+    .rush-spark{position:absolute;z-index:3;width:5px;height:5px;border-radius:50%;background:#d1fae5;pointer-events:none;animation:rush-spark .35s ease-out forwards;box-shadow:0 0 5px #34d399}
+    .rush-float{position:absolute;z-index:4;pointer-events:none;color:#f0fdf4;font-weight:950;font-size:18px;text-shadow:0 2px 6px #020617;white-space:nowrap;animation:rush-float .42s ease-out forwards}
+    @keyframes rush-burst{to{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+    @keyframes rush-spark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+    @keyframes rush-float{from{transform:translate(-50%,-50%)}to{transform:translate(-50%,-115%);opacity:0}}
+    .tap-board.urgent{border-color:#fb7185!important;box-shadow:inset 0 0 25px #fb718533,0 0 16px #fb718533!important}
+    .tap-board.urgent ~ .rush-stats{color:#fecaca}
+    @media(prefers-reduced-motion:reduce){.rush-meter span{transition:none}.rush-burst,.rush-spark,.rush-float{display:none}}
+
   </style>
   <link rel="stylesheet" href="public-info.css">
   <link rel="canonical" href="https://earnlyarcade.com/taprush.html">
@@ -131,6 +149,7 @@
 
     <div class="rush-hud"><span>20-second target rush</span><strong id="tapRate">0.0 taps/sec</strong></div>
     <div class="rush-meter" aria-hidden="true"><span id="rushMeter"></span></div>
+    <div class="rush-stats"><span id="rushAccuracy">Accuracy —</span><span id="rushStreak">Streak 0</span></div>
     <div class="tap-board touch-surface" id="board" aria-label="Tap Rush game area">
       <button class="target touch-surface" id="target" type="button" aria-label="Tap green circle" hidden></button>
       <div class="rush-note" id="rushNote">Hit green · background misses cost 0.75s</div>
@@ -181,7 +200,32 @@
 
     const ROUND_SECONDS = 20;
     const MISS_PENALTY_MS = 750;
-    let misses=0,missFeedbackToken=0;
+    let misses=0,missFeedbackToken=0,streak=0,longestStreak=0;
+    let reactionTotal=0,reactionSamples=0,targetShownAt=0;
+    const accuracyEl=document.getElementById('rushAccuracy'),streakEl=document.getElementById('rushStreak');
+    function refreshStats(){
+      accuracyEl.textContent='Accuracy '+(hits+misses?Math.round(100*hits/(hits+misses))+'%':'—');
+      streakEl.textContent='Streak '+streak+(streak>=5?' ⚡':'');
+    }
+    function clearEffects(){board.querySelectorAll('.rush-burst,.rush-spark,.rush-float').forEach(el=>el.remove());}
+    function hitEffects(){
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      const x=parseFloat(target.style.left),y=parseFloat(target.style.top);
+      if(!Number.isFinite(x)||!Number.isFinite(y))return;
+      const add=(className,life)=>{
+        const el=document.createElement('span');el.className=className;el.setAttribute('aria-hidden','true');
+        el.style.left=x+'px';el.style.top=y+'px';board.append(el);setTimeout(()=>el.remove(),life);return el;
+      };
+      // Cap transient effects without modifying target input or timing.
+      if(board.querySelectorAll('.rush-spark').length>=32)return;
+      add('rush-burst',350);
+      const label=add('rush-float',450);label.textContent=streak>=5&&streak%5===0?streak+' STREAK!':'+1';
+      for(let i=0;i<6;i++){
+        const spark=add('rush-spark',380),a=i*Math.PI/3;
+        spark.style.setProperty('--dx',Math.cos(a)*46+'px');
+        spark.style.setProperty('--dy',Math.sin(a)*46+'px');
+      }
+    }
     let hits=0,timeLeft=ROUND_SECONDS,timer=null,running=false,starting=false,paused=false;
     let roundEndsAt=0,earnlyRunStartedAt=0,totalPausedMs=0,pauseStartedAt=0;
 
@@ -201,7 +245,7 @@
         x=oldX<width/2?width-pad:pad;
         y=oldY<height/2?height-pad-24:pad;
       }
-      target.style.left=x+'px';target.style.top=y+'px';
+      target.style.left=x+'px';target.style.top=y+'px';targetShownAt=performance.now();
     }
     function rewardForHits(value){return Arcade.gameReward('tapRush',value,0);}
     function refreshChrome(){
@@ -232,7 +276,7 @@
       const played=elapsedSeconds();
       running=false;paused=false;starting=false;
       clearInterval(timer);timer=null;roundEndsAt=0;pauseStartedAt=0;
-      target.hidden=true;missFeedbackToken++;board.classList.remove('urgent','tap-miss');
+      target.hidden=true;missFeedbackToken++;clearEffects();board.classList.remove('urgent','tap-miss');
       const earned=rewardForHits(hits);
       Arcade.earn(earned,'Tap Rush',{kind:'game',game:'tapRush',metric:hits,aux:0});
       Arcade.feedback(hits>0?'success':'fail');
@@ -247,6 +291,8 @@
         extra:[
           '⏱️ Time played: '+Math.round(played)+'s',
           '⚡ Pace: '+(hits/Math.max(1,played)).toFixed(1)+' taps/sec',
+          '🎯 Accuracy: '+(hits+misses?Math.round(100*hits/(hits+misses))+'%':'—')+' · Best streak: '+longestStreak,
+          'Reaction time: '+(reactionSamples?Math.round(reactionTotal/reactionSamples)+' ms average':'—'),
           misses?'Misses: '+misses+' · −'+(misses*.75).toFixed(2)+'s total':hits?'Perfect accuracy · 0 misses':'No targets hit yet. Tap the green circle to score next run.'
         ],
         onReplay:startGame,onMorePlays:()=>Arcade.out('tapRush',refreshChrome)
@@ -257,7 +303,7 @@
       if(!Arcade.consume('tapRush')){starting=false;Arcade.out('tapRush',refreshChrome);return;}
       clearInterval(timer);timer=null;roundEndsAt=0;
       hits=0;paused=false;earnlyRunStartedAt=0;totalPausedMs=0;pauseStartedAt=0;timeLeft=ROUND_SECONDS;
-      misses=0;missFeedbackToken++;board.classList.remove('tap-miss');rushNote.textContent='Hit green · background misses cost 0.75s';
+      misses=0;streak=0;longestStreak=0;reactionTotal=0;reactionSamples=0;targetShownAt=0;clearEffects();refreshStats();missFeedbackToken++;board.classList.remove('tap-miss');rushNote.textContent='Hit green · background misses cost 0.75s';
       hitsEl.textContent='0';tapRate.textContent='0.0 taps/sec';timeEl.textContent=String(timeLeft);rushMeter.style.width='100%';
       board.classList.remove('urgent');refreshChrome();setStatus('Get Ready');
       startButton.disabled=true;startButton.textContent='Get Ready…';target.hidden=true;
@@ -271,7 +317,9 @@
       if(!running||starting||paused)return;
       // Check the exact deadline on input, independently of the display timer.
       if(performance.now()>=roundEndsAt){finishGame();return;}
-      hits+=1;hitsEl.textContent=String(hits);
+      hits+=1;streak++;longestStreak=Math.max(longestStreak,streak);
+      if(targetShownAt>0){reactionTotal+=Math.max(0,performance.now()-targetShownAt);reactionSamples++;}
+      hitsEl.textContent=String(hits);refreshStats();hitEffects();
       missFeedbackToken++;board.classList.remove('tap-miss');rushNote.textContent='Hit green · background misses cost 0.75s';
       moveTarget();
       rewardPreviewEl.textContent=rewardForHits(hits);refreshPace();
@@ -280,7 +328,7 @@
     function registerMiss(){
       if(!running||starting||paused)return;
       if(performance.now()>=roundEndsAt){finishGame();return;}
-      misses++;roundEndsAt-=MISS_PENALTY_MS;updateTimer();
+      misses++;streak=0;refreshStats();roundEndsAt-=MISS_PENALTY_MS;updateTimer();
       if(!running)return;
       Arcade.feedback('fail');board.classList.add('tap-miss');
       rushNote.textContent='Miss · −0.75s';
@@ -315,7 +363,7 @@
       },
       resume:()=>{
         if(!running||!paused)return;
-        totalPausedMs+=performance.now()-pauseStartedAt;pauseStartedAt=0;paused=false;
+        const pausedFor=performance.now()-pauseStartedAt;totalPausedMs+=pausedFor;if(targetShownAt>0)targetShownAt+=pausedFor;pauseStartedAt=0;paused=false;
         roundEndsAt=performance.now()+timeLeft*1000;startTimer();
       }
     });

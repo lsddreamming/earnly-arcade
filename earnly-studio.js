@@ -543,6 +543,9 @@
     const sequence = ++librarySequence;
     const status = byId('refreshStatus');
     const refresh = byId('refresh');
+    const recovery = byId('libraryRecovery');
+    const signIn = byId('librarySignIn');
+    let accessStatus;
     if (manual) {
       status.hidden = false;
       status.textContent = 'Checking your creations…';
@@ -551,7 +554,8 @@
     try {
       const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio', {body:{action:'library'}});
       if (sequence !== librarySequence) return;
-      if ([401, 403].includes(error?.context?.status)) jobs = [];
+      accessStatus = error?.context?.status;
+      if ([401, 403].includes(accessStatus)) jobs = [];
       if (error || !Array.isArray(data?.jobs) || !Number.isSafeInteger(data.credits)) throw Error();
       const newlyReady=data.jobs.filter(job=>job.state==='ready'&&jobs.some(old=>old.id===job.id&&old.state!=='ready'));
       online = true; available = data.enabled === true; credits = data.credits; jobs = data.jobs;
@@ -565,12 +569,19 @@
       setCommunity(data.community === true);
       prices = data.prices || {}; admin = data.admin === true; adOffer = data.adOffer === true;
       accountMessage = available ? '' : 'Generation is currently paused. Your existing jobs remain in My Library.';
+      if (recovery) recovery.hidden = true;
     } catch {
       if (sequence !== librarySequence) return;
       status.hidden = false;
-      status.textContent = 'Couldn’t refresh. Try again.';
+      status.textContent = accessStatus === 401 ? (testingPilot ?
+        'Your session couldn’t be verified. Use Switch testing account to sign in again.' :
+        'Your session couldn’t be verified. Sign in again.') :
+        accessStatus === 403 ? 'This account couldn’t open its Studio Library.' :
+        'Couldn’t load your creations. Tap Refresh to try again.';
+      if (recovery) recovery.hidden = testingPilot || location.protocol !== 'https:';
+      if (signIn) signIn.hidden = accessStatus !== 401;
       online = false; available = false; credits = null; prices = {}; setCommunity(false);
-      accountMessage = 'Your Studio balance is unavailable. You can still save device drafts.';
+      accountMessage = 'Your Studio balance is unavailable. Your device drafts are still available.';
     }
     refresh.disabled = false;
     refreshControls(); renderLibrary();
@@ -584,6 +595,8 @@
     byId('requestHelp').hidden = true;
     byId('refreshStatus').hidden = true;
     byId('refreshStatus').textContent = '';
+    const recovery = byId('libraryRecovery');
+    if (recovery) recovery.hidden = true;
     byId('refresh').disabled = false;
     librarySequence++; setCommunity(false); online = false; available = false; prices = {}; byId('consent').checked = false;
     accountMessage = '';

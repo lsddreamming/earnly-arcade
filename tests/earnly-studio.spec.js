@@ -40,6 +40,58 @@ test('Studio preview saves device drafts, restores and remixes them without send
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('Studio Library offers the testing route and keeps same-account creations after a server error', async ({page}) => {
+  const path = require('node:path');
+  const {readFile} = require('node:fs/promises');
+  await page.route('https://earnlyarcade.com/**', async route => {
+    const name = path.basename(new URL(route.request().url()).pathname);
+    if (!/^earnly-studio\.(html|js|css)$/.test(name)) return route.abort();
+    const type = {html:'text/html', js:'application/javascript', css:'text/css'}[name.split('.').at(-1)];
+    await route.fulfill({contentType:type, body:await readFile(path.join(__dirname,'..',name))});
+  });
+  await page.addInitScript(() => {
+    window.libraryStatus = 500;
+    window.supabase = {createClient: () => ({auth:{
+      getUser: async () => ({data:{user:null}}),
+      onAuthStateChange: callback => { callback('INITIAL_SESSION',null); }
+    }})};
+    window.EarnlyCloud = {
+      user: async () => ({id:'fixture-owner'}),
+      client: {functions:{invoke: async (_name,{body}) => {
+        if (body.action !== 'library') throw Error('Unexpected fixture action');
+        if (window.libraryStatus !== 200) return {error:{context:{status:window.libraryStatus}}};
+        return {data:{credits:1,enabled:false,jobs:[
+          {id:'private-fixture',kind:'image',ratio:'9:16',state:'ready',title:'Private fixture creation'}
+        ]}};
+      }}}
+    };
+  });
+  await page.goto('https://earnlyarcade.com/earnly-studio.html#library');
+  const recovery = page.getByRole('complementary',{name:'Library recovery'});
+  const refresh = page.getByRole('button',{name:'Refresh',exact:true});
+  const creation = page.getByRole('heading',{name:'Private fixture creation'});
+  await expect(page.locator('#refreshStatus')).toHaveText('Couldn’t load your creations. Tap Refresh to try again.');
+  const testingLibrary = recovery.getByRole('link',{name:'Open Testing Library'});
+  await expect(testingLibrary).toHaveAttribute('href','earnly-studio.html?pilot=testing#library');
+  await expect(recovery.getByRole('link',{name:'Sign in to Earnly Arcade'})).toBeHidden();
+  await expect(page.getByRole('heading',{name:'Device drafts'})).toBeVisible();
+  await page.evaluate(() => { window.libraryStatus = 200; });
+  await refresh.click();
+  await expect(creation).toBeVisible();
+  await expect(recovery).toBeHidden();
+  await page.evaluate(() => { window.libraryStatus = 500; });
+  await refresh.click();
+  await expect(recovery).toBeVisible();
+  await expect(creation).toBeVisible();
+  await page.evaluate(() => { window.libraryStatus = 401; });
+  await refresh.click();
+  await expect(creation).toBeHidden();
+  await expect(recovery.getByRole('link',{name:'Sign in to Earnly Arcade'})).toHaveAttribute('href','account.html');
+  await testingLibrary.click();
+  await expect(page).toHaveURL(/\?pilot=testing#library$/);
+  await expect(page.getByRole('button',{name:'Sign in to Studio'})).toBeVisible();
+});
+
 test('authenticated Studio fixture reuses the same reservation after an ambiguous response',async ({page})=>{
   // Serve only the local checkout under its integrated origin. No live RPCs.
   const path=require('node:path');
