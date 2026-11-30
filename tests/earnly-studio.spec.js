@@ -13,6 +13,10 @@ test('Studio preview saves device drafts, restores and remixes them without send
   await prompt.fill('Spuddy flips a moon pancake.');
   await page.getByRole('button',{name:'Save draft'}).click();
   await expect(page.getByRole('heading',{name:'Device drafts'})).toBeVisible();
+  const accountOptions = page.getByRole('complementary', {name:'Optional Earnly account'});
+  await expect(accountOptions.getByRole('link',{name:'Sign in',exact:true})).toHaveAttribute('href','account.html');
+  await expect(accountOptions.getByRole('link',{name:'Create a free account'})).toHaveAttribute('href','account.html#create-account');
+  await expect(accountOptions.getByRole('link',{name:'Forgot password?'})).toHaveAttribute('href','account.html#reset-password');
   await page.reload();
   const draft = page.locator('#drafts article');
   await expect(draft).toHaveCount(1);
@@ -71,6 +75,7 @@ test('authenticated Studio fixture reuses the same reservation after an ambiguou
   await expect(page.locator('#requestHelp')).toBeVisible();
   await page.locator('#generate').click();
   await expect(page.locator('#jobs article')).toHaveCount(1);
+  await expect(page.locator('#studioAccountOptions')).toBeHidden();
   await expect(page.locator('#jobs article')).toContainText('Waiting for a moderator to approve your prompt');
   await expect(page.locator('#jobs article')).toContainText('No ad or game is required.');
   const calls=await page.evaluate(()=>window.studioFixtureRequests);

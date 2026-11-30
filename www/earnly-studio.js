@@ -407,6 +407,7 @@
       : userId ? 'Signed in · Studio balance unavailable' : 'Sign in with your Earnly testing account';
     byId('balance').textContent = online ? 'Studio balance · ' + credits + ' credits' : '';
     byId('refresh').hidden = !userId;
+    byId('studioAccountOptions').hidden = testingPilot || !!userId;
     byId('admin').hidden = !online || !admin;
     byId('reward').hidden = !(online && adOffer && window.EarnlyNativeAds?.isNative && !window.EarnlyNativeAds.testMode);
     byId('creditOfferLink').hidden = !eligible || credits >= cost || byId('reward').hidden;
