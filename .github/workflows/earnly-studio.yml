@@ -7,6 +7,7 @@ on:
       - 'scripts/test-earnly-studio*'
       - 'supabase/**/earnly-studio/**'
       - 'supabase/migrations/*earnly_studio*'
+      - 'supabase/migrations/*_restrict_arcade_guest_writes.sql'
       - '.github/workflows/earnly-studio.yml'
   workflow_dispatch:
 permissions:
@@ -30,6 +31,7 @@ jobs:
       - run: node scripts/test-earnly-studio-owner.mjs
       - run: node scripts/test-earnly-studio-media.mjs
       - run: node --experimental-strip-types scripts/test-earnly-studio-stripe.mjs
+      - run: node scripts/test-earnly-studio-guest-arcade-policy.mjs
   concurrent-reservations:
     runs-on: ubuntu-latest
     services:
