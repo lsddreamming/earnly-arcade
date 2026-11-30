@@ -12,6 +12,7 @@
   const integrated = ['earnlyarcade.com', 'www.earnlyarcade.com'].includes(location.hostname) ||
     (location.protocol === 'capacitor:' && location.hostname === 'localhost');
   const starters = [
+    ['Drift reef', 'Motion study', 'game-preview-big-fish-energy.webp', 'A tiny reef fish races through sunlit coral, scattering bubbles like strings of pearls.'],
     ['After hours', 'Cinematic', 'game-preview-neon-drift.webp', 'A driverless toy racer glides around an empty neon arcade. The camera follows its reflection in the polished floor.'],
     ['Mooncake mishap', 'Comedy', 'game-preview-spuds-kitchen.webp', 'Spuddy flips a pancake in a tiny diner. It sails through the skylight and a sleepy moon takes a bite.'],
     ['Cosmic Spuddy', 'Fantasy', 'game-preview-spuddy-evolution.webp', 'A potato superhero opens a violet portal in a mushroom forest. Tiny floating lanterns follow him through.']
@@ -71,21 +72,60 @@
     window.scrollTo(0, 0);
   }
   for (const [title, style, art, prompt] of starters) {
-    const item = button('', () => {
-      edit({prompt, kind:'video', ratio:'9:16', style});
-      location.hash = 'create';
-    });
-    item.className = 'starter';
+    const item = element('article');
+    item.className = 'scene';
     const image = element('img');
     image.src = art;
-    image.alt = '';
-    image.loading = 'lazy';
-    const copy = element('span');
-    copy.className = 'starter-copy';
-    copy.append(element('small', style), element('b', title));
+    image.alt = title + ' · original Earnly Arcade artwork';
+    image.loading = byId('starters').childElementCount ? 'lazy' : 'eager';
+    const copy = element('div');
+    copy.className = 'scene-copy';
+    const remix = button('Remix scene ↗', () => {
+      edit({prompt, kind:'image', ratio:'9:16', style:style === 'Motion study' ? 'Cinematic' : style});
+      location.hash = 'create';
+      byId('scene-settings').open = false;
+    });
+    remix.className = 'primary';
+    remix.setAttribute('aria-label', 'Remix ' + title);
+    copy.append(element('small', 'Example artwork · ' + style), element('h2', title),
+      element('p', prompt), remix);
     item.append(image, copy);
+    if (style === 'Motion study') {
+      const clip = element('video');
+      clip.className = 'scene-video';
+      clip.muted = true;
+      clip.playsInline = true;
+      clip.loop = true;
+      clip.preload = 'none';
+      clip.hidden = true;
+      clip.src = 'studio-reef-study.mp4';
+      clip.setAttribute('aria-label', 'Drift reef · five-second animated artwork');
+      const play = button('Play motion study', async () => {
+        if (!clip.paused) { clip.pause(); return; }
+        try { await clip.play(); }
+        catch { tell('This browser could not play the motion study.'); }
+      });
+      clip.addEventListener('playing', () => { clip.hidden = false; play.textContent = 'Pause motion'; });
+      clip.addEventListener('pause', () => { play.textContent = 'Play motion study'; });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) clip.pause(); });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+          if (!entry.isIntersecting) clip.pause();
+        }).observe(item);
+      }
+      item.prepend(clip);
+      copy.append(play);
+    }
     byId('starters').append(item);
   }
+  let suggestionIndex = 0;
+  byId('suggest').onclick = () => {
+    if (byId('prompt').value.trim() && !window.confirm('Replace this prompt with a new idea?')) return;
+    byId('prompt').value = starters[suggestionIndex][3];
+    suggestionIndex = (suggestionIndex + 1) % starters.length;
+    byId('prompt').dispatchEvent(new Event('input', {bubbles:true}));
+    byId('prompt').focus();
+  };
   const challenges = [
     ['Midnight at the diner','Spuddy sneaks into a moonlit diner to bake a birthday cake for the moon.'],
     ['A storm in a teacup','Spuddy sails a teacup across a puddle while a tiny storm cloud follows the boat.'],
@@ -360,7 +400,7 @@
     byId('consentRow').hidden = !eligible;
     byId('save').textContent = draftId ? 'Save changes' : 'Save draft';
     byId('availability').textContent = eligible ? (credits < cost ? 'You need more Studio credits to send this request. You can still save a draft.' : 'Generate sends your prompt for review. Track it in My Library. You can leave while you wait.') :
-      accountMessage || 'Drafts are saved on this device. AI generation is closed during this preview.';
+      accountMessage || 'Public generation is paused until funded creations are available. You can save this idea on your device.';
     const wallet = byId('pilotWallet');
     if (wallet) wallet.textContent = online
       ? credits + ' Studio Credit' + (credits === 1 ? '' : 's') + (available ? ' · Private pilot' : ' · Image and video generation paused')
@@ -469,7 +509,11 @@
       opts.append(button('Remix prompt', () => { edit(job); location.hash = 'create'; }));
       card.append(element('small', job.kind + ' · ' + (jobLabels[job.state] || 'Pending')), element('p', job.prompt), opts);
       if (['review','queued','dispatching','submitted','output_review','uncertain'].includes(job.state)) {
-        card.insertBefore(element('p', 'You can leave this page. Check My Library for updates. No ad or game is required.'), opts);
+        const progress = element('p', 'Your creation is coming to life! No ad or game is required.');
+        const games = element('a', 'Play a game while you wait ↗');
+        games.href = 'games.html';
+        card.insertBefore(progress, opts);
+        opts.append(games);
       }
       if (job.state === 'ready' && typeof job.url === 'string') {
         let mediaUrl;
@@ -567,7 +611,7 @@
       if (sequence !== accountSequence) return;
       selectAccount(current);
       if (userId) await refreshLibrary();
-      else { accountMessage = 'You can save drafts on this device. Generation requires an eligible Earnly account.'; refreshControls(); renderLibrary(); }
+      else { accountMessage = 'Public generation is paused until funded creations are available. You can save this idea on your device.'; refreshControls(); renderLibrary(); }
     } catch {
       if (sequence !== accountSequence) return;
       selectAccount(null);
@@ -696,3 +740,4 @@
   }
   refreshControls(); navigate(); connect();
 })();
+
