@@ -23,6 +23,9 @@ Deno.serve(async req=>{
   if(!token)return response({error:'Sign in required'},401);
   const {data:{user},error}=await db.auth.getUser(token);
   if(error||!user)return response({error:'Sign in required'},401);
+  // Guest identities must enter through a dedicated, funded flow. The
+  // existing account and pilot actions only accept permanent accounts.
+  if(user.is_anonymous===true)return response({error:'Guest creation is not available yet'},403);
   try {
     const text=await req.text();
     if(text.length>720000)return response({error:'Request too large'},413);
