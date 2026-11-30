@@ -1,4 +1,4 @@
-const CACHE_NAME = 'earnly-key-bay-20261116';const CORE_ASSETS = [
+const CACHE_NAME = 'earnly-tap-rush-20261130';const CORE_ASSETS = [
  './star-defender.css?v=3','./star-defender-scene.js?v=1','./star-defender-flight.js?v=1',
  './lane-runner.css?v=1','./shape-fit.css?v=1','./shape-fit-rules.js?v=1','./mini-games.js?v=depth-polish-1',
  './spuddy-turf.html','./spuddy-turf.css?v=1','./spuddy-turf-engine.js?v=1','./spuddy-turf-renderer.js?v=1','./spuddy-turf.js?v=1',
@@ -33,7 +33,7 @@ const CACHE_NAME = 'earnly-key-bay-20261116';const CORE_ASSETS = [
   './terms.html',
   './snake.html',
   './blockdrop.html',
-  './taprush.html',
+  './taprush.html', './taprush-page.css?v=1', './taprush-page.js?v=1',
   './memory.html',
   './dodger.html', './dodger-progression.js', './dodger-audio.js',
   './brickbreaker.html',
@@ -56,7 +56,7 @@ const CACHE_NAME = 'earnly-key-bay-20261116';const CORE_ASSETS = [
   './arcade.css',
   './premium.css',
   './arcade.js',
-  './cloud.js',
+  './cloud.js', './arcade.js?v=tap-rush-1', './cloud.js?v=tap-rush-1',
   './manifest.webmanifest',
   './earnly-icon.svg'
 ];

@@ -1345,7 +1345,7 @@ const Arcade = (() => {
     setNumber('arcadeChallengeProgress', Math.max(number('arcadeChallengeProgress'), Math.floor(Number(metric) || 0)));
   }
 
-  function recordResult(game, metric) {
+  function recordResult(game, metric, { publishBest = true, announceBest = true } = {}) {
     refreshDaily();
 
     const previousBest = best(game).value;
@@ -1413,6 +1413,7 @@ const Arcade = (() => {
       metric:cleanMetric,
       best:currentBest.value,
       newBest,
+      ...(!publishBest ? { publishBest:false } : {}),
       xpAward,
       performanceXP,
       level:xpResult.status.level,
@@ -1425,7 +1426,7 @@ const Arcade = (() => {
     } else if (xpResult.leveledUp) {
       feedback('level');
       toast('⬆️ Level up! You reached Level ' + xpResult.afterLevel);
-    } else if (newBest) {
+    } else if (newBest && announceBest) {
       feedback('newBest');
       toast('🏆 New best! ' + currentBest.display);
     }
@@ -1723,6 +1724,7 @@ const Arcade = (() => {
       playsLeft = 0,
       game = '',
       badgeText = '',
+      showLeaderboard = true,
       onReplay = null,
       onMorePlays = null,
       pendingRun = false,
@@ -1826,7 +1828,7 @@ const Arcade = (() => {
       main.append(bestTarget);
     }
 
-    const rankDetails = game ? document.createElement('details') : null;
+    const rankDetails = game && showLeaderboard ? document.createElement('details') : null;
     const rankSummary = rankDetails ? document.createElement('summary') : null;
     if (rankDetails) {
       rankDetails.className = 'result-run-details';
@@ -1836,7 +1838,7 @@ const Arcade = (() => {
     const leaderboardBox = document.createElement('div');
     leaderboardBox.className = 'result-leaderboard';
     leaderboardBox.setAttribute('aria-live', 'polite');
-    if (game) {
+    if (rankDetails) {
       leaderboardBox.innerHTML =
         '<div class="result-leaderboard-head"><strong>🏆 WORLD TOP 3</strong><span>Checking rank…</span></div>' +
         '<div class="result-leaderboard-loading">Loading global scores…</div>';
