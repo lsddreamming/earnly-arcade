@@ -6,7 +6,7 @@ test('Studio preview saves device drafts, restores and remixes them without send
     if (req.method() === 'POST') requests.push(req.url());
   });
   await page.goto('/earnly-studio.html');
-  await page.getByRole('button',{name:'Comedy Mooncake mishap'}).click();
+  await page.getByRole('button',{name:'Remix Mooncake mishap'}).click();
   await expect(page.getByLabel('Style')).toHaveValue('Comedy');
   await expect(page.getByRole('button',{name:'Generate',exact:true})).toBeDisabled();
   const prompt = page.getByRole('textbox',{name:'Your prompt'});
@@ -61,6 +61,7 @@ test('authenticated Studio fixture reuses the same reservation after an ambiguou
     }}}};
   });
   await page.goto('https://earnlyarcade.com/earnly-studio.html#create');
+  await page.locator('input[name=kind][value=video]').check();
   await expect(page.locator('#cost')).toHaveText('10 Studio Credits');
   await page.locator('#prompt').fill('A tiny potato pilots a toy helicopter.');
   await expect(page.locator('#generate')).toBeDisabled();
