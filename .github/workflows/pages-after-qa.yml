@@ -89,6 +89,7 @@ jobs:
           # Starter picture previews are WebP files. Without them the live
           # catalog removes 3 of its 4 preview cards' images on load.
           cp -- ./*.webp _pages/
+          cp -- ./studio-reef-study.mp4 _pages/
           cp -- ./*.woff2 _pages/
           cp -- ./metal-mayhem-*-LICENSE.txt _pages/
           cp -- ./sitemap.xml ./robots.txt ./ads.txt ./app-ads.txt _pages/
@@ -99,6 +100,8 @@ jobs:
           test "$(cat _pages/CNAME)" = 'earnlyarcade.com'
           test -s _pages/index.html
           test -s _pages/www/index.html
+          test -s _pages/studio-reef-study.mp4
+          cmp -- _pages/studio-reef-study.mp4 _pages/www/studio-reef-study.mp4
           # Verify all three photographic starter previews are packaged at
           # the root and under the native mirror before deployment begins.
           for asset in game-preview-neon-slice.webp game-preview-snake.webp game-preview-bubble-pop.webp game-preview-big-fish-energy.webp; do
@@ -186,6 +189,7 @@ jobs:
           # BIG FISH ENERGY must match this exact tested release on both hosts.
           files += [prefix + name for prefix in ['', 'www/'] for name in ['big-fish-energy.html', 'big-fish-energy.css', 'big-fish-energy-engine.js', 'big-fish-energy-renderer.js', 'big-fish-energy-rewards.js', 'big-fish-energy.js', 'game-preview-big-fish-energy.webp']]
           files += [prefix + name for prefix in ['', 'www/'] for name in ['spuddy-evolution.html', 'spuddy-evolution.css', 'spuddy-evolution-engine.js', 'spuddy-evolution-3d.js', 'spuddy-evolution.js']]
+          files += [prefix + name for prefix in ['', 'www/'] for name in ['earnly-studio.html', 'earnly-studio.css', 'earnly-studio.js', 'studio-reef-study.mp4']]
           for host in hosts:
               for file in files:
                   expected = pathlib.Path(file).read_bytes()
