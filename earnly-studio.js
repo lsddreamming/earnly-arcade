@@ -29,6 +29,7 @@
   let submitting = false;
   let draftId = '';
   let librarySequence = 0;
+  let accountSequence = 0;
   let noticeTimer;
   let pendingRequest = null;
   let accountMessage = '';
@@ -520,6 +521,7 @@
     try {
       const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio', {body:{action:'library'}});
       if (sequence !== librarySequence) return;
+      if ([401, 403].includes(error?.context?.status)) jobs = [];
       if (error || !Array.isArray(data?.jobs) || !Number.isSafeInteger(data.credits)) throw Error();
       const newlyReady=data.jobs.filter(job=>job.state==='ready'&&jobs.some(old=>old.id===job.id&&old.state!=='ready'));
       online = true; available = data.enabled === true; credits = data.credits; jobs = data.jobs;
@@ -535,30 +537,43 @@
       accountMessage = available ? '' : 'Generation is currently paused. Your existing jobs remain in My Library.';
     } catch {
       if (sequence !== librarySequence) return;
-      if (!status.hidden) status.textContent = 'Couldn’t check your creations. Tap Refresh to try again.';
-      online = false; available = false; credits = null; jobs = []; prices = {}; setCommunity(false);
-      accountMessage = 'Studio generation is unavailable for this account. You can still save device drafts.';
+      status.hidden = false;
+      status.textContent = 'Couldn’t refresh. Try again.';
+      online = false; available = false; credits = null; prices = {}; setCommunity(false);
+      accountMessage = 'Your Studio balance is unavailable. You can still save device drafts.';
     }
     refresh.disabled = false;
     refreshControls(); renderLibrary();
   }
+  function selectAccount(current) {
+    if (userId === (current?.id || '')) return;
+    const previous=byId('sandboxStore'),container=previous.cloneNode(false);
+    previous.replaceWith(container);
+    if(!testingPilot && current?.app_metadata?.studio_billing_tester)import('./earnly-studio-billing.js').then(m=>m.openSandboxStore(container,current)).catch(()=>{container.textContent='Sandbox storefront unavailable.';});
+    clearSource(); userId = current?.id || ''; draftId = ''; adOffer = false; adTicket = null; byId('rewardStatus').textContent = ''; pendingRequest = null; jobs = []; credits = null;
+    byId('requestHelp').hidden = true;
+    byId('refreshStatus').hidden = true;
+    byId('refreshStatus').textContent = '';
+    byId('refresh').disabled = false;
+    librarySequence++; setCommunity(false); online = false; available = false; prices = {}; byId('consent').checked = false;
+    accountMessage = '';
+    refreshControls();
+    renderLibrary();
+  }
   async function accountChanged() {
+    const sequence = ++accountSequence;
     try {
       const current = await window.EarnlyCloud?.user();
-      if (userId !== (current?.id || '')) {
-        const previous=byId('sandboxStore'),container=previous.cloneNode(false);
-        previous.replaceWith(container);
-        if(!testingPilot && current?.app_metadata?.studio_billing_tester)import('./earnly-studio-billing.js').then(m=>m.openSandboxStore(container,current)).catch(()=>{container.textContent='Sandbox storefront unavailable.';});
-        clearSource(); userId = current?.id || ''; draftId = ''; adOffer = false; adTicket = null; byId('rewardStatus').textContent = ''; pendingRequest = null; jobs = []; credits = null;
-        byId('requestHelp').hidden = true;
-        byId('refreshStatus').hidden = true;
-        byId('refreshStatus').textContent = '';
-        byId('refresh').disabled = false;
-        librarySequence++; setCommunity(false); online = false; available = false; prices = {}; byId('consent').checked = false;
-      }
+      if (sequence !== accountSequence) return;
+      selectAccount(current);
       if (userId) await refreshLibrary();
       else { accountMessage = 'You can save drafts on this device. Generation requires an eligible Earnly account.'; refreshControls(); renderLibrary(); }
-    } catch { accountMessage = 'Account connection unavailable. Device drafts are available.'; refreshControls(); }
+    } catch {
+      if (sequence !== accountSequence) return;
+      selectAccount(null);
+      accountMessage = 'Account connection unavailable. Device drafts are available.';
+      refreshControls();
+    }
   }
   byId('composer').addEventListener('input', event => {
     if (event.target.name === 'kind' && event.target.value !== 'animation') clearSource();
@@ -657,6 +672,8 @@
           finally { button.disabled = false; }
         };
         client.auth.onAuthStateChange((_event,session) => {
+          accountSequence++;
+          selectAccount(session?.user);
           identity.textContent = session?.user?.email ? 'Signed in as ' + session.user.email : '';
           switchAccount.hidden = !session;
           form.hidden = !!session;
