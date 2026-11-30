@@ -113,3 +113,15 @@ test('Studio can use equipped Spuddy artwork for a private animation draft',asyn
   expect(draft).toContain('superhero');
   expect(draft).not.toContain('base64');
 });
+
+test('Discover offers the still reef artwork and remixes it as an image', async ({page}) => {
+  await page.goto('/earnly-studio.html');
+  const reef = page.locator('#starters article').filter({has: page.getByRole('heading', {name:'Drift reef'})});
+  await expect(reef.getByRole('img', {name:/Drift reef/})).toBeVisible();
+  await expect(reef.locator('video')).toHaveCount(0);
+  await expect(reef.getByRole('button')).toHaveCount(1);
+  await reef.getByRole('button', {name:'Remix Drift reef'}).click();
+  await expect(page.getByRole('textbox', {name:'Your prompt'})).toHaveValue(/A tiny reef fish/);
+  await expect(page.locator('input[name=kind][value=image]')).toBeChecked();
+  await expect(page.getByRole('button', {name:'Generate', exact:true})).toBeDisabled();
+});
