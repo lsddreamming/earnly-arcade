@@ -12,7 +12,7 @@
   const integrated = ['earnlyarcade.com', 'www.earnlyarcade.com'].includes(location.hostname) ||
     (location.protocol === 'capacitor:' && location.hostname === 'localhost');
   const starters = [
-    ['Drift reef', 'Motion study', 'game-preview-big-fish-energy.webp', 'A tiny reef fish races through sunlit coral, scattering bubbles like strings of pearls.'],
+    ['Drift reef', 'Cinematic', 'game-preview-big-fish-energy.webp', 'A tiny reef fish races through sunlit coral, scattering bubbles like strings of pearls.'],
     ['After hours', 'Cinematic', 'game-preview-neon-drift.webp', 'A driverless toy racer glides around an empty neon arcade. The camera follows its reflection in the polished floor.'],
     ['Mooncake mishap', 'Comedy', 'game-preview-spuds-kitchen.webp', 'Spuddy flips a pancake in a tiny diner. It sails through the skylight and a sleepy moon takes a bite.'],
     ['Cosmic Spuddy', 'Fantasy', 'game-preview-spuddy-evolution.webp', 'A potato superhero opens a violet portal in a mushroom forest. Tiny floating lanterns follow him through.']
@@ -81,7 +81,7 @@
     const copy = element('div');
     copy.className = 'scene-copy';
     const remix = button('Remix scene ↗', () => {
-      edit({prompt, kind:'image', ratio:'9:16', style:style === 'Motion study' ? 'Cinematic' : style});
+      edit({prompt, kind:'image', ratio:'9:16', style});
       location.hash = 'create';
       byId('scene-settings').open = false;
     });
@@ -90,32 +90,6 @@
     copy.append(element('small', 'Example artwork · ' + style), element('h2', title),
       element('p', prompt), remix);
     item.append(image, copy);
-    if (style === 'Motion study') {
-      const clip = element('video');
-      clip.className = 'scene-video';
-      clip.muted = true;
-      clip.playsInline = true;
-      clip.loop = true;
-      clip.preload = 'none';
-      clip.hidden = true;
-      clip.src = 'studio-reef-study.mp4';
-      clip.setAttribute('aria-label', 'Drift reef · five-second animated artwork');
-      const play = button('Play motion study', async () => {
-        if (!clip.paused) { clip.pause(); return; }
-        try { await clip.play(); }
-        catch { tell('This browser could not play the motion study.'); }
-      });
-      clip.addEventListener('playing', () => { clip.hidden = false; play.textContent = 'Pause motion'; });
-      clip.addEventListener('pause', () => { play.textContent = 'Play motion study'; });
-      document.addEventListener('visibilitychange', () => { if (document.hidden) clip.pause(); });
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(([entry]) => {
-          if (!entry.isIntersecting) clip.pause();
-        }).observe(item);
-      }
-      item.prepend(clip);
-      copy.append(play);
-    }
     byId('starters').append(item);
   }
   let suggestionIndex = 0;
@@ -407,6 +381,7 @@
       : userId ? 'Signed in · Studio balance unavailable' : 'Sign in with your Earnly testing account';
     byId('balance').textContent = online ? 'Studio balance · ' + credits + ' credits' : '';
     byId('refresh').hidden = !userId;
+    byId('studioAccountOptions').hidden = testingPilot || !!userId;
     byId('admin').hidden = !online || !admin;
     byId('reward').hidden = !(online && adOffer && window.EarnlyNativeAds?.isNative && !window.EarnlyNativeAds.testMode);
     byId('creditOfferLink').hidden = !eligible || credits >= cost || byId('reward').hidden;

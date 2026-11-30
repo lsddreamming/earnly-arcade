@@ -13,6 +13,10 @@ test('Studio preview saves device drafts, restores and remixes them without send
   await prompt.fill('Spuddy flips a moon pancake.');
   await page.getByRole('button',{name:'Save draft'}).click();
   await expect(page.getByRole('heading',{name:'Device drafts'})).toBeVisible();
+  const accountOptions = page.getByRole('complementary', {name:'Optional Earnly account'});
+  await expect(accountOptions.getByRole('link',{name:'Sign in',exact:true})).toHaveAttribute('href','account.html');
+  await expect(accountOptions.getByRole('link',{name:'Create a free account'})).toHaveAttribute('href','account.html#create-account');
+  await expect(accountOptions.getByRole('link',{name:'Forgot password?'})).toHaveAttribute('href','account.html#reset-password');
   await page.reload();
   const draft = page.locator('#drafts article');
   await expect(draft).toHaveCount(1);
@@ -71,6 +75,7 @@ test('authenticated Studio fixture reuses the same reservation after an ambiguou
   await expect(page.locator('#requestHelp')).toBeVisible();
   await page.locator('#generate').click();
   await expect(page.locator('#jobs article')).toHaveCount(1);
+  await expect(page.locator('#studioAccountOptions')).toBeHidden();
   await expect(page.locator('#jobs article')).toContainText('Waiting for a moderator to approve your prompt');
   await expect(page.locator('#jobs article')).toContainText('No ad or game is required.');
   const calls=await page.evaluate(()=>window.studioFixtureRequests);
@@ -107,4 +112,16 @@ test('Studio can use equipped Spuddy artwork for a private animation draft',asyn
   const draft=await page.evaluate(()=>localStorage.getItem('earnlyStudioDrafts:fixture-owner'));
   expect(draft).toContain('superhero');
   expect(draft).not.toContain('base64');
+});
+
+test('Discover offers the still reef artwork and remixes it as an image', async ({page}) => {
+  await page.goto('/earnly-studio.html');
+  const reef = page.locator('#starters article').filter({has: page.getByRole('heading', {name:'Drift reef'})});
+  await expect(reef.getByRole('img', {name:/Drift reef/})).toBeVisible();
+  await expect(reef.locator('video')).toHaveCount(0);
+  await expect(reef.getByRole('button')).toHaveCount(1);
+  await reef.getByRole('button', {name:'Remix Drift reef'}).click();
+  await expect(page.getByRole('textbox', {name:'Your prompt'})).toHaveValue(/A tiny reef fish/);
+  await expect(page.locator('input[name=kind][value=image]')).toBeChecked();
+  await expect(page.getByRole('button', {name:'Generate', exact:true})).toBeDisabled();
 });
