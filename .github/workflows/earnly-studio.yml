@@ -31,6 +31,7 @@ jobs:
       - run: node scripts/test-earnly-studio-community.mjs
       - run: node scripts/test-earnly-studio-owner.mjs
       - run: node scripts/test-earnly-studio-media.mjs
+      - run: node scripts/test-earnly-studio-private-library.mjs
       - run: node --experimental-strip-types scripts/test-earnly-studio-stripe.mjs
   concurrent-reservations:
     runs-on: ubuntu-latest
