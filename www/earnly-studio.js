@@ -391,19 +391,76 @@
     byId('watch').disabled = byId('cancelAd').disabled = adBusy;
   }
   function empty(text) { const node = element('p', text); node.className = 'empty'; return node; }
-  async function saveMedia(job, url) {
+  async function loadLinkedImages(owner, isCurrent) {
+    const cloud = window.EarnlyCloud;
+    const session = await cloud.session();
+    if (!isCurrent()) return [];
+    if (session?.user?.id !== owner || !session.access_token) throw Error();
+    const {data,error} = await cloud.client.functions.invoke('earnly-studio-link',{
+      method:'GET', headers:{Authorization:'Bearer ' + session.access_token}
+    });
+    if (error || !Array.isArray(data?.images)) throw Error();
+    return data.images;
+  }
+  function renderLinkedImages(images, status = '') {
+    const panel = byId('linkedGuestLibrary');
+    if (!panel) return;
+    const list = byId('linkedGuestImages');
+    const message = byId('linkedGuestStatus');
+    list.replaceChildren();
+    for (const image of images) {
+      const expiration = Date.parse(image.expires_at);
+      if (!(expiration > Date.now())) continue;
+      const card = element('article'); card.className = 'card';
+      card.append(element('h3',image.title || 'Guest image'),element('p',image.prompt));
+      const expiry = element('time',new Date(expiration).toLocaleDateString());
+      expiry.dateTime = image.expires_at;
+      const retention = element('p','Available until ');
+      retention.append(expiry);
+      card.append(retention);
+      let url;
+      try { url = new URL(image.url); } catch {}
+      if (url?.protocol === 'https:') {
+        const preview = element('img');
+        preview.alt = image.prompt;
+        preview.loading = 'lazy';
+        preview.referrerPolicy = 'no-referrer';
+        preview.src = url.href;
+        const actions = element('div'); actions.className = 'actions';
+        const original = element('a','Open original ↗');
+        original.href = url.href; original.target = '_blank'; original.rel = 'noopener noreferrer';
+        actions.append(button('Save or share file',() => saveMedia(image,url.href,true)),original);
+        card.append(preview,actions);
+      } else {
+        card.append(element('p','Preview unavailable. Tap Refresh to try again.'));
+      }
+      list.append(card);
+    }
+    message.textContent = status;
+    message.hidden = !status;
+    panel.hidden = !list.childElementCount && !status;
+  }
+  async function saveMedia(job, url, linked = false) {
     const owner = userId;
     const ownerSequence = accountSequence;
     const sameOwner = () => owner === userId && ownerSequence === accountSequence;
     const requestOptions = {credentials:'omit',referrerPolicy:'no-referrer'};
     try {
+      if (linked && !(Date.parse(job.expires_at) > Date.now())) throw Error();
       let response = await fetch(url, requestOptions);
       if (!sameOwner()) return;
       if ([400,401,403].includes(response.status)) {
-        const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio',{body:{action:'library'}});
+        let rows;
+        if (linked) {
+          rows = await loadLinkedImages(owner,sameOwner);
+        } else {
+          const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio',{body:{action:'library'}});
+          if (error || !Array.isArray(data?.jobs)) throw Error();
+          rows = data.jobs;
+        }
         if (!sameOwner()) return;
-        if (error || !Array.isArray(data?.jobs)) throw Error();
-        const current = data.jobs.find(row => row.id === job.id && row.state === 'ready');
+        const current = rows.find(row => row.id === job.id &&
+          (linked ? Date.parse(row.expires_at) > Date.now() : row.state === 'ready'));
         const fresh = new URL(current?.url);
         if (fresh.protocol !== 'https:' || fresh.href === url) throw Error();
         response = await fetch(fresh.href, requestOptions);
@@ -554,17 +611,21 @@
       }
       list.append(card);
     }
-    if (!list.childElementCount) list.append(empty(online ? 'Your submitted jobs will appear here.' :
+    if (!list.childElementCount) list.append(empty(online ? 'Creations you make while signed in will appear here.' :
       accountMessage || 'AI generation is closed during this preview. Explore your drafts below.'));
   }
   async function refreshLibrary(manual = false) {
     if (!userId) return;
     const sequence = ++librarySequence;
+    const owner = userId;
+    const authSequence = accountSequence;
+    const linkedIsCurrent = () => sequence === librarySequence && owner === userId && authSequence === accountSequence;
     const status = byId('refreshStatus');
     const refresh = byId('refresh');
     const recovery = byId('libraryRecovery');
     const signIn = byId('librarySignIn');
     let accessStatus;
+    let loadLinked = false;
     if (manual) {
       status.hidden = false;
       status.textContent = 'Checking your creations…';
@@ -589,6 +650,7 @@
       prices = data.prices || {}; admin = data.admin === true; adOffer = data.adOffer === true;
       accountMessage = available ? '' : 'Generation is currently paused. Your existing jobs remain in My Library.';
       if (recovery) recovery.hidden = true;
+      loadLinked = !testingPilot && !!byId('linkedGuestLibrary') && data.linkedGuestLibrary === true;
     } catch {
       if (sequence !== librarySequence) return;
       status.hidden = false;
@@ -604,6 +666,17 @@
     }
     refresh.disabled = false;
     refreshControls(); renderLibrary();
+    if (!linkedIsCurrent()) return;
+    if (!loadLinked) {
+      renderLinkedImages([]);
+      return;
+    }
+    try {
+      const images = await loadLinkedImages(owner,linkedIsCurrent);
+      if (linkedIsCurrent()) renderLinkedImages(images);
+    } catch {
+      if (linkedIsCurrent()) renderLinkedImages([],'Couldn’t load your guest images. Tap Refresh to try again.');
+    }
   }
   function selectAccount(current) {
     if (userId === (current?.id || '')) return;
@@ -624,6 +697,7 @@
   }
   async function accountChanged() {
     const sequence = ++accountSequence;
+    renderLinkedImages([]);
     try {
       const current = await window.EarnlyCloud?.user();
       if (sequence !== accountSequence) return;

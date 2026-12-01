@@ -5,6 +5,10 @@ const jwt = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const maxTokenLength = 8192;
 const maxBodyLength = 9000;
 
+export function guestAccountLinkAvailable(projectUrl, enabled) {
+  return enabled === true && projectUrl === arcadeProject;
+}
+
 function signedSession(claims, anonymous) {
   return claims?.iss === arcadeProject+'/auth/v1' &&
     claims.aud === 'authenticated' && claims.role === 'authenticated' &&
@@ -60,7 +64,7 @@ export function createGuestAccountLinkHandler({projectUrl, enabled, verify, reco
       headers['Access-Control-Allow-Headers'] = 'authorization, apikey, content-type, x-client-info';
       headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
     }
-    if (!enabled || projectUrl !== arcadeProject) return reply({error:'Account linking is unavailable'},404);
+    if (!guestAccountLinkAvailable(projectUrl,enabled)) return reply({error:'Account linking is unavailable'},404);
     if (req.method === 'OPTIONS') return new Response(null,{status:204,headers});
     if (req.method !== 'GET' && req.method !== 'POST') return reply({error:'GET or POST required'},405);
 

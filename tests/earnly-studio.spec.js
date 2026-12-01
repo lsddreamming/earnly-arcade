@@ -249,6 +249,95 @@ test('Studio renews an expired private file link only for the active owner', asy
   expect(await page.evaluate(()=>window.fixtureShares)).toEqual(['earnly-studio-fixture-image.png']);
 });
 
+test('Studio privately shows eligible linked images and clears them when the Arcade account changes', async ({page}) => {
+  const path = require('node:path');
+  const {readFile} = require('node:fs/promises');
+  const types = {html:'text/html',js:'text/javascript',css:'text/css'};
+  await page.route('**/*',async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== 'https://earnlyarcade.com') return route.abort();
+    if (url.pathname === '/fixture-linked/expired') return route.fulfill({status:403});
+    if (url.pathname === '/fixture-linked/fresh') {
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZioAAAAASUVORK5CYII=','base64');
+      return route.fulfill({contentType:'image/png',body:png});
+    }
+    const name = path.basename(url.pathname);
+    if (!/^(earnly-studio\.(html|js|css)|studio-layout\.css)$/.test(name)) return route.abort();
+    return route.fulfill({contentType:types[name.split('.').at(-1)],body:await readFile(path.join(__dirname,'..',name))});
+  });
+  await page.addInitScript(() => {
+    let owner = 'owner-fixture';
+    let calls = 0;
+    let pendingAccount;
+    window.fixtureShares = [];
+    window.linkedRequests = [];
+    const baseLibrary = () => ({data:{credits:0,linkedGuestLibrary:true,jobs:[
+      {id:'owned',kind:'image',state:'ready',prompt:'Existing creation'}
+    ]}});
+    window.switchLinkedAccount = () => {
+      owner = 'other-fixture';
+      pendingAccount = new Promise(resolve => {window.releaseLinkedAccount = resolve;});
+      window.dispatchEvent(new Event('earnly-cloud-auth-change'));
+    };
+    Object.defineProperty(navigator,'canShare',{value:()=>true});
+    Object.defineProperty(navigator,'share',{value:async ({files}) => {window.fixtureShares.push(files[0].name);}});
+    window.EarnlyCloud = {
+      user:async () => { await pendingAccount; return {id:owner}; },
+      session:async () => ({user:{id:owner},access_token:owner+'.mock.token'}),
+      client:{functions:{invoke:async (name,options) => {
+        if (name === 'earnly-studio' && options.body?.action === 'library') return baseLibrary();
+        if (name !== 'earnly-studio-link' || options.method !== 'GET') throw Error('Unexpected action');
+        window.linkedRequests.push(options.headers.Authorization);
+        if (owner !== 'owner-fixture') return {data:{images:[]}};
+        calls++;
+        if (calls === 3) await new Promise(resolve => {window.releaseLinkedRead = resolve;});
+        const expires_at = new Date(Date.now()+86400000).toISOString();
+        return {data:{images:[
+          {id:'guest-image',title:'Guest image fixture',prompt:'A moonlit garden',expires_at,
+            url:'https://earnlyarcade.com/fixture-linked/'+(calls === 1 ? 'expired' : 'fresh')},
+          {id:'missing',title:'Missing preview fixture',prompt:'A quiet mountain',expires_at,url:null},
+          {id:'old',title:'Expired fixture',prompt:'Old image',expires_at:'2000-01-01T00:00:00Z'}
+        ]}};
+      }}}
+    };
+    const pilotSession = {user:{id:'testing-fixture'}};
+    window.supabase = {createClient: () => ({
+      auth:{getUser:async()=>({data:pilotSession}),onAuthStateChange: fn => fn('INITIAL_SESSION',pilotSession)},
+      functions:{invoke:async (name) => {
+        if (name !== 'earnly-studio') window.linkedRequests.push('Unexpected Testing lookup');
+        return baseLibrary();
+      }}
+    })};
+  });
+  await page.goto('https://earnlyarcade.com/earnly-studio.html#library');
+  const linked = page.getByRole('region',{name:'Images from your guest session'});
+  await expect(linked.getByRole('heading',{name:'Guest image fixture',exact:true})).toBeVisible();
+  await expect(linked.getByText('Available until',{exact:false}).first()).toBeVisible();
+  await expect(linked.getByText('Preview unavailable. Tap Refresh to try again.')).toBeVisible();
+  await expect(linked.getByRole('heading',{name:'Expired fixture',exact:true})).toHaveCount(0);
+  await expect(linked.getByRole('button',{name:/Delete|Rename|Publish|Frame/})).toHaveCount(0);
+  await expect(page.locator('#jobs')).toContainText('Existing creation');
+  await linked.getByRole('button',{name:'Save or share file'}).click();
+  await expect.poll(()=>page.evaluate(()=>window.fixtureShares)).toEqual(['earnly-studio-guest-image.png']);
+  expect(await page.evaluate(()=>window.linkedRequests)).toEqual(['Bearer owner-fixture.mock.token','Bearer owner-fixture.mock.token']);
+  await page.getByRole('button',{name:'Refresh',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>typeof window.releaseLinkedRead)).toBe('function');
+  await page.evaluate(()=>window.switchLinkedAccount());
+  await expect(linked).toBeHidden();
+  await page.evaluate(()=>{
+    window.releaseLinkedRead();
+    window.releaseLinkedAccount();
+  });
+  await expect.poll(()=>page.evaluate(()=>window.linkedRequests.at(-1))).toBe('Bearer other-fixture.mock.token');
+  await expect(linked).toBeHidden();
+  await expect(page.locator('#linkedGuestImages article')).toHaveCount(0);
+
+  await page.goto('https://earnlyarcade.com/earnly-studio.html?pilot=testing#library');
+  await expect(page.locator('#jobs')).toContainText('Existing creation');
+  await expect(linked).toBeHidden();
+  expect(await page.evaluate(()=>window.linkedRequests)).toEqual([]);
+});
+
 test('Studio explains an early ad dismissal and waits for the server after completion', async ({page}) => {
   const path = require('node:path');
   const {readFile} = require('node:fs/promises');

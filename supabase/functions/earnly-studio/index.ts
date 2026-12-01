@@ -1,6 +1,10 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.57.4';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import {googleKeys,verifyReceipt} from '../ad-bonus/verify.ts';
+import {guestAccountLinkAvailable} from '../earnly-studio-link/handler.mjs';
+const linkedGuestLibrary=guestAccountLinkAvailable(
+  Deno.env.get('SUPABASE_URL')?.replace(/\/$/,''),Deno.env.get('STUDIO_GUEST_LINK_ENABLED')==='true'
+);
 const adUnit=Deno.env.get('STUDIO_ADMOB_UNIT')||'';
 const adConfigured=/^ca-app-pub-8864401806510610\/\d{10}$/.test(adUnit)&&!['8249888009','1831908609'].includes(adUnit.split('/')[1]);
 const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
@@ -59,7 +63,8 @@ Deno.serve(async req=>{
       }));
       const pool=adConfigured&&acct?.pilot?checked(await db.from('studio_ad_pool').select('enabled,remaining,reward').single()):null;
       const models=checked(await db.from('studio_models').select('kind,credits').eq('enabled',true));
-      return response({community:!!(cfg.community_enabled&&acct?.community_eligible&&acct?.pilot),adOffer:!!(pool?.enabled&&pool.remaining>=pool.reward&&cfg.enabled&&Date.parse(cfg.quote_expires)>Date.now()),prices:Object.fromEntries(models.map(m=>[m.kind,m.credits])),credits:acct?.credits||0,enabled:!!(acct?.pilot&&cfg.enabled&&Date.parse(cfg.quote_expires)>Date.now()),admin,jobs:rows});
+      return response({community:!!(cfg.community_enabled&&acct?.community_eligible&&acct?.pilot),adOffer:!!(pool?.enabled&&pool.remaining>=pool.reward&&cfg.enabled&&Date.parse(cfg.quote_expires)>Date.now()),prices:Object.fromEntries(models.map(m=>[m.kind,m.credits])),credits:acct?.credits||0,enabled:!!(acct?.pilot&&cfg.enabled&&Date.parse(cfg.quote_expires)>Date.now()),admin,jobs:rows,
+        ...(linkedGuestLibrary && user.is_anonymous === false && !acct?.pilot ? {linkedGuestLibrary:true} : {})});
     }
     if(b.action==='ad_ticket' && adConfigured)return response(checked(await db.rpc('studio_ad_ticket',{p_user:user.id,p_unit:adUnit})));
     if(b.action==='generate'){

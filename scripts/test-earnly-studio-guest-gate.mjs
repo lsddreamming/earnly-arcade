@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {stripTypeScriptTypes} from 'node:module';
 import {compileFunction} from 'node:vm';
+import {guestAccountLinkAvailable} from '../supabase/functions/earnly-studio-link/handler.mjs';
 
 const path = new URL('../supabase/functions/earnly-studio/index.ts', import.meta.url);
 const source = await readFile(path, 'utf8');
@@ -14,7 +15,9 @@ const db = {
 };
 const runtime = {env: {get: () => ''}, serve: fn => { handle = fn; }};
 const sourceWithoutImports = source.replace(/^import .*;\r?\n/gm, '');
-compileFunction(stripTypeScriptTypes(sourceWithoutImports), ['Deno', 'createClient'])(runtime, () => db);
+compileFunction(stripTypeScriptTypes(sourceWithoutImports), ['Deno', 'createClient','guestAccountLinkAvailable'])(
+  runtime, () => db, guestAccountLinkAvailable
+);
 
 const request = body => new Request('https://fixture.invalid/studio', {
   method: 'POST',
