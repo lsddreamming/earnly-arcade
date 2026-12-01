@@ -446,8 +446,12 @@
     adBusy = true; refreshControls();
     try {
       const result = await window.EarnlyNativeAds.showStudioReward(adTicket);
-      byId('rewardStatus').textContent = result?.presented ?
-        'Your balance updates after Earnly verifies the completed ad.' : 'The ad could not be shown.';
+      let status = 'The ad could not be shown.';
+      if (result?.presented) {
+        status = result.completed === false ? 'Ad closed early. No reward was earned.' :
+          'Your balance updates after Earnly verifies the completed ad.';
+      }
+      byId('rewardStatus').textContent = status;
       await refreshLibrary();
     } catch { byId('rewardStatus').textContent = 'Ad unavailable. Check your Studio balance before trying again.'; }
     finally { adTicket = null; adBusy = false; refreshControls(); }
