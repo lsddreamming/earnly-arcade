@@ -7,6 +7,10 @@ on:
       - 'scripts/test-earnly-studio*'
       - 'supabase/**/earnly-studio/**'
       - 'supabase/functions/leaderboard/index.ts'
+      - 'supabase/functions/leaderboard-report/index.ts'
+      - 'supabase/functions/claim-coin-reward/index.ts'
+      - 'supabase/functions/delete-account/index.ts'
+      - 'supabase/functions/apple-review-provision/index.ts'
       - 'supabase/functions/studio-commerce/**'
       - 'supabase/migrations/*earnly_studio*'
       - 'supabase/migrations/*_restrict_arcade_guest_writes.sql'
@@ -40,6 +44,7 @@ jobs:
       - run: node scripts/test-earnly-studio-guest-arcade-policy.mjs
       - run: node scripts/test-earnly-studio-guest-arcade-rpc.mjs
       - run: node scripts/test-earnly-studio-guest-leaderboard.mjs
+      - run: node scripts/test-earnly-studio-legacy-account-gates.mjs
   concurrent-reservations:
     runs-on: ubuntu-latest
     services:
