@@ -23,6 +23,9 @@ Deno.serve(async req=>{
   if(!token)return response({error:'Sign in required'},401);
   const {data:{user},error}=await db.auth.getUser(token);
   if(error||!user)return response({error:'Sign in required'},401);
+  // Guest identities must enter through a dedicated, funded flow. The
+  // existing account and pilot actions only accept permanent accounts.
+  if(user.is_anonymous===true)return response({error:'Guest creation is not available yet'},403);
   try {
     const text=await req.text();
     if(text.length>720000)return response({error:'Request too large'},413);
@@ -32,11 +35,28 @@ Deno.serve(async req=>{
       const row=checked(await db.from('studio_jobs').select('private_path').eq('user_id',user.id).eq('id',b.id).eq('kind','image').eq('state','ready').eq('hidden',false).single());
       return response({url:checked(await db.storage.from('studio-private').createSignedUrl(row.private_path,120)).signedUrl});
     }
+    if(b.action==='job_status' && typeof b.id==='string' && uuid.test(b.id)){
+      const job=checked(await db.from('studio_jobs').select('state,private_path')
+        .eq('id',b.id).eq('user_id',user.id).eq('hidden',false).maybeSingle());
+      if(!job || (job.state==='ready' && !job.private_path))return response({state:'missing'});
+      return response({state:job.state==='ready' || job.state==='failed' ? job.state : 'pending'});
+    }
     if(b.action==='library'){
       const acct=checked(await db.from('studio_accounts').select('credits,pilot,community_eligible').eq('user_id',user.id).maybeSingle());
       const cfg=checked(await db.from('studio_control').select('enabled,quote_expires,community_enabled').single());
       const jobs=checked(await db.from('studio_jobs').select('id,title,prompt,kind,ratio,state,created_at,private_path,studio_posts(state)').eq('user_id',user.id).eq('hidden',false).order('created_at',{ascending:false}).limit(100));
-      const rows=await Promise.all(jobs.map(async({private_path,studio_posts,...row})=>({...row,publication:(Array.isArray(studio_posts)?studio_posts[0]:studio_posts)?.state||null,url:row.state==='ready'&&private_path?checked(await db.storage.from('studio-private').createSignedUrl(private_path,300)).signedUrl:null})));
+      const rows=await Promise.all(jobs.map(async({private_path,studio_posts,...row})=>{
+        let url:string|null=null;
+        if(row.state==='ready' && private_path){
+          try {
+            url=checked(await db.storage.from('studio-private').createSignedUrl(private_path,300)).signedUrl;
+          } catch {
+            // A missing object or a temporary signing failure affects only this preview.
+          }
+        }
+        const publication=(Array.isArray(studio_posts)?studio_posts[0]:studio_posts)?.state||null;
+        return {...row,publication,url};
+      }));
       const pool=adConfigured&&acct?.pilot?checked(await db.from('studio_ad_pool').select('enabled,remaining,reward').single()):null;
       const models=checked(await db.from('studio_models').select('kind,credits').eq('enabled',true));
       return response({community:!!(cfg.community_enabled&&acct?.community_eligible&&acct?.pilot),adOffer:!!(pool?.enabled&&pool.remaining>=pool.reward&&cfg.enabled&&Date.parse(cfg.quote_expires)>Date.now()),prices:Object.fromEntries(models.map(m=>[m.kind,m.credits])),credits:acct?.credits||0,enabled:!!(acct?.pilot&&cfg.enabled&&Date.parse(cfg.quote_expires)>Date.now()),admin,jobs:rows});
