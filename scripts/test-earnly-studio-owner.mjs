@@ -2,6 +2,7 @@ import {PGlite} from '@electric-sql/pglite';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
+import './test-earnly-studio-guest-link-edge.mjs';
 const db=new PGlite();
 await db.exec(await readFile('tests/commerce-fixture.sql','utf8'));
 await db.exec('create role service_role bypassrls');
