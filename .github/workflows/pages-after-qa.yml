@@ -89,19 +89,21 @@ jobs:
           # Starter picture previews are WebP files. Without them the live
           # catalog removes 3 of its 4 preview cards' images on load.
           cp -- ./*.webp _pages/
-          cp -- ./studio-reef-study.mp4 _pages/
           cp -- ./*.woff2 _pages/
           cp -- ./metal-mayhem-*-LICENSE.txt _pages/
           cp -- ./sitemap.xml ./robots.txt ./ads.txt ./app-ads.txt _pages/
           # The existing branch-backed site also serves the native web mirror
           # at /www/, so keep that URL tree available after the source switch.
           cp -R -- ./www _pages/www
+          node --input-type=module <<'JS'
+          import {removeStudioPreviewAssets} from './scripts/studio-preview-assets.mjs';
+          await removeStudioPreviewAssets('_pages');
+          await removeStudioPreviewAssets('_pages/www');
+          JS
           printf '' > _pages/.nojekyll
           test "$(cat _pages/CNAME)" = 'earnlyarcade.com'
           test -s _pages/index.html
           test -s _pages/www/index.html
-          test -s _pages/studio-reef-study.mp4
-          cmp -- _pages/studio-reef-study.mp4 _pages/www/studio-reef-study.mp4
           # Verify all three photographic starter previews are packaged at
           # the root and under the native mirror before deployment begins.
           for asset in game-preview-neon-slice.webp game-preview-snake.webp game-preview-bubble-pop.webp game-preview-big-fish-energy.webp; do
@@ -178,7 +180,7 @@ jobs:
       - name: Verify exact deployed root and www catalog assets
         run: |
           python3 - <<'PYTHON'
-          import pathlib, time, urllib.request
+          import pathlib, time, urllib.error, urllib.request
           hosts = ['https://earnlyarcade.com', 'https://www.earnlyarcade.com']
           files = ['games.html', 'games-showroom.css', 'games-starter-rotation.js', 'www/games.html', 'www/games-showroom.css', 'www/games-starter-rotation.js', 'world.html', 'world.js', 'world-renderer.js', 'www/world.html', 'www/world.js', 'www/world-renderer.js']
           # Bounce Run leaderboard release: require byte-identical scripts, page, and styles on BOTH production hosts.
@@ -189,7 +191,10 @@ jobs:
           # BIG FISH ENERGY must match this exact tested release on both hosts.
           files += [prefix + name for prefix in ['', 'www/'] for name in ['big-fish-energy.html', 'big-fish-energy.css', 'big-fish-energy-engine.js', 'big-fish-energy-renderer.js', 'big-fish-energy-rewards.js', 'big-fish-energy.js', 'game-preview-big-fish-energy.webp']]
           files += [prefix + name for prefix in ['', 'www/'] for name in ['spuddy-evolution.html', 'spuddy-evolution.css', 'spuddy-evolution-engine.js', 'spuddy-evolution-3d.js', 'spuddy-evolution.js']]
-          files += [prefix + name for prefix in ['', 'www/'] for name in ['earnly-studio.html', 'earnly-studio.css', 'earnly-studio.js', 'studio-reef-study.mp4']]
+          files += ['index.html', 'www/index.html']
+          retired = [prefix + name for prefix in ['', 'www/'] for name in
+                     ['earnly-studio.html', 'earnly-studio-admin.html', 'earnly-studio.js',
+                      'studio-ready-notice.js', 'studio-reef-study.mp4']]
           for host in hosts:
               for file in files:
                   expected = pathlib.Path(file).read_bytes()
@@ -202,6 +207,20 @@ jobs:
                           break
                       if attempt == 3:
                           raise SystemExit('Production content does not match tested commit: ' + url)
+                      time.sleep(15)
+              for file in retired:
+                  url = host + '/' + file
+                  for attempt in range(4):
+                      try:
+                          with urllib.request.urlopen(url, timeout=30) as response:
+                              status = response.status
+                      except urllib.error.HTTPError as response:
+                          status = response.code
+                      if status in (404, 410):
+                          print('Unavailable:', url)
+                          break
+                      if attempt == 3:
+                          raise SystemExit(f'Unexpected public Studio response {status}: {url}')
                       time.sleep(15)
           PYTHON
       - name: Verify live Big Fish leaderboard and unsigned reward boundaries

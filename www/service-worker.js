@@ -61,9 +61,11 @@ const CACHE_NAME = 'earnly-key-bay-20261116';const CORE_ASSETS = [
   './earnly-icon.svg'
 ];
 
+const PUBLIC_CACHE_NAME = CACHE_NAME + '-studio-off';
+
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
+    caches.open(PUBLIC_CACHE_NAME).then(cache =>
       Promise.allSettled(CORE_ASSETS.map(async asset => {
         const url = new URL(asset, self.registration.scope).href;
         const response = await fetch(url, { cache:'reload' });
@@ -76,7 +78,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key !== PUBLIC_CACHE_NAME).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -93,7 +95,7 @@ self.addEventListener('fetch', event => {
       fetch(request, { cache:'no-store' })
         .then(response => {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          caches.open(PUBLIC_CACHE_NAME).then(cache => cache.put(request, copy));
           return response;
         })
         .catch(async () => {
@@ -109,7 +111,7 @@ self.addEventListener('fetch', event => {
       .then(response => {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          caches.open(PUBLIC_CACHE_NAME).then(cache => cache.put(request, copy));
         }
         return response;
       })
