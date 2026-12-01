@@ -73,6 +73,11 @@ export function createGuestAccountLinkHandler({projectUrl, enabled, verify, reco
       return reply({error:req.method === 'GET' ? 'Sign in to Arcade' : 'Sign in to both accounts'},401);
     if (req.method === 'GET') {
       try {
+        if (new URL(req.url).searchParams.get('mode') === 'guest') {
+          return signedSession(await verify(accountToken),true)
+            ? reply({canLink:true},200)
+            : reply({error:'Guest session required'},403);
+        }
         const account = await verify(accountToken);
         if (!signedSession(account,false)) return reply({error:'Sign in to Arcade'},403);
         return reply({images:await readLinkedImages(account, lookup, sign)},200);

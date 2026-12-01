@@ -50,4 +50,11 @@ form{max-width:740px;margin:1.5rem 0;padding:clamp(1rem,3vw,2rem)}fieldset{paddi
 .scene:after{pointer-events:none}
 .scene-copy{position:relative;z-index:1}
 #availability{margin:1rem 0}
+#guestLink .section-head{margin:0 0 .65rem}
+#guestLinkForm{display:grid;gap:.8rem;margin:1rem 0;padding:0;border:0;background:none}
+#guestLinkForm[hidden]{display:none}
+#guestLinkForm label{display:grid;gap:.35rem;color:var(--ink)}
+#guestLinkForm input{width:100%;min-height:44px;padding:.65rem .75rem;border:1px solid var(--edge);border-radius:.65rem;background:#0d1119}
+#guestLinkConfirm,#guestLinkConfirm .actions{margin-top:.8rem}
+#guestLinkStatus:not(:empty){margin:.8rem 0}
 @media(max-width:720px){.studio-app .bar nav a{white-space:nowrap;padding-inline:.25rem;font-size:.86rem}.scene-feed{scrollbar-width:none}.scene-feed::-webkit-scrollbar{display:none}}

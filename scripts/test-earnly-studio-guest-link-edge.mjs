@@ -96,6 +96,11 @@ assert.deepEqual(await (await handler(request())).json(),{error:'Account linking
 
 const getImages = token => handler(request({method:'GET',token}));
 assert.equal((await getImages(guestToken)).status,403);
+const guestOffer = token => handler(new Request('https://fixture.invalid/link?mode=guest',{
+  headers:{authorization:'Bearer '+token,origin:'https://earnlyarcade.com'}
+}));
+assert.deepEqual(await (await guestOffer(guestToken)).json(),{canLink:true});
+assert.equal((await guestOffer(accountToken)).status,403);
 assert.deepEqual(lookups,[]);
 const image = {id:randomUUID(),title:'Guest image',prompt:'A nebula',ratio:'9:16',created_at:new Date().toISOString()};
 library = {data:[

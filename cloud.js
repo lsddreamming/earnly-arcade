@@ -107,8 +107,8 @@
     return result.data;
   }
 
-  async function signIn(email, password){
-    const result = await requireClient().auth.signInWithPassword({
+  async function passwordSignIn(auth, email, password){
+    const result = await auth.signInWithPassword({
       email:String(email || '').trim(),
       password:String(password || '')
     });
@@ -116,10 +116,44 @@
     return result.data;
   }
 
+  async function signIn(email, password){
+    return passwordSignIn(requireClient().auth, email, password);
+  }
+
+  async function signInForStudioLink(email, password){
+    const isolated = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth:{
+        storageKey:'earnly-studio-link-' + crypto.randomUUID(),
+        persistSession:false,
+        autoRefreshToken:false,
+        detectSessionInUrl:false
+      }
+    });
+    return passwordSignIn(isolated.auth, email, password);
+  }
+
+  function adoptStudioLinkedSession(guestId, destination){
+    const adopt = async () => {
+      const current = await session();
+      if (current?.user?.id !== guestId || current.user.is_anonymous !== true) throw new Error('Guest session changed.');
+      const {data,error} = await requireClient().auth.setSession({
+        access_token:destination.access_token,
+        refresh_token:destination.refresh_token
+      });
+      if (error) throw error;
+      return data;
+    };
+    return typeof Arcade === 'undefined' ? adopt() : restoreSignedInAccount(adopt);
+  }
+
   async function signInAndRestore(email, password){
+    return restoreSignedInAccount(() => signIn(email,password));
+  }
+
+  async function restoreSignedInAccount(signInAccount){
     accountTransition = true;
     try {
-      const auth = await signIn(email, password);
+      const auth = await signInAccount();
       // Progress lives in shared browser storage. Keep the previous player's
       // data on this device before looking at the newly signed-in account.
       switchLocalProgress(auth.user.id);
@@ -1169,7 +1203,7 @@
       }
 
       if (currentSession?.user && event !== 'SIGNED_OUT') {
-        if (passwordRecovery || accountTransition) return;
+        if (passwordRecovery || accountTransition || typeof Arcade === 'undefined') return;
         accountTransition = true;
         setTimeout(() => prepareSessionProgress(currentSession.user.id)
           .then(() => maybeRestoreFreshDevice())
@@ -1255,6 +1289,8 @@
     signUp,
     signIn,
     signInAndRestore,
+    signInForStudioLink,
+    adoptStudioLinkedSession,
     sendPasswordReset,
     updatePassword,
     isPasswordRecovery,
