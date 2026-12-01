@@ -1,0 +1,5 @@
+# Tap Rush branch updated for fresh CI
+
+- December 1, 2026. Justin renewed approval in Work for the existing [Tap Rush PR #561](https://github.com/lsddreamming/earnly-arcade/pull/561) through a normal merge and deployment verification once the applicable gates pass. The authorization preserves the previously scoped changes, release limits and bounded recovery rules.
+- The existing branch was fast-forwarded from `d66a706c1d76bf17ef9e8290b579d7383e403b3e` to `1fc03d2416ff17d869df6dbc4dd4d206d40b9082`, integrating `main` at `d4c8388a2a2aba370c7d5d735503b194c05ee91c`. Both PR patch IDs match and the local syntax and native mirror checks passed. GitHub confirmed the PR head and base.
+- Fresh [full PR QA](https://github.com/lsddreamming/earnly-arcade/actions/runs/46593566570), [iOS simulator](https://github.com/lsddreamming/earnly-arcade/actions/runs/46593566534), [Bubble Pop](https://github.com/lsddreamming/earnly-arcade/actions/runs/46593566655) and [Daily Arcade](https://github.com/lsddreamming/earnly-arcade/actions/runs/46593566637) are scheduled. Recheck every applicable workflow, latest attempts and branch, review and deployment gates before merging.
