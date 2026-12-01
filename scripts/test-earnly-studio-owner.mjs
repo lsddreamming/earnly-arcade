@@ -52,10 +52,27 @@ await db.query('insert into studio_accounts(user_id,credits) values ($1,2),($2,7
 await db.exec("update studio_owner_expenses set authorized_at = authorized_at - interval '40 days'");
 await db.query(`insert into studio_jobs(user_id,request_id,kind,prompt,ratio,credits,reserved_usd_micro,state,private_path)
   values ($1,gen_random_uuid(),'image','Private guest fixture','1:1',1,4000,'ready','guest-fixture.jpg')`,[guest]);
+await db.query(`insert into studio_jobs(
+  user_id,request_id,kind,prompt,ratio,credits,reserved_usd_micro,state,private_path,hidden
+) values
+  ($1,gen_random_uuid(),'image','Under review','1:1',1,4000,'output_review','review.jpg',false),
+  ($1,gen_random_uuid(),'image','Hidden fixture','1:1',1,4000,'ready','hidden.jpg',true),
+  ($1,gen_random_uuid(),'image','Expired fixture','1:1',1,4000,'ready','expired.jpg',false),
+  ($1,gen_random_uuid(),'image','Future fixture','1:1',1,4000,'ready','future.jpg',false),
+  ($1,gen_random_uuid(),'image','File missing','1:1',1,4000,'ready',null,false),
+  ($1,gen_random_uuid(),'video','Video fixture','1:1',1,4000,'ready','video.mp4',false),
+  ($2,gen_random_uuid(),'image','Other account fixture','1:1',1,4000,'ready','other.jpg',false)`,
+  [guest,other]);
+await db.exec(`
+  update studio_jobs set created_at=now()-interval '31 days' where private_path='expired.jpg';
+  update studio_jobs set created_at=now()+interval '1 day' where private_path='future.jpg';
+`);
 await db.query("insert into studio_receipts(source,event_id,user_id,credits) values ('admob','fixture',$1,1)",[guest]);
 
 const link = (session = guestSession, target = account, targetSession = accountSession) =>
   db.query('select studio_link_guest_account($1,$2,$3,$4) as linked',[guest,session,target,targetSession]);
+const linkedImages = async (target = account, session = accountSession) =>
+  (await db.query('select * from studio_linked_guest_images($1,$2)',[target,session])).rows;
 const snapshot = async () => Promise.all([
   db.query('select * from studio_jobs order by id'),
   db.query('select * from studio_accounts order by user_id'),
@@ -67,8 +84,10 @@ await db.exec(await readFile('supabase/migrations/20261201080539_studio_guest_ac
 
 await db.exec('set role authenticated');
 await assert.rejects(link(),/permission denied/);
+await assert.rejects(linkedImages(),/permission denied/);
 await assert.rejects(db.query('select * from studio_guest_account_links'),/permission denied/);
 await db.exec('reset role; set role service_role');
+assert.deepEqual(await linkedImages(),[]);
 await assert.rejects(link(randomUUID()),/STUDIO_LINK_SESSION_REQUIRED/);
 await assert.rejects(link(guestSession,account,otherSession),/STUDIO_LINK_SESSION_REQUIRED/);
 await assert.rejects(link(guestSession,uid,pilotSession),/STUDIO_LINK_PILOT/);
@@ -81,10 +100,26 @@ await db.query('update auth.sessions set not_after = null where id=$1',[accountS
 await db.exec('set role service_role');
 assert.equal((await link()).rows[0].linked,true);
 assert.equal((await link()).rows[0].linked,false);
+const images = await linkedImages();
+assert.deepEqual(images.map(row => row.private_path),['guest-fixture.jpg']);
+assert.equal(Date.parse(images[0].expires_at) - Date.parse(images[0].created_at),30*24*60*60*1000);
+assert.deepEqual(await linkedImages(account,otherSession),[]);
+assert.deepEqual(await linkedImages(other,otherSession),[]);
+assert.deepEqual(await linkedImages(guest,guestSession),[]);
 await assert.rejects(link(guestSession,other,otherSession),/STUDIO_LINK_ALREADY_USED/);
 await assert.rejects(db.query('select * from studio_guest_account_links'),/permission denied/);
 await db.exec('reset role');
 assert.deepEqual(await snapshot(),recordsBefore);
+
+await db.query('update studio_accounts set pilot=true where user_id=$1',[guest]);
+await db.exec('set role service_role');
+assert.deepEqual(await linkedImages(),[]);
+await db.exec('reset role');
+await db.query('update studio_accounts set pilot=false where user_id=$1',[guest]);
+await db.query("update auth.sessions set not_after=now()-interval '1 second' where id=$1",[accountSession]);
+await db.exec('set role service_role');
+assert.deepEqual(await linkedImages(),[]);
+await db.exec('reset role');
 
 await db.query('delete from auth.users where id=$1',[account]);
 await db.exec('set role service_role');
@@ -93,4 +128,4 @@ await db.exec('reset role');
 assert.deepEqual((await db.query('select guest_user_id,account_user_id from studio_guest_account_links')).rows,
   [{guest_user_id:guest,account_user_id:null}]);
 await db.close();
-console.log('PASS guest link requires both sessions, excludes pilot accounts, and preserves media ownership and accounting.');
+console.log('PASS guest link preserves ownership and accounting. Only the verified destination can read covered ready images.');

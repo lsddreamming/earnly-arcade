@@ -3,6 +3,9 @@ import {createGuestAccountLinkHandler} from './handler.mjs';
 
 const projectUrl = Deno.env.get('SUPABASE_URL')?.replace(/\/$/,'');
 const enabled = Deno.env.get('STUDIO_GUEST_LINK_ENABLED') === 'true';
+const db = () => createClient(projectUrl!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{
+  auth:{persistSession:false,autoRefreshToken:false}
+});
 
 Deno.serve(createGuestAccountLinkHandler({
   projectUrl,
@@ -15,10 +18,13 @@ Deno.serve(createGuestAccountLinkHandler({
     return error ? null : data?.claims;
   },
   async record(values: Record<string,string>) {
-    const db = createClient(projectUrl!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{
-      auth:{persistSession:false,autoRefreshToken:false}
-    });
-    const {data,error} = await db.rpc('studio_link_guest_account',values);
-    return {data,error};
+    return await db().rpc('studio_link_guest_account',values);
+  },
+  async lookup(values: Record<string,string>) {
+    return await db().rpc('studio_linked_guest_images',values);
+  },
+  async sign(path: string, seconds: number) {
+    const {data,error} = await db().storage.from('studio-private').createSignedUrl(path,seconds);
+    return error ? null : data?.signedUrl ?? null;
   }
 }));

@@ -17,7 +17,10 @@ const account = {...claims, sub:randomUUID(), session_id:randomUUID(), is_anonym
 const verified = new Map([[guestToken,guest],[accountToken,account]]);
 const verifications = [];
 const records = [];
+const lookups = [];
+const signings = [];
 let result = {data:true,error:null};
+let library = {data:[],error:null};
 const options = {
   projectUrl,
   enabled:true,
@@ -28,6 +31,15 @@ const options = {
   async record(args) {
     records.push(args);
     return result;
+  },
+  async lookup(args) {
+    lookups.push(args);
+    return library;
+  },
+  async sign(path,seconds) {
+    signings.push([path,seconds]);
+    if (path === 'missing.jpg') throw Error();
+    return 'https://fixture.invalid/signed';
   }
 };
 const request = ({
@@ -42,7 +54,7 @@ assert.equal((await createGuestAccountLinkHandler({...options,enabled:false})(re
 assert.equal((await createGuestAccountLinkHandler({...options,projectUrl:'https://testing.invalid'})(request())).status,404);
 assert.equal((await handler(request({origin:'https://elsewhere.invalid'}))).status,403);
 assert.equal((await handler(request({method:'OPTIONS'}))).headers.get('access-control-allow-origin'),'https://earnlyarcade.com');
-assert.equal((await handler(request({method:'GET'}))).status,405);
+assert.equal((await handler(request({method:'DELETE'}))).status,405);
 assert.equal((await handler(request({token:''}))).status,401);
 assert.equal((await handler(request({body:{guestAccessToken:guestToken}}))).status,400);
 assert.equal((await handler(request({body:{guestAccessToken:guestToken,confirm:true,extra:'x'.repeat(9000)}}))).status,400);
@@ -82,6 +94,28 @@ assert.equal((await handler(request())).status,403);
 result = {data:null,error:{message:'internal fixture detail'}};
 assert.deepEqual(await (await handler(request())).json(),{error:'Account linking is unavailable'});
 
+const getImages = token => handler(request({method:'GET',token}));
+assert.equal((await getImages(guestToken)).status,403);
+assert.deepEqual(lookups,[]);
+const image = {id:randomUUID(),title:'Guest image',prompt:'A nebula',ratio:'9:16',created_at:new Date().toISOString()};
+library = {data:[
+  {...image,private_path:'ready.jpg',expires_at:new Date(Date.now()+600_000).toISOString(),credits:7},
+  {...image,private_path:'missing.jpg',expires_at:new Date(Date.now()+60_000).toISOString()},
+  {...image,private_path:'expired.jpg',expires_at:new Date(Date.now()-1000).toISOString()}
+],error:null};
+const read = await getImages(accountToken);
+assert.equal(read.status,200);
+assert.equal(read.headers.get('cache-control'),'no-store');
+assert.deepEqual(lookups,[{p_account:account.sub,p_account_session:account.session_id}]);
+assert.deepEqual((await read.json()).images,library.data.slice(0,2).map(({private_path,credits,...row},index) => ({
+  ...row,url:index === 0 ? 'https://fixture.invalid/signed' : null
+})));
+assert.deepEqual(signings.map(([path]) => path),['ready.jpg','missing.jpg']);
+assert.equal(signings[0][1],120);
+assert.ok(signings[1][1] > 0 && signings[1][1] <= 60);
+library = {data:null,error:{message:'internal fixture detail'}};
+assert.deepEqual(await (await getImages(accountToken)).json(),{error:'Linked images are unavailable'});
+
 let edge;
 const env = {SUPABASE_URL:projectUrl+'/', STUDIO_GUEST_LINK_ENABLED:'true'};
 const runtime = {env:{get:name=>env[name] ?? name},serve:fn=>{edge = fn;}};
@@ -93,16 +127,33 @@ const createClient = (url, key, clientOptions) => {
     return {auth:{getClaims:async token=>({data:{claims:await options.verify(token)}})}};
   }
   assert.equal(key,'SUPABASE_SERVICE_ROLE_KEY');
-  return {rpc:async (name,values)=>{
-    assert.equal(name,'studio_link_guest_account');
-    assert.deepEqual(values,records[0]);
-    return {data:true,error:null};
-  }};
+  return {
+    rpc:async (name,values)=>{
+      if (name === 'studio_link_guest_account') {
+        assert.deepEqual(values,records[0]);
+        return {data:true,error:null};
+      }
+      assert.equal(name,'studio_linked_guest_images');
+      assert.deepEqual(values,lookups[0]);
+      return {data:[{...image,private_path:'ready.jpg',expires_at:new Date(Date.now()+600_000).toISOString()}],error:null};
+    },
+    storage:{from(bucket) {
+      assert.equal(bucket,'studio-private');
+      return {async createSignedUrl(path,seconds) {
+        assert.equal(path,'ready.jpg');
+        assert.equal(seconds,120);
+        return {data:{signedUrl:'https://fixture.invalid/signed'},error:null};
+      }};
+    }}
+  };
 };
 const start = compileFunction(stripTypeScriptTypes(source.replace(/^import .*;\r?\n/gm,'')),
   ['Deno','createClient','createGuestAccountLinkHandler']);
 start(runtime,createClient,createGuestAccountLinkHandler);
 assert.equal((await edge(request())).status,200);
+const edgeImages = await edge(request({method:'GET'}));
+assert.equal(edgeImages.status,200);
+assert.equal((await edgeImages.json()).images[0].url,'https://fixture.invalid/signed');
 env.SUPABASE_URL = 'https://testing.invalid';
 start(runtime,()=>{throw Error('Testing must not create clients');},createGuestAccountLinkHandler);
 assert.equal((await edge(request())).status,404);

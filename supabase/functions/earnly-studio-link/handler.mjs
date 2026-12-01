@@ -35,7 +35,21 @@ async function readConsent(req) {
   }
 }
 
-export function createGuestAccountLinkHandler({projectUrl, enabled, verify, record}) {
+async function readLinkedImages(account, lookup, sign) {
+  const {data, error} = await lookup({p_account:account.sub, p_account_session:account.session_id});
+  if (error || !Array.isArray(data)) throw Error();
+  const images = await Promise.all(data.map(async ({id, title, prompt, ratio, created_at, expires_at, private_path}) => {
+    const remaining = Math.floor((Date.parse(expires_at) - Date.now()) / 1000);
+    if (!(remaining > 0)) return null;
+    let url = null;
+    try { url = await sign(private_path, Math.min(remaining, 120)); }
+    catch { /* One unavailable object should not hide the rest of the collection. */ }
+    return {id, title, prompt, ratio, created_at, expires_at, url};
+  }));
+  return images.filter(Boolean);
+}
+
+export function createGuestAccountLinkHandler({projectUrl, enabled, verify, record, lookup, sign}) {
   return async req => {
     const origin = req.headers.get('origin');
     const headers = {'Cache-Control':'no-store', Vary:'Origin'};
@@ -44,15 +58,24 @@ export function createGuestAccountLinkHandler({projectUrl, enabled, verify, reco
     if (origin) {
       headers['Access-Control-Allow-Origin'] = origin;
       headers['Access-Control-Allow-Headers'] = 'authorization, apikey, content-type, x-client-info';
-      headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
+      headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
     }
     if (!enabled || projectUrl !== arcadeProject) return reply({error:'Account linking is unavailable'},404);
     if (req.method === 'OPTIONS') return new Response(null,{status:204,headers});
-    if (req.method !== 'POST') return reply({error:'POST required'},405);
+    if (req.method !== 'GET' && req.method !== 'POST') return reply({error:'GET or POST required'},405);
 
     const accountToken = req.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
     if (!accountToken || accountToken.length > maxTokenLength || !jwt.test(accountToken))
-      return reply({error:'Sign in to both accounts'},401);
+      return reply({error:req.method === 'GET' ? 'Sign in to Arcade' : 'Sign in to both accounts'},401);
+    if (req.method === 'GET') {
+      try {
+        const account = await verify(accountToken);
+        if (!signedSession(account,false)) return reply({error:'Sign in to Arcade'},403);
+        return reply({images:await readLinkedImages(account, lookup, sign)},200);
+      } catch {
+        return reply({error:'Linked images are unavailable'},503);
+      }
+    }
     if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
       return reply({error:'JSON required'},415);
     let consent;
