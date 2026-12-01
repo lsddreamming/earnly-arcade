@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {falProvider,specification} from '../studio/fal.mjs';
 import {canFundPilotJob,runRetention} from '../studio/worker.mjs';
+import './test-earnly-studio-reward-callback.mjs';
 assert.equal(canFundPilotJob(100_000_000, 3_000), true);
 assert.equal(canFundPilotJob(75_003_000, 3_000), true);
 assert.equal(canFundPilotJob(75_002_999, 3_000), false);
