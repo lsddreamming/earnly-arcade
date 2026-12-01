@@ -7,6 +7,7 @@ on:
       - 'scripts/test-earnly-studio*'
       - 'supabase/**/earnly-studio/**'
       - 'supabase/functions/leaderboard/index.ts'
+      - 'supabase/functions/studio-commerce/**'
       - 'supabase/migrations/*earnly_studio*'
       - 'supabase/migrations/*_restrict_arcade_guest_writes.sql'
       - 'supabase/migrations/*_restrict_arcade_guest_rpcs.sql'

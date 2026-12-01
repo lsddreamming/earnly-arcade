@@ -178,6 +178,77 @@ test('Discover offers the still reef artwork and remixes it as an image', async 
   await expect(page.getByRole('button', {name:'Generate', exact:true})).toBeDisabled();
 });
 
+test('Studio renews an expired private file link only for the active owner', async ({page}) => {
+  const path = require('node:path');
+  const {readFile} = require('node:fs/promises');
+  const types = {html:'text/html',js:'text/javascript',css:'text/css'};
+  await page.route('**/*',async route=>{
+    const url = new URL(route.request().url());
+    if (url.origin !== 'https://earnlyarcade.com') return route.abort();
+    if (url.pathname === '/fixture-private/expired') return route.fulfill({status:403});
+    if (url.pathname === '/fixture-private/fresh') {
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZioAAAAASUVORK5CYII=','base64');
+      return route.fulfill({contentType:'image/png',body:png});
+    }
+    const name = path.basename(url.pathname);
+    if (!/^(earnly-studio\.(html|js|css)|studio-layout\.css)$/.test(name)) return route.abort();
+    return route.fulfill({contentType:types[name.split('.').at(-1)],body:await readFile(path.join(__dirname,'..',name))});
+  });
+  await page.addInitScript(()=>{
+    let owner = 'fixture-owner';
+    let calls = 0;
+    let pendingAccount;
+    window.fixtureShares = [];
+    window.fixtureFreshRequests = 0;
+    const fetchFile = window.fetch.bind(window);
+    window.fetch = (url, options) => {
+      if (new URL(url).pathname === '/fixture-private/fresh') window.fixtureFreshRequests++;
+      return fetchFile(url,options);
+    };
+    window.switchFixtureAccount = () => {
+      owner = 'other-account';
+      pendingAccount = new Promise(resolve => {window.releaseFixtureAccount = resolve;});
+      window.dispatchEvent(new Event('earnly-cloud-auth-change'));
+    };
+    Object.defineProperty(navigator,'canShare',{value:()=>true});
+    Object.defineProperty(navigator,'share',{value:async ({files}) => {window.fixtureShares.push(files[0].name);}});
+    window.EarnlyCloud = {user:async()=>{
+      await pendingAccount;
+      return {id:owner};
+    },client:{functions:{
+      invoke:async (_name,{body})=>{
+        if (body.action !== 'library') throw Error('Unexpected fixture request');
+        if (owner !== 'fixture-owner') return {data:{credits:0,jobs:[]}};
+        calls++;
+        if (calls === 3) await new Promise(resolve => {window.releaseFixtureRenewal = resolve;});
+        const version = calls === 1 ? 'expired' : 'fresh';
+        return {data:{credits:0,jobs:[{
+          id:'fixture-image', kind:'image', state:'ready', prompt:'Private Studio fixture',
+          url:'https://earnlyarcade.com/fixture-private/'+version
+        }]}};
+      }
+    }}};
+  });
+  await page.goto('https://earnlyarcade.com/earnly-studio.html#library');
+  const save = page.getByRole('button',{name:'Save or share file'});
+  await save.click();
+  await expect.poll(()=>page.evaluate(()=>window.fixtureShares)).toEqual(['earnly-studio-fixture-image.png']);
+  expect(await page.evaluate(()=>window.fixtureFreshRequests)).toBe(1);
+
+  // The visible card still holds the original link. Switch accounts while its second renewal is pending.
+  await save.click();
+  await expect.poll(()=>page.evaluate(()=>typeof window.releaseFixtureRenewal)).toBe('function');
+  await page.evaluate(()=>window.switchFixtureAccount());
+  await page.evaluate(async ()=>{
+    window.releaseFixtureRenewal();
+    await new Promise(resolve=>setTimeout(resolve,0));
+  });
+  expect(await page.evaluate(()=>window.fixtureFreshRequests)).toBe(1);
+  await page.evaluate(()=>window.releaseFixtureAccount());
+  await expect(save).toHaveCount(0);
+  expect(await page.evaluate(()=>window.fixtureShares)).toEqual(['earnly-studio-fixture-image.png']);
+});
+
 test('Studio explains an early ad dismissal and waits for the server after completion', async ({page}) => {
   const path = require('node:path');
   const {readFile} = require('node:fs/promises');
