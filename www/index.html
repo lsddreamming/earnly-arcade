@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="home-compact.css?v=5">
   <link rel="stylesheet" href="daily-arcade.css">
   <link rel="stylesheet" href="earn-coins.css?v=1">
+  <link rel="stylesheet" href="neon-promotion.css">
   <style>
     .home-game-art img, #continueIcon img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
   </style>
@@ -57,6 +58,17 @@
       <script src="home-featured.js?v=3"></script>
     </section>
 
+
+    <section class="neon-promo-card browser-only" id="neonPromoCard" aria-label="Earnly Arcade for iPhone and Neon Breach">
+      <div class="neon-promo-card-copy">
+        <strong>Get Earnly Arcade for iPhone</strong>
+        <span>Take the arcade with you.</span>
+      </div>
+      <div class="neon-promo-actions">
+        <a class="neon-promo-link neon-promo-link-primary" href="https://apps.apple.com/us/app/earnly-arcade/id6814277509">Download on the App Store ↗</a>
+        <a class="neon-promo-link" href="neon-breach.html">Discover Neon Breach →</a>
+      </div>
+    </section>
 
     <section class="daily-arcade" id="daily-arcade" aria-labelledby="dailyArcadeHeading">
       <details class="daily-challenge-disclosure">
@@ -252,6 +264,7 @@
   <script src="arcade.js"></script>
   <script>
     const installCard = document.getElementById('installCard');
+    const neonPromoCard = document.getElementById('neonPromoCard');
     const installTitle = document.getElementById('installTitle');
     const installText = document.getElementById('installText');
     const installButton = document.getElementById('installButton');
@@ -383,6 +396,7 @@
       const install = Arcade.installStatus();
       const installDismissed = localStorage.getItem('earnlyInstallSuggestionDismissed') === '1';
       installCard.hidden = install.native || install.standalone || installDismissed;
+      neonPromoCard.hidden = install.native;
 
       const transferDismissed = localStorage.getItem('arcadeTransferDismissed') === '1';
       transferCard.hidden = !(!install.native && install.standalone && !Arcade.hasMeaningfulProgress() && !transferDismissed);
