@@ -52,5 +52,39 @@ await record('refund',3,'refunds','settled',93);
 await assert.rejects(reserve('ecad625f-d3ac-4281-bcbb-3cee39cc92f3',1),/LIMIT/);
 await db.exec('reset role; set role authenticated');
 await assert.rejects(reserve(next,1),/permission denied/);
+await db.exec('reset role');
+await db.exec(await readFile('supabase/migrations/20261201191700_earnly_studio_ad_funding.sql','utf8'));
+const adRequest = 'ecad625f-d3ac-4281-bcbb-3cee39cc92f4';
+const videoRequest = 'ecad625f-d3ac-4281-bcbb-3cee39cc92f5';
+const reserveAd = async (id,kind,amount) =>
+  (await db.query('select studio_reserve_ad_funding($1,$2,$3) as added',[id,kind,amount])).rows[0].added;
+const recordAd = async (revision,stage,amount) =>
+  db.query("select studio_record_finance('admob-studio','payout',$1,'ads',$2,$3)",[revision,stage,amount]);
+await db.exec('update studio_reinvestment_control set enabled=false; set role service_role');
+await assert.rejects(reserveAd(adRequest,'image',40),/PAUSED/);
+await db.exec('reset role; update studio_reinvestment_control set enabled=true; set role service_role');
+await record('refund',4,'refunds','settled',0);
+await record('membership',1,'subscriptions','settled',10000);
+await recordAd(1,'estimated',1000);
+await assert.rejects(reserveAd(adRequest,'image',40),/AD_FUNDING_LIMIT/);
+await recordAd(2,'confirmed',1000);
+await assert.rejects(reserveAd(adRequest,'image',40),/AD_FUNDING_LIMIT/);
+await recordAd(3,'settled',200);
+await assert.rejects(reserveAd(request,'image',58),/AD_FUNDING_CONFLICT/);
+await assert.rejects(reserveAd(adRequest,'animation',40),/AD_FUNDING_INVALID/);
+await assert.rejects(reserveAd(adRequest,'image',0),/AD_FUNDING_INVALID/);
+assert.equal(await reserveAd(adRequest,'image',40),true);
+assert.equal(await reserveAd(adRequest,'image',40),false);
+await assert.rejects(reserveAd(adRequest,'video',40),/AD_FUNDING_CONFLICT/);
+await assert.rejects(reserveAd(videoRequest,'video',36),/AD_FUNDING_LIMIT/);
+assert.equal(await reserveAd(videoRequest,'video',35),true);
+await recordAd(4,'settled',100);
+await assert.rejects(reserveAd('ecad625f-d3ac-4281-bcbb-3cee39cc92f6','image',1),/AD_FUNDING_LIMIT/);
+await db.query('select studio_finalize_reinvestment($1,0)',[videoRequest]);
+await assert.rejects(reserveAd(videoRequest,'video',35),/AD_FUNDING_CONFLICT/);
+for (const role of ['authenticated','anon']) {
+  await db.exec('reset role; set role '+role);
+  await assert.rejects(reserveAd(adRequest,'image',40),/permission denied/);
+}
 await db.close();
 console.log('PASS: settlement revisions, obligations, allocation, refunds, replay and access controls');
