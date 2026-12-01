@@ -4292,6 +4292,11 @@ const Arcade = (() => {
   function start(){
     loadScript(new URL('paid-plays.js',location.href).href);
     loadScript(new URL('shop-presence.js',location.href).href);
+    try {
+      if (sessionStorage.getItem('earnlyStudioWatchedCreation')) {
+        import('./studio-ready-notice.js').then(module => module.mountStudioReadyNotice()).catch(() => {});
+      }
+    } catch {}
     if (window.EarnlyCloud) return;
 
     const cloudUrl = new URL('cloud.js', location.href).href;

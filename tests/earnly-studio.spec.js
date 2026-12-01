@@ -177,3 +177,37 @@ test('Discover offers the still reef artwork and remixes it as an image', async 
   await expect(page.locator('input[name=kind][value=image]')).toBeChecked();
   await expect(page.getByRole('button', {name:'Generate', exact:true})).toBeDisabled();
 });
+
+test('Arcade shows a private Studio completion notice without opening or sending the creation', async ({page}) => {
+  const fs = require('node:fs/promises');
+  const job = '10000000-0000-4000-8000-000000000001';
+  const files = new Set(['arcade.js','studio-ready-notice.js']);
+  await page.route('https://earnlyarcade.com/**', async route => {
+    const file = new URL(route.request().url()).pathname.slice(1);
+    if (file === 'games.html') {
+      return route.fulfill({contentType:'text/html', body:'<!doctype html><title>Arcade fixture</title><script defer src="arcade.js"></script><button>Play fixture</button>'});
+    }
+    if (files.has(file)) {
+      return route.fulfill({contentType:'text/javascript', body:await fs.readFile(file)});
+    }
+    return route.abort();
+  });
+  await page.addInitScript(id => {
+    window.studioNoticeCalls = [];
+    sessionStorage.setItem('earnlyStudioWatchedCreation', JSON.stringify({
+      userId:'fixture-owner', jobId:id, expires:Date.now()+60000
+    }));
+    window.EarnlyCloud = {
+      user:async () => ({id:'fixture-owner'}),
+      client:{functions:{invoke:async (_name, options) => {
+        window.studioNoticeCalls.push(options.body);
+        return {data:{state:'ready'}};
+      }}}
+    };
+  }, job);
+  await page.goto('https://earnlyarcade.com/games.html');
+  await expect(page.getByRole('status').filter({hasText:'Your Studio creation is ready.'})).toBeVisible();
+  await expect(page.getByRole('link', {name:'Open My Library'})).toHaveAttribute('href','https://earnlyarcade.com/earnly-studio.html#library');
+  await expect(page.getByRole('button', {name:'Play fixture'})).toBeEnabled();
+  expect(await page.evaluate(() => window.studioNoticeCalls)).toEqual([{action:'job_status', id:job}]);
+});

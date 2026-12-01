@@ -35,6 +35,12 @@ Deno.serve(async req=>{
       const row=checked(await db.from('studio_jobs').select('private_path').eq('user_id',user.id).eq('id',b.id).eq('kind','image').eq('state','ready').eq('hidden',false).single());
       return response({url:checked(await db.storage.from('studio-private').createSignedUrl(row.private_path,120)).signedUrl});
     }
+    if(b.action==='job_status' && typeof b.id==='string' && uuid.test(b.id)){
+      const job=checked(await db.from('studio_jobs').select('state,private_path')
+        .eq('id',b.id).eq('user_id',user.id).eq('hidden',false).maybeSingle());
+      if(!job || (job.state==='ready' && !job.private_path))return response({state:'missing'});
+      return response({state:job.state==='ready' || job.state==='failed' ? job.state : 'pending'});
+    }
     if(b.action==='library'){
       const acct=checked(await db.from('studio_accounts').select('credits,pilot,community_eligible').eq('user_id',user.id).maybeSingle());
       const cfg=checked(await db.from('studio_control').select('enabled,quote_expires,community_enabled').single());

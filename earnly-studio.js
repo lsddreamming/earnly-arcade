@@ -487,6 +487,17 @@
         const progress = element('p', 'Your creation is coming to life! No ad or game is required.');
         const games = element('a', 'Play a game while you wait ↗');
         games.href = 'games.html';
+        if (integrated && !testingPilot && userId) {
+          const owner = userId;
+          games.addEventListener('click', () => {
+            if (userId !== owner) return;
+            try {
+              sessionStorage.setItem('earnlyStudioWatchedCreation', JSON.stringify({
+                userId:owner, jobId:job.id, expires:Date.now() + 86400000
+              }));
+            } catch {}
+          });
+        }
         card.insertBefore(progress, opts);
         opts.append(games);
       }
