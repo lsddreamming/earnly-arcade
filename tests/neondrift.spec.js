@@ -53,10 +53,12 @@ test('Neon Drift awards a run once and replay costs one play',async({page})=>{
 test('Neon Drift refuses a start with no plays',async({page})=>{
  await page.goto('/neondrift.html');await page.evaluate(async()=>{for(let i=0;i<3;i++){Arcade.consume('neonDrift');await new Promise(requestAnimationFrame);}});await expect.poll(()=>page.evaluate(()=>Arcade.remaining('neonDrift'))).toBe(0);await page.locator('#startButton').click();await expect(page.locator('#gameStatus')).toHaveText('Ready');await expect(page.getByRole('dialog')).toBeVisible();
 });
-test('Neon Drift fits small phones and landscape with actions below steering',async({page})=>{
+test('Neon Drift fills small phone and landscape viewports with actions below steering',async({page})=>{
  await page.setViewportSize({width:390,height:664});await ready(page);
  for(const viewport of [{width:390,height:664},{width:430,height:932},{width:844,height:390}]){
-  await page.setViewportSize(viewport);await page.waitForTimeout(100);
+  await page.setViewportSize(viewport);
+  await expect.poll(()=>page.locator('#game').boundingBox()).toEqual({x:0,y:0,width:viewport.width,height:viewport.height});
+  expect(await page.evaluate(()=>document.elementFromPoint(innerWidth/2,innerHeight*.41)?.id)).toBe('game');
   const boxes=await page.locator('#leftButton,#rightButton,#earnlyPauseButton,#earnlyQuitButton').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {id:n.id,x:r.x,y:r.y,w:r.width,h:r.height};}));
   for(const b of boxes){expect(b.x,b.id).toBeGreaterThanOrEqual(0);expect(b.y+b.h,b.id).toBeLessThanOrEqual(viewport.height);expect(b.x+b.w,b.id).toBeLessThanOrEqual(viewport.width);expect(b.h,b.id).toBeGreaterThanOrEqual(44);}
   expect(boxes[2].y).toBeGreaterThanOrEqual(boxes[0].y+boxes[0].h);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);

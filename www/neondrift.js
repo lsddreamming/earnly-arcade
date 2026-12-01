@@ -59,11 +59,11 @@
   });
   canvas.addEventListener('pointermove',e=>{
     if(!trackDrag||trackDrag.id!==e.pointerId||!running||paused)return;
-    const width=canvas.getBoundingClientRect().width;
+    const {width,height}=canvas.getBoundingClientRect();
     if(width<=0)return;
     const delta=e.clientX-trackDrag.lastX;
     trackDrag.lastX=e.clientX;
-    trackDrag.target=E.dragTarget(trackDrag.target,delta,width);
+    trackDrag.target=E.dragTarget(trackDrag.target,delta,renderer.steeringWidth(width,height));
     inputStyle();
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,e=>{if(trackDrag?.id===e.pointerId)trackDrag=null;pointers.delete(e.pointerId);inputStyle();});
