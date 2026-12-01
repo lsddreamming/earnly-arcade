@@ -286,10 +286,11 @@ test('Studio explains an early ad dismissal and waits for the server after compl
   await expect(page.locator('#balance')).toHaveText('Studio balance · 0 credits');
 });
 
-test('Arcade shows a private Studio completion notice without opening or sending the creation', async ({page}) => {
+test('Arcade opens the specific completed creation only for its owner', async ({page}) => {
   const fs = require('node:fs/promises');
   const job = '10000000-0000-4000-8000-000000000001';
   const files = new Set(['arcade.js','studio-ready-notice.js']);
+  await page.route('**/*', route => route.abort());
   await page.route('https://earnlyarcade.com/**', async route => {
     const file = new URL(route.request().url()).pathname.slice(1);
     if (file === 'games.html') {
@@ -298,24 +299,42 @@ test('Arcade shows a private Studio completion notice without opening or sending
     if (files.has(file)) {
       return route.fulfill({contentType:'text/javascript', body:await fs.readFile(file)});
     }
+    if (/^(earnly-studio\.(html|js|css)|studio-layout\.css)$/.test(file)) {
+      const types = {html:'text/html',js:'text/javascript',css:'text/css'};
+      return route.fulfill({contentType:types[file.split('.').at(-1)],body:await fs.readFile(file)});
+    }
     return route.abort();
   });
   await page.addInitScript(id => {
     window.studioNoticeCalls = [];
+    const owner = 'fixture-owner';
+    const getUser = () => ({id:sessionStorage.getItem('fixture-account') || owner});
     sessionStorage.setItem('earnlyStudioWatchedCreation', JSON.stringify({
-      userId:'fixture-owner', jobId:id, expires:Date.now()+60000
+      userId:owner, jobId:id, expires:Date.now()+60000
     }));
     window.EarnlyCloud = {
-      user:async () => ({id:'fixture-owner'}),
+      user:async () => getUser(),
       client:{functions:{invoke:async (_name, options) => {
         window.studioNoticeCalls.push(options.body);
-        return {data:{state:'ready'}};
+        if (options.body.action === 'job_status') return {data:{state:'ready'}};
+        const other = {id:'10000000-0000-4000-8000-000000000002',kind:'image',state:'ready',prompt:'Other creation'};
+        const completed = {...other, id, title:'The completed creation',prompt:'A space potato'};
+        return {data:{credits:0,jobs:getUser().id === owner ? [other, completed] : [other]}};
       }}}
     };
   }, job);
   await page.goto('https://earnlyarcade.com/games.html');
   await expect(page.getByRole('status').filter({hasText:'Your Studio creation is ready.'})).toBeVisible();
-  await expect(page.getByRole('link', {name:'Open My Library'})).toHaveAttribute('href','https://earnlyarcade.com/earnly-studio.html#library');
+  const open = page.getByRole('link', {name:'Open creation'});
+  const target = 'https://earnlyarcade.com/earnly-studio.html#library/' + job;
+  await expect(open).toHaveAttribute('href',target);
   await expect(page.getByRole('button', {name:'Play fixture'})).toBeEnabled();
   expect(await page.evaluate(() => window.studioNoticeCalls)).toEqual([{action:'job_status', id:job}]);
+  await open.click();
+  await expect(page).toHaveURL(target);
+  await expect(page.getByRole('article', {name:'The completed creation'})).toBeFocused();
+  await page.evaluate(() => sessionStorage.setItem('fixture-account','another-account'));
+  await page.reload();
+  await expect(page.getByText('Other creation')).toBeVisible();
+  await expect(page.getByText('A space potato')).toHaveCount(0);
 });

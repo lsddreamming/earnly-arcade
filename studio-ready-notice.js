@@ -34,7 +34,7 @@ export function createStudioReadyWatcher({storage, getUser, getStatus, onReady, 
         if (state === 'ready' || state === 'failed' || state === 'missing') {
           storage.removeItem(STUDIO_NOTICE_KEY);
         }
-        if (state === 'ready') onReady();
+        if (state === 'ready') onReady(item.jobId);
       } catch {
         // A transient outage should leave the pending creation available to check again.
       } finally {
@@ -60,13 +60,13 @@ export function mountStudioReadyNotice() {
       if (error || data?.error) throw new Error('Studio status unavailable');
       return data?.state;
     },
-    onReady() {
+    onReady(jobId) {
       const notice = document.createElement('aside');
       notice.setAttribute('role', 'status');
       notice.style.cssText = 'position:fixed;z-index:100;top:calc(env(safe-area-inset-top, 0px) + .75rem);right:.75rem;max-width:calc(100vw - 1.5rem);background:#141321;color:#fff;border:1px solid #afa0e5;border-radius:.75rem;padding:.65rem .85rem;box-shadow:0 4px 18px #0006;font:600 .875rem system-ui';
       const link = document.createElement('a');
-      link.textContent = 'Open My Library';
-      link.href = new URL('earnly-studio.html#library', location.href).href;
+      link.textContent = 'Open creation';
+      link.href = new URL('earnly-studio.html#library/' + jobId, location.href).href;
       link.style.color = '#e0d6ff';
       notice.append('Your Studio creation is ready. ', link);
       document.body.append(notice);
