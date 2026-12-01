@@ -178,6 +178,43 @@ test('Discover offers the still reef artwork and remixes it as an image', async 
   await expect(page.getByRole('button', {name:'Generate', exact:true})).toBeDisabled();
 });
 
+test('Studio explains an early ad dismissal and waits for the server after completion', async ({page}) => {
+  const path = require('node:path');
+  const {readFile} = require('node:fs/promises');
+  const types = {html:'text/html',js:'text/javascript',css:'text/css'};
+  await page.route('**/*',async route=>{
+    const url = new URL(route.request().url());
+    const file = path.basename(url.pathname);
+    if (url.origin !== 'https://earnlyarcade.com' || !/^(earnly-studio\.(html|js|css)|studio-layout\.css)$/.test(file)) return route.abort();
+    return route.fulfill({contentType:types[file.split('.').at(-1)],body:await readFile(path.join(__dirname,'..',file))});
+  });
+  await page.addInitScript(()=>{
+    let presentations = 0;
+    window.EarnlyNativeAds = {
+      isNative:true, testMode:false,
+      showStudioReward:async()=>({presented:true,completed:presentations++ > 0})
+    };
+    window.EarnlyCloud = {user:async()=>({id:'fixture-owner'}),client:{functions:{
+      invoke:async (_name,{body})=>{
+        if (body.action === 'library') return {data:{credits:0,jobs:[],adOffer:true}};
+        if (body.action === 'ad_ticket') return {data:{ticket:'fixture-ticket',credits:1}};
+        throw Error('Unexpected fixture request');
+      }
+    }}};
+  });
+  await page.goto('https://earnlyarcade.com/earnly-studio.html#premium');
+  const offer = page.getByRole('button',{name:'View optional ad reward'});
+  const watch = page.getByRole('button',{name:'Watch ad'});
+  const status = page.locator('#rewardStatus');
+  await offer.click();
+  await watch.click();
+  await expect(status).toHaveText('Ad closed early. No reward was earned.');
+  await offer.click();
+  await watch.click();
+  await expect(status).toHaveText('Your balance updates after Earnly verifies the completed ad.');
+  await expect(page.locator('#balance')).toHaveText('Studio balance · 0 credits');
+});
+
 test('Arcade shows a private Studio completion notice without opening or sending the creation', async ({page}) => {
   const fs = require('node:fs/promises');
   const job = '10000000-0000-4000-8000-000000000001';
