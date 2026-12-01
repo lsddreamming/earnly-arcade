@@ -57,7 +57,8 @@
   font: 1rem/1.55 system-ui, sans-serif;
 }
 
-.neon-promo-shell {
+.neon-promo-shell,
+:where(.neon-promo-page) .public-footer {
   box-sizing: border-box;
   width: min(100%, 1080px);
   margin-inline: auto;
