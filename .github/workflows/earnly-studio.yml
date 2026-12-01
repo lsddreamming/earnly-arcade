@@ -8,6 +8,7 @@ on:
       - 'supabase/**/earnly-studio/**'
       - 'supabase/migrations/*earnly_studio*'
       - 'supabase/migrations/*_restrict_arcade_guest_writes.sql'
+      - 'supabase/migrations/*_restrict_arcade_guest_rpcs.sql'
       - '.github/workflows/earnly-studio.yml'
   workflow_dispatch:
 permissions:
@@ -26,12 +27,16 @@ jobs:
       - run: npm ci
       - run: node scripts/test-earnly-studio.mjs
       - run: node scripts/test-earnly-studio-guest-gate.mjs
+      - run: node --test tests/studio-ready-notice.test.mjs
+      - run: node --test tests/studio-job-status.test.mjs
       - run: node scripts/test-earnly-studio-finance.mjs
       - run: node scripts/test-earnly-studio-community.mjs
       - run: node scripts/test-earnly-studio-owner.mjs
       - run: node scripts/test-earnly-studio-media.mjs
+      - run: node scripts/test-earnly-studio-private-library.mjs
       - run: node --experimental-strip-types scripts/test-earnly-studio-stripe.mjs
       - run: node scripts/test-earnly-studio-guest-arcade-policy.mjs
+      - run: node scripts/test-earnly-studio-guest-arcade-rpc.mjs
   concurrent-reservations:
     runs-on: ubuntu-latest
     services:
