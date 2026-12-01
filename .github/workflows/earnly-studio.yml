@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - run: node scripts/test-earnly-studio.mjs
       - run: node scripts/test-earnly-studio-guest-gate.mjs
+      - run: node --test tests/studio-ready-notice.test.mjs
+      - run: node --test tests/studio-job-status.test.mjs
       - run: node scripts/test-earnly-studio-finance.mjs
       - run: node scripts/test-earnly-studio-community.mjs
       - run: node scripts/test-earnly-studio-owner.mjs
