@@ -392,10 +392,25 @@
   }
   function empty(text) { const node = element('p', text); node.className = 'empty'; return node; }
   async function saveMedia(job, url) {
+    const owner = userId;
+    const ownerSequence = accountSequence;
+    const sameOwner = () => owner === userId && ownerSequence === accountSequence;
+    const requestOptions = {credentials:'omit',referrerPolicy:'no-referrer'};
     try {
-      const response = await fetch(url, {credentials:'omit',referrerPolicy:'no-referrer'});
+      let response = await fetch(url, requestOptions);
+      if (!sameOwner()) return;
+      if ([400,401,403].includes(response.status)) {
+        const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio',{body:{action:'library'}});
+        if (!sameOwner()) return;
+        if (error || !Array.isArray(data?.jobs)) throw Error();
+        const current = data.jobs.find(row => row.id === job.id && row.state === 'ready');
+        const fresh = new URL(current?.url);
+        if (fresh.protocol !== 'https:' || fresh.href === url) throw Error();
+        response = await fetch(fresh.href, requestOptions);
+      }
       if (!response.ok) throw Error();
       const blob = await response.blob();
+      if (!sameOwner()) return;
       const ext = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'}[blob.type.split(';')[0]];
       if (!ext) throw Error();
       const file = new File([blob], 'earnly-studio-' + job.id + '.' + ext,{type:blob.type});
@@ -408,7 +423,7 @@
         setTimeout(() => URL.revokeObjectURL(link.href),60000);
       }
     } catch (error) {
-      if (error?.name !== 'AbortError') tell('The file could not be saved. Refresh My Library and try again.');
+      if (sameOwner() && error?.name !== 'AbortError') tell('The file could not be saved. Refresh My Library and try again.');
     }
   }
   async function manageJob(job, action) {
