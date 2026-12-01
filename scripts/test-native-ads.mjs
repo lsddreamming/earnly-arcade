@@ -15,7 +15,18 @@ function harness(initial='notDetermined', answer='authorized', canRequestAds=tru
     requestTrackingAuthorization:async()=>{calls.push('att');if(fail) throw Error('unavailable');status=answer;},
     initialize:async config=>{assert.equal(config.maxAdContentRating,'ParentalGuidance');calls.push('initialize');},
     requestConsentInfo:async()=>{calls.push('consent');if(options.failConsent) throw Error('Request consent info failed');return {canRequestAds:options.canRequestAds ?? canRequestAds,status:'NOT_REQUIRED',privacyOptionsRequirementStatus:options.privacyOptionsRequired ? 'REQUIRED' : 'NOT_REQUIRED'};},
-    prepareRewardVideoAd:async request=>{calls.push('load');if(options.failLoad) throw Error('No fill');assert.equal(request.npa,true);assert.equal(request.isTesting,options.testMode !== false);assert.equal(request.adId, options.testMode === false ? (options.placement==='bonusCoins'?'ca-app-pub-8864401806510610/1831908609':'ca-app-pub-8864401806510610/8249888009') : 'ca-app-pub-3940256099942544/1712485313');if(options.ticket)assert.equal(request.ssv.customData,options.ticket);else assert.equal(request.ssv,undefined);return {};},
+    prepareRewardVideoAd:async request=>{
+      calls.push('load');
+      if (options.failLoad) throw Error('No fill');
+      assert.equal(request.npa,true);
+      assert.equal(request.isTesting,options.testMode !== false);
+      const productionUnit=options.placement==='bonusCoins'?'ca-app-pub-8864401806510610/1831908609':'ca-app-pub-8864401806510610/8249888009';
+      const expectedUnit=options.testMode === false ? productionUnit : 'ca-app-pub-3940256099942544/1712485313';
+      assert.equal(request.adId,options.adUnit ?? expectedUnit);
+      if (options.ticket) assert.equal(request.ssv.customData,options.ticket);
+      else assert.equal(request.ssv,undefined);
+      return {};
+    },
     showPrivacyOptionsForm:async()=>{calls.push('privacy');if(options.failPrivacy) throw Error('interrupted');options.canRequestAds=false;},
     showRewardVideoAd:async()=>{calls.push('show');started();if(options.failShow) throw Error('Closed');if(options.holdShow) return new Promise(()=>{});emit('reward',{amount:1});emit('dismiss');return {amount:1};}
   };
@@ -125,3 +136,16 @@ test('extra plays still work when bonus ticket service is unavailable',async()=>
  const h=harness('denied','denied',true,false,{testMode:false,cloud:{adBonus:async()=>{throw Error('offline');}}});
  assert.equal((await h.ads.showRewarded('extraPlays')).earned,true);
 });
+
+for (const completed of [false,true]) {
+  test(`Studio reports a ${completed ? 'completed' : 'dismissed'} ad without granting credits`,async()=>{
+    const offer={adUnit:'ca-app-pub-8864401806510610/0000000000',ticket:'00000000-0000-4000-8000-000000000000'};
+    const h=harness('denied','denied',true,false,{testMode:false,holdShow:true,...offer});
+    const result=h.ads.showStudioReward(offer);
+    await h.showStarted;
+    if (completed) h.emit('reward',{amount:1});
+    h.emit('dismiss');
+    assert.deepEqual({...await result},{presented:true,completed});
+    assert.equal(h.listeners.size,0);
+  });
+}

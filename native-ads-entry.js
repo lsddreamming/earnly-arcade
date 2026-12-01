@@ -161,8 +161,8 @@ window.EarnlyNativeAds = Object.freeze({
     const readiness=await ensureAdMobReady();
     if(!readiness.ready)return {presented:false};
     const loaded=await AdMob.prepareRewardVideoAd({adId:ticket.adUnit,npa:true,isTesting:false,ssv:{customData:ticket.ticket}});
-    await presentRewarded(loaded?.adUnitId?{adId:loaded.adUnitId}:undefined);
-    return {presented:true};
+    const reward=await presentRewarded(loaded?.adUnitId?{adId:loaded.adUnitId}:undefined);
+    return {presented:true,completed:!!reward};
   }
 });
 
