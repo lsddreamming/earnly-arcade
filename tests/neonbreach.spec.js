@@ -617,3 +617,32 @@ test('First movement hints follow real MOVE, AIM and FIRE touches',async({page})
  await page.reload();
  await expect(hint).toHaveText('Hold fire · keep moving');
 });
+
+test('Neon Breach shows separate browser play and App Store paths', async ({ page }) => {
+  const appStore = 'https://apps.apple.com/us/app/earnly-arcade/id6814277509';
+  await page.setViewportSize({ width: 320, height: 780 });
+  for (const prefix of ['', '/www']) {
+    await page.goto(prefix + '/index.html');
+    const promotion = page.getByRole('region', { name: 'Earnly Arcade for iPhone and Neon Breach' });
+    await expect(promotion.getByRole('link', { name: /Download on the App Store/ })).toHaveAttribute('href', appStore);
+    await expect(page.locator('#installCard')).toBeVisible();
+    await promotion.getByRole('link', { name: /Discover Neon Breach/ }).click();
+    await expect(page).toHaveURL(new RegExp(prefix + '/neon-breach[.]html$'));
+    await expect(page.getByRole('heading', { name: 'Neon Breach', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Download on the App Store/ })).toHaveAttribute('href', appStore);
+    await expect(page.locator('.neon-promo-art')).toHaveJSProperty('naturalWidth', 384);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.getByRole('link', { name: /Play in your browser/ }).click();
+    await expect(page).toHaveURL(new RegExp(prefix + '/neonbreach[.]html$'));
+    await expect(page.getByRole('button', { name: /Sector Run/ })).toBeVisible();
+  }
+});
+
+test('Neon Breach shows no App Store promotion inside the native app', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' };
+  });
+  await page.goto('/index.html');
+  await expect(page.locator('#neonPromoCard')).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Pick your next game' })).toBeVisible();
+});
