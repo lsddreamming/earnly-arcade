@@ -40,5 +40,47 @@ await db.query('delete from auth.users where id=$1',[owner]);
 const deleted=(await db.query('select * from studio_jobs where id=$1',[id])).rows[0];
 assert.equal(deleted.hidden,true);assert.equal(deleted.prompt,'[deleted]');assert.equal(deleted.reserved_usd_micro,160000);
 assert.equal((await db.query('select path from studio_purge_queue')).rows.length,2);
+
+// Expiry removes terminal creations from the private library without freeing exposure.
+const retentionCases = [
+  {state:'ready', ageDays:31, hasMedia:true, expires:true},
+  {state:'output_review', ageDays:31, hasMedia:true, expires:true},
+  {state:'failed', ageDays:31, hasMedia:false, expires:true},
+  {state:'ready', ageDays:29, hasMedia:true, expires:false},
+  {state:'uncertain', ageDays:31, hasMedia:false, expires:false},
+];
+for (const fixture of retentionCases) {
+  fixture.id = randomUUID();
+  await db.query(`
+    insert into studio_jobs (
+      id,user_id,request_id,kind,prompt,ratio,credits,reserved_usd_micro,
+      billed_usd_micro,state,private_path,title
+    ) values ($1,$2,$3,'image','A fixture scene','9:16',1,4000,$4,$5,$6,'Fixture title')
+  `, [fixture.id, viewer, randomUUID(), fixture.hasMedia ? 4000 : null,
+    fixture.state, fixture.hasMedia ? fixture.id+'.jpg' : null]);
+  // Admission assigns the booking timestamp. Age only the fixture after admission.
+  await db.query("update studio_jobs set created_at=now()-$2::integer*interval '1 day' where id=$1",
+    [fixture.id, fixture.ageDays]);
+}
+const getRetentionLedger = async () => (await db.query(`
+  select id,user_id,request_id,state,reserved_usd_micro,billed_usd_micro
+  from studio_jobs where user_id=$1 order by id
+`, [viewer])).rows;
+const retentionLedger = await getRetentionLedger();
+const creditsBeforeExpiry = await scalar('select credits from studio_accounts where user_id=$1',[viewer]);
+await db.exec('select studio_expire(); select studio_expire()');
+assert.deepEqual(await getRetentionLedger(), retentionLedger);
+assert.equal(await scalar('select credits from studio_accounts where user_id=$1',[viewer]),creditsBeforeExpiry);
+for (const {id,state,expires,hasMedia} of retentionCases) {
+  const {rows:[job]} = await db.query('select hidden,prompt,title,private_path from studio_jobs where id=$1',[id]);
+  assert.deepEqual(job, {
+    hidden:expires,
+    prompt:expires ? '[deleted]' : 'A fixture scene',
+    title:expires ? null : 'Fixture title',
+    private_path:expires || !hasMedia ? null : id+'.jpg',
+  }, state);
+  assert.equal(await scalar('select count(*)::int from studio_purge_queue where path=$1',[id+'.jpg']),
+    expires ? 1 : 0, state);
+}
 await db.close();
-console.log('PASS: animation exposure, closed-by-default community, eligibility, opt-in, human review, search, following, duplicate likes, premoderated comments, reporting, two-way blocks, withdrawal, account deletion, media purge and durable financial exposure.');
+console.log('PASS: animation exposure, closed-by-default community, eligibility, opt-in, human review, search, following, duplicate likes, premoderated comments, reporting, two-way blocks, withdrawal, account deletion, private retention, media purge and durable financial exposure.');
