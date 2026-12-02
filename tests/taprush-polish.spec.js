@@ -36,7 +36,8 @@ for(const prefix of ['', '/www']){
   await press(page,box.x+8,box.y+box.height/2,isMobile);
   expect(await page.evaluate(()=>({hits,misses,deadline:roundEndsAt}))).toEqual({hits:12,misses:2,deadline:deadline-1500});
   await expect(page.locator('#rushNote')).toHaveText('Miss · −0.75s');
-  await expect(page.locator('.game-guide-overlay')).toHaveClass(/hidden/);
+  await expect(page.locator('.rush-lobby')).toBeHidden();
+  await expect(page.locator('.rush-world')).toBeHidden();
  });
  test('Tap Rush accepts consecutive aimed presses within one frame without duplicate clicks '+prefix,async({page})=>{
   await start(page,prefix);
@@ -139,4 +140,126 @@ test('Tap Rush keeps the green circle and session controls reachable on short ph
  expect(target.x).toBeGreaterThan(board.x);expect(target.y+target.height).toBeLessThan(board.y+board.height);
  expect(pause.y).toBeGreaterThanOrEqual(board.y+board.height);expect(pause.y+pause.height).toBeLessThanOrEqual(568);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+async function mockWorld(page) {
+ await page.route('**/cloud.js?v=tap-rush-1', route => route.fulfill({
+  contentType:'application/javascript',
+  body:`{
+    const players = [
+      {rank:1,username:'SilverFox',score:57,avatar:'🦊',avatarUrl:'cosmetic-arcade-cap.svg'},
+      {rank:2,username:'N0VA',score:55,avatar:'⭐'},
+      {rank:3,username:'GreenCat',score:52,avatar:'🐱'},
+      {rank:4,username:'DREAMER',score:49,avatar:'🎮'}
+    ];
+    window.rushSubmissions = [];
+    window.rushUserId = 'dreamer-account';
+    window.EarnlyCloud = {
+      session:async () => window.rushUserId ? {user:{id:window.rushUserId}} : null,
+      profile:async () => ({username:window.rushUserId === 'dreamer-account' ? 'DREAMER' : 'Other'}),
+      leaderboard:async (game, limit) => ({entries:players.slice(0,limit)}),
+      submitLeaderboardScore:async (game, score, options) => {
+        window.rushSubmissions.push({game,score,options});
+        if (options.expectedUserId !== window.rushUserId) return {skipped:'account-changed'};
+        const mine = players.find(entry => entry.username === 'DREAMER');
+        const saved = score > mine.score;
+        mine.score = Math.max(score,mine.score);
+        players.sort((a,b) => b.score-a.score).forEach((entry,index) => entry.rank=index+1);
+        return {...mine,saved};
+      }
+    };
+  }`
+ }));
+}
+
+for (const prefix of ['', '/www']) {
+ test('Tap Rush shows the signed-in podium chase and submits the current run only ' + prefix, async ({page}) => {
+  await mockWorld(page);
+  await page.addInitScript(() => localStorage.setItem('tapRushBest','163'));
+  await page.goto(prefix + '/taprush.html');
+  await expect(page.locator('#rushPersonalBest')).toHaveText('49 hits');
+  await expect(page.locator('#rushPodium li')).toHaveCount(3);
+  await expect(page.locator('#rushPodium li').first()).toContainText('Gold');
+  await expect(page.locator('#rushPodium img').first()).toBeVisible();
+  await expect(page.locator('#rushRank')).toHaveText('Your world rank · #4');
+  await expect(page.locator('#rushRankGoal')).toHaveText('Reach 53 hits to pass #3. 4 hits to break into the top three.');
+  await page.getByText('World leaderboard', {exact:true}).click();
+  await expect(page.locator('#rushRanks [aria-current=true]')).toContainText('@DREAMER · You');
+  expect(await page.evaluate(() => window.rushSubmissions)).toEqual([]);
+
+  await page.evaluate(() => { Arcade.countdown = fn => fn(); });
+  await page.getByRole('button', {name:'Play Now'}).click();
+  await expect(page.locator('.rush-world')).toBeHidden();
+  await page.evaluate(() => { for(let i=0;i<8;i++)registerTap(); registerMiss(); finishGame(); });
+  const result = page.locator('.rush-results');
+  await expect(result.getByText('World rank',{exact:true}).locator('..')).toContainText('#4');
+  await expect(result.getByText('Personal best',{exact:true}).locator('..')).toContainText('49 hits');
+  await expect(result.getByText('Accuracy',{exact:true}).locator('..')).toContainText('89%');
+  await expect(result.getByText('Longest streak',{exact:true}).locator('..')).toContainText('8');
+  await expect(result.locator('.result-badge')).toHaveText('✓ RUN COMPLETE');
+  await result.getByText('Run details',{exact:true}).click();
+  await expect(result).toContainText('1 miss · −0.75s');
+  await result.getByText('Use your coins',{exact:true}).click();
+  await expect(result.getByRole('link',{name:/decorate your room/i})).toBeVisible();
+  expect(await page.evaluate(() => window.rushSubmissions)).toEqual([
+    {game:'tapRush',score:8,options:{expectedUserId:'dreamer-account'}}
+  ]);
+  expect(await page.evaluate(() => +localStorage.getItem('tapRushBest'))).toBe(163);
+
+  await result.getByRole('button',{name:/Play Again/}).click();
+  await expect(page.locator('#gameStatus')).toHaveText('Running');
+  await page.evaluate(() => { for(let i=0;i<53;i++)registerTap(); finishGame(); });
+  await expect(result.locator('.result-badge')).toHaveText('New personal best');
+  await expect(result.getByText('Vs. previous run',{exact:true}).locator('..')).toContainText('+45 hits');
+  await expect(result.getByText('World rank',{exact:true}).locator('..')).toContainText('#3');
+ });
+}
+
+test('Tap Rush compact lobby, arena and result respect reduced motion and preserve awards',async({page})=>{
+ await page.setViewportSize({width:320,height:568});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/taprush.html');
+ await expect(page.getByRole('heading',{name:'Tap Rush',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Play Now'})).toBeInViewport();
+ await expect(page.locator('.rush-art b')).toHaveCSS('animation-name','none');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ await page.evaluate(()=>{Arcade.countdown=fn=>fn();});
+ await page.getByRole('button',{name:'Play Now'}).click();
+ await expect(page.locator('#target')).toBeInViewport();
+ await hit(page);
+ await expect(page.locator('.rush-spark')).toHaveCount(0);
+ const awarded = await page.evaluate(()=>{
+  const grants=[];
+  const earn=Arcade.earn;
+  Arcade.earn=(...args)=>{ grants.push(args[0]); return earn(...args); };
+  for(let i=0;i<7;i++)registerTap();
+  const before=Arcade.xpStatus().xp;
+  finishGame();
+  const after=Arcade.xpStatus().xp;
+  return {grants, awardedXP:after-before};
+ });
+ const result=page.locator('.rush-results');
+ await expect(result.getByRole('button',{name:/Play Again/})).toBeInViewport();
+ await expect(result.getByRole('button',{name:/Games/})).toBeInViewport();
+ await expect(result.getByText('Coins Earned',{exact:true}).locator('..')).toContainText('+3');
+ await expect(result.getByText('XP Earned',{exact:true}).locator('..')).toContainText('+'+awarded.awardedXP);
+ expect(awarded.grants).toEqual([3]);
+ expect(awarded.awardedXP).toBeGreaterThan(0);
+ await expect(result.locator('.result-stat').first()).toHaveCSS('animation-name','none');
+});
+
+test('Tap Rush holds a ranked run to the account that started it', async ({page}) => {
+ await mockWorld(page);
+ await start(page);
+ await expect(page.locator('#board')).toBeVisible();
+ await page.evaluate(() => {
+  window.rushUserId = 'other-account';
+  window.dispatchEvent(new CustomEvent('earnly-cloud-auth-change',{detail:{session:{user:{id:'other-account'}}}}));
+  registerTap();
+  finishGame();
+ });
+ const result = page.locator('.rush-results');
+ await expect(result.getByText('World rank',{exact:true}).locator('..')).toContainText('Account changed');
+ await expect(result.locator('.result-badge')).toHaveText('✓ RUN COMPLETE');
+ expect(await page.evaluate(() => window.rushSubmissions)).toEqual([]);
 });

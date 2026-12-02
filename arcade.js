@@ -1345,7 +1345,7 @@ const Arcade = (() => {
     setNumber('arcadeChallengeProgress', Math.max(number('arcadeChallengeProgress'), Math.floor(Number(metric) || 0)));
   }
 
-  function recordResult(game, metric) {
+  function recordResult(game, metric, { publishBest = true, announceBest = true } = {}) {
     refreshDaily();
 
     const previousBest = best(game).value;
@@ -1413,6 +1413,7 @@ const Arcade = (() => {
       metric:cleanMetric,
       best:currentBest.value,
       newBest,
+      ...(!publishBest ? { publishBest:false } : {}),
       xpAward,
       performanceXP,
       level:xpResult.status.level,
@@ -1425,7 +1426,7 @@ const Arcade = (() => {
     } else if (xpResult.leveledUp) {
       feedback('level');
       toast('⬆️ Level up! You reached Level ' + xpResult.afterLevel);
-    } else if (newBest) {
+    } else if (newBest && announceBest) {
       feedback('newBest');
       toast('🏆 New best! ' + currentBest.display);
     }
@@ -1723,6 +1724,7 @@ const Arcade = (() => {
       playsLeft = 0,
       game = '',
       badgeText = '',
+      showLeaderboard = true,
       onReplay = null,
       onMorePlays = null,
       pendingRun = false,
@@ -1826,7 +1828,7 @@ const Arcade = (() => {
       main.append(bestTarget);
     }
 
-    const rankDetails = game ? document.createElement('details') : null;
+    const rankDetails = game && showLeaderboard ? document.createElement('details') : null;
     const rankSummary = rankDetails ? document.createElement('summary') : null;
     if (rankDetails) {
       rankDetails.className = 'result-run-details';
@@ -1836,7 +1838,7 @@ const Arcade = (() => {
     const leaderboardBox = document.createElement('div');
     leaderboardBox.className = 'result-leaderboard';
     leaderboardBox.setAttribute('aria-live', 'polite');
-    if (game) {
+    if (rankDetails) {
       leaderboardBox.innerHTML =
         '<div class="result-leaderboard-head"><strong>🏆 WORLD TOP 3</strong><span>Checking rank…</span></div>' +
         '<div class="result-leaderboard-loading">Loading global scores…</div>';
@@ -2111,12 +2113,12 @@ const Arcade = (() => {
     if (goalSource === 'daily') {
       const challenge = challengeStatus();
       goalReturn = {
-        href:'index.html',
+        href:'stats.html#challengeCard',
         label:challenge.complete && !challenge.claimed ? '🔥 Claim Daily Challenge →' : '← Daily Challenge',
         note:challenge.complete
           ? (challenge.claimed
               ? '🔥 Daily challenge complete and claimed.'
-              : '🔥 Daily challenge complete — return Home to claim +' + challenge.reward + ' Coins.')
+              : '🔥 Daily challenge complete — return to Missions to claim +' + challenge.reward + ' Coins.')
           : '🔥 Daily challenge progress: ' + challenge.progress + '/' + challenge.goal
       };
     } else if (goalSource === 'weekly') {
@@ -2936,8 +2938,8 @@ const Arcade = (() => {
           progress:challenge.progress,
           target:challenge.goal,
           reward:'+' + challenge.reward + ' Coins',
-          href:'index.html',
-          returnLabel:'Home'
+          href:'stats.html#challengeCard',
+          returnLabel:'Missions'
         };
       }
     } else if (goalSource === 'weekly') {
@@ -4359,5 +4361,4 @@ const Arcade = (() => {
   if(chip.tagName!=='A'){link=document.createElement('a');for(const a of chip.attributes)link.setAttribute(a.name,a.value);while(chip.firstChild)link.append(chip.firstChild);chip.replaceWith(link);}
   link.href='avatars.html#coin-shop';link.setAttribute('aria-label','Arcade Coins · open coin shop');
  });
- const home=document.querySelector('.home-metric #points')?.closest('a');if(home){home.href='avatars.html#coin-shop';home.setAttribute('aria-label','Arcade Coins · open coin shop');}
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();})();

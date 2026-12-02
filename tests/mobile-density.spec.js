@@ -67,8 +67,8 @@ test('Home starts with direct game choices; extras and progress stay secondary',
  await expect(page.locator('#home-coin-shop')).toHaveAttribute('href','avatars.html');await expect(page.locator('dialog[open]')).toHaveCount(0);
  await expect(page.locator('#homeChatSlot #arcadeChatButton')).toBeVisible();
  await page.locator('#arcadeChatButton').click();await expect(page.locator('#arcadeChat')).toBeVisible();await page.getByRole('button',{name:'Close chat',exact:true}).click();
- await expect(page.locator('#challengeButton')).not.toBeVisible();await page.locator('#dailyMissionsSection > summary').click();await expect(page.locator('#challengeButton')).toBeVisible();
- await page.locator('#dailyMissionsSection > summary').click();await expect(page.locator('#streakRewardCard')).toBeVisible();
+ await expect(page.locator('#daily-arcade, #dailyMissionsSection, #streakRewardCard, #profileXP, #homeAccountShortcut')).toHaveCount(0);
+ await expect(page.locator('.home-coin-balance')).toHaveAttribute('href','avatars.html#coin-shop');
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:test.info().outputPath('home-iphone.png'),fullPage:true});
  await page.setViewportSize({width:320,height:844});
  const overflow=await page.locator('body *').evaluateAll(nodes=>nodes.filter(n=>n.getBoundingClientRect().right>innerWidth+1&&n.getBoundingClientRect().width>0).map(n=>({tag:n.tagName,cls:n.className,width:n.getBoundingClientRect().width,right:n.getBoundingClientRect().right})));
@@ -95,12 +95,12 @@ for(const prefix of ['', 'www/']){
     if(name==='stats'){
      await expect(page.locator('.mission-card')).toHaveCount(4);
      for(const card of await page.locator('.mission-card').all())expect((await card.boundingBox()).height).toBeLessThan(150);
-     await expect(page.locator('#streakDetails')).not.toHaveAttribute('open','');
     }else{
+     await expect(page.locator('#streakDetails')).not.toHaveAttribute('open','');
      await expect(page.locator('.rewards-wallet-actions a')).toHaveCount(3);
      await expect(page.getByRole('link',{name:'Style your avatar →',exact:true})).toBeInViewport();
-     await expect(page.locator('.rewards-footnote')).not.toHaveAttribute('open','');
-     expect((await page.locator('.rewards-footnote>summary').boundingBox()).height).toBeGreaterThanOrEqual(44);
+     await expect(page.locator('.rewards-footnote').filter({hasText:'Coins, XP & plays explained'})).not.toHaveAttribute('open','');
+     expect((await page.getByText('Coins, XP & plays explained',{exact:true}).boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
    }
    await page.evaluate(()=>scrollTo(0,500));
@@ -119,7 +119,8 @@ for(const prefix of ['', 'www/']){
   await page.evaluate(()=>{for(let i=0;i<6;i++)Arcade.earn(2,'Fixture reward '+i,{kind:'test'});});
   await expect(page.locator('#history .history-item')).toHaveCount(3);await page.locator('#historyToggle').click();
   await expect(page.locator('#history .history-item')).toHaveCount(6);await page.locator('#historyToggle').click();await expect(page.locator('#history .history-item')).toHaveCount(3);
-  await page.locator('.rewards-footnote>summary').click();await expect(page.locator('.rewards-footnote')).toContainText('Purchased coins are never redeemable');
+  await page.getByText('Coins, XP & plays explained',{exact:true}).click();await expect(page.locator('.rewards-footnote').filter({hasText:'Coins, XP & plays explained'})).toContainText('Purchased coins are never redeemable');
+  await page.locator('#streakDetails>summary').click();await expect(page.locator('#streakRewardList')).toBeVisible();
   const balance=await page.evaluate(()=>Arcade.number('points'));
   await page.goto('/'+prefix+'stats.html');
   await page.evaluate(()=>{Arcade.weeklyStatus();localStorage.setItem('weeklyGamesCompleted','10');window.dispatchEvent(new Event('earnly-data-change'));});
@@ -130,8 +131,8 @@ for(const prefix of ['', 'www/']){
   expect(await page.evaluate(()=>Arcade.xpStatus().xp)).toBe(xp+mission.rewardXP);
   expect(await page.evaluate(()=>Arcade.number('points'))).toBe(balance);
   expect(await page.evaluate(id=>Arcade.claimWeeklyMission(id),mission.id)).toBe(false);
-  await page.locator('#streakDetails>summary').click();await expect(page.locator('#streakRewardList')).toBeVisible();
-  await page.locator('.mission-play-button').first().click();await expect(page).not.toHaveURL(/stats.html$/);
+
+  await page.locator('#game-goals .mission-play-button').first().click();await expect(page).not.toHaveURL(/stats.html$/);
  });
 }
 

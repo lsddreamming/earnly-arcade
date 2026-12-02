@@ -34,7 +34,7 @@ export function createStudioReadyWatcher({storage, getUser, getStatus, onReady, 
         if (state === 'ready' || state === 'failed' || state === 'missing') {
           storage.removeItem(STUDIO_NOTICE_KEY);
         }
-        if (state === 'ready') onReady(item.jobId);
+        if (state === 'ready') onReady(item.jobId, current.id);
       } catch {
         // A transient outage should leave the pending creation available to check again.
       } finally {
@@ -47,8 +47,13 @@ export function createStudioReadyWatcher({storage, getUser, getStatus, onReady, 
 // Only arcade pages reached from an opted-in creation import this module.
 export function mountStudioReadyNotice() {
   const storage = window.sessionStorage;
-  let dismiss = () => {};
-  const visible = () => !document.hidden && !document.fullscreenElement;
+  let notice = null;
+  let noticeOwner = null;
+  let hideTimer;
+  const visible = () => !document.hidden && !document.fullscreenElement &&
+    !document.body.matches('.game-active, .earnly-game-paused') &&
+    !document.querySelector('.game-status.running');
+  let wasVisible = visible();
   const watcher = createStudioReadyWatcher({
     storage,
     canNotify: visible,
@@ -60,8 +65,9 @@ export function mountStudioReadyNotice() {
       if (error || data?.error) throw new Error('Studio status unavailable');
       return data?.state;
     },
-    onReady(jobId) {
-      const notice = document.createElement('aside');
+    onReady(jobId, ownerId) {
+      notice = document.createElement('aside');
+      noticeOwner = ownerId;
       notice.setAttribute('role', 'status');
       notice.style.cssText = 'position:fixed;z-index:100;top:calc(env(safe-area-inset-top, 0px) + .75rem);right:.75rem;max-width:calc(100vw - 1.5rem);background:#141321;color:#fff;border:1px solid #afa0e5;border-radius:.75rem;padding:.65rem .85rem;box-shadow:0 4px 18px #0006;font:600 .875rem system-ui';
       const link = document.createElement('a');
@@ -70,26 +76,67 @@ export function mountStudioReadyNotice() {
       link.style.color = '#e0d6ff';
       notice.append('Your Studio creation is ready. ', link);
       document.body.append(notice);
-      const timer = window.setTimeout(() => notice.remove(), 9000);
-      dismiss = () => { window.clearTimeout(timer); notice.remove(); };
+      showNotice();
     }
   });
 
+  function showNotice() {
+    notice.hidden = false;
+    window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(dismiss, 9000);
+  }
+  function dismiss() {
+    window.clearTimeout(hideTimer);
+    notice?.remove();
+    notice = null;
+    noticeOwner = null;
+    stopIfIdle();
+  }
+  async function restoreNotice() {
+    const pending = notice;
+    try {
+      const current = await window.EarnlyCloud?.user();
+      if (notice !== pending || !visible()) return;
+      if (current?.id === noticeOwner && !current?.is_anonymous) showNotice();
+      else dismiss();
+    } catch {
+      if (notice === pending) dismiss();
+    }
+  }
   const onAuth = event => {
     watcher.accountChanged();
     if (['SIGNED_IN','SIGNED_OUT','USER_UPDATED'].includes(event.detail?.event)) dismiss();
     void poll();
   };
+  function stopIfIdle() {
+    if (notice || storage.getItem(STUDIO_NOTICE_KEY)) return;
+    window.clearInterval(timer);
+    observer.disconnect();
+    window.removeEventListener('earnly-cloud-auth-change', onAuth);
+    document.removeEventListener('visibilitychange', onVisibility);
+    document.removeEventListener('fullscreenchange', onVisibility);
+  }
   async function poll() {
     if (visible()) await watcher.poll();
-    if (storage.getItem(STUDIO_NOTICE_KEY)) return;
-    window.clearInterval(timer);
-    document.removeEventListener('visibilitychange', poll);
-    document.removeEventListener('fullscreenchange', poll);
+    stopIfIdle();
+  }
+  function onVisibility() {
+    const available = visible();
+    if (available === wasVisible) return;
+    wasVisible = available;
+    if (available) {
+      if (notice) void restoreNotice();
+      else void poll();
+    } else if (notice) {
+      window.clearTimeout(hideTimer);
+      notice.hidden = true;
+    }
   }
   const timer = window.setInterval(poll, 30000);
+  const observer = new MutationObserver(onVisibility);
+  observer.observe(document.body, {subtree:true,attributes:true,attributeFilter:['class']});
   window.addEventListener('earnly-cloud-auth-change', onAuth);
-  document.addEventListener('visibilitychange', poll);
-  document.addEventListener('fullscreenchange', poll);
+  document.addEventListener('visibilitychange', onVisibility);
+  document.addEventListener('fullscreenchange', onVisibility);
   void poll();
 }

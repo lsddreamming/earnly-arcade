@@ -324,7 +324,14 @@ test('Arcade opens the specific completed creation only for its owner', async ({
     };
   }, job);
   await page.goto('https://earnlyarcade.com/games.html');
-  await expect(page.getByRole('status').filter({hasText:'Your Studio creation is ready.'})).toBeVisible();
+  const notice = page.getByRole('status').filter({hasText:'Your Studio creation is ready.'});
+  await expect(notice).toBeVisible();
+  await page.evaluate(() => document.body.classList.add('game-active'));
+  await expect(notice).toBeHidden();
+  await page.evaluate(() => document.body.classList.replace('game-active','earnly-game-paused'));
+  await expect(notice).toBeHidden();
+  await page.evaluate(() => document.body.classList.remove('earnly-game-paused'));
+  await expect(notice).toBeVisible();
   const open = page.getByRole('link', {name:'Open creation'});
   const target = 'https://earnlyarcade.com/earnly-studio.html#library/' + job;
   await expect(open).toHaveAttribute('href',target);
