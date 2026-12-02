@@ -24,15 +24,17 @@
   function status(text,active){el.gameStatus.textContent=text;el.gameStatus.classList.toggle('running',active);document.body.classList.toggle('game-active',active);}
   function message(title,subtitle){el.driftMessage.innerHTML='<strong>'+title+'</strong><span>'+subtitle+'</span>';el.driftMessage.hidden=false;}
   function finish(){
-    if(!running)return;audio.stop();audio.effect(state.time>=E.DURATION?'complete':'end');clearTimeout(settleTimer);settleTimer=setTimeout(()=>{if(!running&&!starting)audio.suspend();},1100);running=false;paused=false;cancelAnimationFrame(raf);resetInput();status('Run Over',false);el.driftCallout.hidden=true;el.driftMessage.hidden=true;
+    if(!running)return;
+    const completed=state.time>=E.DURATION;
+    audio.stop();audio.effect(completed?'complete':'end');clearTimeout(settleTimer);settleTimer=setTimeout(()=>{if(!running&&!starting)audio.suspend();},1100);running=false;paused=false;cancelAnimationFrame(raf);resetInput();status('Run Over',false);el.driftCallout.hidden=true;el.driftMessage.hidden=true;
     const reward=E.rewards(state),coins=Arcade.gameReward('neonDrift',state.score,reward.bonus);let result={};
     localStorage.setItem('arcadeNeonDriftTopSector',String(Math.max(state.stage,Arcade.number('arcadeNeonDriftTopSector'))));
     try{Arcade.earn(coins,'Neon Drift',{kind:'game',game,metric:state.score,aux:reward.bonus});}catch(err){console.error('Drift reward save failed',err);}
     try{result=Arcade.recordResult(game,state.score)||{};}catch(err){console.error('Drift result save failed',err);}
     chrome();
-    Arcade.gameResult({game,icon:'🏁',title:state.time>=E.DURATION?'Midnight Run Complete':'Neon Drift Run Over',scoreLabel:'POINTS',score:state.score,best:Arcade.best(game).display,coins,result,playsLeft:Arcade.remaining(game),extra:['🪙 Score Coins: '+reward.base*2+' · Bonus Coins: '+reward.bonus*2,'⚡ Pickups: '+state.cores+' · Clean sectors: '+state.cleanSectors,'🏁 Sector reached: '+state.stage+' / 6','🏁 Near misses: '+state.nearMisses,'⚡ Best combo: ×'+state.bestCombo,'↗ Drift time: '+Math.floor(state.drift)+'s','⏱️ Time played: '+Math.round(state.time)+'s'],onReplay:start,onMorePlays:()=>Arcade.out(game,chrome)});
+    Arcade.gameResult({game,icon:'🏁',title:completed?'Midnight Run Complete':'Neon Drift Run Over',scoreLabel:'POINTS',score:state.score,best:Arcade.best(game).display,coins,result,playsLeft:Arcade.remaining(game),extra:['🪙 Score Coins: '+reward.base*2+' · Bonus Coins: '+reward.bonus*2,'⚡ Pickups: '+state.cores+' · Clean sectors: '+state.cleanSectors,'🏁 Sector reached: '+state.stage+' / 6','🏁 Near misses: '+state.nearMisses,'⚡ Best combo: ×'+state.bestCombo,'↗ Drift time: '+Math.floor(state.drift)+'s','⏱️ Time played: '+Math.round(state.time)+'s'],onReplay:start,onMorePlays:()=>Arcade.out(game,chrome)});
     // The shared dialog can be dismissed; keep an explicit replay button behind it.
-    message('RUN COMPLETE','One more midnight run?');const replay=document.createElement('button');replay.id='startButton';replay.textContent='▶ PLAY AGAIN';replay.type='button';replay.addEventListener('click',start);el.driftMessage.append(replay);el.startButton=replay;
+    message(completed?'RUN COMPLETE':'WRECKED','One more midnight run?');const replay=document.createElement('button');replay.id='startButton';replay.textContent='▶ PLAY AGAIN';replay.type='button';replay.addEventListener('click',start);el.driftMessage.append(replay);el.startButton=replay;
   }
   function loop(now){
     if(!running||paused||disposed)return;
