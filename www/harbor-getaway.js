@@ -1874,6 +1874,66 @@
     }
   }
 
+  // Flat painted silhouettes sit behind the projected city. Sampling a
+  // circular set of buildings keeps the skyline continuous through a full turn.
+  function paintSkyline(horizon, buildings, base, tone, highlight) {
+    const step = Math.PI * 2 / buildings;
+    const halfView = Math.atan(width / (2 * focal));
+    const first = Math.floor((camera.angle - halfView) / step) - 1;
+    const last = Math.ceil((camera.angle + halfView) / step) + 1;
+    for (let index = first; index <= last; index += 1) {
+      const building = (index % buildings + buildings) % buildings;
+      const angle = index * step - camera.angle;
+      const x = width * 0.5 + Math.tan(angle - step * 0.34) * focal;
+      const right = width * 0.5 + Math.tan(angle + step * 0.34) * focal;
+      const span = right - x;
+      const rise = (6 + (building * 37 % 23)) * base;
+      const foot = horizon + 6 * base;
+      const roof = foot - rise;
+      context.fillStyle = tone;
+      context.fillRect(x, roof, span, rise);
+      if (building % 5 === 0) context.fillRect(x + span * 0.25, roof - 4 * base, span * 0.5, 5 * base);
+      context.fillStyle = highlight;
+      context.fillRect(x, roof, span * 0.22, rise);
+    }
+  }
+
+  function paintHarborBackdrop(pitch) {
+    const horizon = height * 0.51 - focal * Math.tan(pitch);
+    const sky = context.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, '#527b9d');
+    sky.addColorStop(0.28, '#9bb7c7');
+    sky.addColorStop(0.54, '#ead4af');
+    sky.addColorStop(1, '#9cbbb9');
+    context.fillStyle = sky;
+    context.fillRect(0, 0, width, height);
+    const glow = context.createRadialGradient(width * 0.72, horizon - 36, 0, width * 0.72, horizon - 36, width * 0.42);
+    glow.addColorStop(0, '#fff4cebf');
+    glow.addColorStop(1, '#fff4ce00');
+    context.fillStyle = glow;
+    context.fillRect(0, 0, width, height);
+    paintSkyline(horizon - 3, 120, 0.58, '#9eb4b8', '#b0c3c3');
+    paintSkyline(horizon + 5, 87, 1, '#728f9b', '#91a9ae');
+  }
+
+  function paintWaterline() {
+    for (const edge of [0, size]) {
+      if (Math.abs(camera.x - edge) > 45) continue;
+      const outward = edge === 0 ? -1 : 1;
+      const start = Math.floor((camera.z - 42) / 5) * 5;
+      for (let z = start; z < camera.z + 43; z += 5) {
+        const crest = Math.sin(elapsed * 0.58 + z * 0.29);
+        for (let band = 0; band < 4; band += 1) {
+          const x = edge + outward * (2.3 + band * 4.6 + crest * 0.42);
+          const offset = z + Math.sin(z * 0.13 + band + elapsed * 0.36) * 1.6;
+          flat(x - 1.3, offset, 2.6 + band * 0.8, 0.48, '#1b4d6024');
+          flat(x - 0.95, offset + 0.24, 1.9 + band * 0.75, 0.11,
+            band === 1 ? '#eddfaf73' : '#9fdbd755');
+        }
+      }
+    }
+  }
+
   function render() {
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1897,47 +1957,10 @@
     eye.pitchCosine = Math.cos(pitch);
     eye.pitchSine = Math.sin(pitch);
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const sky = context.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, '#879fbb');
-    sky.addColorStop(0.36, '#b9c6cf');
-    sky.addColorStop(0.66, '#d3d5cd');
-    sky.addColorStop(1, '#9dadaf');
-    context.fillStyle = sky;
-    context.fillRect(0, 0, width, height);
-    const horizon = height * 0.51 - focal * Math.tan(pitch);
-    for (let i = 0; i < 4; i += 1) {
-      const x = ((i * 137 - camera.angle * 41) % (width + 150) + width + 150) % (width + 150) - 75;
-      context.save();
-      context.translate(x, 24 + (i * 31 % 56));
-      context.scale(73 + i * 9, 9 + i * 3);
-      const cloud = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-      cloud.addColorStop(0, '#e8ebed76');
-      cloud.addColorStop(1, '#e8ebed00');
-      context.fillStyle = cloud;
-      context.fillRect(-1, -1, 2, 2);
-      context.restore();
-    }
-    flat(-140, -140, size + 280, size + 280, '#547d88');
-    for(const edge of [0,size]) {
-      if(Math.abs(camera.x-edge)>45)continue;
-      const outward=edge===0?-1:1;
-      const start=Math.floor((camera.z-40)/6)*6;
-      for(let z=start;z<camera.z+42;z+=6)for(let band=0;band<3;band++) {
-        const drift=Math.sin(elapsed*.65+z*.31+band)*.55;
-        const x=edge+outward*(3+band*4.5)+drift;
-        flat(x-1.5,z+Math.sin(elapsed*.4+band)*.3,3+band*.8,.09,band%2?'#95c6ca35':'#b3d9d03d');
-      }
-    }
-    for (let i = 0; i < 24; i += 1) {
-      const w = width / 14;
-      const x = ((i * w * 0.67 - camera.angle * 49) % (width + w) + width + w) % (width + w) - w;
-      const h = 8 + (i * 31) % 33;
-      context.fillStyle = i % 2 ? '#89969a' : '#929da1';
-      context.fillRect(x, horizon - h + 7, w * 0.61, h);
-      context.fillStyle = '#a9b2b199';
-      context.fillRect(x + w * 0.15, horizon - h + 11, 2, 3);
-    }
-    flat(0, 0, size, size, '#7d8178');
+    paintHarborBackdrop(pitch);
+    flat(-140, -140, size + 280, size + 280, '#477986');
+    paintWaterline();
+    flat(0, 0, size, size, '#7d887e');
     flat(0, 0, 6.4, size, '#6c7b52');
     flat(17.2, 0, 1.7, size, '#758352');
     flat(-0.65, 0, 0.65, size, '#aeb1a1');
@@ -1960,18 +1983,18 @@
       }
     }
     for (const road of roads) {
-      flat(road - 5.15, 0, 10.3, size, '#a3a49a');
-      flat(0, road - 5.15, size, 10.3, '#a3a49a');
+      flat(road - 5.15, 0, 10.3, size, '#b8b4a2');
+      flat(0, road - 5.15, size, 10.3, '#b8b4a2');
     }
     for (const road of roads) {
-      flat(road - 4.6, 0, 9.2, size, '#676a6b');
-      flat(0, road - 4.6, size, 9.2, '#676a6b');
+      flat(road - 4.6, 0, 9.2, size, '#515d65');
+      flat(0, road - 4.6, size, 9.2, '#515d65');
       const start = Math.max(2, 2 + Math.floor((Math.min(camera.x, camera.z) - 52) / 5) * 5);
       const end = Math.min(size - 2, Math.max(camera.x, camera.z) + 54);
       for (let offset = start; offset < end; offset += 5) {
         if (roads.some(cross => Math.abs(cross - offset) < 5)) continue;
-        if (Math.abs(road - camera.x) < 54 && Math.abs(offset - camera.z) < 54) flat(road - 0.09, offset, 0.18, 2.1, '#b9b4a0');
-        if (Math.abs(road - camera.z) < 54 && Math.abs(offset - camera.x) < 54) flat(offset, road - 0.09, 2.1, 0.18, '#b9b4a0');
+        if (Math.abs(road - camera.x) < 54 && Math.abs(offset - camera.z) < 54) flat(road - 0.09, offset, 0.18, 2.1, '#e1c995');
+        if (Math.abs(road - camera.z) < 54 && Math.abs(offset - camera.x) < 54) flat(offset, road - 0.09, 2.1, 0.18, '#e1c995');
       }
     }
     for (const road of roads) {
@@ -2003,6 +2026,20 @@
         flat(mark.along, mark.road + mark.across, mark.length, 0.12, mark.shade);
         if (mark.length > 1.55) flat(mark.along, mark.road + mark.across, mark.length * 0.84, 0.67, '#3f464627');
       }
+    }
+    for (const block of blocks) {
+      const x = block.x + block.w * 0.5;
+      const z = block.z + block.d * 0.5;
+      if (Math.hypot(x - camera.x, z - camera.z) > 38) continue;
+      const shadowX = Math.min(block.h * 0.25, 5);
+      const shadowZ = Math.min(block.h * 0.16, 3);
+      polygon([
+        [block.x + block.w, 0, block.z],
+        [block.x + block.w + shadowX, 0, block.z + shadowZ],
+        [block.x + block.w + shadowX, 0, block.z + block.d + shadowZ],
+        [block.x + shadowX, 0, block.z + block.d + shadowZ],
+        [block.x, 0, block.z + block.d],
+      ], '#172d3c32', true);
     }
     for (const tree of trees) {
       if (distance(tree, camera) < 48) groundGlow(tree.x + 0.7, tree.z + 0.8, tree.spread * 1.7, '#26322863');
