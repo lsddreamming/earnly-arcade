@@ -37,3 +37,11 @@ Use the GitHub create-file operation as an atomic claim. A pre-existing file or 
 | `blocked-<reason>.md` | Deduplicate a user-action update for a concrete blocker. |
 
 Send brief Work updates on material recovery, verified completion or a blocker requiring Justin. Use pending events for progress without sending a message. Do not duplicate Work tasks, deploy jobs or PRs. Pause the Work task to suspend automated writes. Removing the relay workflow stops CI notifications.
+
+## Approved follow-up queue
+
+Process these entries after the earlier approved queue entries.
+
+| Task ID | Approved scope | Completion |
+| --- | --- | --- |
+| homepage-3-phase-1 | Justin’s December 2 Homepage 3.0 Phase 1 authorization. Simplify Home, move the specified content into Missions, Rewards and Profile, and preserve account, rewards and access controls. Use `automation/queue-homepage-3-phase-1` and the [requirements and visual evidence](homepage-3-phase-1.md). Includes implementation, tests, protected merge and existing Pages deployment. | Review evidence and exact-head checks, confirm current base and active PR scope, verify main QA, Pages and mobile public routes, and record the release under `records/homepage-3-phase-1/`. Phase 2 requires separate concrete authorization. |
