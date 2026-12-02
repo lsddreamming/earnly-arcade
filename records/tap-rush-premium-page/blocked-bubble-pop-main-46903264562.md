@@ -1,0 +1,5 @@
+# Tap Rush post-merge Bubble Pop check incomplete
+
+- December 2, 2026. GitHub verified relay 7349133570 on [Tap Rush PR #561](https://github.com/lsddreamming/earnly-arcade/pull/561), merged as `7f550a910b77e353a8e31ea58487377e442ecd94`.
+- [Bubble Pop release checks attempt 1](https://github.com/lsddreamming/earnly-arcade/actions/runs/46903264562) on that main SHA passed desktop Chromium. The [mobile WebKit job](https://github.com/lsddreamming/earnly-arcade/actions/runs/46903264562/job/143538389399) was cancelled before running any steps. GitHub annotations attribute it to hosted macOS runner acquisition and capacity. Job logs were unavailable.
+- The two automatic recovery slots and separate owner-approved simulator retry were already used. This main-branch Bubble Pop attempt remains intact. An owner rerun or separate authorization is needed for a targeted retry. The primary [main QA run](https://github.com/lsddreamming/earnly-arcade/actions/runs/46903264604) is still in progress. Check Pages and live verification independently before completing the task.
