@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const fs=require('fs');
+const http=require('node:http');
 const E=require('../neondrift-engine.js');
 const seeded=seed=>()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 
@@ -35,6 +36,54 @@ test.beforeEach(async({page})=>{
 });
 async function ready(page){await page.goto('/neondrift.html');await page.locator('#startButton').click();await expect(page.locator('#gameStatus')).toHaveText('Running',{timeout:10000});}
 
+test('Neon Drift starts offline from the Arcade cache before its first visit',async({page,baseURL})=>{
+ let online=true;
+ let blockedLaunches=0;
+ const server=http.createServer((request,response)=>{
+  if (!online) {
+   if(request.url==='/neondrift.html') blockedLaunches++;
+   request.socket.destroy();
+   return;
+  }
+  const upstream=http.get({hostname:'127.0.0.1',port:new URL(baseURL).port,path:request.url},asset=>{
+   response.writeHead(asset.statusCode,{...asset.headers,connection:'close'});
+   asset.pipe(response);
+  });
+  upstream.on('error',()=>response.destroy());
+ });
+ await new Promise((resolve,reject)=>{
+  server.once('error',reject);
+  server.listen(0,'127.0.0.1',resolve);
+ });
+ try {
+  const origin='http://127.0.0.1:'+server.address().port;
+  await page.goto(origin+'/robots.txt');
+  await page.evaluate(async()=>{await navigator.serviceWorker.register('/service-worker.js');await navigator.serviceWorker.ready;});
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+  // Drop origin connections so the service worker sees a real fetch failure.
+  online=false;
+  await page.goto(origin+'/neondrift.html');
+  expect(blockedLaunches).toBeGreaterThan(0);
+  await page.locator('#startButton').click();
+  await expect(page.locator('#gameStatus')).toHaveText('Running',{timeout:10000});
+ } finally {
+  await new Promise(resolve=>server.close(resolve));
+ }
+});
+
+test('Neon Drift shows Wrecked after dismissing the result of a crash',async({page})=>{
+ await page.goto('/neondrift.html');
+ await page.evaluate(()=>{
+  const tick=NeonDriftEngine.tick;
+  NeonDriftEngine.tick=(state,...args)=>{tick(state,...args);state.hull=0;state.ended=true;};
+ });
+ await page.locator('#startButton').click();
+ await expect(page.locator('dialog.game-result-dialog')).toBeVisible({timeout:10000});
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#driftMessage strong')).toHaveText('WRECKED');
+ await expect(page.getByRole('button',{name:/Play Again/i})).toBeVisible();
+});
+
 test('Neon Drift replaces Block Grid throughout the catalog and preserves old saves',async({page})=>{
  await page.goto('/games.html');await page.locator('#gameSearch').fill('Neon Drift');await expect(page.locator('#games a[href="neondrift.html"]')).toBeVisible();await page.locator('#gameSearch').fill('Block Grid');await expect(page.locator('#games a.game-card')).toHaveCount(0);
  await page.goto('/neondrift.html');const data=await page.evaluate(()=>{localStorage.setItem('blockGridBest','900');localStorage.setItem('blockGridGamesPlayed','2');return {old:Arcade.snapshotData().data.blockGridBest,oldPlays:Arcade.snapshotData().data.blockGridGamesPlayed,newBest:Arcade.best('neonDrift').value,newPlays:Arcade.remaining('neonDrift')};});expect(data).toEqual({old:'900',oldPlays:'2',newBest:0,newPlays:3});
@@ -53,10 +102,12 @@ test('Neon Drift awards a run once and replay costs one play',async({page})=>{
 test('Neon Drift refuses a start with no plays',async({page})=>{
  await page.goto('/neondrift.html');await page.evaluate(async()=>{for(let i=0;i<3;i++){Arcade.consume('neonDrift');await new Promise(requestAnimationFrame);}});await expect.poll(()=>page.evaluate(()=>Arcade.remaining('neonDrift'))).toBe(0);await page.locator('#startButton').click();await expect(page.locator('#gameStatus')).toHaveText('Ready');await expect(page.getByRole('dialog')).toBeVisible();
 });
-test('Neon Drift fits small phones and landscape with actions below steering',async({page})=>{
+test('Neon Drift fills small phone and landscape viewports with actions below steering',async({page})=>{
  await page.setViewportSize({width:390,height:664});await ready(page);
  for(const viewport of [{width:390,height:664},{width:430,height:932},{width:844,height:390}]){
-  await page.setViewportSize(viewport);await page.waitForTimeout(100);
+  await page.setViewportSize(viewport);
+  await expect.poll(()=>page.locator('#game').boundingBox()).toEqual({x:0,y:0,width:viewport.width,height:viewport.height});
+  expect(await page.evaluate(()=>document.elementFromPoint(innerWidth/2,innerHeight*.41)?.id)).toBe('game');
   const boxes=await page.locator('#leftButton,#rightButton,#earnlyPauseButton,#earnlyQuitButton').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {id:n.id,x:r.x,y:r.y,w:r.width,h:r.height};}));
   for(const b of boxes){expect(b.x,b.id).toBeGreaterThanOrEqual(0);expect(b.y+b.h,b.id).toBeLessThanOrEqual(viewport.height);expect(b.x+b.w,b.id).toBeLessThanOrEqual(viewport.width);expect(b.h,b.id).toBeGreaterThanOrEqual(44);}
   expect(boxes[2].y).toBeGreaterThanOrEqual(boxes[0].y+boxes[0].h);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);

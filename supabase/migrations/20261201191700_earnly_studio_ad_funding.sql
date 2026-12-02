@@ -56,3 +56,23 @@ revoke all on function public.studio_reserve_ad_funding(uuid, text, bigint)
   from public, anon, authenticated, service_role;
 grant execute on function public.studio_reserve_ad_funding(uuid, text, bigint)
   to service_role;
+
+-- A request must be replayed through its original funding path.
+create or replace function public.studio_reserve_reinvestment(p_request uuid,p_maximum bigint) returns boolean
+language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
+declare active boolean := public.studio_lock_reinvestment(); prior public.studio_reinvestment_holds; available numeric;
+begin
+  select * into prior from public.studio_reinvestment_holds where request_id=p_request;
+  if found then
+    if prior.ad_creation_kind is not null or prior.maximum_micro is distinct from p_maximum then
+      raise exception 'STUDIO_REINVESTMENT_CONFLICT';
+    end if;
+    return false;
+  end if;
+  if not active then raise exception 'STUDIO_REINVESTMENT_PAUSED'; end if;
+  select reinvestment_micro - (select coalesce(sum(coalesce(final_micro,maximum_micro)),0)
+    from public.studio_reinvestment_holds) into strict available from public.studio_finance_summary;
+  if p_maximum>available then raise exception 'STUDIO_REINVESTMENT_LIMIT'; end if;
+  insert into public.studio_reinvestment_holds(request_id,maximum_micro) values(p_request,p_maximum);
+  return true;
+end $$;

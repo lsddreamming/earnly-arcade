@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#09151e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -12,152 +12,73 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="earnly-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="earnly-icon.svg">
-  <title>Tap Rush - Green Target Challenge | Earnly Arcade</title>
+  <title>Tap Rush · 20-Second Target Sprint | Earnly Arcade</title>
   <meta name="description" content="Hit randomly placed green circles as fast as you can. Missing costs time.">
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="premium.css?v=32">
-  <style>
-    html,body,.container{touch-action:manipulation}
-    .tap-board{position:relative;width:min(88vw,380px);aspect-ratio:4/5;margin:14px auto;border:2px solid #64748b;border-radius:22px;overflow:hidden;background:#08131f;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-    .tap-help{margin-top:8px}
-    @media(max-width:699px){
-      body.taprush-page main.container{padding-top:max(14px,calc(env(safe-area-inset-top) + 8px))!important}
-      body.taprush-page .topbar{margin-bottom:6px!important}
-      body.taprush-page .page-header{
-        margin:2px 0 7px!important;
-        padding:11px!important;
-        gap:6px!important;
-        border:1px solid rgba(56,189,248,.30)!important;
-        border-radius:18px!important;
-        background:
-          radial-gradient(circle at 88% 0%,rgba(34,197,94,.10),transparent 38%),
-          linear-gradient(145deg,rgba(18,38,61,.97),rgba(8,22,37,.97))!important;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 14px 30px rgba(0,0,0,.18)!important;
-      }
-      body.taprush-page .page-header h1{font-size:22px!important;line-height:1.1!important;margin:0!important;letter-spacing:-.035em!important}
-      body.taprush-page .game-meta{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;margin:0!important;width:100%!important}
-      body.taprush-page .meta-pill{
-        min-height:38px!important;
-        padding:4px!important;
-        display:flex!important;
-        align-items:center!important;
-        justify-content:center!important;
-        text-align:center!important;
-        font-size:10px!important;
-        font-weight:850!important;
-        border:1px solid rgba(67,119,164,.34)!important;
-        border-radius:12px!important;
-        background:linear-gradient(145deg,rgba(16,34,55,.96),rgba(8,21,36,.96))!important;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.025)!important;
-      }
-      body.taprush-page .meta-pill:nth-child(3){
-        border-color:rgba(255,193,77,.28)!important;
-        background:
-          radial-gradient(circle at 80% 0%,rgba(255,193,77,.09),transparent 42%),
-          linear-gradient(145deg,rgba(29,39,51,.97),rgba(10,23,37,.96))!important;
-        color:#ffd86b!important;
-      }
-      body.taprush-page #startButton{min-height:42px!important;margin:5px 0!important}
-      body.taprush-page .tap-board{
-        width:min(80vw,330px)!important;
-        margin:7px auto 9px!important;
-        border:2px solid rgba(52,211,153,.34)!important;
-        border-radius:22px!important;
-        background:
-          radial-gradient(circle at 24% 18%,rgba(34,197,94,.12),transparent 28%),
-          radial-gradient(circle at 80% 72%,rgba(59,130,246,.10),transparent 34%),
-          linear-gradient(180deg,#0a1725,#08131f)!important;
-        box-shadow:
-          inset 0 0 38px rgba(0,0,0,.24),
-          0 18px 38px rgba(0,0,0,.26),
-          0 0 0 1px rgba(52,211,153,.06)!important;
-      }
-      body.taprush-page.game-active .game-guide-strip,
-      body.taprush-page.game-active .game-preflight,
-      body.taprush-page.game-active .game-guide-more,
-      body.taprush-page.game-active #startButton{display:none!important}
-      body.taprush-page.game-active .game-meta{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important}
-      body.taprush-page.game-active .meta-pill{font-size:9px!important;min-height:31px!important;padding:3px 2px!important}
-      body.taprush-page.game-active .tap-board{width:min(88vw,360px)!important;margin-top:3px!important}
-      body.taprush-page.game-active .container>a.button.wide.secondary{display:none!important}
-      body.taprush-page.game-active{overscroll-behavior:none;touch-action:none}
-      body.taprush-page.game-active main.container{overscroll-behavior:none;touch-action:none}
-      body.taprush-page.game-active .tap-board{touch-action:none!important}
 
-    }
-
-    body.taprush-page.game-active :is(#startButton,.game-guide-strip,.game-preflight,.game-guide-more){display:none!important}
-    .rush-hud{display:flex;justify-content:space-between;gap:8px;width:min(88vw,360px);margin:6px auto;color:#93c5fd;font-size:12px;font-weight:850}
-    .rush-hud strong{color:#5eead4}
-    .rush-meter{width:min(88vw,360px);height:5px;margin:0 auto 8px;border-radius:8px;background:#172b40;overflow:hidden}
-    .rush-meter span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#22d3ee,#a78bfa);transition:width .1s linear}
-    .target{position:absolute;width:68px;height:68px;margin:0;padding:0;border:4px solid #dcfce7;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 30% 25%,#86efac,#22c55e 50%,#15803d);box-shadow:0 0 0 4px #22d3ee,0 0 24px #22c55e55;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
-    .target[hidden]{display:none}
-    .target:focus-visible{outline:3px solid #fef08a;outline-offset:7px}
-    .tap-board.tap-miss{box-shadow:inset 0 0 36px #fb718555!important}
-    .rush-note{position:absolute;bottom:14px;left:8px;right:8px;text-align:center;pointer-events:none;color:#93c5fd;font-size:12px;font-weight:800}
-    .tap-board.urgent{border-color:#fb7185!important}
-    body.taprush-page .earnly-session-dock{display:flex;gap:10px;width:min(88vw,360px);margin:12px auto;position:relative}
-    body.taprush-page .earnly-session-dock :is(#earnlyPauseButton,#earnlyQuitButton){position:static!important;transform:none!important;inset:auto!important;min-height:48px;margin:0!important}
-    body.taprush-page .earnly-session-dock:has(#earnlyPauseButton[hidden]){display:none}
-    body.taprush-page .earnly-session-dock [hidden]{display:none!important}
-    body.taprush-page.game-active .tap-board{height:min(475px,calc(100dvh - 350px));min-height:220px;aspect-ratio:auto}
-    @media(max-width:699px){body.taprush-page.game-active .tap-board{width:min(88vw,360px)!important;height:min(110vw,calc(100dvh - 285px))!important;min-height:220px;aspect-ratio:auto}}
-    body.taprush-page .tap-board{
-      isolation:isolate;
-      background:radial-gradient(ellipse at 50% 42%,#12354a55,transparent 70%),repeating-linear-gradient(0deg,transparent 0 27px,#67e8f90c 28px 29px),repeating-linear-gradient(90deg,transparent 0 27px,#67e8f90c 28px 29px),linear-gradient(155deg,#10253c,#070f20)!important;
-      box-shadow:inset 0 0 45px #020617a0,0 12px 36px #02061799!important;
-    }
-    .target{z-index:2;border-color:#bcfbd8;background:radial-gradient(circle at 32% 24%,#f0fdf4 0%,#9affbc 13%,#29e67c 43%,#078b51 75%,#064e3b 100%);box-shadow:inset 0 -6px 9px #052e1688,inset 0 3px 5px #ffffff66,0 0 0 4px #22d3ee,0 0 23px #34d39988,0 8px 12px #02061799}
-    .target::after{content:"";position:absolute;inset:17%;border:2px solid #d1fae588;border-radius:50%;box-shadow:inset 0 0 8px #ffffff33;pointer-events:none}
-    .rush-stats{display:flex;justify-content:space-between;gap:8px;width:min(88vw,360px);margin:5px auto;color:#a5f3fc;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}
-    .rush-stats span:last-child{color:#fcd34d}
-    .rush-burst{position:absolute;z-index:3;width:68px;height:68px;pointer-events:none;border:3px solid #86efac;border-radius:50%;transform:translate(-50%,-50%);animation:rush-burst .32s ease-out forwards;box-shadow:0 0 13px #5eead4}
-    .rush-spark{position:absolute;z-index:3;width:5px;height:5px;border-radius:50%;background:#d1fae5;pointer-events:none;animation:rush-spark .35s ease-out forwards;box-shadow:0 0 5px #34d399}
-    .rush-float{position:absolute;z-index:4;pointer-events:none;color:#f0fdf4;font-weight:950;font-size:18px;text-shadow:0 2px 6px #020617;white-space:nowrap;animation:rush-float .42s ease-out forwards}
-    @keyframes rush-burst{to{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
-    @keyframes rush-spark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
-    @keyframes rush-float{from{transform:translate(-50%,-50%)}to{transform:translate(-50%,-115%);opacity:0}}
-    .tap-board.urgent{border-color:#fb7185!important;box-shadow:inset 0 0 25px #fb718533,0 0 16px #fb718533!important}
-    .tap-board.urgent ~ .rush-stats{color:#fecaca}
-    @media(prefers-reduced-motion:reduce){.rush-meter span{transition:none}.rush-burst,.rush-spark,.rush-float{display:none}}
-
-  </style>
   <link rel="stylesheet" href="public-info.css">
   <link rel="canonical" href="https://earnlyarcade.com/taprush.html">
-  <link rel="stylesheet" href="classic-game-ui.css?v=1">
+  <link rel="stylesheet" href="taprush-page.css?v=1">
 </head>
 <body class="classic-game-ui taprush-page">
-  <main class="container">
-    <div class="topbar">
-      <a class="brand" href="games.html">← Games</a>
-      <a class="balance-chip" href="rewards.html">🪙 <span id="balance">0</span></a>
-    </div>
+  <main class="container rush-container">
+    <nav class="rush-top" aria-label="Tap Rush navigation">
+      <a class="rush-back" href="games.html">‹ Games</a>
+      <span>Earnly Arcade</span>
+      <a class="rush-balance" href="rewards.html" aria-label="View Arcade Coin balance"><i aria-hidden="true">E</i> <span id="balance">0</span></a>
+    </nav>
 
-    <header class="page-header">
-      <h1>🎯 Tap Rush</h1>
-      <div class="game-meta">
-        <span class="meta-pill">Hits: <span id="hits">0</span></span>
-        <span class="meta-pill">Time: <span id="time">20</span>s</span>
-        <span class="meta-pill">Reward: <span id="rewardPreview">0</span> 🪙</span>
-        <span class="meta-pill"><span id="plays">0</span> plays left</span>
+    <section class="rush-lobby" aria-labelledby="rushTitle">
+      <header class="rush-hero">
+        <div class="rush-art" aria-hidden="true"><i></i><b></b><span></span></div>
+        <div class="rush-intro">
+          <span class="rush-kicker"><i></i> Ranked sprint</span>
+          <h1 id="rushTitle">Tap <em>Rush</em></h1>
+          <p>Chase your best. Climb the world leaderboard.</p>
+        </div>
+        <div class="rush-facts">
+          <div><strong>20 sec</strong><span>Round</span></div>
+          <div><strong id="plays">0</strong><span>Plays left</span></div>
+          <div><strong>Up to 60</strong><span>Arcade Coins</span></div>
+        </div>
+      </header>
+
+      <button class="green rush-play" id="startButton" type="button"><span aria-hidden="true">▶︎</span> Play Now</button>
+      <div class="rush-how"><strong>How to play</strong><p>Tap green targets. A miss costs 0.75 seconds.</p></div>
+      <p class="rush-personal"><span id="rushBestLabel">Personal best</span><strong id="rushPersonalBest">—</strong></p>
+    </section>
+
+    <section class="rush-arena" aria-label="Tap Rush live round">
+      <div class="rush-live-head"><strong>Tap Rush</strong><span class="game-status" id="gameStatus" role="status">Ready</span></div>
+      <div class="rush-hud">
+        <span><strong id="hits">0</strong> hits</span>
+        <span><strong id="time">20</strong>s left</span>
+        <span><strong id="rewardPreview">0</strong> coins</span>
       </div>
-      <span class="game-status" id="gameStatus">Ready</span>
-    </header>
+      <div class="rush-meter" aria-hidden="true"><span id="rushMeter"></span></div>
+      <div class="rush-stats">
+        <span id="rushAccuracy">Accuracy —</span><span id="rushStreak">Streak 0</span><span id="tapRate">0.0 taps/sec</span>
+      </div>
+      <div class="tap-board touch-surface" id="board" aria-label="Tap Rush game area">
+        <button class="target touch-surface" id="target" type="button" aria-label="Tap green circle" hidden></button>
+        <div class="rush-note" id="rushNote">Hit green · background misses cost 0.75s</div>
+      </div>
+    </section>
 
-    <button class="green wide" id="startButton" type="button">👆 Tap the Game to Start</button>
+    <section class="rush-world" id="earnlyCompactLeaderboard" aria-labelledby="rushWorldTitle">
+      <header class="rush-world-head"><h2 id="rushWorldTitle">World Top 3</h2><span>All-time hits</span></header>
+      <p id="rushWorldState" role="status">Loading world scores…</p>
+      <ol class="rush-podium" id="rushPodium" aria-label="World Top 3"></ol>
+      <div class="rush-chase"><strong id="rushRank">—</strong><p id="rushRankGoal">Play a round to set a score.</p></div>
+      <details class="rush-disclosure">
+        <summary>World leaderboard</summary>
+        <ol class="rush-ranks" id="rushRanks" aria-label="World rankings"></ol>
+        <a href="leaderboards.html?game=tapRush">Open leaderboards ↗</a>
+      </details>
+    </section>
 
-    <div class="rush-hud"><span>20-second target rush</span><strong id="tapRate">0.0 taps/sec</strong></div>
-    <div class="rush-meter" aria-hidden="true"><span id="rushMeter"></span></div>
-    <div class="rush-stats"><span id="rushAccuracy">Accuracy —</span><span id="rushStreak">Streak 0</span></div>
-    <div class="tap-board touch-surface" id="board" aria-label="Tap Rush game area">
-      <button class="target touch-surface" id="target" type="button" aria-label="Tap green circle" hidden></button>
-      <div class="rush-note" id="rushNote">Hit green · background misses cost 0.75s</div>
-    </div>
-
-    <a class="button wide secondary" href="games.html">← Back to Games</a>
-
-    <a class="game-guide-link" href="game-guides.html#tapRush">How to play Tap Rush · guide &amp; tips</a>
+    <a class="rush-guide" href="game-guides.html#tapRush">Tap Rush guide &amp; tips</a>
 
     <footer class="public-footer" aria-label="Earnly site information">
       <nav aria-label="Site information">
@@ -167,7 +88,8 @@
     </footer>
 </main>
 
-  <script src="arcade.js"></script>
+  <script src="arcade.js?v=tap-rush-1"></script>
+  <script src="taprush-page.js?v=1"></script>
   <script>
     const board = document.getElementById('board');
     const target = document.getElementById('target');
@@ -181,22 +103,6 @@
     const statusEl = document.getElementById('gameStatus');
     const startButton = document.getElementById('startButton');
     const rushMeter = document.getElementById('rushMeter');
-
-    Arcade.gameGuide({
-      game:'tapRush', surface:board,
-      steps:[
-        {icon:'👆',title:'Start',text:'Tap the game area'},
-        {icon:'⚡',title:'Control',text:'Hit the random green circle'},
-        {icon:'⏱️',title:'Goal',text:'Most hits · misses cost time'}
-      ],
-      overlayIcon:'👆',overlayTitle:'Tap to Start',
-      overlayText:'Hit green · miss costs 0.75s',replayTitle:'Tap to Play Again',
-      tips:[
-        'Hit the green circle to score. Each hit immediately moves it to a new random spot.',
-        'A tap on the dark background costs 0.75 seconds. Aim carefully: the circle stays until you hit it.'
-      ],
-      reward:'Earn Coins from taps and milestones. Max 60 Coins per run.'
-    });
 
     const ROUND_SECONDS = 20;
     const MISS_PENALTY_MS = 750;
@@ -255,6 +161,7 @@
     }
     function setStatus(text,mode){
       document.body.classList.toggle('game-active',mode==='running');
+      document.body.classList.toggle('rush-countdown',mode==='countdown');
       statusEl.textContent=text;statusEl.className='game-status'+(mode?' '+mode:'');
     }
     function elapsedSeconds(){
@@ -281,36 +188,33 @@
       Arcade.earn(earned,'Tap Rush',{kind:'game',game:'tapRush',metric:hits,aux:0});
       Arcade.feedback(hits>0?'success':'fail');
       timeLeft=0;timeEl.textContent='0';rushMeter.style.width='0%';
-      const result=Arcade.recordResult('tapRush',hits);
-      const best=Math.max(hits,Arcade.number('tapRushBest'));
-      localStorage.setItem('tapRushBest',String(best));
-      refreshChrome();startButton.disabled=false;startButton.textContent='👆 Tap Game to Play Again';setStatus('Game Over','over');
-      Arcade.gameResult({
-        icon:'🎯',title:'Time!',scoreLabel:'Targets Hit',score:hits,best:best+' hits',coins:earned,result,
-        playsLeft:Arcade.remaining('tapRush'),game:'tapRush',
-        extra:[
-          '⏱️ Time played: '+Math.round(played)+'s',
-          '⚡ Pace: '+(hits/Math.max(1,played)).toFixed(1)+' taps/sec',
-          '🎯 Accuracy: '+(hits+misses?Math.round(100*hits/(hits+misses))+'%':'—')+' · Best streak: '+longestStreak,
-          'Reaction time: '+(reactionSamples?Math.round(reactionTotal/reactionSamples)+' ms average':'—'),
-          misses?'Misses: '+misses+' · −'+(misses*.75).toFixed(2)+'s total':hits?'Perfect accuracy · 0 misses':'No targets hit yet. Tap the green circle to score next run.'
-        ],
-        onReplay:startGame,onMorePlays:()=>Arcade.out('tapRush',refreshChrome)
+      const result=Arcade.recordResult('tapRush',hits,{publishBest:false,announceBest:false});
+      refreshChrome();
+      startButton.disabled=false;
+      startButton.innerHTML='<span aria-hidden="true">▶︎</span> Play Again';
+      setStatus('Game Over','over');
+      TapRushPage.results({
+        hits, misses, played, longestStreak, earned, result,
+        reaction:reactionSamples ? Math.round(reactionTotal/reactionSamples) : null,
+        onReplay:startGame,
+        onMorePlays:()=>Arcade.out('tapRush',refreshChrome)
       });
     }
     function startGame(){
       if(running||starting)return;starting=true;
       if(!Arcade.consume('tapRush')){starting=false;Arcade.out('tapRush',refreshChrome);return;}
+      TapRushPage.beginRun();
       clearInterval(timer);timer=null;roundEndsAt=0;
       hits=0;paused=false;earnlyRunStartedAt=0;totalPausedMs=0;pauseStartedAt=0;timeLeft=ROUND_SECONDS;
       misses=0;streak=0;longestStreak=0;reactionTotal=0;reactionSamples=0;targetShownAt=0;clearEffects();refreshStats();missFeedbackToken++;board.classList.remove('tap-miss');rushNote.textContent='Hit green · background misses cost 0.75s';
       hitsEl.textContent='0';tapRate.textContent='0.0 taps/sec';timeEl.textContent=String(timeLeft);rushMeter.style.width='100%';
-      board.classList.remove('urgent');refreshChrome();setStatus('Get Ready');
+      board.classList.remove('urgent');refreshChrome();window.scrollTo(0,0);setStatus('Get Ready','countdown');
       startButton.disabled=true;startButton.textContent='Get Ready…';target.hidden=true;
       Arcade.countdown(()=>{
         starting=false;running=true;earnlyRunStartedAt=performance.now();
         roundEndsAt=earnlyRunStartedAt+ROUND_SECONDS*1000;
-        setStatus('Running','running');startButton.textContent='Game Running';target.hidden=false;moveTarget();startTimer();
+        setStatus('Running','running');target.hidden=false;moveTarget();
+        target.focus({preventScroll:true});startTimer();
       });
     }
     function registerTap(){
@@ -340,7 +244,7 @@
     board.addEventListener('pointerdown',event=>{
       if(event.pointerType==='mouse'&&event.button!==0)return;
       event.preventDefault();
-      if(!running&&!starting){startGame();return;}
+      if(!running||starting)return;
       const rect=target.getBoundingClientRect();
       const distance=Math.hypot(event.clientX-(rect.left+rect.width/2),event.clientY-(rect.top+rect.height/2));
       if(!target.hidden&&distance<=rect.width/2)registerTap();else registerMiss();
@@ -350,9 +254,8 @@
     });
     document.addEventListener('keydown',event=>{
       if(event.key!=='Enter'&&event.key!==' ')return;
-      if(event.target instanceof Element&&event.target.closest('a,button,input,select,textarea,dialog')&&event.target!==target)return;
-      event.preventDefault();if(event.repeat)return;
-      if(!running&&!starting)startGame();else registerTap();
+      if(event.target!==target||!running)return;
+      event.preventDefault();if(!event.repeat)registerTap();
     });
     const pauseControl=Arcade.installPauseControl({
       isRunning:()=>running,
@@ -368,7 +271,7 @@
       }
     });
     const sessionDock=document.createElement('div');sessionDock.className='earnly-session-dock';
-    (board.closest('.game-guide-surface-wrap')||board).insertAdjacentElement('afterend',sessionDock);
+    board.insertAdjacentElement('afterend',sessionDock);
     sessionDock.append(document.getElementById('earnlyPauseButton'),document.getElementById('earnlyQuitButton'));
     const pauseForInterruption=()=>{if(running&&!paused)pauseControl.button.click();};
     // WKWebView can briefly blur while the app remains visible. Only an
@@ -377,10 +280,12 @@
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseForInterruption();});
     board.addEventListener('contextmenu',event=>event.preventDefault());
     startButton.addEventListener('click',startGame);
+    window.addEventListener('earnly-tester-access',refreshChrome);
+    window.addEventListener('earnly-cloud-restored',refreshChrome);
     refreshChrome();
   </script>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="cloud.js"></script>
+  <script src="cloud.js?v=tap-rush-1"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@ const state={day:'2026-11-04',week:'2026-11-02',resetAt:'2099-11-05T00:00:00Z',w
 async function setup(page,data=state,expanded=true){
  await page.addInitScript(()=>localStorage.setItem('arcadeOnboardingSeen','1'));
  await page.route('**/cloud.js',r=>r.fulfill({contentType:'application/javascript',body:`window.challengeResponse=${JSON.stringify(data)};window.EarnlyCloud={arcadeChallenge:async()=>{if(window.challengeError)throw Error('offline');return window.challengeResponse;}};`}));
- await page.goto('/index.html');
+ await page.goto('/stats.html');
  await expect(page.locator('#daily-arcade')).toHaveAttribute('aria-busy','false');
  if(expanded){
   await page.locator('.daily-challenge-summary').click();
@@ -61,7 +61,7 @@ test('daily bonus and room collectible preview reflect server confirmation',asyn
  await expect(page.locator('[data-daily-bonus]')).toContainText('50 Arcade Coins added');
 });
 
-for(const width of [320,390,440]) test(`Home challenge stays compact until opened at ${width}px`,async({page})=>{
+for(const width of [320,390,440]) test(`Missions trophy stays compact until opened at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:844});
  await setup(page,state,false);
  const card=page.locator('#daily-arcade');

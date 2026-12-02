@@ -75,6 +75,8 @@ await assert.rejects(reserveAd(adRequest,'animation',40),/AD_FUNDING_INVALID/);
 await assert.rejects(reserveAd(adRequest,'image',0),/AD_FUNDING_INVALID/);
 assert.equal(await reserveAd(adRequest,'image',40),true);
 assert.equal(await reserveAd(adRequest,'image',40),false);
+await assert.rejects(reserve(adRequest,40),/STUDIO_REINVESTMENT_CONFLICT/);
+assert.equal((await reserve(request,58)).rows[0].added,false);
 await assert.rejects(reserveAd(adRequest,'video',40),/AD_FUNDING_CONFLICT/);
 await assert.rejects(reserveAd(videoRequest,'video',36),/AD_FUNDING_LIMIT/);
 assert.equal(await reserveAd(videoRequest,'video',35),true);

@@ -105,8 +105,10 @@ test('account signup is unmistakable and exposes measurable funnel events', asyn
     expect(cloud).toContain(type);
   }
 
-  await page.goto('/index.html');
-  await expect(page.locator('#homeAccountTitle')).toHaveText(/Create or Sign In|Earnly account connected/);
+  await page.goto('/index.html#homeAccountShortcut');
+  await expect(page).toHaveURL(/profile\.html#profileAccountShortcut$/);
+  await expect(page.locator('#profileAccountTitle')).toHaveText(/Create or Sign In|Earnly account connected/);
+  await expect(page.locator('#profileAccountShortcut')).toHaveAttribute('href', 'account.html');
 });
 
 test('launch gate exposes account deletion clearly on web and iOS', async ({ page }) => {
@@ -1396,11 +1398,19 @@ const resultPopupGames = [
 for (const [path,name] of resultPopupGames) {
   test(name + ' exposes a result popup contract', async ({ page }) => {
     await page.goto('/'+path);
+    const start = page.locator('#startButton');
+    await expect(start, name+' start control').toHaveCount(1);
+    if (path === 'taprush.html') {
+      await expect(start).toBeVisible();
+      await start.click();
+      await expect(page.locator('#gameStatus')).toHaveText('Running');
+    }
     await expect(page.locator('#gameStatus'), name+' status').toBeVisible();
-    await expect(page.locator('#startButton'), name+' start control').toHaveCount(1);
-    const source = await page.locator('body').evaluate(() =>
-      [...document.scripts].map(s=>s.textContent||'').join('\n')
-    );
+    const source = await page.locator('body').evaluate(async () => (await Promise.all(
+      [...document.scripts].map(s => s.getAttribute('src')?.startsWith('taprush-page.js?')
+        ? fetch(s.src).then(response => response.text())
+        : s.textContent || '')
+    )).join('\n'));
     expect(source, name+' must use shared result popup').toContain('Arcade.gameResult');
     expect(source, name+' must record a result').toContain('Arcade.recordResult');
     expect(source, name+' must award through Arcade').toContain('Arcade.earn');
@@ -1973,7 +1983,7 @@ test('Home resets restored scroll and clears the fixed bottom nav', async ({ pag
 });
 
 test('daily missions track games, variety, and coins', async ({ page }) => {
-  await page.goto('/index.html');
+  await page.goto('/stats.html');
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem('arcadeOnboardingSeen', '1');
@@ -2015,7 +2025,8 @@ test('mission claims and rewarded plays emit polished feedback events', async ({
   expect(arcade).toContain("unlocksLeft:Math.max(0, latestStatus.remaining - 1)");
 
   const home = await (await page.request.get('/index.html')).text();
-  expect(home).toContain("earnly-mission-claimed");
+  const missions = await (await page.request.get('/stats.html')).text();
+  expect(missions).toContain("earnly-mission-claimed");
   expect(arcade).toContain("Daily mission complete · +");
   expect(home).toContain("earnly-bonus-plays-unlocked");
 });
@@ -2490,9 +2501,12 @@ test('Profile keeps primary progress scannable and secondary data collapsed', as
   await expect(page.locator('.profile-more-stats')).toBeVisible();
   await expect(page.locator('.profile-more-stats')).not.toHaveAttribute('open', '');
   await expect(page.locator('.profile-progress-menu .profile-progress-row')).toHaveCount(2);
-  await expect(page.locator('.profile-shortcuts-essential > a')).toHaveCount(2);
+  await expect(page.locator('.profile-shortcuts-essential > a')).toHaveCount(1);
   await expect(page.locator('.profile-shortcuts-essential a[href="leaderboards.html"]')).toBeVisible();
-  await expect(page.locator('.profile-shortcuts-essential a[href="account.html"]')).toBeVisible();
+  const accountShortcut = page.locator('#profileAccountShortcut');
+  await expect(accountShortcut).toBeVisible();
+  await expect(accountShortcut).toHaveAttribute('href', 'account.html');
+  await expect(page.locator('main a[href="account.html"]')).toHaveCount(1);
   await expect(page.locator('.profile-shortcuts-essential a[href="games.html"]')).toHaveCount(0);
   await expect(page.locator('.profile-shortcuts-essential a[href="stats.html"]')).toHaveCount(0);
   await expect(page.locator('.profile-shortcuts-essential a[href="settings.html"]')).toHaveCount(0);

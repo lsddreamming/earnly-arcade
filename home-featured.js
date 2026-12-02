@@ -305,9 +305,8 @@
     const copy = document.createElement('span');
     copy.className = 'home-game-copy';
     const name = document.createElement('strong'); name.textContent = info.name;
-    const description = document.createElement('small'); description.textContent = info.description;
     const play = document.createElement('b'); play.textContent = 'Play now ↗';
-    copy.append(name, description, play); card.append(art, copy);
+    copy.append(name, play); card.append(art, copy);
     return card;
   }
 

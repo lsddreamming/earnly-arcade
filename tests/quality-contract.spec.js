@@ -122,10 +122,12 @@ test('dedicated games keep the shared play, result, and out-of-plays contract', 
   for (const file of dedicatedGames) {
     const source = read(file);
     expect(source, file + ' consumes exactly one play per start path').toContain('Arcade.consume(');
-    expect(source, file + ' uses the shared result dialog').toContain('Arcade.gameResult(');
+    const resultModule = source.match(/<script src="(taprush-page[.]js)\?[^"]+"><\/script>/)?.[1];
+    const gameSource = resultModule ? source + read(resultModule) : source;
+    expect(gameSource, file + ' uses the shared result dialog').toContain('Arcade.gameResult(');
     expect(source, file + ' uses the shared out-of-plays flow').toContain('Arcade.out(');
-    expect(source, file + ' must not use browser alert').not.toMatch(/\balert\s*\(/);
-    expect(source, file + ' must not use browser confirm').not.toMatch(/\bconfirm\s*\(/);
+    expect(gameSource, file + ' must not use browser alert').not.toMatch(/\balert\s*\(/);
+    expect(gameSource, file + ' must not use browser confirm').not.toMatch(/\bconfirm\s*\(/);
     expect(source, file + ' loads premium styling').toMatch(/premium\.css/);
     expect(source, file + ' supports iPhone safe areas').toMatch(/viewport-fit=cover/);
   }
@@ -286,7 +288,8 @@ test('current release keeps unreleased rewards and account deletion clear', () =
   expect(rewards).toContain('Purchased coins are never redeemable for cash or cash equivalents.');
   expect(rewards).toContain('not cash, cryptocurrency, or stored value');
   expect(rewards).toContain('eligible in-game features such as Continue');
-  expect(home).toContain('rewards.html#earn-coins');
+  expect(home).not.toContain('class="earn-coins-entry"');
+  expect(rewards).toContain('id="earn-coins"');
   expect(rewards).toContain('verified daily Coin bonuses');
   expect(rewards).toContain('Live website reward ads are not available yet.');
   expect(support).toContain('not cash, cryptocurrency, or stored value');
@@ -496,4 +499,10 @@ test('Games starter refresh validates corrupt or stale storage and odd catalogs'
   const next=nextBatch([...items,'trafficEscape'],updated.state,()=>0);
   expect([...new Set([...updated.selected,...next.selected])]).toContain('trafficEscape');
   expect(nextBatch([],null).selected).toEqual([]);
+});
+
+test('Tap Rush web and native page assets stay byte-for-byte synchronized', () => {
+  for (const file of ['taprush.html', 'taprush-page.css', 'taprush-page.js', 'arcade.js', 'cloud.js']) {
+    expect(read('www/' + file), file).toBe(read(file));
+  }
 });
