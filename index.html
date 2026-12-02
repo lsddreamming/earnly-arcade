@@ -22,20 +22,28 @@
   <link rel="stylesheet" href="app-surfaces.css?v=1">
   <link rel="stylesheet" href="arcade-chat.css?v=1">
   <link rel="stylesheet" href="rank-discovery.css">
-  <link rel="stylesheet" href="home-compact.css?v=6">
+  <link rel="stylesheet" href="home-compact.css?v=7">
   <style>
     .home-game-art img, #continueIcon img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
   </style>
 </head>
 <body class="home-dashboard">
   <main class="container home-container">
-    <header class="home-hero">
-      <img class="home-hero-icon" src="earnly-icon.svg" alt="">
-      <div class="home-hero-copy">
-        <h1>Earnly Arcade</h1>
+    <header class="home-arcade-header">
+      <div class="home-header-brand">
+        <img src="earnly-icon.svg" width="38" height="38" alt="">
+        <h1>Earnly <span>Arcade</span></h1>
       </div>
-      <a class="balance-chip home-coin-balance" href="avatars.html#coin-shop" aria-label="Arcade Coin balance: 0"><span aria-hidden="true">🪙</span> <span id="points" aria-live="polite">0</span></a>
-      <button class="home-info-button" id="howEarnlyWorks" type="button" aria-label="How Earnly works" title="How Earnly works">ⓘ</button>
+      <a class="home-coin-balance" href="rewards.html" aria-label="Arcade Coin balance unavailable">
+        <img src="coin-pack-starter.svg#svgView(viewBox(109,104,62,32))" width="24" height="16" alt="">
+        <span id="points" aria-live="polite">—</span>
+      </a>
+      <a class="home-header-welcome" href="profile.html" aria-label="Open Profile">
+        <span class="home-header-avatar" id="homeHeaderAvatar" aria-hidden="true"><img src="cosmetic-cream-potato.svg" width="42" height="42" alt=""></span>
+        <span class="home-header-player">
+          <span id="homeHeaderGreeting">Welcome to the arcade</span> <strong id="homeHeaderName"></strong>
+        </span>
+      </a>
     </header>
 
     <section class="home-game-picker" aria-labelledby="homeGamesHeading">
@@ -120,6 +128,7 @@
         </div>
       </section>
       <nav aria-label="Site information">
+        <button class="home-help-link" id="howEarnlyWorks" type="button">How Earnly works</button>
         <a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
       </nav>
       <p>Arcade Coins are in-app points. Cash-out and real-value redemption are not available.</p>
@@ -136,7 +145,6 @@
     const transferCard = document.getElementById('transferCard');
     const transferRestoreButton = document.getElementById('transferRestoreButton');
     const transferLaterButton = document.getElementById('transferLaterButton');
-    const points = document.getElementById('points');
     const bonusText = document.getElementById('bonusText');
     const bonusButton = document.getElementById('dailyBonusButton');
     const continueCard = document.getElementById('continueCard');
@@ -162,10 +170,6 @@
         installTitle.textContent = 'Add Earnly to Home Screen';
         installButton.textContent = 'Add';
       }
-
-      points.textContent = Arcade.number('points').toLocaleString();
-      points.parentElement.setAttribute('aria-label', 'Arcade Coin balance: ' + points.textContent);
-
 
       const gameMeta = {
         snake:['🐍','Snake','snake.html'],
@@ -314,13 +318,14 @@
     render();
     resetHomeViewport();
 
-    // Keep the first screen ready to play. Help remains available from the info button.
+    // Keep the first screen ready to play. Help remains available in the footer.
 
   </script>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud.js"></script>
 <script src="potato-rig.js"></script>
+<script src="home-header.js?v=1"></script>
 <script src="arcade-chat.js"></script>
 <script>
 // Forward saved links to their new tabs and keep the daily bonus link on Home.

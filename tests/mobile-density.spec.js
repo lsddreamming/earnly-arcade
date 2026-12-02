@@ -68,12 +68,88 @@ test('Home starts with direct game choices; extras and progress stay secondary',
  await expect(page.locator('#homeChatSlot #arcadeChatButton')).toBeVisible();
  await page.locator('#arcadeChatButton').click();await expect(page.locator('#arcadeChat')).toBeVisible();await page.getByRole('button',{name:'Close chat',exact:true}).click();
  await expect(page.locator('#daily-arcade, #dailyMissionsSection, #streakRewardCard, #profileXP, #homeAccountShortcut')).toHaveCount(0);
- await expect(page.locator('.home-coin-balance')).toHaveAttribute('href','avatars.html#coin-shop');
+ await expect(page.locator('.home-coin-balance')).toHaveAttribute('href','rewards.html');
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:test.info().outputPath('home-iphone.png'),fullPage:true});
  await page.setViewportSize({width:320,height:844});
  const overflow=await page.locator('body *').evaluateAll(nodes=>nodes.filter(n=>n.getBoundingClientRect().right>innerWidth+1&&n.getBoundingClientRect().width>0).map(n=>({tag:n.tagName,cls:n.className,width:n.getBoundingClientRect().width,right:n.getBoundingClientRect().right})));
  expect(overflow).toEqual([]);
  await page.goto('/index.html#dailyBonusButton');await expect(page.locator('#dailyBonusButton')).toBeVisible();
+});
+
+test('Home header shows the guest avatar and updates after claiming the existing daily bonus', async ({page}) => {
+  await page.route('https://**', route => route.abort());
+  await page.route('**/cloud.js', route => route.fulfill({contentType:'text/javascript', body:
+    'window.EarnlyCloud={session:async()=>null};'}));
+  await page.addInitScript(() => localStorage.setItem('points','2232'));
+  await page.goto('/index.html');
+  await expect(page.getByRole('heading',{name:'Earnly Arcade',exact:true})).toBeVisible();
+  await expect(page.locator('#homeHeaderGreeting')).toHaveText('Welcome to the arcade');
+  await expect(page.locator('#homeHeaderAvatar img')).toHaveAttribute('src','cosmetic-cream-potato.svg');
+  await expect(page.locator('#points')).toHaveText('2,232');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await page.locator('#dailyBonusButton').click();
+  await expect(page.locator('#points')).toHaveText('2,242');
+  await expect(page.locator('#dailyBonusButton')).toBeDisabled();
+  await expect(page.locator('footer #howEarnlyWorks')).toBeVisible();
+});
+
+test('Home header fits a long signed-in username and verified wallet and opens Profile and Rewards', async ({page}) => {
+  await page.route('https://**', route => route.abort());
+  await page.route('**/avatars/api/me', route => route.fulfill({json:{user:{equipped:{
+    avatar:{id:'cream-potato',imageUrl:'cosmetic-cream-potato.svg'},
+    head:{id:'arcade-cap',imageUrl:'cosmetic-arcade-cap.svg'}
+  }}}}));
+  await page.route('**/cloud.js', route => route.fulfill({contentType:'text/javascript',body:`
+    window.headerFixtureUser={id:'fixture'};
+    window.EarnlyCloud={
+      session:async()=>window.headerFixtureUser && ({user:window.headerFixtureUser,access_token:'fixture'}),
+      profile:async()=>({username:'LongestArcadeName18'}),
+      walletInfo:async()=>({balance:'999999999999999'}),
+      user:async()=>window.headerFixtureUser
+    };
+  `}));
+  await page.addInitScript(() => {
+    localStorage.setItem('points','33');
+    localStorage.setItem('earnlyLocalProgressOwner','fixture');
+  });
+  await page.goto('/www/index.html');
+  const profile = page.getByRole('link',{name:'Open Profile'});
+  const balance = page.getByRole('link',{name:/Arcade Coin balance/});
+  await expect(page.locator('#homeHeaderName')).toHaveText('LongestArcadeName18');
+  await expect(page.locator('#homeHeaderAvatar img[src$="cosmetic-arcade-cap.svg"]')).toBeVisible();
+  await expect(balance).toHaveAccessibleName('Arcade Coin balance: 999,999,999,999,999');
+  await expect.poll(() => balance.locator('img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  for(const width of [320, 390, 440]){
+    await page.setViewportSize({width,height:844});
+    expect(await page.locator('.home-arcade-header').evaluate(header => {
+      const brand = header.querySelector('.home-header-brand').getBoundingClientRect();
+      const coins = header.querySelector('.home-coin-balance').getBoundingClientRect();
+      const welcome = header.querySelector('.home-header-welcome').getBoundingClientRect();
+      return brand.right <= coins.left && brand.bottom <= welcome.top &&
+        coins.bottom <= welcome.top && welcome.right <= innerWidth &&
+        document.documentElement.scrollWidth <= innerWidth + 1;
+    })).toBe(true);
+  }
+  const headerHeight = await page.locator('.home-arcade-header').evaluate(el=>el.offsetHeight);
+  await page.evaluate(() => Arcade.applyServerWallet({balance:1000042001}));
+  await expect(page.locator('#points')).toHaveText('1,000,042,001');
+  await page.evaluate(() => Arcade.applyServerWallet({balance:1000041981}));
+  await expect(page.locator('#points')).toHaveText('1,000,041,981');
+  expect(await page.locator('.home-arcade-header').evaluate(el=>el.offsetHeight)).toBe(headerHeight);
+  await profile.click();
+  await expect(page).toHaveURL(/\/profile\.html$/);
+  await page.goBack();
+  await balance.click();
+  await expect(page).toHaveURL(/\/rewards\.html$/);
+  await page.goBack();
+  await expect(page.locator('#homeHeaderName')).toHaveText('LongestArcadeName18');
+  await page.evaluate(() => {
+    window.headerFixtureUser = null;
+    window.dispatchEvent(new Event('earnly-cloud-auth-change'));
+  });
+  await expect(page.locator('#homeHeaderName')).toBeEmpty();
+  await expect(page.locator('#homeHeaderAvatar img')).toHaveCount(1);
+  await expect(page.locator('#points')).toHaveText('—');
 });
 
 for(const prefix of ['', 'www/']){

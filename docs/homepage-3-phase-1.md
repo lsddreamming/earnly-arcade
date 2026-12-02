@@ -1,6 +1,8 @@
-# Earnly Arcade Homepage 3.0 · Phase 1
+# Earnly Arcade Homepage 3.0 development checklist
 
-**Scope** Homepage content organization and the destinations needed to preserve access. Phase 2 remains pending separate authorization and scope.
+## Phase 1 · Homepage organization
+
+**Scope** Homepage content organization and the destinations needed to preserve access. Phase 2 has separate authorization and a header-only scope.
 
 Status values are **Pending**, **Implemented**, and **Verified**. UI verification below uses an iPhone 14-sized WebKit browser with synthetic player data. Release gates track the exact GitHub commit and deployment separately.
 
@@ -36,10 +38,10 @@ Status values are **Pending**, **Implemented**, and **Verified**. UI verificatio
 | Visual verification of each interface requirement | Verified | Reviewed mobile Home and the three destination tabs with existing progress, trophies, rewards, and profile data. |
 | Coordination with active development | Verified | Open work was checked. Neon Drift and private Studio PRs have disjoint paths. Tap Rush #561 changes different lines in the shared arcade client. Recheck the latest base and overlapping PRs before merging. |
 | Phase 1 scope only | Verified | The existing game-card layout, navigation system, and visual style remain in use. |
-| All required checks on final PR head | Pending | Require the repository's full applicable GitHub Actions and branch-rule checks. |
-| Merge after checks | Pending | Use the protected GitHub PR merge on the verified head. |
-| Pages deploy and public smoke | Pending | Confirm main QA and Pages publication for the merge or a confirmed descendant. Check Home, Games, Missions, Rewards, Profile, legacy routes, and release exclusions. |
-| Phase 2 handoff | Pending | Start through the existing coordination system only after Phase 1 is live and Justin approves concrete Phase 2 work. |
+| All required checks on final PR head | Verified | [Phase 1 PR #575](https://github.com/lsddreamming/earnly-arcade/pull/575) passed its applicable checks. |
+| Merge after checks | Verified | PR #575 merged as `455aaff2fd6026380e03ce9ea4a8e40d4949130a`. |
+| Pages deploy and public smoke | Verified | [Main QA](https://github.com/lsddreamming/earnly-arcade/actions/runs/46881111664) and [Pages publication and catalog smoke](https://github.com/lsddreamming/earnly-arcade/actions/runs/46887721110) passed for the merge. |
+| Phase 2 handoff | Verified | Justin separately authorized the Phase 2 premium homepage header on December 2, after Phase 1 merged and deployed. |
 
 ## Mobile evidence
 
@@ -52,3 +54,56 @@ The Home pair uses the same player state and featured games on the baseline comm
 - [Profile after](previews/homepage-3-phase-1/05-profile-after.webp)
 
 After merge, use the existing continuation journal on `automation/development-state` for exact-head CI, merge, deploy, and completion evidence under `records/homepage-3-phase-1/`. Use its verified completion record to reconcile pending release rows.
+
+## Phase 2 · Premium homepage header
+
+Local visual evidence uses a 390px iPhone-sized Chromium viewport with synthetic account data and identical featured picks before and after. A separate browser test uses the existing account and wallet interfaces with fixture responses.
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Recognizable Earnly Arcade branding | Verified | The signed-in and guest captures show the Earnly Arcade wordmark above the same game section. |
+| Official logo | Verified | The existing Earnly app icon renders beside the wordmark in both captures. |
+| Premium presentation | Verified | Visually inspected the compact header on both player states. |
+| Dark navy, electric blue and cyan | Verified | The captures show the navy background, electric-blue glow and cyan Arcade wordmark. |
+| Remove extra information control and introduction | Verified | Inspected both captures and checked the existing Help entry in the footer. |
+| Equipped Spud | Verified | Both browsers verified the fixture player’s default Spud and equipped Arcade Cap layers. |
+| Personalized username | Verified | Both browsers displayed the username returned by the profile fixture. |
+| Avatar opens Profile | Verified | Tapped the avatar link and verified the Profile URL in both browsers. |
+| Simple guest greeting and default Spud | Verified | Both browsers displayed the simple welcome and default Cream Potato. |
+| Keep guest play available without account creation | Verified | The guest claimed the existing daily bonus and no account dialog opened. |
+| Actual balance | Implemented | Signed-in balance reads the existing wallet. Guest balance reads existing guest points. Live signed-in balance still needs verification. |
+| Existing Arcade Coin artwork | Verified | The captures show the single foreground coin from the existing Arcade Coin pack artwork. |
+| Compact upper-right balance | Verified | The balance occupies a fixed-width slot beside the wordmark. |
+| Large balances fit | Verified | Both browsers fitted a 15-digit wallet at 320px, 390px and 440px, with the exact value in the accessible label. |
+| Balance opens Rewards | Verified | Tapped the balance and verified the Rewards URL in both browsers. |
+| Balance updates after earn and spend | Verified | Existing wallet events updated the balance for both credit and debit. The existing daily bonus updated the guest balance once. |
+| Existing server balance validation | Implemented | The change is limited to UI reads and display. Ledger, rewards and backend validation are unchanged. |
+| Subtle lighting and gradient | Verified | Inspected the header glow, chip and avatar backing in both captures. |
+| Lightweight motion and touch feedback | Implemented | Active links scale briefly, with an immediate reduced-motion alternative. |
+| Remove unnecessary borders and bulk | Verified | Inspected the simplified borderless header and compact shortcuts. |
+| Consistent typography and spacing | Verified | Inspected matching text sizes, line heights and spacing across the header. |
+| Native-style header | Verified | Inspected the arrangement and touch target sizes in the phone-sized captures. Physical iPhone QA is tracked separately. |
+| Games visible immediately | Verified | The same game cards begin directly beneath the header in the captures. |
+| iPhone safe-area spacing | Implemented | Header spacing uses the existing safe-area inset and native container rule. |
+| No overlapping text or controls | Verified | Measured brand, welcome and balance bounds at 320px, 390px and 440px in both browser engines. |
+| No horizontal overflow | Verified | Measured Home document bounds at 320px, 390px and 440px in both browser engines. |
+| Long usernames | Verified | Both browsers rendered an 18-character fixture username, and the full value remained available in the DOM. |
+| Responsive layout | Verified | 320px, 390px and 440px fixture tests passed in phone-sized Chromium and mobile WebKit. |
+| Stable layout during account loading | Implemented | Avatar and wallet use reserved slots. Avatar layers decode before replacement. |
+| iPhone Safari and native app | Pending | Verify physical-device safe area and touch behavior, including the signed-in state. Browser emulation and the unsigned simulator are separate evidence. |
+| Continue Playing, discovery, daily rewards and bottom navigation | Verified | The existing sections and navigation implementation are untouched. Both browsers passed existing game-pick and daily bonus tests. |
+| Gameplay, rewards, accounts and advertising | Verified | Diff review confirmed no changes to gameplay, reward rules, authentication or ad code. |
+| Studio and Realms stay hidden | Pending | Verify public navigation and excluded routes after publication. |
+| Before-and-after mobile captures and visual inspection | Verified | Captures below show the baseline, signed-in Phase 2 and guest Phase 2. |
+| Interactive controls and real account display | Pending | Browser fixtures and production signed-in verification have separate evidence. |
+| Coordination, exact-head CI and protected merge | Pending | Use the existing development continuation journal for the release. |
+| Main QA, Pages and production smoke | Pending | Record the exact deployed commit and live checks. |
+| Phase 3 authorization | Pending | Requires separate authorization. |
+
+### Phase 2 visual evidence
+
+- [Before, Phase 1 header](previews/homepage-3-phase-2/01-before.webp)
+- [After, signed-in fixture](previews/homepage-3-phase-2/02-signed-in.webp)
+- [After, guest fixture](previews/homepage-3-phase-2/03-guest.webp)
+
+Release evidence goes in `records/homepage-3-phase-2/` on the existing `automation/development-state` journal.
