@@ -1,0 +1,7 @@
+# Tap Rush premium page complete
+
+- December 2, 2026. [PR #561](https://github.com/lsddreamming/earnly-arcade/pull/561) merged after all applicable PR checks, including the iOS simulator, passed. The [protected merge record](merge-7f550a9-result.md) identifies the reviewed head and merge `7f550a910b77e353a8e31ea58487377e442ecd94`.
+- [Main QA](https://github.com/lsddreamming/earnly-arcade/actions/runs/46903264604) passed simulation and contracts, desktop Chromium and all three mobile WebKit shards. [Pages](https://github.com/lsddreamming/earnly-arcade/actions/runs/46910600335) published the exact merge as deployment 8229939524, and [post-deployment mobile WebKit](https://github.com/lsddreamming/earnly-arcade/actions/runs/46910600335/job/143565076692) passed.
+- The owner-authorized [Bubble Pop attempt 2](https://github.com/lsddreamming/earnly-arcade/actions/runs/46903264562/attempts/2) passed on the exact main merge, including [mobile WebKit](https://github.com/lsddreamming/earnly-arcade/actions/runs/46903264562/job/143610609065). This resolves the earlier runner cancellation.
+- The [deployment evidence](deployment-7f550a910b77e353a8e31ea58487377e442ecd94.md) records byte parity for the public page, versioned assets and native web mirror, working catalog links, and the read-only public leaderboard result: DREAMER, rank 1, 49 hits.
+- Homepage Phase 1 is complete in its own journal. The current queue has no further approved entry.
