@@ -23,7 +23,10 @@ function fixture() {
       statusRequests += 1;
       return typeof state === 'function' ? state() : state;
     },
-    onReady: () => { notices += 1; }
+    onReady: id => {
+      assert.equal(id, jobId);
+      notices += 1;
+    }
   });
   return {watcher, storage, switchUser: next => { user = next; watcher.accountChanged(); },
     setTime: next => { time = next; }, setState: next => { state = next; },

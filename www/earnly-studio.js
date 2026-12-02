@@ -9,6 +9,7 @@
   }
   const byId = (id) => document.getElementById(id);
   const studioSections = ['discover', 'create', 'library', 'premium'];
+  const creationRoute = /^#library\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
   const integrated = ['earnlyarcade.com', 'www.earnlyarcade.com'].includes(location.hostname) ||
     (location.protocol === 'capacitor:' && location.hostname === 'localhost');
   const starters = [
@@ -57,8 +58,15 @@
     node.addEventListener('click', handler);
     return node;
   }
+  let focusedCreation = '';
+  function studioSection() {
+    if (!testingPilot && creationRoute.test(location.hash)) return 'library';
+    const route = location.hash.slice(1);
+    return studioSections.includes(route) ? route : 'discover';
+  }
   function navigate() {
-    const section = studioSections.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'discover';
+    focusedCreation = '';
+    const section = studioSection();
     for (const name of studioSections) byId(name).hidden = name !== section;
     for (const link of document.querySelectorAll('nav a')) {
       if (link.hash === '#' + section) link.setAttribute('aria-current', 'page');
@@ -497,8 +505,21 @@
     if (!drafts.childElementCount) drafts.append(empty('Saved prompts will appear here on this device.'));
     const list = byId('jobs');
     list.replaceChildren();
+    const target = !testingPilot && creationRoute.exec(location.hash)?.[1];
     for (const job of jobs) {
       const card = element('article'); card.className = 'card';
+      if (target && job.id === target && job.state === 'ready' && userId && !focusedCreation) {
+        const owner = userId;
+        requestAnimationFrame(() => {
+          if (!card.isConnected || userId !== owner || focusedCreation ||
+              creationRoute.exec(location.hash)?.[1] !== target) return;
+          focusedCreation = target;
+          card.tabIndex = -1;
+          card.setAttribute('aria-label', job.title || 'Ready creation');
+          card.focus({preventScroll:true});
+          card.scrollIntoView({block:'start'});
+        });
+      }
       const opts = element('div'); opts.className = 'actions';
       opts.append(button('Remix prompt', () => { edit(job); location.hash = 'create'; }));
       card.append(element('small', job.kind + ' · ' + (jobLabels[job.state] || 'Pending')), element('p', job.prompt), opts);
@@ -752,7 +773,7 @@
       }
       window.setInterval(() => {
         const watching = Array.from(byId('jobs').querySelectorAll('video')).some(video => !video.paused);
-        if (!document.hidden && !watching && userId && ['#library','#premium'].includes(location.hash)) refreshLibrary();
+        if (!document.hidden && !watching && userId && ['library','premium'].includes(studioSection())) refreshLibrary();
       }, 15000);
     } catch { accountMessage = 'Account connection unavailable. Device drafts are available.'; refreshControls(); }
   }
