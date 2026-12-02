@@ -129,6 +129,9 @@ test('Home header fits a long signed-in username and verified wallet and opens P
         coins.bottom <= welcome.top && welcome.right <= innerWidth &&
         document.documentElement.scrollWidth <= innerWidth + 1;
     })).toBe(true);
+    if (width >= 390) {
+      expect(await page.locator('#homeHeaderName').evaluate(name => name.scrollWidth <= name.clientWidth + 1)).toBe(true);
+    }
   }
   const headerHeight = await page.locator('.home-arcade-header').evaluate(el=>el.offsetHeight);
   await page.evaluate(() => Arcade.applyServerWallet({balance:1000042001}));

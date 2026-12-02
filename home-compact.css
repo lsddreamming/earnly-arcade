@@ -216,8 +216,7 @@ body.home-dashboard .home-container {
   display:flex;
   align-items:center;
   gap:8px;
-  width:fit-content;
-  max-width:100%;
+  width:100%;
   min-height:44px;
   min-width:44px;
   color:#c0d6ec;

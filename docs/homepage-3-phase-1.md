@@ -57,7 +57,7 @@ After merge, use the existing continuation journal on `automation/development-st
 
 ## Phase 2 · Premium homepage header
 
-Local visual evidence uses a 390px iPhone-sized Chromium viewport with synthetic account data and identical featured picks before and after. A separate browser test uses the existing account and wallet interfaces with fixture responses.
+Local visual evidence uses a 390px iPhone-sized WebKit viewport with synthetic account data and identical featured picks before and after. A separate browser test uses the existing account and wallet interfaces with fixture responses.
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
@@ -87,9 +87,9 @@ Local visual evidence uses a 390px iPhone-sized Chromium viewport with synthetic
 | iPhone safe-area spacing | Implemented | Header spacing uses the existing safe-area inset and native container rule. |
 | No overlapping text or controls | Verified | Measured brand, welcome and balance bounds at 320px, 390px and 440px in both browser engines. |
 | No horizontal overflow | Verified | Measured Home document bounds at 320px, 390px and 440px in both browser engines. |
-| Long usernames | Verified | Both browsers rendered an 18-character fixture username, and the full value remained available in the DOM. |
+| Long usernames | Verified | Both browsers showed an 18-character fixture username without clipping at 390px and 440px. Narrower layouts can truncate visually and keep the full name available to assistive technology. |
 | Responsive layout | Verified | 320px, 390px and 440px fixture tests passed in phone-sized Chromium and mobile WebKit. |
-| Stable layout during account loading | Implemented | Avatar and wallet use reserved slots. Avatar layers decode before replacement. |
+| Stable layout during account loading | Implemented | Avatar and wallet use reserved slots. Browser fixtures confirmed wallet changes preserve header height. Initial load will also be checked on the deployed page. |
 | iPhone Safari and native app | Pending | Verify physical-device safe area and touch behavior, including the signed-in state. Browser emulation and the unsigned simulator are separate evidence. |
 | Continue Playing, discovery, daily rewards and bottom navigation | Verified | The existing sections and navigation implementation are untouched. Both browsers passed existing game-pick and daily bonus tests. |
 | Gameplay, rewards, accounts and advertising | Verified | Diff review confirmed no changes to gameplay, reward rules, authentication or ad code. |
