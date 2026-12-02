@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const fs=require('fs');
+const http=require('node:http');
 const E=require('../neondrift-engine.js');
 const seeded=seed=>()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 
@@ -35,12 +36,39 @@ test.beforeEach(async({page})=>{
 });
 async function ready(page){await page.goto('/neondrift.html');await page.locator('#startButton').click();await expect(page.locator('#gameStatus')).toHaveText('Running',{timeout:10000});}
 
-test('Neon Drift starts offline from the Arcade cache before its first visit',async({page,context})=>{
- await page.goto('/robots.txt');
- await page.evaluate(async()=>{await navigator.serviceWorker.register('/service-worker.js');await navigator.serviceWorker.ready;});
- await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
- await context.setOffline(true);
- await ready(page);
+test('Neon Drift starts offline from the Arcade cache before its first visit',async({page,baseURL})=>{
+ let online=true;
+ let blockedLaunches=0;
+ const server=http.createServer((request,response)=>{
+  if (!online) {
+   if(request.url==='/neondrift.html') blockedLaunches++;
+   request.socket.destroy();
+   return;
+  }
+  const upstream=http.get({hostname:'127.0.0.1',port:new URL(baseURL).port,path:request.url},asset=>{
+   response.writeHead(asset.statusCode,{...asset.headers,connection:'close'});
+   asset.pipe(response);
+  });
+  upstream.on('error',()=>response.destroy());
+ });
+ await new Promise((resolve,reject)=>{
+  server.once('error',reject);
+  server.listen(0,'127.0.0.1',resolve);
+ });
+ try {
+  const origin='http://127.0.0.1:'+server.address().port;
+  await page.goto(origin+'/robots.txt');
+  await page.evaluate(async()=>{await navigator.serviceWorker.register('/service-worker.js');await navigator.serviceWorker.ready;});
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+  // Drop origin connections so the service worker sees a real fetch failure.
+  online=false;
+  await page.goto(origin+'/neondrift.html');
+  expect(blockedLaunches).toBeGreaterThan(0);
+  await page.locator('#startButton').click();
+  await expect(page.locator('#gameStatus')).toHaveText('Running',{timeout:10000});
+ } finally {
+  await new Promise(resolve=>server.close(resolve));
+ }
 });
 
 test('Neon Drift shows Wrecked after dismissing the result of a crash',async({page})=>{
