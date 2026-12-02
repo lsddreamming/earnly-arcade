@@ -11,9 +11,16 @@ test('every public page has working static information links, including the web 
       expect(html, prefix + file).toContain('aria-label="Site information"');
       const footer = html.match(/<footer class="public-footer"[\s\S]*?<\/footer>/)?.[0];
       expect(footer, prefix + file).toBeTruthy();
-      for (const target of ['index.html', 'games.html', 'about.html', 'game-guides.html', 'support.html', 'privacy.html', 'terms.html']) {
+      const informationTargets = ['about.html', 'game-guides.html', 'support.html', 'privacy.html', 'terms.html'];
+      const footerTargets = file === 'index.html' ? informationTargets : ['index.html', 'games.html', ...informationTargets];
+      for (const target of footerTargets) {
         expect(footer, prefix + file).toContain('href="' + target + '"');
         expect(fs.existsSync(path.join(root, prefix, target)), prefix + target).toBeTruthy();
+      }
+      if (file === 'index.html') {
+        expect(footer, prefix + file).not.toMatch(/href="(?:index|games)\.html"/);
+        expect(html, prefix + file).toMatch(/<a class="home-primary-play" href="games\.html">All games/);
+        expect(fs.existsSync(path.join(root, prefix, 'games.html')), prefix + 'games.html').toBeTruthy();
       }
       expect(html, prefix + file).toContain('href="public-info.css"');
     }

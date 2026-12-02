@@ -105,8 +105,10 @@ test('account signup is unmistakable and exposes measurable funnel events', asyn
     expect(cloud).toContain(type);
   }
 
-  await page.goto('/index.html');
-  await expect(page.locator('#homeAccountTitle')).toHaveText(/Create or Sign In|Earnly account connected/);
+  await page.goto('/index.html#homeAccountShortcut');
+  await expect(page).toHaveURL(/profile\.html#profileAccountShortcut$/);
+  await expect(page.locator('#profileAccountTitle')).toHaveText(/Create or Sign In|Earnly account connected/);
+  await expect(page.locator('#profileAccountShortcut')).toHaveAttribute('href', 'account.html');
 });
 
 test('launch gate exposes account deletion clearly on web and iOS', async ({ page }) => {
@@ -2491,9 +2493,12 @@ test('Profile keeps primary progress scannable and secondary data collapsed', as
   await expect(page.locator('.profile-more-stats')).toBeVisible();
   await expect(page.locator('.profile-more-stats')).not.toHaveAttribute('open', '');
   await expect(page.locator('.profile-progress-menu .profile-progress-row')).toHaveCount(2);
-  await expect(page.locator('.profile-shortcuts-essential > a')).toHaveCount(2);
+  await expect(page.locator('.profile-shortcuts-essential > a')).toHaveCount(1);
   await expect(page.locator('.profile-shortcuts-essential a[href="leaderboards.html"]')).toBeVisible();
-  await expect(page.locator('.profile-shortcuts-essential a[href="account.html"]')).toBeVisible();
+  const accountShortcut = page.locator('#profileAccountShortcut');
+  await expect(accountShortcut).toBeVisible();
+  await expect(accountShortcut).toHaveAttribute('href', 'account.html');
+  await expect(page.locator('main a[href="account.html"]')).toHaveCount(1);
   await expect(page.locator('.profile-shortcuts-essential a[href="games.html"]')).toHaveCount(0);
   await expect(page.locator('.profile-shortcuts-essential a[href="stats.html"]')).toHaveCount(0);
   await expect(page.locator('.profile-shortcuts-essential a[href="settings.html"]')).toHaveCount(0);

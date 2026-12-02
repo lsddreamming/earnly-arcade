@@ -197,7 +197,7 @@
       <span class="home-account-shortcut-icon">🔐</span>
       <span class="home-account-shortcut-copy">
         <strong id="profileAccountTitle">Create or Sign In</strong>
-        <small id="profileAccountText">Save your progress across devices.</small>
+        <small id="profileAccountText">Cloud, backup &amp; delete</small>
       </span>
       <b id="profileAccountAction">Account &amp; Data →</b>
     </a>
@@ -320,7 +320,7 @@
         ? 'Progress saved in this browser'
         : (signedIn ? 'Earnly account connected' : 'Create or Sign In');
       profileAccountText.textContent = !signedIn
-        ? 'Save your progress across devices.'
+        ? 'Cloud, backup & delete'
         : (needsAttention
             ? 'Backup paused. You can keep playing or review your saves.'
             : (rewardError
