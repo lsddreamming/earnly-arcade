@@ -1,0 +1,5 @@
+# Tap Rush native simulator runner unavailable
+
+- December 2, 2026. [PR #561](https://github.com/lsddreamming/earnly-arcade/pull/561) is open on `f1ce01e45bc6c9cb8c7ad27e5f5efe67ba6eed77` with base `455aaff2fd6026380e03ce9ea4a8e40d4949130a`.
+- [Earnly iOS native build, attempt 1](https://github.com/lsddreamming/earnly-arcade/actions/runs/46882227215/job/143464003324) failed. The simulator-build job was cancelled with runner ID 0 and no steps. GitHub check annotations report that a hosted runner never acquired the job and note macOS ARM64 capacity constraints. No job log was available.
+- Both automatic recovery slots were used, and the earlier one-time owner-approved native retry applied to a different head and passed. This attempt was left intact. Justin must authorize one additional retry or rerun the failed native job in GitHub. The retry and all remaining checks must pass on the current head before merge. The preceding Homepage release's post-deployment catalog job was also still running when checked.
