@@ -1747,7 +1747,8 @@ test('Traffic Escape keeps fast-road feedback without revealing the safe car', a
   expect(source).not.toContain('clear-path');
   const engine = await (await page.request.get('/traffic-escape-engine.js')).text();
   expect(engine).toContain('LIMITS=[16,14,12,10,9,8,7]');
-  expect(engine).toContain('free<1||free>2||!solution(board)');
+  expect(engine).toContain('dependencyDepth(board)<MIN_DEPTH[district]');
+  expect(engine).toContain('maxOpen=district>=4?1:2');
 });
 
 
