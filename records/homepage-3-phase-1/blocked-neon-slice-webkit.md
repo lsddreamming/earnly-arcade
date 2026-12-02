@@ -1,0 +1,6 @@
+# Homepage Phase 1 merge blocked
+
+- December 2, 2026. [PR #575](https://github.com/lsddreamming/earnly-arcade/pull/575) is open at reviewed head `ea3be4c3b7121043c3f2b76f651df131b90ae4e8`.
+- [Neon Slice mobile WebKit](https://github.com/lsddreamming/earnly-arcade/actions/runs/46838375189/job/143312376878) failed the Bomb hit results test on both attempts within the job. The results heading stayed at “Ready to slice?” instead of showing the new personal best. Desktop Chromium passed. The Phase 1 diff does not touch Neon Slice source or its test. The logs do not establish a runner failure. No recovery slot used.
+- `main` advanced to `3707a7ce853a89d9b5d92154dda7997bf9151f15` with [Neon Drift #574](https://github.com/lsddreamming/earnly-arcade/pull/574). Local Git confirmed clean integration, including the shared service worker. The latest public protection check reported an unprotected branch, and follow-up API verification was denied. No branch refresh, merge, or deployment attempted.
+- Next: Confirm effective protection on `main`, refresh and validate against current `main`, and require fresh checks. If the Neon Slice failure persists and requires a change outside Phase 1, obtain separate scope approval.
