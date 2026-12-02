@@ -27,6 +27,7 @@ Status values are **Pending**, **Implemented**, and **Verified**. UI verificatio
 | Compact coin balance on Home | Verified | The header chip displays the saved balance and retains its coin-shop destination. |
 | Earnly Studio hidden | Verified | Home and Profile have no Studio entry. Existing production packaging and visibility controls remain in place. |
 | Earnly Realms hidden | Verified | Home and Profile have no Realms entry. |
+| Installed Home Screen cache refresh | Verified | Chromium upgraded an existing baseline cache and loaded Home, Missions, Rewards, and Profile with the network disabled. |
 | Existing functionality preserved | Implemented | Supporting paths and claims were exercised locally. Verify the merged release using the exact-head checks and production smoke below. |
 | Existing account data preserved | Implemented | These UI changes consume the existing state APIs and do not add storage keys or migrations. Local checks used seeded saves and a mock session. Production account behavior awaits release verification. |
 | Existing security protections preserved | Implemented | No account, auth, ledger, API, permissions, or deployment settings changed. Required CI and production verification are pending. |
