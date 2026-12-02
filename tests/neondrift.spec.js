@@ -35,6 +35,27 @@ test.beforeEach(async({page})=>{
 });
 async function ready(page){await page.goto('/neondrift.html');await page.locator('#startButton').click();await expect(page.locator('#gameStatus')).toHaveText('Running',{timeout:10000});}
 
+test('Neon Drift starts offline from the Arcade cache before its first visit',async({page,context})=>{
+ await page.goto('/robots.txt');
+ await page.evaluate(async()=>{await navigator.serviceWorker.register('/service-worker.js');await navigator.serviceWorker.ready;});
+ await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+ await context.setOffline(true);
+ await ready(page);
+});
+
+test('Neon Drift shows Wrecked after dismissing the result of a crash',async({page})=>{
+ await page.goto('/neondrift.html');
+ await page.evaluate(()=>{
+  const tick=NeonDriftEngine.tick;
+  NeonDriftEngine.tick=(state,...args)=>{tick(state,...args);state.hull=0;state.ended=true;};
+ });
+ await page.locator('#startButton').click();
+ await expect(page.locator('dialog.game-result-dialog')).toBeVisible({timeout:10000});
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#driftMessage strong')).toHaveText('WRECKED');
+ await expect(page.getByRole('button',{name:/Play Again/i})).toBeVisible();
+});
+
 test('Neon Drift replaces Block Grid throughout the catalog and preserves old saves',async({page})=>{
  await page.goto('/games.html');await page.locator('#gameSearch').fill('Neon Drift');await expect(page.locator('#games a[href="neondrift.html"]')).toBeVisible();await page.locator('#gameSearch').fill('Block Grid');await expect(page.locator('#games a.game-card')).toHaveCount(0);
  await page.goto('/neondrift.html');const data=await page.evaluate(()=>{localStorage.setItem('blockGridBest','900');localStorage.setItem('blockGridGamesPlayed','2');return {old:Arcade.snapshotData().data.blockGridBest,oldPlays:Arcade.snapshotData().data.blockGridGamesPlayed,newBest:Arcade.best('neonDrift').value,newPlays:Arcade.remaining('neonDrift')};});expect(data).toEqual({old:'900',oldPlays:'2',newBest:0,newPlays:3});
