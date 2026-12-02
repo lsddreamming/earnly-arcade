@@ -122,6 +122,9 @@
       .profile-dashboard .profile-shortcuts a{padding:9px!important}
       .profile-dashboard .public-footer{margin-top:12px!important}
     }
+    .profile-achievement-list{display:grid;gap:8px;padding:10px 0 0;margin:0;list-style:none}
+    .profile-achievement-list li{display:grid;gap:2px;padding:8px 10px;border:1px solid #29455e;border-radius:9px}
+    .profile-achievement-list li span{font-size:.76rem;color:#b9c8dc}
   </style>
   <link rel="stylesheet" href="public-info.css">
   <link rel="stylesheet" href="cosmetic-ui.css">
@@ -190,10 +193,13 @@
       <div><strong id="streak">0</strong><span>Day streak</span></div>
     </section>
 
-    <a class="avatar-studio-link" href="earnly-studio.html#create">
-      <span aria-hidden="true">✦</span>
-      <span><strong>Open Earnly Studio</strong><small>Create an image or video draft</small></span>
-      <span aria-hidden="true">→</span>
+    <a class="home-account-shortcut" id="profileAccountShortcut" href="account.html" aria-label="Create an Earnly account or sign in">
+      <span class="home-account-shortcut-icon">🔐</span>
+      <span class="home-account-shortcut-copy">
+        <strong id="profileAccountTitle">Create or Sign In</strong>
+        <small id="profileAccountText">Save your progress across devices.</small>
+      </span>
+      <b id="profileAccountAction">Account &amp; Data →</b>
     </a>
 
     <nav class="profile-style-actions" aria-label="Customize your player">
@@ -211,11 +217,14 @@
         </summary>
         <div class="best-grid" id="bestGrid"></div>
       </details>
-      <a class="profile-progress-row" href="games.html#achievements">
-        <span class="profile-progress-icon" aria-hidden="true">🏅</span>
-        <span class="profile-progress-copy"><strong>Achievements</strong><small id="achievementSummary">0 unlocked</small></span>
-        <span class="profile-progress-action">Badges →</span>
-      </a>
+      <details class="profile-progress-row" id="achievements">
+        <summary>
+          <span class="profile-progress-icon" aria-hidden="true">🏅</span>
+          <span class="profile-progress-copy"><strong>Achievements</strong><small id="achievementSummary">0 unlocked</small></span>
+          <span class="profile-progress-action" id="achievementAction">View badges</span>
+        </summary>
+        <ul class="profile-achievement-list" id="achievementList"></ul>
+      </details>
     </section>
 
     <details class="profile-more-stats">
@@ -252,7 +261,7 @@
     </details>
     <section class="profile-shortcuts profile-shortcuts-essential" aria-label="Profile shortcuts">
       <a href="leaderboards.html"><span>🏆</span><strong>Leaderboards</strong><small>World Top 25</small></a>
-      <a href="account.html"><span>☁️</span><strong>Account & Data</strong><small>Cloud, backup & delete</small></a>
+
     </section>
 
     <footer class="public-footer" aria-label="Earnly site information">
@@ -267,6 +276,61 @@
   <script src="arcade.js"></script>
   <script>
     document.getElementById('profile-coin-shop').hidden = !!(window.Capacitor?.isNativePlatform?.() || location.protocol === 'capacitor:');
+    const profileAccountShortcut = document.getElementById('profileAccountShortcut');
+    const profileAccountTitle = document.getElementById('profileAccountTitle');
+    const profileAccountText = document.getElementById('profileAccountText');
+    const profileAccountAction = document.getElementById('profileAccountAction');
+    function savedTimeLabel(value) {
+      const time = value ? new Date(value).getTime() : 0;
+      if (!time || Number.isNaN(time)) return 'Waiting for the first cloud backup.';
+      const minutes = Math.max(0, Math.floor((Date.now() - time) / 60000));
+      if (minutes < 1) return 'Saved to Earnly Cloud just now.';
+      if (minutes < 60) return 'Saved to Earnly Cloud ' + minutes + ' min ago.';
+      const hours = Math.floor(minutes / 60);
+      if (hours < 24) return 'Saved to Earnly Cloud ' + hours + ' hr' + (hours === 1 ? '' : 's') + ' ago.';
+      return 'Last cloud backup ' + new Date(time).toLocaleDateString() + '.';
+    }
+
+    let accountRefresh = 0;
+    async function refreshProfileAccountShortcut() {
+      const refresh = ++accountRefresh;
+      let signedIn = false;
+
+      try {
+        if (window.EarnlyCloud?.ready) {
+          signedIn = !!(await EarnlyCloud.session())?.user;
+        }
+      } catch {}
+
+      if (refresh !== accountRefresh) return;
+
+      const sync = Arcade.syncStatus();
+      const conflict = localStorage.getItem('arcadeCloudConflict');
+      const syncError = localStorage.getItem('arcadeCloudSyncError');
+      const rewardError = localStorage.getItem('arcadeServerRewardError');
+      const needsAttention = signedIn && !!(conflict || syncError);
+
+      profileAccountShortcut.classList.toggle('connected', signedIn && !needsAttention);
+      profileAccountShortcut.classList.toggle('attention', needsAttention);
+      profileAccountShortcut.setAttribute(
+        'aria-label',
+        signedIn ? 'Open your connected Earnly account' : 'Create an Earnly account or sign in'
+      );
+      profileAccountTitle.textContent = needsAttention
+        ? 'Progress saved in this browser'
+        : (signedIn ? 'Earnly account connected' : 'Create or Sign In');
+      profileAccountText.textContent = !signedIn
+        ? 'Save your progress across devices.'
+        : (needsAttention
+            ? 'Backup paused. You can keep playing or review your saves.'
+            : (rewardError
+                ? 'Progress backed up · reward updates are retrying automatically.'
+                : (sync.pending
+                    ? 'Saving ' + sync.pending + ' update' + (sync.pending === 1 ? '' : 's') + ' automatically…'
+                    : savedTimeLabel(localStorage.getItem('arcadeLastCloudSave')))));
+      profileAccountAction.textContent = needsAttention ? 'Review →' : (signedIn ? 'Account ✓' : 'Account & Data →');
+    }
+
     const gameInfo = [
       ['snake','🐍','Snake','snake.html'],
       ['blockDrop','🧱','Block Drop','blockdrop.html'],
@@ -333,7 +397,23 @@
       });
     }
 
+    function renderAchievements() {
+      const { all, unlocked, total } = Arcade.achievementSummary();
+      document.getElementById('achievementSummary').textContent = unlocked + ' of ' + total + ' unlocked';
+      document.getElementById('achievementAction').textContent = unlocked + '/' + total;
+      document.getElementById('achievementList').replaceChildren(...all.map(achievement => {
+        const item = document.createElement('li');
+        const title = document.createElement('strong');
+        const description = document.createElement('span');
+        title.textContent = achievement.icon + ' ' + achievement.title;
+        description.textContent = achievement.description + ' · ' + (achievement.unlocked ? 'Unlocked' : 'Locked');
+        item.append(title, description);
+        return item;
+      }));
+    }
+
     const profileDraft = { username:false };
+    if (location.hash === '#achievements') document.getElementById('achievements').open = true;
     if (location.hash === '#username') document.querySelector('.profile-edit-card').open = true;
     document.getElementById('usernameInput').addEventListener('input', () => { profileDraft.username = true; });
 
@@ -363,8 +443,7 @@
       document.getElementById('trackedRuns').textContent =
         Arcade.allGameStats().reduce((sum, item) => sum + item.runs, 0);
 
-      document.getElementById('achievementSummary').textContent =
-        stats.achievements + ' of ' + stats.totalAchievements + ' unlocked';
+      renderAchievements();
 
       renderFavorites();
       renderBests();
@@ -480,6 +559,19 @@
     window.addEventListener('earnly-cloud-ready', syncPublicProfileFromCloud);
     window.addEventListener('earnly-cloud-auth-change', syncPublicProfileFromCloud);
     if (window.EarnlyCloud) syncPublicProfileFromCloud();
+    window.addEventListener('earnly-cloud-ready', refreshProfileAccountShortcut);
+    window.addEventListener('earnly-cloud-auth-change', refreshProfileAccountShortcut);
+    window.addEventListener('earnly-cloud-synced', refreshProfileAccountShortcut);
+    window.addEventListener('earnly-cloud-conflict', refreshProfileAccountShortcut);
+    window.addEventListener('earnly-cloud-conflict-cleared', refreshProfileAccountShortcut);
+    window.addEventListener('earnly-server-rewards-synced', refreshProfileAccountShortcut);
+    window.addEventListener('earnly-server-reward-error', refreshProfileAccountShortcut);
+    window.addEventListener('earnly-data-change', refreshProfileAccountShortcut);
+    window.addEventListener('online', refreshProfileAccountShortcut);
+    window.addEventListener('offline', refreshProfileAccountShortcut);
+
+    refreshProfileAccountShortcut();
+    window.addEventListener('pageshow', refreshProfileAccountShortcut);
     window.addEventListener('pageshow', render);
     window.addEventListener('focus', render);
     window.addEventListener('storage', render);

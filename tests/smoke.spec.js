@@ -1973,7 +1973,7 @@ test('Home resets restored scroll and clears the fixed bottom nav', async ({ pag
 });
 
 test('daily missions track games, variety, and coins', async ({ page }) => {
-  await page.goto('/index.html');
+  await page.goto('/stats.html');
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem('arcadeOnboardingSeen', '1');
@@ -2015,7 +2015,8 @@ test('mission claims and rewarded plays emit polished feedback events', async ({
   expect(arcade).toContain("unlocksLeft:Math.max(0, latestStatus.remaining - 1)");
 
   const home = await (await page.request.get('/index.html')).text();
-  expect(home).toContain("earnly-mission-claimed");
+  const missions = await (await page.request.get('/stats.html')).text();
+  expect(missions).toContain("earnly-mission-claimed");
   expect(arcade).toContain("Daily mission complete · +");
   expect(home).toContain("earnly-bonus-plays-unlocked");
 });

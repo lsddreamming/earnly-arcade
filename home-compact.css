@@ -156,3 +156,40 @@ body.home-dashboard.has-app-nav .home-container{padding-bottom:calc(100px + env(
 #homeFeaturedGames .home-game-copy{display:flex;flex-direction:column;flex:1}
 #homeFeaturedGames .home-game-copy b{margin-top:auto;padding-top:12px}
 #homeFeaturedGames .home-game-copy small{margin-bottom:10px}
+
+.home-dashboard .home-hero .home-info-button {
+  position:static;
+  transform:none;
+  flex-shrink:0;
+}
+.home-dashboard .home-coin-balance {
+  margin-inline-start:auto;
+  flex-shrink:0;
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.home-dashboard .home-explore {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-top:14px;
+  padding-top:10px;
+}
+.home-shortcuts,.home-web-links {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 12px;
+}
+.home-shortcuts a,.home-web-links a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  color:#bdd7e5;
+  font-size:.8rem;
+}
+.home-web-links { justify-content:center; }

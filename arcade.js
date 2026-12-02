@@ -2111,12 +2111,12 @@ const Arcade = (() => {
     if (goalSource === 'daily') {
       const challenge = challengeStatus();
       goalReturn = {
-        href:'index.html',
+        href:'stats.html#challengeCard',
         label:challenge.complete && !challenge.claimed ? '🔥 Claim Daily Challenge →' : '← Daily Challenge',
         note:challenge.complete
           ? (challenge.claimed
               ? '🔥 Daily challenge complete and claimed.'
-              : '🔥 Daily challenge complete — return Home to claim +' + challenge.reward + ' Coins.')
+              : '🔥 Daily challenge complete — return to Missions to claim +' + challenge.reward + ' Coins.')
           : '🔥 Daily challenge progress: ' + challenge.progress + '/' + challenge.goal
       };
     } else if (goalSource === 'weekly') {
@@ -2936,8 +2936,8 @@ const Arcade = (() => {
           progress:challenge.progress,
           target:challenge.goal,
           reward:'+' + challenge.reward + ' Coins',
-          href:'index.html',
-          returnLabel:'Home'
+          href:'stats.html#challengeCard',
+          returnLabel:'Missions'
         };
       }
     } else if (goalSource === 'weekly') {
@@ -4359,5 +4359,4 @@ const Arcade = (() => {
   if(chip.tagName!=='A'){link=document.createElement('a');for(const a of chip.attributes)link.setAttribute(a.name,a.value);while(chip.firstChild)link.append(chip.firstChild);chip.replaceWith(link);}
   link.href='avatars.html#coin-shop';link.setAttribute('aria-label','Arcade Coins · open coin shop');
  });
- const home=document.querySelector('.home-metric #points')?.closest('a');if(home){home.href='avatars.html#coin-shop';home.setAttribute('aria-label','Arcade Coins · open coin shop');}
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();})();
