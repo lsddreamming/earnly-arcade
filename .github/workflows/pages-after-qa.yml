@@ -96,9 +96,9 @@ jobs:
           # at /www/, so keep that URL tree available after the source switch.
           cp -R -- ./www _pages/www
           node --input-type=module <<'JS'
-          import {removeStudioPreviewAssets} from './scripts/studio-preview-assets.mjs';
-          await removeStudioPreviewAssets('_pages');
-          await removeStudioPreviewAssets('_pages/www');
+          import {removePrivatePreviewAssets} from './scripts/private-preview-assets.mjs';
+          await removePrivatePreviewAssets('_pages');
+          await removePrivatePreviewAssets('_pages/www');
           JS
           printf '' > _pages/.nojekyll
           test "$(cat _pages/CNAME)" = 'earnlyarcade.com'
@@ -191,10 +191,12 @@ jobs:
           # BIG FISH ENERGY must match this exact tested release on both hosts.
           files += [prefix + name for prefix in ['', 'www/'] for name in ['big-fish-energy.html', 'big-fish-energy.css', 'big-fish-energy-engine.js', 'big-fish-energy-renderer.js', 'big-fish-energy-rewards.js', 'big-fish-energy.js', 'game-preview-big-fish-energy.webp']]
           files += [prefix + name for prefix in ['', 'www/'] for name in ['spuddy-evolution.html', 'spuddy-evolution.css', 'spuddy-evolution-engine.js', 'spuddy-evolution-3d.js', 'spuddy-evolution.js']]
-          files += ['index.html', 'www/index.html']
+          files += [prefix + name for prefix in ['', 'www/'] for name in
+                    ['index.html', 'home-compact.css', 'home-header.js']]
           retired = [prefix + name for prefix in ['', 'www/'] for name in
                      ['earnly-studio.html', 'earnly-studio-admin.html', 'earnly-studio.js',
-                      'studio-ready-notice.js', 'studio-reef-study.mp4']]
+                      'studio-ready-notice.js', 'studio-reef-study.mp4',
+                      'earnly-realms.html', 'realms.js', 'realms-camera.js']]
           for host in hosts:
               for file in files:
                   expected = pathlib.Path(file).read_bytes()
@@ -220,7 +222,7 @@ jobs:
                           print('Unavailable:', url)
                           break
                       if attempt == 3:
-                          raise SystemExit(f'Unexpected public Studio response {status}: {url}')
+                          raise SystemExit(f'Unexpected public preview response {status}: {url}')
                       time.sleep(15)
           PYTHON
       - name: Verify live Big Fish leaderboard and unsigned reward boundaries

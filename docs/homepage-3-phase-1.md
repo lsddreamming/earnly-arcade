@@ -93,7 +93,7 @@ Local visual evidence uses a 390px iPhone-sized Chromium viewport with synthetic
 | iPhone Safari and native app | Pending | Verify physical-device safe area and touch behavior, including the signed-in state. Browser emulation and the unsigned simulator are separate evidence. |
 | Continue Playing, discovery, daily rewards and bottom navigation | Verified | The existing sections and navigation implementation are untouched. Both browsers passed existing game-pick and daily bonus tests. |
 | Gameplay, rewards, accounts and advertising | Verified | Diff review confirmed no changes to gameplay, reward rules, authentication or ad code. |
-| Studio and Realms stay hidden | Pending | Verify public navigation and excluded routes after publication. |
+| Studio and Realms stay hidden | Implemented | Live baseline links omit both previews and Studio returns 404. The baseline still serves the unlinked Realms route. This phase adds a production package exclusion alongside Studio’s and checks direct routes after publication. |
 | Before-and-after mobile captures and visual inspection | Verified | Captures below show the baseline, signed-in Phase 2 and guest Phase 2. |
 | Interactive controls and real account display | Pending | Browser fixtures and production signed-in verification have separate evidence. |
 | Coordination, exact-head CI and protected merge | Pending | Use the existing development continuation journal for the release. |
