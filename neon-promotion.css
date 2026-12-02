@@ -1,0 +1,138 @@
+.neon-promo-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid #315369;
+  border-radius: 16px;
+  background: #101f31;
+  color: #eefaff;
+}
+
+.neon-promo-card[hidden] { display: none; }
+
+.neon-promo-card-copy { flex: 1 1 220px; }
+.neon-promo-card-copy strong { display: block; font-size: 1rem; }
+.neon-promo-card-copy span { color: #b8cfdd; font-size: .88rem; }
+
+.neon-promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.neon-promo-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid #537387;
+  border-radius: 10px;
+  color: #edfaff;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+.neon-promo-link-primary {
+  border-color: #96eee9;
+  background: #96eee9;
+  color: #082525;
+}
+
+.neon-promo-link:focus-visible,
+.neon-promo-page a:focus-visible {
+  outline: 3px solid #ffd279;
+  outline-offset: 3px;
+}
+
+.neon-promo-page {
+  margin: 0;
+  background: radial-gradient(ellipse at 85% 0%, #16374c, transparent 58%), #091321;
+  color: #eefaff;
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+
+.neon-promo-shell,
+:where(.neon-promo-page) .public-footer {
+  box-sizing: border-box;
+  width: min(100%, 1080px);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 5vw, 48px);
+}
+
+.neon-promo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-block: 16px;
+}
+
+.neon-promo-header a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  color: #d4f2ff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.neon-promo-hero {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(20px, 5vw, 52px);
+  padding-block: clamp(28px, 7vw, 76px);
+}
+
+.neon-promo-hero h1 {
+  margin: 0 0 14px;
+  font-size: clamp(2.6rem, 7vw, 5rem);
+  line-height: 1;
+  letter-spacing: -.06em;
+}
+
+.neon-promo-hero p, .neon-promo-modes p { color: #bed2e0; }
+.neon-promo-hero .neon-promo-actions { margin-top: 24px; }
+
+.neon-promo-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #456a83;
+  border-radius: 20px;
+  box-shadow: 0 18px 52px #050a14a0;
+  box-sizing: border-box;
+}
+
+.neon-promo-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 36px;
+}
+
+.neon-promo-modes article {
+  padding: 16px 20px;
+  border: 1px solid #315369;
+  border-radius: 14px;
+  background: #101f31;
+}
+
+.neon-promo-modes h2 { margin: 0; font-size: 1.2rem; }
+.neon-promo-modes p { margin: 6px 0 0; }
+
+@media (max-width: 680px) {
+  .neon-promo-hero, .neon-promo-modes { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+  .neon-promo-card .neon-promo-actions, .neon-promo-hero .neon-promo-actions { width: 100%; }
+  .neon-promo-actions .neon-promo-link { flex: 1 1 auto; }
+}

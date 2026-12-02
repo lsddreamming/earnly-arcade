@@ -3,13 +3,70 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {falProvider,specification} from '../studio/fal.mjs';
-import {canFundPilotJob} from '../studio/worker.mjs';
+import {canFundPilotJob,runRetention} from '../studio/worker.mjs';
+import './test-earnly-studio-reward-callback.mjs';
 assert.equal(canFundPilotJob(100_000_000, 3_000), true);
 assert.equal(canFundPilotJob(75_003_000, 3_000), true);
 assert.equal(canFundPilotJob(75_002_999, 3_000), false);
 assert.equal(canFundPilotJob(75_000_000, 3_000), false);
 assert.equal(canFundPilotJob(NaN, 3_000), false);
 assert.equal(canFundPilotJob(100_000_000, 0), false);
+
+{
+  const operations = [];
+  const paths = ['expired-fixture.jpg'];
+  let storageOffline = true;
+  const retentionDb = {
+    async rpc(action) {
+      assert.equal(action,'studio_expire');
+      operations.push('expire');
+      return {data:null,error:null};
+    },
+    from(table) {
+      assert.equal(table,'studio_purge_queue');
+      return {
+        select(column) {
+          assert.equal(column,'path');
+          return this;
+        },
+        order(column) {
+          assert.equal(column,'created_at');
+          return this;
+        },
+        async limit(size) {
+          assert.equal(size,40);
+          operations.push('read queue');
+          return {data:paths.map(path=>({path})),error:null};
+        },
+        delete() { return this; },
+        async in(column,removed) {
+          assert.equal(column,'path');
+          assert.deepEqual(removed,paths);
+          operations.push('acknowledge removal');
+          return {data:null,error:null};
+        }
+      };
+    },
+    storage:{
+      from(bucket) {
+        assert.equal(bucket,'studio-private');
+        return {async remove(batch) {
+          assert.deepEqual(batch,paths);
+          operations.push('remove private media');
+          return {data:null,error:storageOffline ? {message:'Fixture storage offline'} : null};
+        }};
+      }
+    }
+  };
+  await assert.rejects(runRetention(retentionDb),/Fixture storage offline/);
+  assert.deepEqual(operations,['expire','read queue','remove private media']);
+  operations.length = 0;
+  storageOffline = false;
+  await runRetention(retentionDb);
+  assert.deepEqual(operations,['expire','read queue','remove private media','acknowledge removal']);
+  console.log('PASS: retention-only work leaves failed storage removals queued for retry.');
+}
+
 const db=new PGlite();
 await db.exec(await readFile('tests/commerce-fixture.sql','utf8'));
 await db.exec('create role service_role bypassrls');

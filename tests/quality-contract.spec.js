@@ -288,7 +288,8 @@ test('current release keeps unreleased rewards and account deletion clear', () =
   expect(rewards).toContain('Purchased coins are never redeemable for cash or cash equivalents.');
   expect(rewards).toContain('not cash, cryptocurrency, or stored value');
   expect(rewards).toContain('eligible in-game features such as Continue');
-  expect(home).toContain('rewards.html#earn-coins');
+  expect(home).not.toContain('class="earn-coins-entry"');
+  expect(rewards).toContain('id="earn-coins"');
   expect(rewards).toContain('verified daily Coin bonuses');
   expect(rewards).toContain('Live website reward ads are not available yet.');
   expect(support).toContain('not cash, cryptocurrency, or stored value');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'earnly-tap-rush-20261130';const CORE_ASSETS = [
+const CACHE_NAME = 'earnly-tap-rush-premium-20261202';const CORE_ASSETS = [
  './star-defender.css?v=3','./star-defender-scene.js?v=1','./star-defender-flight.js?v=1',
  './lane-runner.css?v=1','./shape-fit.css?v=1','./shape-fit-rules.js?v=1','./mini-games.js?v=depth-polish-1',
  './spuddy-turf.html','./spuddy-turf.css?v=1','./spuddy-turf-engine.js?v=1','./spuddy-turf-renderer.js?v=1','./spuddy-turf.js?v=1',
@@ -16,7 +16,10 @@ const CACHE_NAME = 'earnly-tap-rush-20261130';const CORE_ASSETS = [
   './crystal-command.html', './crystal-command.css', './crystal-command.js', './crystal-command-engine.js', './crystal-command-renderer.js', './crystal-command-art.js', './crystal-command-network.js', './crystal-command-vendor.js',
   './compact-game-entry.css', './snake-ui.css',
   './',
-  './index.html', './home-featured.js', './home-compact.css', './daily-arcade.js', './daily-arcade.css', './arcade-weekly-cup.svg',
+  './index.html', './home-featured.js', './home-featured.js?v=4', './home-compact.css', './home-compact.css?v=6',
+  './premium.css?v=35', './app-surfaces.css?v=1', './arcade-chat.css?v=1', './nav-icons.svg',
+  './progress-hub.css?v=1', './earn-coins.css?v=2', './profile-showcase.css',
+  './daily-arcade.js', './daily-arcade.css', './arcade-weekly-cup.svg',
   './about.html',
   './game-guides.html',
   './public-info.css',
@@ -47,7 +50,7 @@ const CACHE_NAME = 'earnly-tap-rush-20261130';const CORE_ASSETS = [
   './mini.html',
   './stardefender.html',
   './neonmaze.html',
-  './neondrift.html', './neondrift.css?v=3', './neondrift.js?v=3', './neondrift-engine.js?v=2', './neondrift-renderer.js?v=3', './neondrift-audio.js',
+  './neondrift.html', './neondrift.css?v=4', './neondrift.js?v=5', './neondrift-engine.js?v=2', './neondrift-renderer.js?v=4', './neondrift-audio.js',
   './neonbreach-audio.js?v=sector3', './neonbreach-sector.js?v=sector3', './neonbreach-engine.js?v=sector3', './neonbreach-renderer.js?v=sector3',
   './neonbreach.js?v=sector3', './neonbreach.css?v=sector3',
   './neonbreach-engine.js?v=key-bay2', './neonbreach-sector.js?v=key-bay2', './neonbreach-renderer.js?v=key-bay2', './neonbreach.js?v=key-bay2',
@@ -61,9 +64,11 @@ const CACHE_NAME = 'earnly-tap-rush-20261130';const CORE_ASSETS = [
   './earnly-icon.svg'
 ];
 
+const PUBLIC_CACHE_NAME = CACHE_NAME + '-studio-off';
+
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
+    caches.open(PUBLIC_CACHE_NAME).then(cache =>
       Promise.allSettled(CORE_ASSETS.map(async asset => {
         const url = new URL(asset, self.registration.scope).href;
         const response = await fetch(url, { cache:'reload' });
@@ -76,7 +81,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key !== PUBLIC_CACHE_NAME).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -93,7 +98,7 @@ self.addEventListener('fetch', event => {
       fetch(request, { cache:'no-store' })
         .then(response => {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          caches.open(PUBLIC_CACHE_NAME).then(cache => cache.put(request, copy));
           return response;
         })
         .catch(async () => {
@@ -109,7 +114,7 @@ self.addEventListener('fetch', event => {
       .then(response => {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          caches.open(PUBLIC_CACHE_NAME).then(cache => cache.put(request, copy));
         }
         return response;
       })

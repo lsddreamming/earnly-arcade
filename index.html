@@ -18,14 +18,11 @@
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="premium.css?v=35">
   <link rel="stylesheet" href="public-info.css">
-  <link rel="stylesheet" href="coin-discovery.css">
   <link rel="canonical" href="https://earnlyarcade.com/">
   <link rel="stylesheet" href="app-surfaces.css?v=1">
   <link rel="stylesheet" href="arcade-chat.css?v=1">
   <link rel="stylesheet" href="rank-discovery.css">
-  <link rel="stylesheet" href="home-compact.css?v=5">
-  <link rel="stylesheet" href="daily-arcade.css">
-  <link rel="stylesheet" href="earn-coins.css?v=1">
+  <link rel="stylesheet" href="home-compact.css?v=6">
   <style>
     .home-game-art img, #continueIcon img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
   </style>
@@ -35,52 +32,28 @@
     <header class="home-hero">
       <img class="home-hero-icon" src="earnly-icon.svg" alt="">
       <div class="home-hero-copy">
-        <a id="studioPreviewEntry" href="earnly-studio.html" style="display:inline-flex;align-items:center;min-height:28px;color:#bdefff;font-weight:700">Open Earnly Studio ↗</a>
-        <h1>Find your next favorite.</h1>
+        <h1>Earnly Arcade</h1>
       </div>
+      <a class="balance-chip home-coin-balance" href="avatars.html#coin-shop" aria-label="Arcade Coin balance: 0"><span aria-hidden="true">🪙</span> <span id="points" aria-live="polite">0</span></a>
       <button class="home-info-button" id="howEarnlyWorks" type="button" aria-label="How Earnly works" title="How Earnly works">ⓘ</button>
     </header>
 
     <section class="home-game-picker" aria-labelledby="homeGamesHeading">
-      <div class="home-games-heading"><div><h2 id="homeGamesHeading">Pick your next game</h2><p>Every game gets a turn. A fresh pair each visit.</p></div><a class="home-primary-play" href="games.html">All games <span aria-hidden="true">→</span></a></div>
+      <div class="home-games-heading"><h2 id="homeGamesHeading">Pick your next game</h2><a class="home-primary-play" href="games.html">All games <span aria-hidden="true">→</span></a></div>
       <div class="home-game-grid" id="homeFeaturedGames">
-        <a class="home-game-card home-game-slice" href="neon-slice.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-neon-slice.webp" alt=""></span><span class="home-game-copy"><strong>Neon Slice</strong><small>Slice a cookout combo</small><b>Play now <span aria-hidden="true">↗</span></b></span></a>
-        <a class="home-game-card home-game-snake" href="snake.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-snake.webp" alt=""></span><span class="home-game-copy"><strong>Snake</strong><small>Grow longer. Beat your best.</small><b>Play now <span aria-hidden="true">↗</span></b></span></a>
+        <a class="home-game-card home-game-slice" href="neon-slice.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-neon-slice.webp" alt=""></span><span class="home-game-copy"><strong>Neon Slice</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
+        <a class="home-game-card home-game-snake" href="snake.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-snake.webp" alt=""></span><span class="home-game-copy"><strong>Snake</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
       </div>
       <template id="homeGameChoices">
-        <a class="home-game-card home-game-slice" href="neon-slice.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-neon-slice.webp" alt=""></span><span class="home-game-copy"><strong>Neon Slice</strong><small>Slice a cookout combo</small><b>Play now <span aria-hidden="true">↗</span></b></span></a>
-        <a class="home-game-card home-game-snake" href="snake.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-snake.webp" alt=""></span><span class="home-game-copy"><strong>Snake</strong><small>Grow longer. Beat your best.</small><b>Play now <span aria-hidden="true">↗</span></b></span></a>
-        <a class="home-game-card home-game-jungle" href="junglehopper.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-jungle-hopper.webp" alt=""></span><span class="home-game-copy"><strong>Jungle Hopper</strong><small>One more vine. One more try.</small><b>Play now <span aria-hidden="true">↗</span></b></span></a>
-        <a class="home-game-card home-game-breach" href="neonbreach.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-neon-breach.webp" alt=""></span><span class="home-game-copy"><strong>Neon Breach</strong><small>Blast through robot waves</small><b>Play now <span aria-hidden="true">↗</span></b></span></a>
+        <a class="home-game-card home-game-slice" href="neon-slice.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-neon-slice.webp" alt=""></span><span class="home-game-copy"><strong>Neon Slice</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
+        <a class="home-game-card home-game-snake" href="snake.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-snake.webp" alt=""></span><span class="home-game-copy"><strong>Snake</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
+        <a class="home-game-card home-game-jungle" href="junglehopper.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-jungle-hopper.webp" alt=""></span><span class="home-game-copy"><strong>Jungle Hopper</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
+        <a class="home-game-card home-game-breach" href="neonbreach.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-neon-breach.webp" alt=""></span><span class="home-game-copy"><strong>Neon Breach</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
       </template>
       <div class="home-picks-controls"><button id="homeMorePicks" type="button" aria-controls="homeFeaturedGames" hidden>More picks ↻</button><span id="homePicksStatus" class="home-picks-status" role="status" aria-live="polite"></span></div>
-      <script src="home-featured.js?v=3"></script>
+      <script src="home-featured.js?v=4"></script>
     </section>
 
-
-    <section class="daily-arcade" id="daily-arcade" aria-labelledby="dailyArcadeHeading">
-      <details class="daily-challenge-disclosure">
-        <summary class="daily-challenge-summary">
-          <span class="daily-challenge-copy"><strong id="dailyArcadeHeading">Play for the weekly trophy</strong><span data-summary-status>Three games · One daily stamp</span></span>
-          <span class="daily-challenge-action"><span data-count>3 goals</span><span class="daily-challenge-chevron" aria-hidden="true">⌄</span></span>
-        </summary>
-        <div class="daily-challenge-content">
-      <p data-daily-bonus hidden></p>
-      <ol data-goals aria-label="Today’s game goals"></ol>
-      <section class="daily-reward-details"><h3>Weekly collectible <span data-week-summary>0 / 4 days</span></h3>
-      <div class="daily-arcade-prize"><img src="arcade-weekly-cup.svg" alt="Blue Arcade All-Star Cup"><div><span class="daily-arcade-kicker">This week’s reward</span><strong data-prize-name>Arcade All-Star Cup</strong><p data-reward-status>Complete all three goals on any four days this week. Missing a day never wipes your progress.</p><div class="daily-arcade-stamps"><div data-stamps class="daily-arcade-stamps"></div><b data-week-count>0 / 4 days</b></div></div></div>
-      <details class="daily-room-preview"><summary>Preview in a room</summary><canvas data-room-preview role="img" aria-label="Weekly collectible on a room floor"></canvas><p>Yours to keep and place in your World room.</p></details>
-      <p data-next-reward hidden></p>
-      </section>
-      <p data-message role="status" aria-live="polite">Checking saved progress…</p>
-      <a data-signin href="account.html" hidden>Sign in to earn your trophy</a>
-      <button data-retry type="button" hidden>Check progress again</button>
-      <a data-world href="world.html" hidden>Open World Backpack →</a>
-      <details><summary>How to earn your trophy</summary><p>Sign in before playing. Reach each goal in one finished run. Results must sync to Earnly; daily reward limits apply (up to nine saved runs per game, or three rewarded Neon Slice runs). All three goals earn one stamp. Four days in the same Monday–Sunday UTC week earn the featured collectible automatically. The collection rotates weekly; earned items stay yours. No purchase or ad required.</p></details>
-      <p data-reset></p>
-        </div>
-      </details>
-    </section>
 
     <section class="home-transfer-banner" id="transferCard" hidden>
       <div class="home-transfer-copy">
@@ -108,142 +81,46 @@
     </section>
 
 
-    <section class="home-explore" aria-labelledby="homeExploreHeading"><div class="home-explore-heading"><h2 id="homeExploreHeading">More to explore</h2><div id="homeChatSlot"></div></div>
-<a class="earn-coins-entry" href="rewards.html#earn-coins"><span class="earn-coins-icon" aria-hidden="true">🪙</span><span><strong>Earn Coins</strong><small>Daily bonuses &amp; available ad rewards</small></span><b aria-hidden="true">→</b></a>
-    <nav class="home-destinations" aria-label="Explore Earnly">
-      <a class="home-world-link" href="world.html"><span aria-hidden="true">🌐</span><strong>World</strong><small>Rooms & friends</small></a>
-    <a id="home-coin-shop" class="coin-shop-entry" href="avatars.html"><span class="coin-shop-entry-icon" aria-hidden="true">✦</span><span><strong>Arcade Shop</strong><small>Looks & decor</small></span><span aria-hidden="true">→</span></a>
-    <a class="rank-discovery" href="leaderboards.html"><span aria-hidden="true">🏆</span><span><strong>Ranks</strong><small>Top scores</small></span><b aria-hidden="true">→</b></a>
-    </nav>
-    </section>
-    <section class="home-section">
-      <div class="home-section-heading">
-        <span>Daily bonus</span>
-      </div>
+    <section class="home-section" aria-labelledby="homeDailyBonusTitle">
       <div class="home-panel">
         <div class="home-action-row">
           <div class="home-action-icon">🎁</div>
           <div class="home-action-copy">
-            <strong>Daily Bonus</strong>
+            <strong id="homeDailyBonusTitle">Daily Bonus</strong>
             <span id="bonusText">Claim +10 Arcade Coins</span>
           </div>
           <button class="home-row-button green" id="dailyBonusButton" type="button">Claim</button>
         </div>
-
-
       </div>
     </section>
 
-    <section class="home-overview" aria-label="Earnly overview">
-      <a class="home-metric" href="rewards.html" aria-label="View Arcade Coin rewards">
-        <span class="home-metric-label">Arcade Coins</span>
-        <strong><span id="points" aria-live="polite">0</span> <small>🪙</small></strong>
-        <span class="home-metric-link">Rewards →</span>
-      </a>
-
-      <a class="home-metric" href="profile.html" aria-label="View profile">
-        <span class="home-metric-label">Level</span>
-        <strong><span id="profileLevel">1</span> <small>⭐</small></strong>
-        <span class="home-metric-link"><span id="profileName">Player</span> →</span>
-      </a>
-
-      <div class="home-progress-row">
-        <div class="home-progress-copy">
-          <span id="streak">🔥 0 day streak</span>
-          <span id="profileXP">0 / 100 XP</span>
-        </div>
-        <div class="xp-bar home-xp-bar"><span id="profileXPBar"></span></div>
-      </div>
-    </section>
-
-    <details class="home-section home-daily-disclosure" id="dailyMissionsSection">
-      <summary class="home-section-heading">
-        <span>Today’s XP missions</span>
-        <span class="home-count-pill" id="dailyMissionCount">0/3</span>
-        <span class="home-expand-cue">View all <span aria-hidden="true">⌄</span></span>
-      </summary>
-        <div class="home-divider"></div>
-
-        <div class="home-challenge-row" id="challengeCard">
-          <div class="home-action-row home-action-row-top">
-            <div class="home-action-icon">🎯</div>
-            <div class="home-action-copy">
-              <strong id="challengeTitle">Daily Challenge</strong>
-              <span id="challengeDescription">Loading today’s challenge…</span>
-            </div>
-            <span class="home-count-pill" id="challengeCount">0 / 1</span>
-          </div>
-          <div class="challenge-progress home-challenge-progress" aria-hidden="true"><span id="challengeBar"></span></div>
-          <button class="home-challenge-button" id="challengeButton" type="button" disabled>Keep Playing</button>
-        </div>
-      <p class="daily-challenge-intro">Three goals every day · XP rewards added after your run</p>
-      <div class="home-panel" id="dailyMissionList"></div>
-    </details>
-
-    <details class="home-section home-disclosure" id="streakRewardCard">
-      <summary>
-        <div>
-          <strong>🔥 Streak Rewards</strong>
-          <span id="streakRewardText">Build your streak for bonus XP</span>
-        </div>
-        <span class="home-count-pill" id="streakRewardCount">0/3</span>
-      </summary>
-      <div class="streak-reward-list home-streak-list" id="streakRewardList"></div>
-    </details>
-
-    <section class="home-section">
-      <div class="home-section-heading">
-        <span>Progress</span>
-      </div>
-      <div class="home-progress-grid">
-        <a class="home-progress-tile" href="stats.html">
-          <span class="home-progress-icon">📅</span>
-          <div>
-            <strong>Weekly Missions</strong>
-            <span id="weeklyText">0 of 4 complete</span>
-          </div>
-          <b id="weeklyCount">0/4</b>
-        </a>
-
-        <a class="home-progress-tile" href="games.html#achievements">
-          <span class="home-progress-icon">🏆</span>
-          <div>
-            <strong>Achievements</strong>
-            <span id="achievementText">0 unlocked</span>
-          </div>
-          <b>→</b>
-        </a>
-      </div>
-    </section>
-
-    <a class="home-account-shortcut" id="homeAccountShortcut" href="account.html" aria-label="Create an Earnly account or sign in">
-      <span class="home-account-shortcut-icon">🔐</span>
-      <span class="home-account-shortcut-copy">
-        <strong id="homeAccountTitle">Create or Sign In</strong>
-        <small id="homeAccountText">Save your progress across devices.</small>
-      </span>
-      <b id="homeAccountAction">Account →</b>
-    </a>
-
-
-
-    <section class="home-install-banner browser-only" id="installCard">
-      <div class="home-install-main">
-        <div class="home-install-icon"><img src="earnly-icon.svg" alt=""></div>
-        <div class="home-install-copy">
-          <strong id="installTitle">Add Earnly to your iPhone</strong>
-          <span id="installText">Open it like an app.</span>
-        </div>
-      </div>
-      <div class="home-install-actions">
-        <button class="home-install-button" id="installButton" type="button">Add</button>
-        <button class="home-install-dismiss" id="installDismiss" type="button" aria-label="Hide install suggestion">×</button>
-      </div>
+    <section class="home-explore" aria-label="Arcade shortcuts">
+      <nav aria-label="Arcade shortcuts" class="home-shortcuts">
+        <a id="home-coin-shop" href="avatars.html">Arcade Shop</a>
+        <a href="leaderboards.html">Ranks</a>
+      </nav>
+      <div id="homeChatSlot"></div>
     </section>
 
     <footer class="public-footer" aria-label="Earnly site information">
+      <section id="neonPromoCard" class="browser-only home-web-links" aria-label="Earnly Arcade for iPhone and Neon Breach">
+        <a href="https://apps.apple.com/us/app/earnly-arcade/id6814277509">Download on the App Store ↗</a>
+        <a href="neon-breach.html">Discover Neon Breach →</a>
+      </section>
+      <section class="home-install-banner browser-only" id="installCard">
+        <div class="home-install-main">
+          <div class="home-install-icon"><img src="earnly-icon.svg" alt=""></div>
+          <div class="home-install-copy">
+            <strong id="installTitle">Add Earnly to your iPhone</strong>
+            </div>
+        </div>
+        <div class="home-install-actions">
+          <button class="home-install-button" id="installButton" type="button">Add</button>
+          <button class="home-install-dismiss" id="installDismiss" type="button" aria-label="Hide install suggestion">×</button>
+        </div>
+      </section>
       <nav aria-label="Site information">
-        <a href="index.html" aria-current="page">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+        <a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
       </nav>
       <p>Arcade Coins are in-app points. Cash-out and real-value redemption are not available.</p>
     </footer>
@@ -252,162 +129,43 @@
   <script src="arcade.js"></script>
   <script>
     const installCard = document.getElementById('installCard');
+    const neonPromoCard = document.getElementById('neonPromoCard');
     const installTitle = document.getElementById('installTitle');
-    const installText = document.getElementById('installText');
     const installButton = document.getElementById('installButton');
     const installDismiss = document.getElementById('installDismiss');
     const transferCard = document.getElementById('transferCard');
     const transferRestoreButton = document.getElementById('transferRestoreButton');
     const transferLaterButton = document.getElementById('transferLaterButton');
-    const homeAccountShortcut = document.getElementById('homeAccountShortcut');
-    const homeAccountTitle = document.getElementById('homeAccountTitle');
-    const homeAccountText = document.getElementById('homeAccountText');
-    const homeAccountAction = document.getElementById('homeAccountAction');
     const points = document.getElementById('points');
-    const streak = document.getElementById('streak');
     const bonusText = document.getElementById('bonusText');
     const bonusButton = document.getElementById('dailyBonusButton');
-    const dailyMissionCount = document.getElementById('dailyMissionCount');
-    const dailyMissionList = document.getElementById('dailyMissionList');
-    const streakRewardText = document.getElementById('streakRewardText');
-    const streakRewardCount = document.getElementById('streakRewardCount');
-    const streakRewardList = document.getElementById('streakRewardList');
-    const challengeTitle = document.getElementById('challengeTitle');
-    const challengeDescription = document.getElementById('challengeDescription');
-    const challengeCount = document.getElementById('challengeCount');
-    const challengeBar = document.getElementById('challengeBar');
-    const challengeButton = document.getElementById('challengeButton');
-    const challengeCard = document.getElementById('challengeCard');
-    const achievementText = document.getElementById('achievementText');
-    const profileName = document.getElementById('profileName');
-    const profileLevel = document.getElementById('profileLevel');
-    const profileXP = document.getElementById('profileXP');
-    const profileXPBar = document.getElementById('profileXPBar');
     const continueCard = document.getElementById('continueCard');
     const continueIcon = document.getElementById('continueIcon');
     const continueName = document.getElementById('continueName');
     const continueMeta = document.getElementById('continueMeta');
     const continueButton = document.getElementById('continueButton');
-    const weeklyText = document.getElementById('weeklyText');
-    const weeklyCount = document.getElementById('weeklyCount');
-
-    const challengeGamePages = {
-      snake:'snake.html',
-      blockDrop:'blockdrop.html',
-      tapRush:'taprush.html',
-      memory:'memory.html',
-      dodger:'neondrift.html',
-      brickBreaker:'brickbreaker.html',
-      jungleHopper:'junglehopper.html',
-      towerStack:'towerstack.html',
-      coinCatch:'coincatch.html',
-      colorMatch:'colormatch.html',
-      paddleRally:'paddlerally.html',
-      laneRunner:'lanerunner.html',
-      safeCracker:'safecracker.html',
-      neonDrift:'neondrift.html',
-      mergeRush:'mini.html?game=mergeRush',
-      perfectDrop:'mini.html?game=perfectDrop',
-      spiralDrop:'mini.html?game=spiralDrop',
-      shapeFit:'mini.html?game=shapeFit',
-      bounceRun:'mini.html?game=bounceRun',
-      trafficEscape:'mini.html?game=trafficEscape',
-      starDefender:'stardefender.html?sd=20260925d',
-      neonMaze:'neonmaze.html'
-    };
-
-    function challengeDestination(challenge) {
-      const page = challengeGamePages[challenge.game] || 'games.html';
-      if (!challenge.game) return page;
-      return page + (page.includes('?') ? '&' : '?') + 'goal=daily';
-    }
-
-    function challengeGameLabel(challenge) {
-      return challenge.game ? (Arcade.names[challenge.game] || 'Game') : 'a Game';
-    }
-
-    function savedTimeLabel(value) {
-      const time = value ? new Date(value).getTime() : 0;
-      if (!time || Number.isNaN(time)) return 'Waiting for the first cloud backup.';
-      const minutes = Math.max(0, Math.floor((Date.now() - time) / 60000));
-      if (minutes < 1) return 'Saved to Earnly Cloud just now.';
-      if (minutes < 60) return 'Saved to Earnly Cloud ' + minutes + ' min ago.';
-      const hours = Math.floor(minutes / 60);
-      if (hours < 24) return 'Saved to Earnly Cloud ' + hours + ' hr' + (hours === 1 ? '' : 's') + ' ago.';
-      return 'Last cloud backup ' + new Date(time).toLocaleDateString() + '.';
-    }
-
-    function openChallengeGame() {
-      const challenge = Arcade.challengeStatus();
-      if (challenge.claimed || challenge.complete) return;
-      location.href = challengeDestination(challenge);
-    }
-
-    async function refreshHomeAccountShortcut() {
-      let signedIn = false;
-
-      try {
-        if (window.EarnlyCloud?.ready) {
-          signedIn = !!(await EarnlyCloud.session())?.user;
-        }
-      } catch {}
-
-      const sync = Arcade.syncStatus();
-      const conflict = localStorage.getItem('arcadeCloudConflict');
-      const syncError = localStorage.getItem('arcadeCloudSyncError');
-      const rewardError = localStorage.getItem('arcadeServerRewardError');
-      const needsAttention = signedIn && !!(conflict || syncError);
-
-      homeAccountShortcut.classList.toggle('connected', signedIn && !needsAttention);
-      homeAccountShortcut.classList.toggle('attention', needsAttention);
-      homeAccountShortcut.setAttribute(
-        'aria-label',
-        signedIn ? 'Open your connected Earnly account' : 'Create an Earnly account or sign in'
-      );
-      homeAccountTitle.textContent = needsAttention
-        ? 'Progress saved in this browser'
-        : (signedIn ? 'Earnly account connected' : 'Create or Sign In');
-      homeAccountText.textContent = !signedIn
-        ? 'Save your progress across devices.'
-        : (needsAttention
-            ? 'Backup paused. You can keep playing or review your saves.'
-            : (rewardError
-                ? 'Progress backed up · reward updates are retrying automatically.'
-                : (sync.pending
-                    ? 'Saving ' + sync.pending + ' update' + (sync.pending === 1 ? '' : 's') + ' automatically…'
-                    : savedTimeLabel(localStorage.getItem('arcadeLastCloudSave')))));
-      homeAccountAction.textContent = needsAttention ? 'Review →' : (signedIn ? 'Account ✓' : 'Account →');
-    }
-
     function render() {
       const install = Arcade.installStatus();
       const installDismissed = localStorage.getItem('earnlyInstallSuggestionDismissed') === '1';
       installCard.hidden = install.native || install.standalone || installDismissed;
+      neonPromoCard.hidden = install.native;
 
       const transferDismissed = localStorage.getItem('arcadeTransferDismissed') === '1';
       transferCard.hidden = !(!install.native && install.standalone && !Arcade.hasMeaningfulProgress() && !transferDismissed);
       if (install.isIOS && !install.canPrompt) {
         installTitle.textContent = 'Add Earnly to your iPhone';
-        installText.textContent = 'Open it like an app.';
         installButton.textContent = 'Add';
       } else if (install.canPrompt) {
         installTitle.textContent = 'Install Earnly';
-        installText.textContent = 'Open it from your Home Screen.';
         installButton.textContent = 'Install';
       } else {
         installTitle.textContent = 'Add Earnly to Home Screen';
-        installText.textContent = 'Open it like an app.';
         installButton.textContent = 'Add';
       }
 
       points.textContent = Arcade.number('points').toLocaleString();
+      points.parentElement.setAttribute('aria-label', 'Arcade Coin balance: ' + points.textContent);
 
-
-      const xp = Arcade.xpStatus();
-      profileName.textContent = Arcade.profileName();
-      profileLevel.textContent = xp.level;
-      profileXP.textContent = xp.current + ' / ' + xp.needed + ' XP';
-      profileXPBar.style.width = xp.progress + '%';
 
       const gameMeta = {
         snake:['🐍','Snake','snake.html'],
@@ -471,153 +229,11 @@
       }
 
       const bonus = Arcade.dailyBonusStatus();
-      streak.textContent = '🔥 ' + bonus.streak + ' day' + (bonus.streak === 1 ? '' : 's') + ' streak';
       bonusText.textContent = bonus.claimed ? 'Claimed today · come back tomorrow' : 'Claim +' + bonus.reward + ' Arcade Coins';
       bonusButton.disabled = bonus.claimed;
       bonusButton.className = bonus.claimed ? 'home-row-button claimed-button' : 'home-row-button green';
       bonusButton.textContent = bonus.claimed ? 'Claimed ✓' : 'Claim +' + bonus.reward;
 
-      const dailyMissions = Arcade.dailyMissionStatus();
-      dailyMissionCount.textContent = dailyMissions.claimed + '/' + dailyMissions.total;
-      document.getElementById("dailyMissionsSection").classList.toggle("has-ready-rewards", dailyMissions.missions.some(m => m.complete && !m.claimed));
-      dailyMissionList.replaceChildren();
-      dailyMissions.missions.forEach((mission, index) => {
-        const row = document.createElement('div');
-        row.className = 'home-challenge-row daily-mission-row' + (mission.claimed ? ' claimed' : '');
-        if (index) row.style.borderTop = '1px solid rgba(148,163,184,.14)';
-
-        const top = document.createElement('div');
-        top.className = 'home-action-row home-action-row-top';
-        const icon = document.createElement('div');
-        icon.className = 'home-action-icon';
-        icon.textContent = mission.icon;
-        const copy = document.createElement('div');
-        copy.className = 'home-action-copy';
-        const title = document.createElement('strong');
-        title.textContent = mission.title;
-        const desc = document.createElement('span');
-        desc.textContent = mission.description + ' · +' + mission.rewardXP + ' XP';
-        copy.append(title, desc);
-        const count = document.createElement('span');
-        count.className = 'home-count-pill';
-        count.textContent = mission.progress + ' / ' + mission.goal;
-        top.append(icon, copy, count);
-
-        const progress = document.createElement('div');
-        progress.className = 'challenge-progress home-challenge-progress';
-        progress.setAttribute('aria-hidden', 'true');
-        const bar = document.createElement('span');
-        bar.style.width = Math.min(100, mission.progress / mission.goal * 100) + '%';
-        progress.append(bar);
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = mission.claimed ? 'home-challenge-button claimed-button' :
-          (mission.complete ? 'home-challenge-button green' : 'home-challenge-button progress-button');
-        button.disabled = mission.claimed;
-        button.textContent = mission.claimed ? 'Completed ✓' :
-          (mission.complete ? 'Claim +' + mission.rewardXP + ' XP' : mission.type === 'variety' ? 'Try Another Game →' : 'Play →');
-        button.addEventListener('click', () => {
-          if (mission.complete) {
-            Arcade.claimDailyMission(mission.id);
-            render();
-          } else {
-            location.href = 'games.html';
-          }
-        });
-        row.append(top, progress, button);
-        dailyMissionList.append(row);
-      });
-
-      const streakRewards = Arcade.streakRewardStatus();
-      streakRewardCount.textContent = streakRewards.claimed + '/' + streakRewards.total;
-      streakRewardText.textContent = streakRewards.ready
-        ? streakRewards.ready + ' reward' + (streakRewards.ready === 1 ? '' : 's') + ' ready to claim'
-        : 'Current streak: ' + streakRewards.streak + ' day' + (streakRewards.streak === 1 ? '' : 's');
-
-      streakRewardList.replaceChildren();
-      streakRewards.rewards.forEach(item => {
-        const row = document.createElement('div');
-        row.className = 'streak-reward' + (item.claimed ? ' claimed' : (item.reached ? ' ready' : ''));
-
-        const icon = document.createElement('div');
-        icon.className = 'streak-reward-icon';
-        icon.textContent = item.icon;
-
-        const copy = document.createElement('div');
-        copy.className = 'streak-reward-copy';
-
-        const title = document.createElement('strong');
-        title.textContent = item.days + '-Day Streak';
-
-        const detail = document.createElement('span');
-        detail.textContent = item.claimed ? '+' + item.rewardXP + ' XP claimed' :
-          (item.reached ? '+' + item.rewardXP + ' XP ready' : 'Reach day ' + item.days + ' · +' + item.rewardXP + ' XP');
-
-        copy.append(title, detail);
-        row.append(icon, copy);
-
-        if (item.reached && !item.claimed) {
-          const claim = document.createElement('button');
-          claim.className = 'green';
-          claim.type = 'button';
-          claim.textContent = 'Claim';
-          claim.addEventListener('click', () => {
-            Arcade.claimStreakReward(item.days);
-            render();
-          });
-          row.append(claim);
-        } else {
-          const state = document.createElement('div');
-          state.className = 'game-stat-badge';
-          state.textContent = item.claimed ? '✓' : item.days + 'd';
-          row.append(state);
-        }
-
-        streakRewardList.append(row);
-      });
-
-      const challenge = Arcade.challengeStatus();
-      challengeTitle.textContent = challenge.title;
-      challengeDescription.textContent = challenge.description;
-      challengeCount.textContent = challenge.progress + ' / ' + challenge.goal;
-      challengeBar.style.width = Math.min(100, challenge.progress / challenge.goal * 100) + '%';
-
-      const challengePlayable = !challenge.claimed && !challenge.complete;
-      challengeCard.classList.toggle('playable', challengePlayable);
-      if (challengePlayable) {
-        challengeCard.setAttribute('role', 'link');
-        challengeCard.setAttribute('tabindex', '0');
-        challengeCard.setAttribute('aria-label', 'Play ' + challengeGameLabel(challenge) + ' for ' + challenge.title);
-      } else {
-        challengeCard.removeAttribute('role');
-        challengeCard.removeAttribute('tabindex');
-        challengeCard.removeAttribute('aria-label');
-      }
-
-      if (challenge.claimed) {
-        challengeButton.disabled = true;
-        challengeButton.className = 'home-challenge-button claimed-button';
-        challengeButton.textContent = 'Challenge complete ✓';
-      } else if (challenge.complete) {
-        challengeButton.disabled = false;
-        challengeButton.className = 'home-challenge-button green';
-        challengeButton.textContent = 'Claim +' + challenge.reward + ' Coins';
-      } else {
-        challengeButton.disabled = false;
-        challengeButton.className = 'home-challenge-button progress-button mission-play-button';
-        challengeButton.textContent = challenge.game
-          ? 'Play ' + challengeGameLabel(challenge) + ' →'
-          : 'Pick a Game →';
-      }
-
-      const weekly = Arcade.weeklyStatus();
-      weeklyText.textContent = weekly.completed + ' of ' + weekly.total + ' complete' +
-        (weekly.allClaimed ? ' · Weekly Sweep ✓' : '');
-      weeklyCount.textContent = weekly.completed + '/' + weekly.total;
-
-      const achievement = Arcade.achievementSummary();
-      achievementText.textContent = achievement.unlocked + ' of ' + achievement.total + ' unlocked';
     }
 
     continueButton.addEventListener('click', event => {
@@ -632,30 +248,6 @@
       const result = Arcade.claimDailyBonus();
       if (result.claimed) Arcade.toast('🪙 +10 Arcade Coins · 🔥 ' + result.streak + ' day streak');
       render();
-    });
-
-    challengeButton.addEventListener('click', () => {
-      const challenge = Arcade.challengeStatus();
-      if (!challenge.complete && !challenge.claimed) {
-        openChallengeGame();
-        return;
-      }
-      const result = Arcade.claimChallenge();
-      if (result) Arcade.toast('🔥 Challenge complete · +' + result.reward + ' Coins');
-      render();
-    });
-
-    challengeCard.addEventListener('click', event => {
-      if (event.target.closest('button')) return;
-      openChallengeGame();
-    });
-
-    challengeCard.addEventListener('keydown', event => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      const challenge = Arcade.challengeStatus();
-      if (challenge.complete || challenge.claimed) return;
-      event.preventDefault();
-      openChallengeGame();
     });
 
     installButton.addEventListener('click', async () => {
@@ -690,24 +282,8 @@
 
     window.addEventListener('earnly-install-available', render);
     window.addEventListener('earnly-install-changed', render);
-    window.addEventListener('earnly-cloud-ready', refreshHomeAccountShortcut);
-    window.addEventListener('earnly-cloud-auth-change', refreshHomeAccountShortcut);
-    window.addEventListener('earnly-cloud-synced', refreshHomeAccountShortcut);
-    window.addEventListener('earnly-cloud-conflict', refreshHomeAccountShortcut);
-    window.addEventListener('earnly-cloud-conflict-cleared', refreshHomeAccountShortcut);
-    window.addEventListener('earnly-server-rewards-synced', refreshHomeAccountShortcut);
-    window.addEventListener('earnly-server-reward-error', refreshHomeAccountShortcut);
-    window.addEventListener('earnly-data-change', refreshHomeAccountShortcut);
-    window.addEventListener('online', refreshHomeAccountShortcut);
-    window.addEventListener('offline', refreshHomeAccountShortcut);
-
     document.getElementById('howEarnlyWorks').addEventListener('click', () => Arcade.showOnboarding(true));
 
-    window.addEventListener('earnly-mission-claimed', () => {
-      // claimDailyMission already shows the app toast; avoid stacking a second
-      // celebration over the mission list on small screens.
-      render();
-    });
     window.addEventListener('earnly-bonus-plays-unlocked', event => {
       const detail = event.detail || {};
       Arcade.milestone('🎟️ +' + (detail.playsGranted || Arcade.PLAY_AD_BONUS) + ' ' + (detail.gameName || 'game') + ' plays', 'perfect');
@@ -737,7 +313,6 @@
     document.documentElement.style.overflowAnchor = 'none';
     render();
     resetHomeViewport();
-    refreshHomeAccountShortcut();
 
     // Keep the first screen ready to play. Help remains available from the info button.
 
@@ -745,14 +320,22 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud.js"></script>
-  <script src="world-renderer.js"></script>
-  <script src="daily-arcade.js"></script>
 <script src="potato-rig.js"></script>
 <script src="arcade-chat.js"></script>
 <script>
-// Keep links from Rewards able to reveal controls inside the progress section.
+// Forward saved links to their new tabs and keep the daily bonus link on Home.
 function revealHomeTarget(){
   let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}
+  const moved = {
+    'daily-arcade':'stats.html#daily-arcade',
+    dailyMissionsSection:'stats.html#dailyMissionsSection',
+    challengeCard:'stats.html#challengeCard',
+    challengeButton:'stats.html#challengeButton',
+    streakRewardCard:'rewards.html#streakDetails',
+    'earn-coins':'rewards.html#earn-coins',
+    homeAccountShortcut:'profile.html#profileAccountShortcut'
+  };
+  if (Object.hasOwn(moved, id)) { location.replace(moved[id]); return; }
   const target=document.getElementById(id);if(!target)return;
   for(let parent=target.parentElement;parent;parent=parent.parentElement){if(parent.tagName==='DETAILS')parent.open=true;}
   if(id)target.scrollIntoView({block:'center'});

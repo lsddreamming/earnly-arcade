@@ -52,6 +52,8 @@
       .rewards-dashboard .prototype-badge { font-size:8px; padding:7px; }
       .rewards-dashboard .rewards-basic-item { padding:9px; }
     }
+    #streakDetails{scroll-margin-top:5rem}
+    #streakDetails .streak-ready-count{color:#99f5cf;font-size:.75rem}
   </style>
   <link rel="stylesheet" href="public-info.css">
   <link rel="stylesheet" href="app-surfaces.css?v=1">
@@ -90,12 +92,23 @@
     </section>
 
     <section class="earn-coins-hub" id="earn-coins" aria-labelledby="earn-coins-title">
-      <h2 id="earn-coins-title">Get more Arcade Coins</h2>
+      <h2 id="earn-coins-title">Earn Coins</h2>
       <p>Earn Coins for your room, outfits, and game extras.</p>
       <div class="earn-coins-options"><a href="index.html#dailyBonusButton"><strong>Daily bonus</strong><span>Claim your free coins →</span></a><a href="games.html"><strong>Play &amp; earn</strong><span>Pick your next game →</span></a></div>
       <section id="daily-furniture-boost" class="rewards-balance-card" hidden aria-label="Daily Furniture Boost"></section>
       <p class="earn-ads-availability" role="status">Live website reward ads are not available yet. Claim your daily bonus or play to earn Coins.</p>
     </section>
+
+    <details class="rewards-footnote" id="streakDetails">
+      <summary>🔥 Streak Rewards <span id="streakValue">0 days</span> <b class="streak-ready-count" hidden></b></summary>
+      <div class="streak-track">
+        <div class="streak-step" data-days="3"><strong>🔥 3</strong><span>Heating Up</span></div>
+        <div class="streak-step" data-days="7"><strong>📅 7</strong><span>Week Warrior</span></div>
+        <div class="streak-step" data-days="14"><strong>⚡ 14</strong><span>Locked In</span></div>
+      </div>
+      <p class="muted small" id="nextStreak"></p>
+      <div class="streak-reward-list" id="streakRewardList"></div>
+    </details>
 
     <section class="reward-protection-card" id="rewardProtectionCard">
       <span class="reward-protection-icon" id="rewardProtectionIcon">🔐</span>
@@ -169,7 +182,79 @@
       protectionAction.textContent = signedIn ? 'Manage →' : 'Sign In →';
     }
 
+    function renderStreakRewards() {
+      const root = document.getElementById('streakRewardList');
+      root.replaceChildren();
+      const status = Arcade.streakRewardStatus();
+
+      const ready = document.querySelector('#streakDetails .streak-ready-count');
+      ready.hidden = !status.ready;
+      ready.textContent = status.ready + ' ready to claim';
+      renderStreak(status.streak);
+      status.rewards.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'streak-reward' + (item.claimed ? ' claimed' : (item.reached ? ' ready' : ''));
+
+        const icon = document.createElement('div');
+        icon.className = 'streak-reward-icon';
+        icon.textContent = item.icon;
+
+        const copy = document.createElement('div');
+        copy.className = 'streak-reward-copy';
+        const title = document.createElement('strong');
+        title.textContent = item.title;
+        const detail = document.createElement('span');
+        detail.textContent = item.claimed ? '+' + item.rewardXP + ' XP claimed' :
+          (item.reached ? '+' + item.rewardXP + ' XP ready to claim' : '+' + item.rewardXP + ' XP at day ' + item.days);
+        copy.append(title, detail);
+
+        row.append(icon, copy);
+
+        if (item.reached && !item.claimed) {
+          const button = document.createElement('button');
+          button.className = 'green';
+          button.type = 'button';
+          button.textContent = 'Claim';
+          button.addEventListener('click', () => {
+            Arcade.claimStreakReward(item.days);
+            render();
+          });
+          row.append(button);
+        } else {
+          const badge = document.createElement('div');
+          badge.className = 'game-stat-badge';
+          badge.textContent = item.claimed ? '✓' : item.days + 'd';
+          row.append(badge);
+        }
+
+        root.append(row);
+      });
+    }
+
+    function renderStreak(streak) {
+      document.getElementById('streakValue').textContent =
+        streak + ' day' + (streak === 1 ? '' : 's');
+
+      document.querySelectorAll('.streak-step').forEach(step => {
+        const days = Number(step.dataset.days);
+        step.classList.toggle('reached', streak >= days);
+      });
+
+      const next = [3,7,14].find(days => streak < days);
+      document.getElementById('nextStreak').textContent = next
+        ? (next - streak) + ' more day' + (next - streak === 1 ? '' : 's') + ' to the next streak badge.'
+        : 'All current streak badges unlocked. 🔥';
+    }
+
+    function revealStreakRewards() {
+      if (location.hash !== '#streakDetails') return;
+      const details = document.getElementById('streakDetails');
+      details.open = true;
+      details.scrollIntoView({block:'start'});
+    }
+
     function render() {
+      renderStreakRewards();
       const balance = Arcade.number('points');
       document.getElementById('balance').textContent = balance.toLocaleString();
       document.getElementById('topBalance').textContent = balance.toLocaleString();
@@ -216,6 +301,8 @@
     });
 
     render();
+    revealStreakRewards();
+    window.addEventListener('hashchange', revealStreakRewards);
     window.addEventListener('pageshow', render);
     window.addEventListener('focus', render);
     window.addEventListener('storage', render);

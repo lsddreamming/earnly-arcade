@@ -22,7 +22,7 @@ export function canFundPilotJob(balance, reservation) {
   return Number.isSafeInteger(balance) && Number.isSafeInteger(reservation) &&
     reservation > 0 && balance - reservation >= protectedFalBalanceMicro;
 }
-export async function tick(db,provider) {
+export async function runRetention(db) {
   unpack(await db.rpc('studio_expire'));
   const purge=unpack(await db.from('studio_purge_queue').select('path').order('created_at').limit(40));
   if(purge.length){
@@ -30,6 +30,9 @@ export async function tick(db,provider) {
     unpack(await db.storage.from('studio-private').remove(paths));
     unpack(await db.from('studio_purge_queue').delete().in('path',paths));
   }
+}
+export async function tick(db,provider) {
+  await runRetention(db);
   const outstanding=unpack(await db.from('studio_jobs').select('id,kind,ratio,provider_request,reserved_usd_micro').not('provider_request','is',null).is('billed_usd_micro',null).limit(20));
   if(outstanding.length){
     try{
@@ -100,7 +103,15 @@ export async function tick(db,provider) {
   }
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
-  const {SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,FAL_KEY}=process.env;
-  if(!SUPABASE_URL||!SUPABASE_SERVICE_ROLE_KEY||!FAL_KEY) throw Error('Missing Studio worker secrets');
-  await tick(createClient(SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY),falProvider(FAL_KEY));
+  const mode = process.argv[2];
+  if (process.argv.length > 3 || (mode !== undefined && mode !== '--retention-only'))
+    throw Error('Unknown Studio worker mode');
+  const retentionOnly = mode === '--retention-only';
+  const {SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY}=process.env;
+  const falKey = retentionOnly ? undefined : process.env.FAL_KEY;
+  if(!SUPABASE_URL||!SUPABASE_SERVICE_ROLE_KEY||(!retentionOnly&&!falKey))
+    throw Error('Missing Studio worker secrets');
+  const db=createClient(SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY);
+  if(retentionOnly) await runRetention(db);
+  else await tick(db,falProvider(falKey));
 }
