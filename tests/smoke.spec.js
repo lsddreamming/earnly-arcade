@@ -1398,11 +1398,19 @@ const resultPopupGames = [
 for (const [path,name] of resultPopupGames) {
   test(name + ' exposes a result popup contract', async ({ page }) => {
     await page.goto('/'+path);
+    const start = page.locator('#startButton');
+    await expect(start, name+' start control').toHaveCount(1);
+    if (path === 'taprush.html') {
+      await expect(start).toBeVisible();
+      await start.click();
+      await expect(page.locator('#gameStatus')).toHaveText('Running');
+    }
     await expect(page.locator('#gameStatus'), name+' status').toBeVisible();
-    await expect(page.locator('#startButton'), name+' start control').toHaveCount(1);
-    const source = await page.locator('body').evaluate(() =>
-      [...document.scripts].map(s=>s.textContent||'').join('\n')
-    );
+    const source = await page.locator('body').evaluate(async () => (await Promise.all(
+      [...document.scripts].map(s => s.getAttribute('src')?.startsWith('taprush-page.js?')
+        ? fetch(s.src).then(response => response.text())
+        : s.textContent || '')
+    )).join('\n'));
     expect(source, name+' must use shared result popup').toContain('Arcade.gameResult');
     expect(source, name+' must record a result').toContain('Arcade.recordResult');
     expect(source, name+' must award through Arcade').toContain('Arcade.earn');

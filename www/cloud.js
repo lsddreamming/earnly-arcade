@@ -1055,7 +1055,8 @@
     for (const game of Object.keys(Arcade.names)) {
       if (localStorage.getItem(LOCAL_OWNER_KEY) !== owner) return;
       const score = Arcade.best(game).value;
-      if (!score || game === 'neonSlice') continue;
+      // Tap Rush publishes finished runs only. A cached test best may predate a board correction.
+      if (!score || game === 'neonSlice' || game === 'tapRush') continue;
       try {
         const active = await session();
         if (active?.user?.id !== owner) return;
@@ -1113,9 +1114,11 @@
     return data;
   }
 
-  async function submitLeaderboardScore(game, score){
+  async function submitLeaderboardScore(game, score, { expectedUserId } = {}){
+    if (game === 'tapRush' && !expectedUserId) return { skipped:'fresh-run-required' };
     const currentSession = await session();
     if (!currentSession?.user) return { skipped:'signed-out' };
+    if (expectedUserId && currentSession.user.id !== expectedUserId) return { skipped:'account-changed' };
 
     const username = await ensurePlayerUsername(currentSession.user);
     if (!username) return { skipped:'username-required' };
@@ -1199,7 +1202,8 @@
         syncGrowthEvents().catch(() => {});
       }
 
-      if (event.detail?.type === 'game_result' && event.detail?.payload?.newBest) {
+      if (event.detail?.type === 'game_result' && event.detail?.payload?.newBest &&
+          event.detail.payload.publishBest !== false) {
         const payload = event.detail.payload;
         submitLeaderboardScore(payload.game, payload.best)
           .then(result => {
