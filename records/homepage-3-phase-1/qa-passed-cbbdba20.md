@@ -1,0 +1,5 @@
+# Homepage Phase 1 PR QA passed
+
+- December 2, 2026. [PR #575](https://github.com/lsddreamming/earnly-arcade/pull/575) is open at `cbbdba204d39efda455e375ecf0108c0aaa23668`, tested against current main `3707a7ce853a89d9b5d92154dda7997bf9151f15`.
+- All 12 matching pull request workflows and all 27 reported check runs passed. [Earnly automated tests](https://github.com/lsddreamming/earnly-arcade/actions/runs/46845662754) passed simulation and contracts, desktop Chromium, and all three mobile WebKit shards. [Native simulator](https://github.com/lsddreamming/earnly-arcade/actions/runs/46845662582), [Neon Slice](https://github.com/lsddreamming/earnly-arcade/actions/runs/46845662726), and [Tower architecture](https://github.com/lsddreamming/earnly-arcade/actions/runs/46845662869) also passed.
+- GitHub still reports `main` as unprotected with no effective rules, and the protection details endpoint denied access. The previously reported protected merge gate remains. No merge or deployment attempted.
