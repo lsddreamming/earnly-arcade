@@ -10,7 +10,6 @@ Use this queue on `main` and the user's existing authorization. A relay enrollme
 | --- | --- | --- | --- |
 | 1 | coordinator-install | Install the continuation workflow and this control file. Only the coordinator setup PR from the same repository's `automation/development-continuation` branch. | Verify the probe, PR QA, merged head's main QA, and existing Pages publish. |
 | 2 | coordinator-live-check | Verify the relay on real Actions events after installation, review last completed QA and publishing for the exact setup merge, and run read-only homepage and game-catalog checks. | Record event/run and smoke evidence in the journal. Do not open another PR or trigger a production change for this check. |
-| 3 | homepage-3-phase-1 | Justin’s December 2 Homepage 3.0 Phase 1 authorization. Simplify Home, move the specified content into Missions, Rewards and Profile, and preserve account, rewards and access controls. Use `automation/queue-homepage-3-phase-1` and the [requirements and visual evidence](homepage-3-phase-1.md). Includes implementation, tests, protected merge and existing Pages deployment. | Review evidence and exact-head checks, confirm current base and active PR scope, verify main QA, Pages and mobile public routes, and record the release under `records/homepage-3-phase-1/`. Phase 2 requires separate concrete authorization. |
 
 Only add future entries with concrete authorization from Justin. In the approved entry, record the origin of approval, scope, linked PR or deterministic branch, accepted outputs, verification, dependencies, allowed operations, and any device or approval gate. Process the first incomplete entry only. Check existing open PRs and changed paths before opening a PR or changing a branch. Link matching in-progress work and leave overlapping changes alone. Use `automation/queue-<task-id>` for a new branch. To receive CI events on an existing same-repository approved PR, the owner's connector may post the exact top-level comment `<!-- earnly-dev-enrolled -->`. Check the current queue before enrollment or merge. Preserve earlier journal entries.
 
@@ -38,3 +37,11 @@ Use the GitHub create-file operation as an atomic claim. A pre-existing file or 
 | `blocked-<reason>.md` | Deduplicate a user-action update for a concrete blocker. |
 
 Send brief Work updates on material recovery, verified completion or a blocker requiring Justin. Use pending events for progress without sending a message. Do not duplicate Work tasks, deploy jobs or PRs. Pause the Work task to suspend automated writes. Removing the relay workflow stops CI notifications.
+
+## Approved follow-up queue
+
+Process these entries after the earlier approved queue entries.
+
+| Task ID | Approved scope | Completion |
+| --- | --- | --- |
+| homepage-3-phase-1 | Justin’s December 2 Homepage 3.0 Phase 1 authorization. Simplify Home, move the specified content into Missions, Rewards and Profile, and preserve account, rewards and access controls. Use `automation/queue-homepage-3-phase-1` and the [requirements and visual evidence](homepage-3-phase-1.md). Includes implementation, tests, protected merge and existing Pages deployment. | Review evidence and exact-head checks, confirm current base and active PR scope, verify main QA, Pages and mobile public routes, and record the release under `records/homepage-3-phase-1/`. Phase 2 requires separate concrete authorization. |
