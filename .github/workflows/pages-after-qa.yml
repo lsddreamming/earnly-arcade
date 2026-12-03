@@ -192,7 +192,7 @@ jobs:
           files += [prefix + name for prefix in ['', 'www/'] for name in ['big-fish-energy.html', 'big-fish-energy.css', 'big-fish-energy-engine.js', 'big-fish-energy-renderer.js', 'big-fish-energy-rewards.js', 'big-fish-energy.js', 'game-preview-big-fish-energy.webp']]
           files += [prefix + name for prefix in ['', 'www/'] for name in ['spuddy-evolution.html', 'spuddy-evolution.css', 'spuddy-evolution-engine.js', 'spuddy-evolution-3d.js', 'spuddy-evolution.js']]
           files += [prefix + name for prefix in ['', 'www/'] for name in
-                    ['index.html', 'home-compact.css', 'home-header.js']]
+                    ['index.html', 'home-compact.css', 'home-header.js', 'home-featured.js', 'home-continue.js', 'home-play-history.js']]
           retired = [prefix + name for prefix in ['', 'www/'] for name in
                      ['earnly-studio.html', 'earnly-studio-admin.html', 'earnly-studio.js',
                       'studio-ready-notice.js', 'studio-reef-study.mp4',

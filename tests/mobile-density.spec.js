@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const auditPages = [
-  ['index.html', '.home-primary-play', 190],
+  ['index.html', '.home-continue-slide', 190],
   ['games.html', '.game-browser-tools', 300],
   ['rewards.html', '.rewards-balance-card', 240],
   ['profile.html', '.profile-key-stats', 320],
@@ -35,6 +35,15 @@ for (const width of [320, 390, 440]) {
       expect(metrics.targetTop, path + ' primary target missing').not.toBeNull();
       expect(metrics.targetTop, path + ' primary content too low').toBeLessThan(maxTop);
       expect(metrics.h1Bottom, path + ' heading too low').toBeLessThan(230);
+      if (path === 'index.html') {
+        // The banner is the first play action. Keep its CTA and the next game choices on screen.
+        const cta = page.locator('.home-continue-slide .home-continue-cta').first();
+        const catalog = page.getByRole('link', {name: 'All games'});
+        await expect(cta).toBeInViewport({ratio: 1});
+        await expect(catalog).toBeInViewport({ratio: 1});
+        const firstCard = await page.locator('#homeFeaturedGames .home-game-card').first().boundingBox();
+        expect(firstCard?.y, 'The first game card should begin in the top half of Home').toBeLessThan(422);
+      }
     });
   }
 }

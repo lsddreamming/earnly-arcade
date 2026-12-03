@@ -4,7 +4,6 @@
 .home-dashboard .home-primary-play{min-height:88px;padding:15px 18px}
 .home-dashboard .rank-discovery{min-height:68px;padding:12px 17px}
 .home-dashboard .rank-discovery small{font-size:.84rem}
-.home-dashboard .continue-card{margin-top:12px}
 .home-dashboard .coin-shop-entry{min-height:72px;padding:13px 17px}
 .home-dashboard .coin-shop-entry small{font-size:.82rem}
 .home-dashboard .home-overview{margin-top:14px}
@@ -78,8 +77,6 @@ body.home-dashboard .home-container{padding-bottom:90px!important}body.home-dash
 .home-game-copy strong{display:block;font-size:15px;letter-spacing:-.3px;line-height:1.3}
 .home-game-copy small{display:block;margin-top:4px;font-size:10px;color:#adbed0;line-height:1.4}
 .home-game-copy b{display:flex;justify-content:space-between;align-items:center;margin-top:13px;font-size:12px;color:#b2eaff}
-.home-dashboard .continue-card{margin:18px 0;background:#102338;border:1px solid #35526e;border-radius:15px;overflow:hidden;box-shadow:none}
-.home-dashboard .continue-card .home-section-heading{padding:12px 14px 0;font-size:10px;margin-bottom:0}
 .home-explore{margin-top:24px;padding-top:20px;border-top:1px solid #294157}
 .home-explore h2{font-size:15px;color:#b7c8d9;margin:0 0 12px}
 .home-dashboard .home-explore .earn-coins-entry{min-height:0;padding:12px 14px;border:1px solid #35526e;border-radius:12px;background:#102338;box-shadow:none;margin:0 0 10px}
@@ -110,10 +107,6 @@ body.home-dashboard .home-games-heading .home-primary-play{margin:0!important;bo
 .home-game-copy{padding:13px}.home-game-copy small{min-height:28px;line-height:1.4;color:#b2c3d5}
 .home-game-copy b{border-top:1px solid #ffffff12;padding-top:10px;margin-top:9px;color:#a7e6fc;font-size:12px}
 .home-game-card:active{transform:scale(.985)}
-body.home-dashboard .continue-card{margin:18px 0 0!important;border-radius:14px;border-color:#35516a;border-left:1px solid #35516a;background:#102338}
-body.home-dashboard .continue-card:before{display:none}.home-dashboard .continue-card .home-section-heading{color:#9ab3c9;letter-spacing:1.5px;font-size:9px;padding-top:11px}
-body.home-dashboard .continue-card .home-action-row{background:transparent;padding:10px 12px!important}
-.home-dashboard .continue-card .home-action-icon{width:38px;height:38px;flex-basis:38px;font-size:20px}.home-dashboard .continue-card .home-row-button{min-height:40px;padding:9px 16px;font-size:12px;border-radius:10px;box-shadow:none}
 .home-dashboard .home-explore{margin-top:22px;padding-top:18px;border-color:#2a4054}
 .home-explore-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.home-explore-heading h2{margin:0;font-size:14px;color:#b3c5d5}
 .home-dashboard #homeChatSlot .arcade-chat-launcher{position:static;min-height:38px;padding:7px 12px;gap:5px;z-index:auto;border-radius:10px;border:1px solid #35556b;background:#102338;color:#bdd7e5;box-shadow:none;font-size:12px}
@@ -292,3 +285,26 @@ body.home-dashboard .home-container {
   font-size:.8rem;
 }
 .home-web-links { justify-content:center; }
+
+
+/* Continue Playing: one artwork-backed link per snap point. */
+.home-continue{position:relative;min-width:0;margin:12px 0 26px}
+.home-continue-track{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:17px}
+.home-continue-track::-webkit-scrollbar{display:none}
+.home-continue-slide{position:relative;isolation:isolate;display:flex;align-items:flex-end;flex:0 0 100%;min-width:0;height:clamp(154px,40vw,190px);box-sizing:border-box;padding:14px;border-radius:17px;overflow:hidden;background:#10253d;color:#fff;text-decoration:none;scroll-snap-align:start;scroll-snap-stop:always;-webkit-user-drag:none}
+.home-continue-slide:focus-visible{outline:2px solid #75e8ff;outline-offset:-3px}
+.home-continue-art,.home-continue-slide::after{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.home-continue-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 42%;user-select:none;-webkit-user-drag:none}
+.home-continue-slide::after{content:"";background:linear-gradient(0deg,#06101f 0%,#071323aa 52%,#0a1d361a 100%),linear-gradient(90deg,#061225c9,transparent 83%)}
+.home-continue-copy{display:grid;justify-items:start;gap:5px;max-width:100%}
+.home-continue-label{font-size:.66rem;font-weight:800;letter-spacing:.095em;text-transform:uppercase;color:#a5ecff}
+.home-continue-slide strong{font-size:clamp(1.05rem,4.6vw,1.6rem);line-height:1.12}
+.home-continue-stat{color:#deecff;font-size:.78rem}
+.home-continue-cta{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 11px;margin-top:2px;border-radius:8px;background:#8ee7ff;color:#05192e;font-size:.74rem;font-weight:850;transition:transform 140ms ease,background 140ms ease}
+.home-continue-slide:active .home-continue-cta{transform:scale(.97);background:#c6f4ff}
+.home-continue-dots{position:absolute;inset:100% 0 auto;display:flex;justify-content:center}
+.home-continue-dots[hidden]{display:none}
+.home-continue-dots button{display:grid;place-items:center;width:32px;height:24px;padding:0;border:0;background:none;box-shadow:none}
+.home-continue-dots button::after{content:"";width:6px;height:6px;border-radius:8px;background:#52687e}
+.home-continue-dots button[aria-current="true"]::after{width:14px;background:#88e5ff}
+@media(prefers-reduced-motion:reduce){.home-continue-cta{transition:none}}
