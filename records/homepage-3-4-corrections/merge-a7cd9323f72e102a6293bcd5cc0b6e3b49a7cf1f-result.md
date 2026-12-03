@@ -1,0 +1,3 @@
+# Protected merge verified
+
+December 3, 2026. GitHub confirms [PR #582](https://github.com/lsddreamming/earnly-arcade/pull/582) merged into main at [`95118cdae2014f71d3be9ac854a2c463a06c06e7`](https://github.com/lsddreamming/earnly-arcade/commit/95118cdae2014f71d3be9ac854a2c463a06c06e7) from `a7cd9323f72e102a6293bcd5cc0b6e3b49a7cf1f`. The signed merge has the reviewed integration tree `2edfe98fd6e805aca9eb581e967fe632ac12a299`. All eleven applicable PR workflows and all 26 exact-head checks passed. [Main QA](https://github.com/lsddreamming/earnly-arcade/actions/runs/47186391658) has started for this SHA. Pages publication and read-only public/mobile WebKit verification are pending. Physical iPhone and real-account acceptance remain pending.
