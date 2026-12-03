@@ -27,6 +27,7 @@
   let ticket=null;try{ticket=await Promise.race([window.MetalMayhemRewards?.start(),new Promise(resolve=>setTimeout(()=>resolve(null),1400))]);}catch{}
   if(generation!==startGeneration){starting=false;return;}
   state=E.create(ticket?.seed||crypto.getRandomValues(new Uint32Array(1))[0]);session=window.MetalMayhemRewards?.createSession(ticket)||null;
+  window.EarnlyPlayHistory?.mark('metalMayhem');
   playing=true;paused=false;saved=false;phase='';yaw=0;pitch=.4;accumulator=0;last=performance.now();view.reset();show(null);banner('WAVE 01',view.venueName?.(1) || 'The Crucible');audio.play('wave');
   $('rewardNote').textContent=ticket?'Verified run · rewards confirmed by Earnly':'Practice play · personal records saved on this device.';$('start').textContent='Enter the arena →';$('start').disabled=false;starting=false;
   // A ticket can finish loading after the player has switched away.

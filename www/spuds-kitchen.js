@@ -96,6 +96,7 @@ function ping(high = false) {
   } catch {}
 }
 function commit(message) {
+  window.EarnlyPlayHistory?.mark("spudsKitchen");
   notice = message;
   noticeUntil = Date.now() + 2200;
   save();
