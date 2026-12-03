@@ -1,0 +1,3 @@
+# Recovery 1 · Homepage density audit
+
+December 2, 2026. Claim one scoped correction for PR #579 at b7a952b2b15d808c83cc6705d0b3f053c8bad9aa on main c0c179ca8e1613ff972f7153b86c81a3cee1054c. [PR QA](https://github.com/lsddreamming/earnly-arcade/actions/runs/47017269127/job/143949775524) failed the three Home density checks because the old primary target is the now-secondary All games link. Reproduced at 320, 390 and 440 pixels. Test the actual first play action under the original 190-pixel bound and also assert the banner CTA and All games are fully visible and the first catalog card begins in the top half. No product change. The old Mobile WebKit shard 3 had upload DNS and timeout errors. Re-evaluate all workflows on the successor and do not rerun the old head.
