@@ -1,0 +1,7 @@
+# Studio #552 · reward feedback after an account switch
+
+December 2, 2026. Local studio-post-finance commit 6d84b2a82f6ea5953f5ecb51657fa774c71b141c extends e5e3285c42f3d727c2a27e4ceadb84f6ec4750f0. A simulated native reward completion from the previous account could write status and start an additional Library refresh for the next account. Reproduced in both browser engines. Reward controls now hide during identity verification, and offer and completion results require the initiating account and auth verification sequence. The fixture tests early dismissal, same-account completion without a client grant, and ignoring stale completion and its extra refresh after a switch. Both Studio JS copies match.
+
+All 22 browser fixture runs, sixteen Studio contract files, and four native environment and release tests passed. No real ad, ad provider, hosted authentication, paid generation, billing, physical-device or deployment test used Studio. The code remains local.
+
+Both [Pages jobs](https://github.com/lsddreamming/earnly-arcade/actions/runs/47034370140) passed on verified #573 descendant 152ff0166029ea222fc5a5d2ea2f3e21f2c337b6. Deployment 8246420978 reported success. Read-only public checks found no links to Studio on Home or Games and eight 404s for Studio and admin on both hostnames and prefixes. #563 and #567 remain drafts on their existing heads. Private Studio work remains active.
