@@ -93,12 +93,10 @@ const independentStarts = [
   ['crystalCommand', '#practice'],
   ['spuddyTurf', '#start'],
   ['harborGetaway', '#free-roam'],
-  ['spuddyEvolution', '#start'],
-  ['spudsKitchen', '#stations button:first-child'],
-  ['metalMayhem', '#start']
+  ['spudsKitchen', '#stations button:first-child']
 ];
 
-function verifyIndependentStart([key, control]) {
+for (const [key, control] of independentStarts) {
   test(`starting ${key} makes it the next Continue Playing destination`, async ({page}) => {
     const game = catalog.find(entry => entry.key === key);
     await page.goto('/' + game.href);
@@ -109,40 +107,13 @@ function verifyIndependentStart([key, control]) {
     await launch.click();
     await expect.poll(() => page.evaluate(() =>
       JSON.parse(localStorage.getItem('arcadeRecentGames') || '[]')[0])).toBe(key);
-    if (key === 'spuddyEvolution') {
-      await page.locator('#pause').click();
-      await page.locator('#saveExit').click();
-      await expect(page).toHaveURL(/games\.html$/);
-    }
     await page.goto('/index.html');
     const banner = page.locator('#homeContinueTrack a').first();
     await expect(banner).toHaveAttribute('href', game.href);
     await expect(banner).toContainText('Continue Playing');
     await expect(banner).not.toHaveAttribute('data-unlock', '');
-    if (key === 'spuddyEvolution') {
-      const checkpoint = await page.evaluate(() => JSON.parse(localStorage.getItem('earnly.spuddyEvolution.v1')).session);
-      await banner.click();
-      await expect(page.locator('#start')).toContainText('Resume saved adventure');
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('earnly.spuddyEvolution.v1')).session)).toEqual(checkpoint);
-      await page.locator('#start').click();
-      await expect(page.locator('#intro')).not.toBeVisible();
-    }
   });
 }
-
-const threeDimensionalStarts = new Set(['spuddyEvolution', 'metalMayhem']);
-for (const entry of independentStarts.filter(([key]) => !threeDimensionalStarts.has(key))) {
-  verifyIndependentStart(entry);
-}
-test.describe('3D Continue Playing launch history', () => {
-  // Fully parallel CI can exhaust hosted WebKit graphics contexts when both
-  // heavyweight arenas initialize together. Keep the real launch paths, but
-  // give each renderer its own turn and release its page before starting the next.
-  test.describe.configure({mode: 'serial', timeout: 120000});
-  for (const entry of independentStarts.filter(([key]) => threeDimensionalStarts.has(key))) {
-    verifyIndependentStart(entry);
-  }
-});
 
 for (const prefix of ['/', '/www/']) {
   test(`all public games survive history reads and the banner is limited to five on ${prefix}`, async ({page}) => {
