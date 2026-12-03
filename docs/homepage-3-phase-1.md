@@ -107,3 +107,68 @@ Local visual evidence uses a 390px iPhone-sized WebKit viewport with synthetic a
 - [After, guest fixture](previews/homepage-3-phase-2/03-guest.webp)
 
 Release evidence goes in `records/homepage-3-phase-2/` on the existing `automation/development-state` journal.
+
+## Phase 3 · Premium Continue Playing
+
+The [before](previews/homepage-3-phase-3/01-before.webp), [after](previews/homepage-3-phase-3/02-after.webp) and [guest](previews/homepage-3-phase-3/03-guest.webp) captures use emulated iPhone WebKit, local data and matching discovery picks for the before/after comparison.
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Immediately below homepage header | Verified | Inspected captures and checked document order. |
+| Wide, compact game artwork | Verified | Existing game cover fills the card with bounded height. |
+| Existing high-quality 2D/3D artwork | Verified | Uses the published discovery artwork. |
+| Readable title and subtle gradient | Verified | Inspected the rendered cover and text. |
+| One prominent Continue Playing button | Verified | One action presented inside the artwork link. |
+| Whole banner tappable | Verified | Clicked the title area to open a game. |
+| No extra descriptions, borders or duplicate buttons | Verified | Inspected captures and single-link markup. |
+| Primary is most recently played game | Verified | Seeded most recent game leads the list. |
+| Horizontally swipe through up to five games | Implemented | Native overflow and snap points. Physical swipe pending. |
+| Pagination when multiple games are present | Verified | Emulated mobile scroll and button-driven navigation update the active dot. |
+| Update after gameplay | Verified | A guest Snake start changed Home from Featured Game to Continue Playing. |
+| No duplicate entries | Verified | A legacy Neon Drift alias and its current ID collapse into one banner. |
+| No automatic rotation during interaction | Verified | No timer moves or replaces the active banner. |
+| Neon Drift personal best | Verified | Fixture matched the game's existing best score key. |
+| Spuddy Defense best round | Verified | Guest and signed-in fixtures read their respective existing records. |
+| Big Fish Energy progression | Verified | Fixture displays the personal best size saved by the game. |
+| Arcade Empire business progress | Verified | Fixture displays the existing saved venue number. |
+| Alien Invasion RPG current level | Pending | Current public discovery does not list this RPG. No unsupported entry or metric. |
+| Bubble Pop unlocked level | Verified | Fixture matches the saved unlocked level and one-based UI label. |
+| Only show tracked progress | Verified | Missing or invalid values are omitted. |
+| Preserve save data and resume normally | Implemented | Links preserve built-in save loading and the game's existing resume controls. Full saved-run acceptance pending. |
+| Featured Game for players with no history | Verified | Guest captured and tested with empty history. |
+| Featured artwork | Verified | Same existing cover library as the recent games. |
+| Play Now action | Verified | Shown in the featured banner. |
+| Fair featured rotation | Implemented | Reuses the discovery shuffle bag with independent state and a single pick. |
+| No empty cards or history explanations | Verified | The featured banner fills the same slot. |
+| Automatically transition after first game | Verified | Guest Snake fixture. |
+| Guest play without registration | Verified | Guest Snake fixture started without an account. |
+| Dark navy, electric blue and cyan | Verified | Inspected captures. |
+| Subtle depth and lighting | Verified | Inspected captures. |
+| Smooth swipe animation | Implemented | Uses native scroll snapping. |
+| Rounded corners | Verified | Inspected captures. |
+| Readable type | Verified | Inspected mobile captures. |
+| Subtle button motion | Implemented | Press feedback respects reduced-motion preferences. |
+| Responsive touch feedback | Implemented | Physical feel pending. |
+| Smooth artwork loading | Implemented | Fixed geometry, eager first art and lazy subsequent art. |
+| No excessive effects, size or generic styling | Verified | Inspected captures. |
+| Vertical scroll during swiping | Pending | Physical iPhone touch acceptance pending. |
+| No accidental launch during swipe | Verified | Browser test suppresses activation following pointer movement. |
+| Art crop and title readability | Verified | Inspected before, recent and guest captures. |
+| No horizontal document overflow | Verified | Checked at 320px, 390px and 440px in both browser engines. |
+| No unexpected layout shift | Implemented | Artwork and pagination stay inside reserved geometry. |
+| No bottom navigation interference | Verified | Bottom navigation visible in mobile captures. |
+| Smaller and larger iPhone layouts | Verified | Emulated widths from 320px to 440px. |
+| Fast loading and smooth performance | Pending | Physical iPhone Safari and app testing pending. |
+| Next homepage section begins in view | Verified | Captures and phone viewport test. |
+| Preserve homepage header, discovery, rewards and bottom navigation | Verified | Scope review and existing Home test. |
+| Preserve gameplay, difficulty, coin rewards, leaderboards and accounts | Verified | Diff is limited to Home UI and additive game-start history. |
+| Preserve saved progress, ads, security and anti-cheat | Verified | No changes to their rules or data format. |
+| Studio and Realms stay hidden | Implemented | Release exclusions preserved. Production verification pending. |
+| Before-and-after captures and visual inspection | Verified | Three captures above. |
+| No-history, one-game and multiple-game fixtures | Verified | Covered in both browser engines. |
+| Saved progression fixtures | Verified | Existing values tested, with full device resume acceptance pending. |
+| Guest and signed-in behavior | Verified | Browser fixtures. Real signed-in and physical-device acceptance pending. |
+| Every banner launches the correct game | Implemented | Recent test validates catalog URLs and opens sample games. Full-device verification pending. |
+| Required CI and protected merge | Pending | Release evidence goes in the development journal. |
+| Production Pages and direct smoke | Pending | Await merged release and live verification. |
+| Phase 4 authorization | Pending | Requires separate authorization. |

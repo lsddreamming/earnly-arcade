@@ -857,16 +857,18 @@ const Arcade = (() => {
     return updated;
   }
 
-  function markRecent(game) {
-    if (!names[game]) return recentGames();
-    const list = readArray('arcadeRecentGames').filter(item => item !== game && names[item]);
-    list.unshift(game);
-    localStorage.setItem('arcadeRecentGames', JSON.stringify(list.slice(0, 4)));
-    return list.slice(0, 4);
-  }
+  const standaloneRecentGames = new Set(['bubblePop', 'bigFishEnergy', 'spuddyDefense', 'spudsEmpire']);
 
   function recentGames() {
-    return readArray('arcadeRecentGames').filter(game => names[game]).slice(0, 4);
+    const games = readArray('arcadeRecentGames').map(game => game === 'dodger' ? 'neonDrift' : game);
+    return [...new Set(games)].filter(game => Object.hasOwn(names, game) || standaloneRecentGames.has(game)).slice(0, 5);
+  }
+
+  function markRecent(game) {
+    if (!Object.hasOwn(names, game)) return recentGames();
+    const updated = [game, ...recentGames().filter(item => item !== game)].slice(0, 5);
+    try { localStorage.setItem('arcadeRecentGames', JSON.stringify(updated)); } catch { /* Gameplay remains available. */ }
+    return updated;
   }
 
   function repairGameStats() {

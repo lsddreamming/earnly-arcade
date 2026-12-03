@@ -205,7 +205,7 @@
 ];
 
   // A persisted shuffle bag gives every title a turn before another cycle starts.
-  function nextPair(items, saved, random = Math.random) {
+  function nextPair(items, saved, random = Math.random, count = 2) {
     const ids = items.map(item => item.key);
     const signature = ids.slice().sort().join('|');
     const validIds = new Set(ids);
@@ -214,7 +214,7 @@
       saved.remaining.every(id => validIds.has(id)) && new Set(saved.remaining).size === saved.remaining.length;
     let remaining = queueValid ? saved.remaining.slice() : [];
     const selected = [];
-    while (selected.length < Math.min(2, ids.length)) {
+    while (selected.length < Math.min(count, ids.length)) {
       if (!remaining.length) {
         remaining = ids.slice();
         for (let i = remaining.length - 1; i > 0; i--) {
@@ -290,6 +290,7 @@
     container.replaceChildren(img);
   }
   window.renderHomeGameCover = renderCover;
+  window.EarnlyHomeDiscovery = {catalog, nextPair, renderCover};
 
   function makeCard(info) {
     const original = existing.find(card => card.getAttribute('href') === info.href);

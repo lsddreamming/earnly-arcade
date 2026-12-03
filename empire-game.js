@@ -64,7 +64,7 @@ function render(){
  const details=['Higher ticket value · new machines at levels 4 and 8','Automatically serves paying customers','Increases attendant income by 15% per level','More seats and higher ticket value','Adds 30 minutes of offline capacity'];
  for(const i of tab==='Floor'?[0,3,4]:[1,2]){const level=state.levels[i],cost=price(i);row(names[i]+' · '+level,details[i],level===50?'Max':'$'+fmt(cost),()=>{if(level>=50||state.cash<cost)return;state.cash-=cost;state.levels[i]++;action(names[i]+' upgraded')},level>=50||state.cash<cost)}
 }
-$('#serve').onclick=()=>{if(paused||performance.now()/1000-lastSale<1.5)return;credit(ticket());state.served++;lastSale=performance.now()/1000;const register=$('#serve');register.disabled=true;register.textContent='Serving…';setTimeout(()=>{register.disabled=false;register.textContent='Serve a customer'},1500);action('+$'+fmt(ticket())+' at the register')};
+$('#serve').onclick=()=>{if(paused||performance.now()/1000-lastSale<1.5)return;credit(ticket());state.served++;window.EarnlyPlayHistory?.mark('spudsEmpire');lastSale=performance.now()/1000;const register=$('#serve');register.disabled=true;register.textContent='Serving…';setTimeout(()=>{register.disabled=false;register.textContent='Serve a customer'},1500);action('+$'+fmt(ticket())+' at the register')};
 $('#sound').onclick=()=>{state.sound=!state.sound;action(state.sound?'Sound on':'Sound off')};
 $('#zoom').onclick=()=>{zoom=zoom===1?1.2:1;$('#zoom').textContent=zoom+'×'};
 document.querySelector('nav').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;render()}};
