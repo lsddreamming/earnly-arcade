@@ -35,26 +35,27 @@ test('production remains unchanged and has no sandbox banner',async()=>{
   } finally {await rm(dir,{recursive:true,force:true});}
 });
 
-test('Studio preview routes and assets are excluded from public release copies',async()=>{
-  const {isStudioPreviewAsset,removeStudioPreviewAssets} = await import('./studio-preview-assets.mjs');
+test('Studio and Realms preview routes and assets are excluded from public release copies',async()=>{
+  const {isPrivatePreviewAsset,removePrivatePreviewAssets} = await import('./private-preview-assets.mjs');
   const retired = [
     'earnly-studio.html','earnly-studio-admin.html','earnly-studio.js','earnly-studio.css',
     'earnly-studio-admin.js','earnly-studio-billing.js','studio-ready-notice.js',
-    'studio-layout.css','studio-departments.webp','studio-reef-study.mp4'
+    'studio-layout.css','studio-departments.webp','studio-reef-study.mp4',
+    'earnly-realms.html','realms.js','realms-camera.js','realms-vision.js','realms-sofa.usdz'
   ];
   const keep = ['index.html','games.html','avatar-studio.js','empire-studio.js'];
   const dir = await mkdtemp(path.join(tmpdir(),'earnly-public-assets-'));
   try {
     for (const name of [...retired,...keep]) await writeFile(path.join(dir,name),name);
-    for (const name of retired) assert.equal(isStudioPreviewAsset(name),true,name);
-    for (const name of keep) assert.equal(isStudioPreviewAsset(name),false,name);
-    await removeStudioPreviewAssets(dir);
+    for (const name of retired) assert.equal(isPrivatePreviewAsset(name),true,name);
+    for (const name of keep) assert.equal(isPrivatePreviewAsset(name),false,name);
+    await removePrivatePreviewAssets(dir);
     for (const name of retired) await assert.rejects(readFile(path.join(dir,name)),{code:'ENOENT'});
     for (const name of keep) assert.equal(await readFile(path.join(dir,name),'utf8'),name);
     for (const prefix of ['','www/']) {
       for (const page of ['index.html','games.html']) {
         const source = await readFile(new URL('../'+prefix+page,import.meta.url),'utf8');
-        assert.doesNotMatch(source,/earnly-studio\.html|studioPreviewEntry|gamesStudioEntry/i);
+        assert.doesNotMatch(source,/earnly-studio\.html|studioPreviewEntry|gamesStudioEntry|earnly-realms\.html/i);
       }
     }
   } finally {await rm(dir,{recursive:true,force:true});}

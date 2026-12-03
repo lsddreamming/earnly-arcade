@@ -2,7 +2,7 @@ import { cp, mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { build } from 'esbuild';
 import {configureNativeEnvironment, nativeEnvironment} from './native-environment.mjs';
-import {isStudioPreviewAsset} from './studio-preview-assets.mjs';
+import {isPrivatePreviewAsset} from './private-preview-assets.mjs';
 
 const environment = nativeEnvironment(process.env.EARNLY_BACKEND_ENVIRONMENT);
 
@@ -35,7 +35,7 @@ const entries = await readdir(root, { withFileTypes:true });
 for (const entry of entries) {
   if (!entry.isFile()) continue;
   if (excluded.has(entry.name)) continue;
-  if (environment.name === 'production' && isStudioPreviewAsset(entry.name)) continue;
+  if (environment.name === 'production' && isPrivatePreviewAsset(entry.name)) continue;
   if (!allowedExtensions.has(path.extname(entry.name)) && !entry.name.endsWith('-LICENSE.txt')) continue;
   await cp(path.join(root, entry.name), path.join(outDir, entry.name));
 }

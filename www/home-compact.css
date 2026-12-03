@@ -157,20 +157,119 @@ body.home-dashboard.has-app-nav .home-container{padding-bottom:calc(100px + env(
 #homeFeaturedGames .home-game-copy b{margin-top:auto;padding-top:12px}
 #homeFeaturedGames .home-game-copy small{margin-bottom:10px}
 
-.home-dashboard .home-hero .home-info-button {
-  position:static;
-  transform:none;
-  flex-shrink:0;
+/* Homepage 3.0 Phase 2 header */
+body.home-dashboard .home-container {
+  padding-top:max(12px, calc(env(safe-area-inset-top,0px) + 8px));
 }
-.home-dashboard .home-coin-balance {
-  margin-inline-start:auto;
-  flex-shrink:0;
-  min-height:44px;
-  display:inline-flex;
+.home-arcade-header {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
   align-items:center;
-  gap:5px;
-  white-space:nowrap;
+  column-gap:6px;
+  row-gap:3px;
+  padding:2px 0 7px;
+  margin-bottom:9px;
+  background:radial-gradient(ellipse at 12% 18%, #2185e629, transparent 65%);
+}
+.home-header-brand {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+.home-header-brand img {
+  flex:none;
+  border-radius:10px;
+  box-shadow:0 4px 18px #0a85ff40;
+}
+.home-header-brand h1 {
+  margin:0;
+  color:#f4faff;
+  font-size:clamp(1.05rem,5.3vw,1.8rem);
+  font-weight:850;
+  letter-spacing:-.04em;
+  line-height:1.03;
+}
+.home-header-brand h1 span{color:#6ee9ff}
+.home-arcade-header .home-coin-balance {
+  min-height:44px;
+  width:clamp(108px,34vw,136px);
+  box-sizing:border-box;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:4px;
+  padding:0 5px;
+  border-radius:14px;
+  background:linear-gradient(145deg,#21365a,#10213e);
+  color:#ffe6a3;
+  font-size:.86rem;
+  font-weight:750;
   font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  text-decoration:none;
+}
+.home-coin-balance img {flex:none}
+.home-coin-balance[data-wide="true"] {font-size:.69rem}
+.home-header-welcome {
+  grid-column:1 / -1;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  min-height:44px;
+  min-width:44px;
+  color:#c0d6ec;
+  text-decoration:none;
+  border-radius:12px;
+}
+.home-header-avatar {
+  position:relative;
+  flex:0 0 42px;
+  height:42px;
+  overflow:hidden;
+  border-radius:12px;
+  background:radial-gradient(circle at 45% 35%, #315a84, #162944);
+}
+.home-header-avatar img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.home-header-player {
+  display:flex;
+  align-items:baseline;
+  gap:6px;
+  min-width:0;
+  font-size:.82rem;
+}
+#homeHeaderGreeting {flex:none}
+#homeHeaderName {
+  min-width:0;
+  color:#f1f7ff;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.home-arcade-header a {transition:background-color 120ms ease, transform 120ms ease}
+.home-arcade-header a:active {transform:scale(.97);background-color:#244464}
+.home-arcade-header a:focus-visible {outline:2px solid #70e5ff;outline-offset:2px}
+.home-dashboard .public-footer .home-help-link {
+  min-height:44px;
+  border:0;
+  padding:8px;
+  color:#9db7cb;
+  background:none;
+  font:inherit;
+  font-size:11px;
+  text-decoration:underline;
+  cursor:pointer;
+}
+@media (prefers-reduced-motion:reduce) {
+  .home-arcade-header a {transition:none}
+  .home-arcade-header a:active {transform:none}
 }
 .home-dashboard .home-explore {
   display:flex;
