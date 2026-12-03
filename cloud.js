@@ -380,6 +380,89 @@
     return data || null;
   }
 
+  async function dailyGiftStatus({refreshWallet = false} = {}){
+    // An unavailable client must not turn a cached member session into a guest.
+    if (!client && !localStorage.getItem('sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token')) {
+      return { guest:true };
+    }
+    const current = await session();
+    if (!current?.user || current.user.is_anonymous) return { guest:true };
+
+    // The wallet ledger already exposes only the signed-in reader's rows.
+    const url = new URL('/rest/v1/coin_ledger', SUPABASE_URL);
+    url.search = new URLSearchParams({
+      select:'created_at', user_id:'eq.' + current.user.id,
+      source_type:'eq.daily_bonus', order:'created_at.desc', limit:'1'
+    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    let serverTime, sampledAt, lastClaim;
+    try {
+      const response = await fetch(url, {
+        headers:{ apikey:SUPABASE_PUBLISHABLE_KEY, Authorization:'Bearer ' + current.access_token },
+        cache:'no-store',
+        signal:controller.signal
+      });
+      sampledAt = performance.now();
+      serverTime = Date.parse(response.headers.get('date'));
+      if (!response.ok || !Number.isFinite(serverTime)) throw new Error('Could not check your Daily Gift.');
+      [lastClaim] = await response.json();
+    } finally {
+      clearTimeout(timeout);
+    }
+    // claim_coin_reward enforces a calendar day in UTC. Elapsed time is
+    // measured from this authenticated server response in the UI.
+    const day = new Date(serverTime).toISOString().slice(0,10);
+    const start = Date.parse(day + 'T00:00:00Z');
+    const status = { guest:false, owner:current.user.id, day, serverTime, sampledAt, resetsAt:start + 86400000,
+      claimed:Date.parse(lastClaim?.created_at) >= start };
+    if ((await user())?.id !== status.owner) throw new Error('Your account changed. Check your Daily Gift again.');
+    return refreshWallet && status.claimed ? reconcileDailyGift(status, status.owner) : status;
+  }
+
+  async function claimDailyGift(owner, signal){
+    if ((await user())?.id !== owner) throw new Error('Your account changed. Check your Daily Gift again.');
+    if (Arcade.pendingSyncEvents().some(event => event.payload?.server?.kind === 'daily_bonus')) {
+      await syncServerRewards();
+    }
+    const status = await dailyGiftStatus();
+    if (signal.aborted) throw signal.reason;
+    if (status.owner !== owner) throw new Error('Your account changed. Check your Daily Gift again.');
+    if (status.claimed) return reconcileDailyGift(status, owner);
+
+    // Use the same ID in every tab and on every device, including after
+    // an interrupted request. Wait for a new server day close to reset.
+    if (status.resetsAt - status.serverTime < 30000) return { ...status, resetting:true };
+    const { data, error } = await requireClient().rpc('claim_coin_reward', {
+      p_event_id:'home-daily-gift:' + status.day, p_kind:'daily_bonus', p_source:'Daily bonus'
+    }).abortSignal(signal);
+    if (signal.aborted) throw signal.reason;
+    if ((await user())?.id !== owner) throw new Error('Your account changed. Check your Daily Gift again.');
+    if (error) {
+      if (!/Daily bonus already recorded/i.test(error.message)) throw error;
+      return reconcileDailyGift(await dailyGiftStatus(), owner);
+    }
+    if (!data?.ok || !Number.isFinite(data.amount) || !Number.isFinite(data.wallet?.balance)) {
+      throw new Error('Could not confirm your Daily Gift.');
+    }
+    Arcade.applyServerWallet(data.wallet);
+    Arcade.recordConfirmedDailyBonus(data.amount, !data.duplicate);
+    const confirmedDay = data.server_day || status.day;
+    if (confirmedDay !== status.day) {
+      return { ...(await dailyGiftStatus()), amount:data.duplicate ? 0 : data.amount };
+    }
+    return { ...status, claimed:true, amount:data.duplicate ? 0 : data.amount };
+  }
+
+  async function reconcileDailyGift(status, owner){
+    if (status.owner !== owner || !status.claimed) throw new Error('Could not confirm your Daily Gift.');
+    const wallet = await walletInfo();
+    if ((await user())?.id !== owner) throw new Error('Your account changed. Check your Daily Gift again.');
+    if (wallet) Arcade.applyServerWallet(wallet);
+    Arcade.recordConfirmedDailyBonus(0, false);
+    return status;
+  }
+
   async function spendContinue(eventId, game){
     const current = await user();
     if (!current) throw new Error('Sign in to spend Coins and continue.');
@@ -1267,6 +1350,8 @@
     deleteAccount,
     cloudSaveInfo,
     walletInfo,
+    dailyGiftStatus,
+    claimDailyGift,
     adBonus,
     arcadeChallenge,
     spendContinue,

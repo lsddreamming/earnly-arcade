@@ -202,7 +202,7 @@ Justin authorized the Home discovery redesign on December 3, 2026, after Phases 
 | Every displayed launch route and guest/signed-in experiences | Implemented | Catalog URLs tested and representative links opened in browser fixtures. Live signed-in and physical-device acceptance pending. |
 | Before/after visuals and review checklist | Verified | Mobile captures linked above. |
 | Checks on final PR, protected merge, Pages and live browser smoke | Verified | PR #580, main QA, publication, and the guest production smoke passed. [Phase 4 release record](https://github.com/lsddreamming/earnly-arcade/blob/automation/development-state/records/homepage-3-phase-4/complete.md). |
-| Phase 5 | Pending | Separate authorization required. |
+| Phase 5 authorization | Verified | Justin approved the Daily Gift redesign on December 3. |
 
 ### December 3 corrections to Phases 3 and 4
 
@@ -210,5 +210,60 @@ Justin authorized the Home discovery redesign on December 3, 2026, after Phases 
 | --- | --- | --- |
 | Record actual play in all seven previously omitted games | Implemented | The Home browser suite starts each game, returns to Home, and checks its Continue Playing destination. The same catalog-history contract covers both packages. |
 | Give the six missing releases their 30-day badge and discovery priority | Implemented | The release-date fixtures cover Harbor Getaway (#442), Spuddy Turf (#457), Spuddy Evolution (#459), Metal Mayhem (#484), Spud’s Kitchen (#491) and Spud’s Arcade Empire (#497), including exact expiration. |
-| Publish and verify the corrections | Pending | Follow the [correction journal](https://github.com/lsddreamming/earnly-arcade/tree/automation/development-state/records/homepage-3-4-corrections) for the protected merge, Pages deployment and guest smoke. |
+| Publish and verify the corrections | Verified | The merge, Pages publication and public WebKit smoke are recorded in the [correction journal](https://github.com/lsddreamming/earnly-arcade/tree/automation/development-state/records/homepage-3-4-corrections). |
 | Real-account and physical iPhone acceptance | Pending | Verify a real saved run, signed-in discovery, interaction in Safari and the app, and high-density artwork on device. |
+
+## Phase 5 · Premium Daily Gift
+
+Justin authorized the Daily Gift and Rewards navigation changes on December 3, 2026, after the Phase 1–4 web releases and the Phase 3–4 corrections. The signed-out gift still adds 10 Arcade Coins on that device. Members receive confirmation only after the existing server claim returns a wallet receipt. The Daily Gift uses the server’s UTC reset for members and the existing local-day reset for guests.
+
+[Before on the live homepage](previews/homepage-3-phase-5/01-before.jpg) · [After on local mobile WebKit](previews/homepage-3-phase-5/02-after.jpg) · [Available gift fixture](previews/homepage-3-phase-5/03-available.jpg) · [Claimed gift fixture](previews/homepage-3-phase-5/04-claimed.jpg) · [Confirmation fixture](previews/homepage-3-phase-5/05-confirmed.jpg)
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Single compact Home card | Verified | Daily Gift is one row below the game discovery sections. |
+| Beveled cartoon gift and gold coin art | Verified | CSS gift box, ribbon and coin particles. |
+| Daily Gift heading and actual Arcade Coin reward | Verified | Displays the current existing 10-Coin reward. |
+| One prominent Claim button | Verified | One action sized for touch. The action disables while the request runs. |
+| Subtle available animation | Implemented | Two brief movements, with reduced-motion support. |
+| Minimal copy and no duplicate action or oversized container | Verified | The compact card replaces the bonus section. |
+| Gift opens after confirmed claim | Verified | The lid lifts after a successful new server receipt. |
+| Brief gold coin animation | Verified | Five lightweight particles clear themselves after the animation. |
+| Coins travel to the Home balance | Implemented | The particles target the existing balance position. |
+| Immediate authoritative balance update | Verified | The existing wallet event updates the balance using the receipt. |
+| Short sound and existing sound setting | Implemented | Reuses Arcade Coin feedback. Physical iPhone audio review is pending. |
+| Brief accessible confirmation | Verified | A short live-region message follows a new server receipt. |
+| No gameplay interruption or forced dismissal | Implemented | The Home action stays inline. Milestones remain accessible in Rewards. |
+| Small claimed state and no Claim button | Verified | Claimed state folds into a smaller row. |
+| Accurate countdown with authoritative reset | Verified | Signed-in countdown uses the authenticated ledger response time and a monotonic clock. |
+| Small Rewards link | Verified | Leads to Earn Coins in the Rewards tab. |
+| Automatic recheck at reset | Verified | Eligibility refreshes after reset, with no reload or automatic claim. |
+| Daily Gift in Rewards | Verified | Direct link to the Home gift, including the existing saved bookmark. |
+| Daily streak rewards in Rewards | Verified | Direct link opens the existing streak details. |
+| Upcoming streak milestones in Rewards | Implemented | Keeps the existing list of earned, available and upcoming milestones. |
+| Earn Coins opportunities in Rewards | Implemented | The existing Earn Coins section remains available. |
+| Available rewarded ads and existing bonus opportunities | Implemented | Existing placement and eligibility remain in Rewards. |
+| No duplicate rewards hub on Home and no full Rewards redesign | Implemented | Rewards receives targeted navigation changes. |
+| Existing guest eligibility | Verified | Preserves the 10-Coin device gift and saved local progression. |
+| Clear guest saving requirements | Verified | Device-only label and optional account link, with no guest success celebration. |
+| No new accounts or balances and existing guest-to-account progression | Implemented | Existing Arcade and account functions retain ownership of progression. |
+| Navy, cyan and gold, subtle depth and readable rounded styling | Verified | Small card uses the existing Home palette and typography. |
+| No flashing, oversized effects or distracting loops | Implemented | Brief motion, finite availability animation and no modal. |
+| Amount, cooldown, streak rules, ads, payouts and earning limits | Verified | The balanced-economy and commerce tests passed. Reward rules and server migrations are untouched. |
+| Existing server validation and anti-abuse controls | Implemented | Uses the existing authenticated claim endpoint and per-account receipt uniqueness. |
+| Rapid clicks and repeated requests | Verified | UI lock and a shared, deterministic claim ID for the server day. |
+| Refresh, multiple tabs and switching devices | Implemented | Signed-in status comes from the account ledger. Guest state uses existing device storage. |
+| Interrupted network and failed requests | Verified | Retry rechecks the ledger, then reuses the same event ID if still eligible. |
+| Success only after server confirmation | Verified | No signed-in optimistic earn or celebration on a duplicate or unconfirmed result. |
+| Touch response, no overlap or horizontal overflow | Implemented | Existing responsive Home and Rewards structure plus compact card. |
+| Smooth animation and accessibility on mobile | Implemented | The preference disables lid movement and particles. Physical-device motion review is pending. |
+| Visual check of available, successful and claimed states | Verified | Before and after images use iPhone-sized WebKit. The signed-in captures use local fixtures. Seven focused mobile WebKit tests passed. |
+| Verify countdown, balance, failures and duplicate prevention | Verified | Focused Home browser cases use test-only responses. |
+| Guest and signed-in verification | Implemented | Guest and member browser fixtures. Real production account verification is pending. |
+| Rewards tab navigation and existing rewarded ads | Implemented | Rewards links and verification after a simulated ad reward passed mobile WebKit. Live ad fill is pending. |
+| Preserve earlier Home design, games, shop and World | Implemented | The Home diff is scoped to Daily Gift and its existing balance connection. |
+| Studio and Realms exclusions | Implemented | Native environment contracts passed. Production exclusion checks are pending. |
+| Required CI and protected merge | Pending | Await exact-head checks and branch rules. |
+| Pages release and public smoke | Pending | Verify the published commit and the latest live mobile WebKit checks. |
+| Physical iPhone Safari, native app, live account and ad fill | Pending | Requires independent real-device, account and ad-fill evidence. |
+| Phase 6 | Pending | Requires separate authorization. |

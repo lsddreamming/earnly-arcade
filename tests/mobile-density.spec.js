@@ -100,6 +100,8 @@ test('Home header shows the guest avatar and updates after claiming the existing
   await page.locator('#dailyBonusButton').click();
   await expect(page.locator('#points')).toHaveText('2,242');
   await expect(page.locator('#dailyBonusButton')).toBeDisabled();
+  await expect(page.locator('#dailyGiftGuest')).toContainText('On this device');
+  await expect(page.locator('#dailyGiftMessage')).toBeEmpty();
   await expect(page.locator('footer #howEarnlyWorks')).toBeVisible();
 });
 
@@ -353,3 +355,159 @@ for(const prefix of ['', 'www/']){
     await expect(page.locator('#games > .catalog-tile')).toHaveCount(33);
   });
 }
+
+async function mockDailyGiftServer(context, {start = '2026-12-03T22:34:20Z', failFirst = false, loseReceipt = false} = {}) {
+  const state = { now:start, claims:[], balance:40, ledger:null };
+  let releaseFirst;
+  const secondRequest = new Promise(resolve => { releaseFirst = resolve; });
+  await context.route('https://**', route => route.abort());
+  await context.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.fulfill({
+    contentType:'text/javascript',
+    body:`window.supabase = { createClient() {
+      const current = { user:{id:'daily-gift-test-user'}, access_token:'fixture-only' };
+      return {
+        auth:{ getSession:async()=>({ data:{session:current} }), onAuthStateChange(){} },
+        from(table) {
+          const builder = {
+            select(){ return builder; }, eq(){ return builder; },
+            async maybeSingle(){
+              if (table !== 'coin_wallets') return {data:null};
+              const response = await fetch('https://fixture.invalid/daily-gift-wallet');
+              return { data:await response.json() };
+            }
+          };
+          return builder;
+        },
+        rpc(name, body) {
+          if (name !== 'claim_coin_reward') return Promise.resolve({data:null});
+          return {
+            async abortSignal(signal) {
+              const response = await fetch('https://fixture.invalid/daily-gift-claim', {
+                method:'POST', body:JSON.stringify(body), signal
+              });
+              return await response.json();
+            }
+          };
+        }
+      };
+    }};`
+  }));
+  await context.route('**/rest/v1/coin_ledger?**', route => route.fulfill({
+    headers:{ date:new Date(state.now).toUTCString(), 'access-control-expose-headers':'Date' }, json:state.ledger ? [{ created_at:state.ledger }] : []
+  }));
+  await context.route('https://fixture.invalid/daily-gift-wallet', route => route.fulfill({
+    json:{ balance:state.balance, lifetime_earned:state.balance }
+  }));
+  await context.route('https://fixture.invalid/daily-gift-claim', async route => {
+    const claim = route.request().postDataJSON();
+    state.claims.push(claim);
+    const attempt = state.claims.length;
+    if (loseReceipt && attempt === 1) await secondRequest;
+    else if (loseReceipt) releaseFirst();
+    if (!loseReceipt) await new Promise(resolve => setTimeout(resolve, 650));
+    if (failFirst && attempt === 1) {
+      await route.fulfill({ json:{error:{message:'Temporary test failure'}} });
+      return;
+    }
+    const day = state.now.slice(0, 10);
+    const duplicate = state.ledger?.slice(0, 10) === day;
+    if (!duplicate) {
+      state.balance += 10;
+      state.ledger = state.now;
+    }
+    if (loseReceipt && attempt === 1) {
+      await route.abort();
+      return;
+    }
+    await route.fulfill({
+      json:{data:{ok:true, duplicate, amount:10, wallet:{balance:state.balance, lifetime_earned:state.balance}, server_day:day}}
+    });
+  });
+  await context.addInitScript(() => {
+    localStorage.setItem('earnlyLocalProgressOwner','daily-gift-test-user');
+    localStorage.setItem('arcadeSound','off');
+  });
+  return state;
+}
+
+test('Home Daily Gift updates the signed-in wallet only after the receipt and uses the server reset', async ({page, context}) => {
+  const server = await mockDailyGiftServer(context);
+  await page.clock.setFixedTime(new Date('2030-01-01T10:00:00Z'));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/www/index.html');
+  const button = page.getByRole('button', {name:'Claim',exact:true});
+  await expect(page.locator('#bonusText')).toHaveText('+10 Arcade Coins');
+  await expect(page.locator('#points')).toHaveText('40');
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await button.tap();
+  else await button.click();
+  await expect(page.locator('#dailyBonusButton')).toBeDisabled();
+  await page.locator('#dailyBonusButton').evaluate(element => { element.click(); element.click(); });
+  await expect(page.locator('#points')).toHaveText('40');
+  await expect(page.locator('#dailyGiftMessage')).toBeEmpty();
+  await expect(page.locator('#points')).toHaveText('50');
+  await expect(page.locator('#dailyGiftMessage')).toHaveText('+10 Arcade Coins added');
+  await expect(page.locator('#dailyGift')).toHaveAttribute('data-state', 'claimed');
+  await expect(page.locator('.daily-gift-coin')).toHaveCount(0);
+  await expect(page.locator('#bonusText')).toHaveText(/Next gift in 01:25:/);
+  expect(server.claims).toEqual([{p_event_id:'home-daily-gift:2026-12-03', p_kind:'daily_bonus', p_source:'Daily bonus'}]);
+  await page.reload();
+  await expect(page.locator('#dailyGift')).toHaveAttribute('data-state', 'claimed');
+  await expect(page.locator('#dailyGiftMessage')).toBeEmpty();
+
+  const rewards = page.locator('#dailyGift').getByRole('link', {name:'Rewards'});
+  await rewards.click();
+  await expect(page).toHaveURL(/\/www\/rewards\.html#earn-coins$/);
+  await expect(page.getByRole('link', {name:/Daily Gift/})).toBeVisible();
+  await page.getByRole('link', {name:/Streak Rewards and milestones/}).click();
+  await expect(page.locator('#streakDetails')).toHaveAttribute('open', '');
+  await expect(page.locator('#earn-coins')).toBeVisible();
+});
+
+test('Home Daily Gift recovers after an unsuccessful request and never reports a failed claim as a reward', async ({page, context}) => {
+  const server = await mockDailyGiftServer(context, {failFirst:true});
+  await page.goto('/index.html');
+  const claim = page.locator('#dailyBonusButton');
+  await claim.click();
+  await expect(page.locator('#dailyGiftMessage')).toContainText('Couldn’t confirm');
+  await expect(page.locator('#points')).toHaveText('40');
+  await claim.click();
+  await expect(claim).toHaveText('Claim');
+  await claim.click();
+  await expect(page.locator('#dailyGift')).toHaveClass(/is-opening/);
+  await expect(page.locator('.daily-gift-coin')).toHaveCount(5);
+  await expect(page.locator('#points')).toHaveText('50');
+  await expect(page.locator('#dailyGift')).toHaveAttribute('data-state','claimed');
+  await expect(page.locator('.daily-gift-coin')).toHaveCount(0);
+  expect(server.claims.map(entry => entry.p_event_id)).toEqual(Array(2).fill('home-daily-gift:2026-12-03'));
+});
+
+test('Home Daily Gift uses a single server claim key across browser tabs and reconciles a lost receipt', async ({page, context}) => {
+  const server = await mockDailyGiftServer(context, {loseReceipt:true});
+  const second = await context.newPage();
+  await Promise.all([page.goto('/index.html'), second.goto('/index.html')]);
+  const button = page.locator('#dailyBonusButton');
+  await button.click();
+  await expect.poll(() => server.claims.length, {intervals:[20, 50, 100]}).toBe(1);
+  await second.locator('#dailyBonusButton').click();
+  await expect(page.locator('#dailyGiftMessage')).toContainText('Couldn’t confirm');
+  await expect(second.locator('#dailyGift')).toHaveAttribute('data-state','claimed');
+  await expect(second.locator('#points')).toHaveText('50');
+  await expect(second.locator('#dailyGiftMessage')).toBeEmpty();
+  expect(server.claims.map(entry => entry.p_event_id)).toEqual(Array(2).fill('home-daily-gift:2026-12-03'));
+  expect(server.balance).toBe(50);
+  await page.reload();
+  await expect(page.locator('#dailyGift')).toHaveAttribute('data-state','claimed');
+  await expect(page.locator('#dailyGiftMessage')).not.toContainText('Coins added');
+  await expect(page.locator('#points')).toHaveText('50');
+});
+
+test('Home Daily Gift checks the server again at reset and returns without reloading', async ({page, context}) => {
+  const server = await mockDailyGiftServer(context, {start:'2026-12-03T23:59:59Z'});
+  server.ledger = '2026-12-03T08:00:00Z';
+  await page.goto('/index.html');
+  await expect(page.locator('#dailyGift')).toHaveAttribute('data-state','claimed');
+  server.now = '2026-12-04T00:00:01Z';
+  await expect(page.locator('#dailyBonusButton')).toBeEnabled();
+  await expect(page.locator('#bonusText')).toHaveText('+10 Arcade Coins');
+  expect(server.claims).toHaveLength(0);
+});

@@ -1589,7 +1589,7 @@ const Arcade = (() => {
     return number('points');
   }
 
-  function claimDailyBonus() {
+  function claimDailyBonus({silent = false} = {}) {
     const today = dateKey();
     const last = localStorage.getItem('lastDailyBonusDate');
     if (last === today) return { claimed:false, streak:number('dailyStreak') };
@@ -1600,8 +1600,24 @@ const Arcade = (() => {
     earn(DAILY_BONUS, 'Daily bonus', { kind:'daily_bonus' });
     logActivity('reward', 'Daily bonus claimed', '+' + DAILY_BONUS + ' Arcade Coins · ' + streak + ' day streak');
     const ready = streakRewardStatus().rewards.find(item => item.days === streak && !item.claimed);
-    if (ready) toast(ready.icon + ' ' + ready.title + ' reward ready!');
+    if (ready && !silent) toast(ready.icon + ' ' + ready.title + ' reward ready!');
     return { claimed:true, streak, streakRewardReady:ready || null };
+  }
+
+  function recordConfirmedDailyBonus(amount, newlyApplied) {
+    const today = dateKey();
+    const last = localStorage.getItem('lastDailyBonusDate');
+    if (last !== today) {
+      const streak = last === yesterdayKey() ? number('dailyStreak') + 1 : 1;
+      setNumber('dailyStreak', streak);
+      localStorage.setItem('lastDailyBonusDate', today);
+    }
+    if (newlyApplied) {
+      refreshCoinEarnDay();
+      setNumber('arcadeCoinsEarnedToday', number('arcadeCoinsEarnedToday') + amount);
+      logTransaction(amount, 'Daily bonus');
+      logActivity('reward', 'Daily bonus claimed', '+' + amount + ' Arcade Coins');
+    }
   }
 
   function dailyBonusStatus() {
@@ -4259,6 +4275,7 @@ const Arcade = (() => {
     reducedMotionEnabled,
     setReducedMotionEnabled,
     appStatus,
+    prepareSound() { audio(); },
     feedback,
     countdown,
     resultText,
@@ -4279,6 +4296,7 @@ const Arcade = (() => {
     claimDailyMission,
     applyServerWallet,
     claimDailyBonus,
+    recordConfirmedDailyBonus,
     dailyBonusStatus,
     challengeStatus,
     claimChallenge
