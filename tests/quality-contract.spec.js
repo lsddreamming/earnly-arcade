@@ -147,7 +147,8 @@ test('Traffic Escape hides safe answers and uses the tested city engine', () => 
   const source = read('traffic-escape-engine.js');
   const game = read('traffic-escape-game.js');
   expect(source).toContain('COUNTS=[6,7,8,9,9,10,10],LIMITS=[16,14,12,10,9,8,7]');
-  expect(source).toContain('free<1||free>2||!solution(board)');
+  expect(source).toContain('dependencyDepth(board)<MIN_DEPTH[district]');
+  expect(source).toContain('maxOpen=district>=4?1:2');
   expect(source).toContain("if(s.strikes>=3)end('crashes')");
   expect(source).toContain("if(s.level===7)end('complete')");
   expect(game).toContain("b.className='traffic-car'");

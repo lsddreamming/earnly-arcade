@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 async function open(page,path='/mini.html?game=trafficEscape'){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install({time:new Date('2026-11-01T12:00:00Z')});await page.route('https://**',r=>r.abort());
  await page.addInitScript(()=>{localStorage.setItem('arcadeOnboardingSeen','1');localStorage.setItem('arcadeSound','off');localStorage.setItem('trafficEscapeBest','70');});
- await page.route('**/traffic-escape-engine.js',async route=>{const r=await route.fetch();await route.fulfill({response:r,body:await r.text()+`;const originalTrafficCreate=TrafficEscapeEngine.create;TrafficEscapeEngine.create=(...args)=>{const g=originalTrafficCreate(...args);window.testTraffic=g;return g;};`});});
+ await page.route(/\/traffic-escape-engine\.js(?:\?|$)/,async route=>{const r=await route.fetch();await route.fulfill({response:r,body:await r.text()+`;const originalTrafficCreate=TrafficEscapeEngine.create;TrafficEscapeEngine.create=(...args)=>{const g=originalTrafficCreate(...args);window.testTraffic=g;return g;};`});});
  await page.goto(path);await page.clock.pauseAt(new Date('2026-11-01T12:02:00Z'));await page.screenshot({path:test.info().outputPath('traffic-escape-launch.png')});await page.evaluate(()=>{Arcade.countdown=fn=>fn();});await page.locator('#startButton').click();await page.clock.runFor(50);await expect(page.locator('.traffic-car')).toHaveCount(6);return errors;
 }
 async function car(page,clear=true){return page.evaluate(clear=>{const s=testTraffic.state;return s.cars.find(c=>TrafficEscapeEngine.canExit(s.cars,c)===clear).id;},clear);}
@@ -17,7 +17,14 @@ for(const path of ['/mini.html?game=trafficEscape','/www/mini.html?game=trafficE
   const errors=await open(page,path);await page.evaluate(()=>{window.trafficAwards=[];Arcade.earn=(amount,label,evidence)=>trafficAwards.push({amount,evidence});});
   const valid=await car(page);await page.locator('[data-car="'+valid+'"]').click();await page.clock.runFor(220);
   const blocked=await car(page,false);
-  for(let i=0;i<3;i++){await page.locator('[data-car="'+blocked+'"]').click();await page.clock.runFor(350);}
+  for(let i=0;i<3;i++){
+   await page.locator('[data-car="'+blocked+'"]').click();
+   if(i===0){
+    await expect(page.locator('.traffic-car.path-blocker')).toHaveCount(1);
+    await expect(page.locator('.traffic-level-line')).toContainText('CAR IN THE WAY');
+   }
+   await page.clock.runFor(350);
+  }
   const dialog=page.locator('dialog.game-result-dialog');await expect(dialog).toBeVisible();await expect(dialog).toContainText('3 CRASHES');expect(await page.evaluate(()=>trafficAwards)).toEqual([{amount:0,evidence:{kind:'game',game:'trafficEscape',metric:1}}]);expect(await page.evaluate(()=>Arcade.best('trafficEscape').value)).toBe(70);
   await page.clock.runFor(2000);expect(await page.evaluate(()=>trafficAwards.length)).toBe(1);await dialog.getByRole('button',{name:/Play Again/}).click();await expect.poll(async()=>{await page.clock.runFor(50);return page.evaluate(()=>testTraffic.state.cleared);}).toBe(0);await expect(page.locator('.traffic-car')).toHaveCount(6);expect(errors).toEqual([]);
  });

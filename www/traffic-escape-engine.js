@@ -1,21 +1,52 @@
 (function(root){
  'use strict';
  const SIZE=6,COUNTS=[6,7,8,9,9,10,10],LIMITS=[16,14,12,10,9,8,7];
+ const MIN_DEPTH=[3,4,5,5,6,6,7];
  const districts=['Harbor Start','Market Mile','Garden Junction','Skyline Square','Sunset Avenue','Midnight Crossing','City Center'];
  const colors=['#69d4ef','#8ce4ba','#b5b5ff','#ffd18d','#ffa6b9','#99c1ff','#ffe193'];
  function cells(c){return Array.from({length:c.len},(_,n)=>[c.x+(c.h?n:0),c.y+(c.h?0:n)]);}
  function overlap(a,b){const set=new Set(cells(a).map(p=>p.join(',')));return cells(b).some(p=>set.has(p.join(',')));}
- function canExit(list,c){
-  const blocked=(x,y)=>list.some(o=>o!==c&&cells(o).some(p=>p[0]===x&&p[1]===y));
-  let x=c.x+(c.h&&c.dir>0?c.len:0),y=c.y+(!c.h&&c.dir>0?c.len:0);
-  if(c.dir<0){x-=c.h?1:0;y-=c.h?0:1;}
-  while(x>=0&&x<SIZE&&y>=0&&y<SIZE){if(blocked(x,y))return false;x+=c.h?c.dir:0;y+=c.h?0:c.dir;}
-  return true;
+ function firstBlocker(list,car){
+  const axis=car.h?'x':'y', lane=car.h?'y':'x';
+  const front=car[axis]+(car.dir>0?car.len-1:0);
+  let nearest, distance=SIZE;
+  for(const other of list){
+   if(other===car)continue;
+   const parallel=car.h===other.h;
+   const lastLane=other[lane]+(parallel?0:other.len-1);
+   if(car[lane]<other[lane]||car[lane]>lastLane)continue;
+   const edge=other[axis]+(parallel&&car.dir<0?other.len-1:0);
+   const gap=(edge-front)*car.dir;
+   if(gap>0&&gap<distance){nearest=other;distance=gap;}
+  }
+  return nearest;
+ }
+ function canExit(list,car){return !firstBlocker(list,car);}
+ // Each wave can leave in any order. Later waves depend on earlier ones.
+ function dependencyDepth(board){
+  let remaining=board,depth=0;
+  while(remaining.length){
+   const blocked=remaining.filter(car=>!canExit(remaining,car));
+   if(blocked.length===remaining.length)return 0;
+   remaining=blocked;
+   depth++;
+  }
+  return depth;
  }
  // Removing an exit can only open space. Greedy removal is a complete solver
  // for this rule set; no exponential search is needed on the player's phone.
  function solution(list){const remaining=[...list],out=[];while(remaining.length){const i=remaining.findIndex(c=>canExit(remaining,c));if(i<0)return null;out.push(remaining[i].id);remaining.splice(i,1);}return out;}
- const base=[{x:3,y:3,len:3,h:false,dir:-1},{x:4,y:5,len:2,h:true,dir:-1},{x:0,y:1,len:2,h:false,dir:1},{x:0,y:4,len:2,h:true,dir:1},{x:2,y:2,len:2,h:true,dir:1},{x:5,y:0,len:3,h:false,dir:-1},{x:5,y:3,len:2,h:false,dir:-1},{x:1,y:0,len:3,h:true,dir:1},{x:4,y:3,len:2,h:false,dir:1},{x:0,y:3,len:3,h:true,dir:1}];
+ // Solvable district layouts for when random placement exhausts its budget.
+ // Each tuple is x, y, length, horizontal, direction.
+ const fallbackBoards=[
+  [[3,1,2,0,1],[1,5,2,1,1],[4,0,2,1,-1],[4,4,2,0,-1],[0,2,3,0,1],[0,0,2,0,1]],
+  [[0,3,3,1,-1],[2,0,2,1,-1],[1,2,2,1,1],[5,3,2,0,-1],[1,0,2,0,1],[4,1,3,0,-1],[4,0,2,1,1]],
+  [[2,0,3,0,1],[4,4,2,0,1],[3,1,3,1,-1],[1,1,2,0,1],[0,1,2,0,-1],[0,3,3,0,-1],[2,3,3,1,-1],[1,4,2,1,-1]],
+  [[0,0,2,1,-1],[3,1,2,0,1],[2,4,3,1,-1],[4,0,3,0,1],[1,3,2,0,-1],[4,5,2,1,1],[3,3,2,1,-1],[2,2,2,0,1],[5,3,2,0,1]],
+  [[2,4,2,0,-1],[1,0,2,1,-1],[1,2,2,0,1],[3,4,3,1,-1],[4,0,2,1,-1],[0,5,2,1,1],[5,1,3,0,-1],[2,2,2,0,-1],[2,1,2,1,1]],
+  [[2,0,3,0,1],[0,0,2,1,1],[5,3,2,0,-1],[4,1,2,1,-1],[2,3,2,1,-1],[0,3,3,0,1],[0,1,2,0,1],[2,5,3,1,-1],[1,1,2,0,-1],[3,2,3,1,-1]],
+  [[0,4,2,1,1],[2,3,3,1,-1],[5,1,3,0,1],[2,1,2,1,1],[1,1,3,0,-1],[0,0,3,0,1],[4,1,2,0,1],[0,5,3,1,1],[5,4,2,0,1],[1,0,2,1,-1]],
+ ];
  function transform(board,turns,mirror){return board.map(c=>{
   let points=cells(c),dx=c.h?c.dir:0,dy=c.h?0:c.dir;
   if(mirror){points=points.map(([x,y])=>[5-x,y]);dx=-dx;}
@@ -24,35 +55,40 @@
  });}
  function signature(board){return board.map(c=>[c.x,c.y,c.len,+c.h,c.dir].join(':')).sort().join('|');}
  function generate(level,random=Math.random,recent=[]){
-  const n=COUNTS[Math.max(0,Math.min(6,level-1))];
+  const district=Math.max(0,Math.min(6,level-1));
+  const n=COUNTS[district],maxOpen=district>=4?1:2;
   const rand=()=>{const v=Number(random());return Number.isFinite(v)?Math.max(0,Math.min(1-Number.EPSILON,v)):0;};
-  for(let attempt=0;attempt<160;attempt++){
-   const board=[];
+  for(let attempt=0;attempt<96;attempt++){
+   const board=[],occupied=new Uint8Array(SIZE*SIZE);
    for(let id=0;id<n;id++){
     for(let tries=0;tries<60;tries++){
      const h=rand()<.5,len=rand()<(level>=4?.46:level>=2?.30:.18)?3:2;
      const c={id,x:Math.floor(rand()*(SIZE-(h?len:1)+1)),y:Math.floor(rand()*(SIZE-(h?1:len)+1)),h,len,dir:rand()<.5?-1:1};
-     if(board.every(o=>!overlap(c,o))){board.push(c);break;}
+     const start=c.y*SIZE+c.x,step=h?1:SIZE;
+     let offset=0;
+     while(offset<len&&!occupied[start+offset*step])offset++;
+     if(offset!==len)continue;
+     for(let cell=0;cell<len;cell++)occupied[start+cell*step]=1;
+     board.push(c);
+     break;
     }
     if(board.length!==id+1)break;
    }
    if(board.length!==n)continue;
    const free=board.filter(c=>canExit(board,c)).length;
-   if(free<1||free>2||!solution(board)||recent.includes(signature(board)))continue;
+   if(free<1||free>maxOpen||dependencyDepth(board)<MIN_DEPTH[district]||recent.includes(signature(board)))continue;
    return board;
   }
-  // Bounded fallback: retain the same car count and 1–2 initial exits even
-  // with an exhausted/degenerate random source. Symmetries vary the layout.
-  for(let mask=1;mask<1024;mask++){
-   const board=base.filter((_,i)=>mask&(1<<i));if(board.length!==n)continue;
-   const free=board.filter(c=>canExit(board,c)).length;if(free<1||free>2||!solution(board))continue;
-   for(let variant=0;variant<8;variant++){
-    const b=transform(board,(variant+level)%4,variant>=4).map((c,id)=>({...c,id}));
-    if(!recent.includes(signature(b)))return b;
-   }
+  const base=fallbackBoards[district].map(([x,y,len,h,dir],id)=>({x,y,len,h:Boolean(h),dir,id}));
+  const turn=Math.floor(rand()*4);
+  const mirror=rand()<.5;
+  for(let variant=0;variant<8;variant++){
+   const board=transform(base,(turn+variant)%4,variant<4?mirror:!mirror);
+   if(!recent.includes(signature(board)))return board;
   }
-  return transform(base.slice(0,n),level%4,false).map((c,id)=>({...c,id}));
+  return transform(base,turn,mirror);
  }
+
  function create(random=Math.random){
   const state={cars:[],level:1,cleared:0,strikes:0,phase:'ready',remaining:16,elapsed:0,time:0,phaseLeft:0,pending:null,roads:0,cleanRoads:0,fastClears:0,streak:0,bestStreak:0,bestRoadTime:null,boardStrikes:0,reason:'',events:[]};
   const s=state,recent=[];
@@ -63,8 +99,9 @@
   function tap(id){
    if(s.phase!=='play'||s.remaining<=0)return false;
    const car=s.cars.find(c=>c.id===id);if(!car)return false;
-   if(!canExit(s.cars,car)){
-    s.strikes++;s.streak=0;event('blocked',{id});
+   const blocker=firstBlocker(s.cars,car);
+   if(blocker){
+    s.strikes++;s.streak=0;event('blocked',{id,blockerId:blocker.id});
     if(s.strikes>=3)end('crashes');else{s.phase='blocked';s.phaseLeft=.30;}
     return false;
    }
@@ -96,6 +133,6 @@
   }
   return {state,start(){if(s.phase==='ready')load();return takeEvents();},tap,advance,takeEvents};
  }
- const api={SIZE,COUNTS,LIMITS,districts,colors,cells,overlap,canExit,solution,signature,generate,create};
+ const api={SIZE,COUNTS,LIMITS,MIN_DEPTH,districts,colors,cells,overlap,firstBlocker,canExit,dependencyDepth,solution,signature,generate,create};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.TrafficEscapeEngine=api;
 })(typeof window!=='undefined'?window:globalThis);

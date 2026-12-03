@@ -7,13 +7,14 @@ test('3500 actual city boards have exact counts, legal positions and complete ex
   const level=1+i%7,b=E.generate(level,seeded(i+18));assert.equal(b.length,E.COUNTS[level-1]);
   assert.equal(new Set(b.map(c=>c.id)).size,b.length);
   for(const c of b){assert.ok(E.cells(c).every(([x,y])=>x>=0&&x<6&&y>=0&&y<6));assert.ok(b.every(o=>c===o||!E.overlap(c,o)));}
-  const free=b.filter(c=>E.canExit(b,c));assert.ok(free.length>=1&&free.length<=2);
+  const free=b.filter(c=>E.canExit(b,c));assert.ok(free.length>=1&&free.length<=(level>=5?1:2));
+  assert.ok(E.dependencyDepth(b)>=E.MIN_DEPTH[level-1]);
   const order=E.solution(b);assert.equal(order.length,b.length);let remaining=b;
   for(const id of order){const c=remaining.find(c=>c.id===id);assert.ok(E.canExit(remaining,c));remaining=remaining.filter(o=>o!==c);}
  }
 });
 test('fallback keeps density and solvability with constant, out-of-range and invalid randomness',()=>{
- for(const value of [0,.5,1,NaN,Infinity,-1])for(let l=1;l<=7;l++){const b=E.generate(l,()=>value);assert.equal(b.length,E.COUNTS[l-1]);assert.equal(E.solution(b).length,b.length);assert.ok(b.filter(c=>E.canExit(b,c)).length<=2);}
+ for(const value of [0,.5,1,NaN,Infinity,-1])for(let l=1;l<=7;l++){const b=E.generate(l,()=>value);assert.equal(b.length,E.COUNTS[l-1]);assert.equal(E.solution(b).length,b.length);assert.ok(b.filter(c=>E.canExit(b,c)).length<=(l>=5?1:2));assert.ok(E.dependencyDepth(b)>=E.MIN_DEPTH[l-1]);}
 });
 test('one input commits one car and the seven-road campaign ends at 59 without score multipliers',()=>{
  for(const hz of [30,60,120]){
