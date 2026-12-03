@@ -1,0 +1,3 @@
+# Phase 3 broader local browser verification
+
+December 2, 2026. On the tree matching PR #579 head `2eab93c0b9ab34c016311649487fe7ae10d6507a` the locally run mobile-density and Continue Playing suites returned 118 passes and two failures. All Home density and Continue Playing cases passed in phone Chromium and emulated Mobile WebKit. The two failures were the 390px and 440px Profile density assertions in the extra local phone Chromium configuration. Both also failed on the exact main-base tree `0bf5404b7d9651805e579455167c1173f0ffa92f` at a measured top of 320px against a strict <320px assertion. The Profile tests and behavior have not been changed. GitHub's actual Desktop Chromium and Mobile WebKit matrix remains required before merge.
