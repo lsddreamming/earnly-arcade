@@ -1,0 +1,5 @@
+# Homepage Phase 3 review
+
+December 2, 2026. The only Phase 3 change is [PR #579](https://github.com/lsddreamming/earnly-arcade/pull/579). Main base `c0c179ca8e1613ff972f7153b86c81a3cee1054c`; exact head `b7a952b2b15d808c83cc6705d0b3f053c8bad9aa` matches local tree `4a5881085a008870c6360c6dc8aa61c7229cc3e3`. Reviewed mobile artwork, first-play fallback, repair of the legacy Neon Drift alias, scoped stats and launch links. Eight browser tests passed on emulated WebKit and phone-sized Chromium. [Checklist and captures](https://github.com/lsddreamming/earnly-arcade/blob/b7a952b2b15d808c83cc6705d0b3f053c8bad9aa/docs/homepage-3-phase-1.md#phase-3--premium-continue-playing).
+
+Existing development coordinator retains its other queue items. Only process #579 under this explicit user authorization. Check all applicable workflow filters, required exact-head checks and branch rules, verify latest tested base, use atomic merge claim, then confirm main QA, existing Pages and actual published exclusions. Physical iPhone and production signed-in acceptance remain pending. Do not start Phase 4.
