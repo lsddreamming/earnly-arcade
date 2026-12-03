@@ -1,0 +1,3 @@
+# Homepage 3.0 Phase 4
+
+December 3, 2026. Justin authorized the Home Game Discovery redesign, scoped testing, PR, protected merge and Pages release. The only branch is automation/queue-homepage-3-phase-4. Phases 1–3 were published through Pages runs 46887721110, 47010098808 and 47034370140. Phase 4 preserves the header, Continue Playing, daily rewards, bottom navigation and Games tab. It keeps Studio and Realms excluded, with no gameplay, economy, ad, account or saved-data changes. Traffic Escape #577 is a separate active PR. Check scope and base against it without modifying it as part of Phase 4. Phase 5 requires separate authorization.
