@@ -239,8 +239,15 @@
     'bubblePop','crystalCommand','neonBreach','spuddyTurf',
     'spuddyDefense','harborGetaway','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
   ]);
+  // UTC dates when the titles joined the public Games catalog.
   const firstPublished = {
+    harborGetaway: '2026-11-08',
+    spuddyTurf: '2026-11-10',
+    spuddyEvolution: '2026-11-10',
     bigFishEnergy: '2026-11-12',
+    metalMayhem: '2026-11-17',
+    spudsKitchen: '2026-11-24',
+    spudsEmpire: '2026-11-25',
     spuddyDefense: '2026-11-26'
   };
   const newGameDays = 30;
@@ -347,7 +354,7 @@
       const now = Date.now();
       let recent = [];
       try {
-        if (typeof Arcade !== 'undefined') recent = Arcade.recentGames();
+        if (typeof Arcade !== 'undefined') recent = Arcade.playedGames?.() ?? Arcade.recentGames();
       } catch { /* Storage can be disabled for this visit. */ }
       const result = nextDiscovery(items, saved, recent, now);
       memoryState = result.state;

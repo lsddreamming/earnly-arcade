@@ -12,6 +12,17 @@ test('discovery uses canonical categories, destinations and expiring release bad
       expect(readFileSync(prefix + 'game-preview-' + previewImages[key]).subarray(8,12).toString()).toBe('WEBP');
     }
   }
+  const releases = {
+    harborGetaway: '2026-11-08', spuddyTurf: '2026-11-10', spuddyEvolution: '2026-11-10',
+    metalMayhem: '2026-11-17', spudsKitchen: '2026-11-24', spudsEmpire: '2026-11-25'
+  };
+  for (const [key, date] of Object.entries(releases)) {
+    const start = Date.parse(date);
+    expect(isNewGame(key, start - 1)).toBe(false);
+    expect(isNewGame(key, start)).toBe(true);
+    expect(isNewGame(key, start + 30 * 86400000 - 1)).toBe(true);
+    expect(isNewGame(key, start + 30 * 86400000)).toBe(false);
+  }
   expect(isNewGame('spuddyDefense', Date.parse('2026-11-25'))).toBe(false);
   expect(isNewGame('spuddyDefense', Date.parse('2026-12-03'))).toBe(true);
   expect(isNewGame('spuddyDefense', Date.parse('2026-12-26'))).toBe(false);

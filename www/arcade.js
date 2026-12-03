@@ -857,18 +857,25 @@ const Arcade = (() => {
     return updated;
   }
 
-  const standaloneRecentGames = new Set(['bubblePop', 'bigFishEnergy', 'spuddyDefense', 'spudsEmpire']);
+  const standaloneRecentGames = new Set([
+    'bubblePop', 'bigFishEnergy', 'spuddyDefense', 'spudsEmpire', 'neonSlice',
+    'crystalCommand', 'spuddyTurf', 'harborGetaway', 'spuddyEvolution', 'spudsKitchen', 'metalMayhem'
+  ]);
+
+  function playedGames() {
+    const games = readArray('arcadeRecentGames').map(game => game === 'dodger' ? 'neonDrift' : game);
+    return [...new Set(games)].filter(game => Object.hasOwn(names, game) || standaloneRecentGames.has(game));
+  }
 
   function recentGames() {
-    const games = readArray('arcadeRecentGames').map(game => game === 'dodger' ? 'neonDrift' : game);
-    return [...new Set(games)].filter(game => Object.hasOwn(names, game) || standaloneRecentGames.has(game)).slice(0, 5);
+    return playedGames().slice(0, 5);
   }
 
   function markRecent(game) {
     if (!Object.hasOwn(names, game)) return recentGames();
-    const updated = [game, ...recentGames().filter(item => item !== game)].slice(0, 5);
+    const updated = [game, ...playedGames().filter(item => item !== game)];
     try { localStorage.setItem('arcadeRecentGames', JSON.stringify(updated)); } catch { /* Gameplay remains available. */ }
-    return updated;
+    return updated.slice(0, 5);
   }
 
   function repairGameStats() {
@@ -4201,6 +4208,7 @@ const Arcade = (() => {
     favorites,
     isFavorite,
     toggleFavorite,
+    playedGames,
     recentGames,
     markRecent,
     gameStats,
