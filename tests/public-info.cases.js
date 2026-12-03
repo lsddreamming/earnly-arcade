@@ -19,7 +19,7 @@ test('every public page has working static information links, including the web 
       }
       if (file === 'index.html') {
         expect(footer, prefix + file).not.toMatch(/href="(?:index|games)\.html"/);
-        expect(html, prefix + file).toMatch(/<a class="home-primary-play" href="games\.html">All games/);
+        expect(html, prefix + file).toMatch(/<a class="home-primary-play" href="games\.html">View All Games /);
         expect(fs.existsSync(path.join(root, prefix, 'games.html')), prefix + 'games.html').toBeTruthy();
       }
       expect(html, prefix + file).toContain('href="public-info.css"');

@@ -345,7 +345,10 @@
       let saved = memoryState;
       try { saved = JSON.parse(localStorage.getItem(key) || 'null') || saved; } catch { /* Use in-memory rotation. */ }
       const now = Date.now();
-      const recent = typeof Arcade === 'undefined' ? [] : Arcade.recentGames();
+      let recent = [];
+      try {
+        if (typeof Arcade !== 'undefined') recent = Arcade.recentGames();
+      } catch { /* Storage can be disabled for this visit. */ }
       const result = nextDiscovery(items, saved, recent, now);
       memoryState = result.state;
       row.replaceChildren(...result.selected.map(id => makeCard(byKey.get(id), now)));
