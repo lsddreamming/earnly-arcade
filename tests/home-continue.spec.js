@@ -98,12 +98,15 @@ const independentStarts = [
   ['metalMayhem', '#start']
 ];
 
-for (const [key, control] of independentStarts) {
+function verifyIndependentStart([key, control]) {
   test(`starting ${key} makes it the next Continue Playing destination`, async ({page}) => {
     const game = catalog.find(entry => entry.key === key);
     await page.goto('/' + game.href);
     expect(await page.evaluate(() => localStorage.getItem('arcadeRecentGames'))).toBeNull();
-    await page.locator(control).first().click();
+    const launch = page.locator(control).first();
+    await expect(launch).toBeVisible({timeout: 25000});
+    await expect(launch).toBeEnabled({timeout: 25000});
+    await launch.click();
     await expect.poll(() => page.evaluate(() =>
       JSON.parse(localStorage.getItem('arcadeRecentGames') || '[]')[0])).toBe(key);
     if (key === 'spuddyEvolution') {
@@ -126,6 +129,20 @@ for (const [key, control] of independentStarts) {
     }
   });
 }
+
+const threeDimensionalStarts = new Set(['spuddyEvolution', 'metalMayhem']);
+for (const entry of independentStarts.filter(([key]) => !threeDimensionalStarts.has(key))) {
+  verifyIndependentStart(entry);
+}
+test.describe('3D Continue Playing launch history', () => {
+  // Fully parallel CI can exhaust hosted WebKit graphics contexts when both
+  // heavyweight arenas initialize together. Keep the real launch paths, but
+  // give each renderer its own turn and release its page before starting the next.
+  test.describe.configure({mode: 'serial', timeout: 120000});
+  for (const entry of independentStarts.filter(([key]) => threeDimensionalStarts.has(key))) {
+    verifyIndependentStart(entry);
+  }
+});
 
 for (const prefix of ['/', '/www/']) {
   test(`all public games survive history reads and the banner is limited to five on ${prefix}`, async ({page}) => {
