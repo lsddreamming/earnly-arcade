@@ -171,4 +171,35 @@ The [before](previews/homepage-3-phase-3/01-before.webp), [after](previews/homep
 | Every banner launches the correct game | Implemented | Recent test validates catalog URLs and opens sample games. Full-device verification pending. |
 | Required CI and protected merge | Pending | Release evidence goes in the development journal. |
 | Production Pages and direct smoke | Pending | Await merged release and live verification. |
-| Phase 4 authorization | Pending | Requires separate authorization. |
+| Phase 4 authorization | Verified | Justin separately authorized Phase 4 on December 3, after Phase 3 published. |
+
+## Phase 4 · Premium game discovery
+
+Justin authorized the Home discovery redesign on December 3, 2026, after Phases 1–3 published. See the [before](previews/homepage-3-phase-4/01-before.jpg), [after](previews/homepage-3-phase-4/02-after.jpg) and [discovery detail](previews/homepage-3-phase-4/03-discovery-detail.jpg) from local iPhone-sized WebKit.
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Compact, artwork-first cards with readable titles, rounded corners and subtle shadows | Verified | Inspected the before-and-after captures and both rows at phone width. |
+| Whole-card launch and touch feedback | Implemented | One link per card. Browser fixtures open the target. Physical touch feel pending. |
+| Remove descriptions, extra Play buttons, thick borders and wasted card space | Verified | Inspected the rendered compact cards. |
+| Quick Games and Big Adventure Games swipe rows | Implemented | Native overflow and snap points. Physical swipe and vertical scrolling pending. |
+| Existing categories and catalog | Verified | Contract checks category and destination parity with Games. |
+| One View All Games link and a limited selection | Verified | Three cards per row and one direct Games link. |
+| Fair rotation across visits and Safari history restore | Verified | Coverage verifies all 33 titles and adjacent non-repetition. |
+| Prefer games outside recent gameplay history and give new games exposure | Verified | Prioritizes the beginning of each shuffled cycle. Each game retains its turn. Local history only. |
+| No duplicate, hidden, unfinished or unavailable games and no paid recommendations | Verified | Code review and catalog parity test. |
+| Correct existing art, preserved upgraded files, consistent crop and readable titles | Verified | Existing catalog cover mapping preserved and mobile layout inspected. |
+| Every cover decodes and no missing asset or placeholder | Verified | Decodes all 33 covers in both packages. |
+| Retina sharpness and older artwork follow-up | Pending | See the [separate artwork audit](homepage-3-phase-4-artwork.md). Physical iPhone review pending. |
+| Tasteful NEW indicator based on release date | Verified | Thirty-day cutoff tested using catalog dates. Undated titles receive no badge. |
+| Natural scrolling, one-handed navigation and responsive swipe feel | Pending | Device review on iPhone Safari and native app. |
+| No launch after a swipe, no horizontal page overflow, and next card peeks into view | Verified | Pointer and geometry checks in Chromium and emulated Mobile WebKit. |
+| Consistent sizes, fast art loading and stable layout | Implemented | Fixed cover ratio, bounded widths, and lazy covers. Physical performance pending. |
+| Dark navy, electric blue and cyan presentation without distracting effects | Verified | Inspected the rendered iPhone-sized screenshots. |
+| Preserve header, Continue Playing, daily rewards, bottom navigation and Games tab | Verified | Scoped diff and existing Home and Continue Playing fixtures. |
+| Preserve gameplay, difficulty, rewards, ads, accounts, saves and security | Verified | No changes to their implementation or data. |
+| Studio and Realms stay hidden | Implemented | Release tests verify exclusion. Repeat direct checks after deployment. |
+| Every displayed launch route and guest/signed-in experiences | Implemented | Catalog URLs tested and representative links opened in browser fixtures. Live signed-in and physical-device acceptance pending. |
+| Before/after visuals and review checklist | Verified | Mobile captures linked above. |
+| Checks on final PR, protected merge, Pages and live browser smoke | Pending | Release evidence belongs in the continuation journal. |
+| Phase 5 | Pending | Separate authorization required. |

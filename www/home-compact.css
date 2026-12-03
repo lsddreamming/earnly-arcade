@@ -308,3 +308,82 @@ body.home-dashboard .home-container {
 .home-continue-dots button::after{content:"";width:6px;height:6px;border-radius:8px;background:#52687e}
 .home-continue-dots button[aria-current="true"]::after{width:14px;background:#88e5ff}
 @media(prefers-reduced-motion:reduce){.home-continue-cta{transition:none}}
+
+/* Homepage 3.0 · discovery */
+.home-game-picker {min-width:0}
+.home-game-picker .home-games-heading {margin-bottom:4px}
+.home-game-picker .home-games-heading h2 {font-size:clamp(1rem,4.6vw,1.35rem)}
+body.home-dashboard .home-game-picker .home-games-heading .home-primary-play {
+  background:transparent!important;
+  border:0;
+  color:#a5ecff;
+  white-space:nowrap;
+}
+#homeFeaturedGames {min-width:0}
+#homeFeaturedGames h3 {
+  margin:7px 0 3px;
+  color:#d6e6fb;
+  font-size:.84rem;
+  line-height:1.2;
+}
+.home-discovery-row {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:clamp(116px,38vw,176px);
+  justify-content:start;
+  gap:10px;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;
+  scrollbar-width:thin;
+  scrollbar-color:#355472 transparent;
+  padding:3px 3px 8px;
+}
+#homeFeaturedGames .home-discovery-row .home-game-card {
+  position:relative;
+  min-width:0;
+  border:0;
+  border-radius:12px;
+  background:#14283f;
+  box-shadow:0 3px 8px #050d1e8c;
+  scroll-snap-align:start;
+  -webkit-user-drag:none;
+}
+#homeFeaturedGames .home-discovery-row .home-game-art {
+  height:auto;
+  aspect-ratio:16 / 9;
+  min-height:0;
+  background:#0f2137;
+  pointer-events:none;
+}
+#homeFeaturedGames .home-discovery-row .home-game-art img {user-select:none}
+.home-discovery-row .home-game-card strong {
+  display:flex;
+  align-items:center;
+  min-height:2.5rem;
+  padding:4px 8px;
+  color:#f4f8ff;
+  font-size:.79rem;
+  line-height:1.16;
+}
+.home-discovery-row .home-game-card:focus-visible {outline-offset:-2px}
+.home-discovery-new {
+  position:absolute;
+  top:6px;
+  left:6px;
+  padding:3px 6px;
+  border-radius:5px;
+  background:#0c283b;
+  color:#b8f5ff;
+  font-size:.61rem;
+  font-weight:750;
+  text-transform:uppercase;
+}
+@media (hover:none) {
+  .home-discovery-row .home-game-card:hover {transform:none}
+  .home-discovery-row .home-game-card:active {transform:scale(.98)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-discovery-row .home-game-card:hover,
+  .home-discovery-row .home-game-card:active {transform:none}
+}

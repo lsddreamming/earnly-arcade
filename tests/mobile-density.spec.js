@@ -38,7 +38,7 @@ for (const width of [320, 390, 440]) {
       if (path === 'index.html') {
         // The banner is the first play action. Keep its CTA and the next game choices on screen.
         const cta = page.locator('.home-continue-slide .home-continue-cta').first();
-        const catalog = page.getByRole('link', {name: 'All games'});
+        const catalog = page.getByRole('link', {name: 'View All Games'});
         await expect(cta).toBeInViewport({ratio: 1});
         await expect(catalog).toBeInViewport({ratio: 1});
         const firstCard = await page.locator('#homeFeaturedGames .home-game-card').first().boundingBox();
@@ -60,14 +60,15 @@ test('mobile density styles stay scoped away from active game controls', async (
 
 test('Home starts with direct game choices; extras and progress stay secondary',async({page})=>{
  await page.route('https://**',r=>r.abort());await page.setViewportSize({width:390,height:844});await page.goto('/index.html');
- await expect(page.locator('.home-primary-play')).toBeInViewport();await expect(page.locator('.home-game-card')).toHaveCount(2);await expect(page.locator('.home-game-card').last()).toBeInViewport();
+ await expect(page.locator('.home-primary-play')).toBeInViewport();await expect(page.locator('.home-game-card')).toHaveCount(6);
+ for(const row of await page.locator('.home-discovery-row').all()) await expect(row.locator('.home-game-card').first()).toBeInViewport();
  const firstPicks=await page.locator('.home-game-card').evaluateAll(cards=>cards.map(card=>card.getAttribute('href')));
- expect(new Set(firstPicks).size).toBe(2);
+ expect(new Set(firstPicks).size).toBe(6);
  const publishedHrefs=new Set(require('../home-featured.js').catalog.map(game=>game.href));
  expect(publishedHrefs.size).toBe(33);
  for(const href of firstPicks) expect(publishedHrefs.has(href)).toBe(true);
  await page.reload();
- await expect(page.locator('.home-game-card')).toHaveCount(2);
+ await expect(page.locator('.home-game-card')).toHaveCount(6);
  const nextPicks=await page.locator('.home-game-card').evaluateAll(cards=>cards.map(card=>card.getAttribute('href')));
  expect(nextPicks.every(href=>!firstPicks.includes(href))).toBe(true);
  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
@@ -80,7 +81,7 @@ test('Home starts with direct game choices; extras and progress stay secondary',
  await expect(page.locator('.home-coin-balance')).toHaveAttribute('href','rewards.html');
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:test.info().outputPath('home-iphone.png'),fullPage:true});
  await page.setViewportSize({width:320,height:844});
- const overflow=await page.locator('body *').evaluateAll(nodes=>nodes.filter(n=>n.getBoundingClientRect().right>innerWidth+1&&n.getBoundingClientRect().width>0).map(n=>({tag:n.tagName,cls:n.className,width:n.getBoundingClientRect().width,right:n.getBoundingClientRect().right})));
+ const overflow=await page.locator('body *').evaluateAll(nodes=>nodes.filter(n=>!n.closest('.home-discovery-row .home-game-card')&&n.getBoundingClientRect().right>innerWidth+1&&n.getBoundingClientRect().width>0).map(n=>({tag:n.tagName,cls:n.className,width:n.getBoundingClientRect().width,right:n.getBoundingClientRect().right})));
  expect(overflow).toEqual([]);
  await page.goto('/index.html#dailyBonusButton');await expect(page.locator('#dailyBonusButton')).toBeVisible();
 });
