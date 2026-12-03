@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="app-surfaces.css?v=1">
   <link rel="stylesheet" href="arcade-chat.css?v=1">
   <link rel="stylesheet" href="rank-discovery.css">
-  <link rel="stylesheet" href="home-compact.css?v=8">
+  <link rel="stylesheet" href="home-compact.css?v=9">
   <style>
     .home-game-art img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
   </style>
@@ -61,19 +61,20 @@
     </section>
 
     <section class="home-game-picker" aria-labelledby="homeGamesHeading">
-      <div class="home-games-heading"><h2 id="homeGamesHeading">Pick your next game</h2><a class="home-primary-play" href="games.html">All games <span aria-hidden="true">→</span></a></div>
-      <div class="home-game-grid" id="homeFeaturedGames">
-        <a class="home-game-card home-game-slice" href="neon-slice.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-neon-slice.webp" alt=""></span><span class="home-game-copy"><strong>Neon Slice</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
-        <a class="home-game-card home-game-snake" href="snake.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-snake.webp" alt=""></span><span class="home-game-copy"><strong>Snake</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
+      <div class="home-games-heading">
+        <h2 id="homeGamesHeading">Discover Games</h2>
+        <a class="home-primary-play" href="games.html">View All Games <span aria-hidden="true">→</span></a>
       </div>
-      <template id="homeGameChoices">
-        <a class="home-game-card home-game-slice" href="neon-slice.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-neon-slice.webp" alt=""></span><span class="home-game-copy"><strong>Neon Slice</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
-        <a class="home-game-card home-game-snake" href="snake.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-snake.webp" alt=""></span><span class="home-game-copy"><strong>Snake</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
-        <a class="home-game-card home-game-jungle" href="junglehopper.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-jungle-hopper.webp" alt=""></span><span class="home-game-copy"><strong>Jungle Hopper</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
-        <a class="home-game-card home-game-breach" href="neonbreach.html"><span class="home-game-art" aria-hidden="true"><img src="game-preview-neon-breach.webp" alt=""></span><span class="home-game-copy"><strong>Neon Breach</strong><b>Play now <span aria-hidden="true">↗</span></b></span></a>
-      </template>
-      <div class="home-picks-controls"><button id="homeMorePicks" type="button" aria-controls="homeFeaturedGames" hidden>More picks ↻</button><span id="homePicksStatus" class="home-picks-status" role="status" aria-live="polite"></span></div>
-      <script src="home-featured.js?v=5"></script>
+      <div id="homeFeaturedGames">
+        <h3 id="homeQuickHeading">Quick Games</h3>
+        <div class="home-discovery-row" id="homeQuickGames" role="group" aria-labelledby="homeQuickHeading">
+          <a class="home-game-card" href="neon-slice.html"><span class="home-game-art"><img src="game-preview-neon-slice.webp" alt=""></span><strong>Neon Slice</strong></a>
+        </div>
+        <h3 id="homeAdventureHeading">Big Adventure Games</h3>
+        <div class="home-discovery-row" id="homeAdventureGames" role="group" aria-labelledby="homeAdventureHeading">
+          <a class="home-game-card" href="bubble-pop.html"><span class="home-game-art"><img src="game-preview-bubble-pop.webp" alt=""></span><strong>Bubble Pop</strong></a>
+        </div>
+      </div>
     </section>
 
 
@@ -135,6 +136,7 @@
 </main>
 
   <script src="arcade.js"></script>
+  <script src="home-featured.js?v=6"></script>
   <script src="home-continue.js?v=1"></script>
   <script>
     const installCard = document.getElementById('installCard');

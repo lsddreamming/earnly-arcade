@@ -2935,12 +2935,12 @@ for (const prefix of ['/', '/www/']) {
     await page.goto(prefix + 'index.html');
     const cards = page.locator('#homeFeaturedGames .home-game-card');
     const keys = () => cards.evaluateAll(items => items.map(item => item.dataset.game));
-    await expect(cards).toHaveCount(2);
+    await expect(cards).toHaveCount(6);
     await expect(cards.first()).toHaveAttribute('data-game', /.+/);
     const seen = await keys();
-    for(let i=1;i<17;i++){
-      await page.locator('#homeMorePicks').click();
-      const pair=await keys();expect(pair[0]).not.toBe(pair[1]);seen.push(...pair);
+    for(let i=1;i<8;i++){
+      await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+      const picks=await keys();expect(new Set(picks).size).toBe(6);seen.push(...picks);
     }
     expect(new Set(seen).size).toBe(33);
     const last=await keys();await page.reload();
@@ -2958,9 +2958,9 @@ for (const prefix of ['/', '/www/']) {
     const cards=page.locator('#homeFeaturedGames .home-game-card');
     await expect(cards.first()).toHaveAttribute('data-game', /.+/);
     const before=await cards.evaluateAll(items=>items.map(item=>item.dataset.game));
-    await page.locator('#homeMorePicks').click();
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
     const after=await cards.evaluateAll(items=>items.map(item=>item.dataset.game));
-    expect(after).toHaveLength(2);expect(after.some(key=>before.includes(key))).toBe(false);
+    expect(after).toHaveLength(6);expect(after.some(key=>before.includes(key))).toBe(false);
   });
 }
 require('./empire-floor.cases.js');
