@@ -644,5 +644,7 @@ test('Neon Breach shows no App Store promotion inside the native app', async ({ 
   });
   await page.goto('/index.html');
   await expect(page.locator('#neonPromoCard')).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Pick your next game' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Discover Games', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Quick Games' }).getByRole('link')).toHaveCount(3);
+  await expect(page.getByRole('group', { name: 'Big Adventure Games' }).getByRole('link')).toHaveCount(3);
 });
