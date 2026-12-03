@@ -106,6 +106,7 @@
     catch{ticket=null;rewardMessage='Offline practice · reconnect before starting to earn';}
     finally{starting=false;$('sliceStart').disabled=false;}
     runSerial++;$('sliceRank').hidden=true;lastFrame=performance.now();resetInput();events=[];ticks=0;accumulator=0;settled=false;game.random=ticket?NeonSliceEngine.seededRandom(ticket.seed):Math.random;game.start();lastMisses=0;lastMilestone=0;noticeUntil=0;$('sliceNotice').textContent='';trackGrowth('play_started');
+    window.EarnlyPlayHistory?.mark('neonSlice');
     document.body.classList.remove('slice-idle');document.body.classList.add('slice-running');offered=false;$('sliceRetry').hidden=true;rewardText(rewardMessage);$('sliceContinue').hidden=true;$('sliceOverlay').hidden=true;$('slicePause').disabled=false;$('slicePause').textContent='Pause';$('sliceQuit').disabled=false;$('sliceCombo').textContent='';hud();canvas.focus();
   }
   function pause(){if(game.state!=='running')return;resetInput();game.pause();overlay('Paused','Your ingredients and score are waiting.','Resume');$('sliceContinue').hidden=true;$('slicePause').textContent='Resume';}

@@ -602,6 +602,7 @@
 
   function run() {
     phase = 'playing';
+    window.EarnlyPlayHistory?.mark('harborGetaway');
     clearControls();
     element('overlay').hidden = true;
     element('pause').disabled = false;

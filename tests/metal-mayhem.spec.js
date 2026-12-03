@@ -204,3 +204,20 @@ test('Metal Mayhem shows attack windups and recognizable severed limbs with boun
  await captureArena(page,info,'metal-mayhem-severed-canvas.png');
  const cleaned=await page.evaluate(()=>{const {state:s,view:v}=__metalMayhem;for(let i=0;i<50;i++)v.render(s,.1,0,.4);return v.stats().fragments;});expect(cleaned).toBe(0);
 });
+
+test('starting Metal Mayhem makes it the next Continue Playing destination',async({page})=>{
+ await page.route('https://**/*',route=>route.abort());
+ await page.goto('/metal-mayhem.html');
+ expect(await page.evaluate(()=>localStorage.getItem('arcadeRecentGames'))).toBeNull();
+ const launch=page.locator('#start');
+ await expect(launch).toBeVisible({timeout:25000});
+ await expect(launch).toBeEnabled({timeout:25000});
+ await launch.click();
+ await expect.poll(()=>page.evaluate(()=>
+  JSON.parse(localStorage.getItem('arcadeRecentGames') || '[]')[0])).toBe('metalMayhem');
+ await page.goto('/index.html');
+ const banner=page.locator('#homeContinueTrack a').first();
+ await expect(banner).toHaveAttribute('href','metal-mayhem.html');
+ await expect(banner).toContainText('Continue Playing');
+ await expect(banner).not.toHaveAttribute('data-unlock','');
+});

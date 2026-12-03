@@ -4,7 +4,6 @@
   const track = document.getElementById('homeContinueTrack');
   const dots = document.getElementById('homeContinueDots');
   const games = new Map(catalog.map(game => [game.key, game]));
-  const standalone = new Set(['bubblePop', 'bigFishEnergy', 'spuddyDefense', 'spudsEmpire']);
   const featureKey = 'earnly.home.continue.feature.v1';
   let featured;
   let selection;
@@ -88,7 +87,7 @@
   function updateDetails(isFeatured) {
     for (const link of track.children) {
       const key = link.dataset.game;
-      const locked = !isFeatured && !standalone.has(key) && Arcade.remaining(key) <= 0;
+      const locked = !isFeatured && Object.hasOwn(Arcade.names, key) && Arcade.remaining(key) <= 0;
       const unlock = locked && Arcade.playAdStatus(key).remaining > 0;
       link.toggleAttribute('data-unlock', unlock);
       const stat = link.querySelector('.home-continue-stat');

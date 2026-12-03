@@ -87,3 +87,42 @@ test('keeps account-scoped defense progress separate and fits small and large ph
     await expect(banner.locator('img')).toHaveJSProperty('complete',true);
   }
 });
+
+const independentStarts = [
+  ['neonSlice', '#sliceStart'],
+  ['crystalCommand', '#practice'],
+  ['spuddyTurf', '#start'],
+  ['harborGetaway', '#free-roam'],
+  ['spudsKitchen', '#stations button:first-child']
+];
+
+for (const [key, control] of independentStarts) {
+  test(`starting ${key} makes it the next Continue Playing destination`, async ({page}) => {
+    const game = catalog.find(entry => entry.key === key);
+    await page.goto('/' + game.href);
+    expect(await page.evaluate(() => localStorage.getItem('arcadeRecentGames'))).toBeNull();
+    const launch = page.locator(control).first();
+    await expect(launch).toBeVisible({timeout: 25000});
+    await expect(launch).toBeEnabled({timeout: 25000});
+    await launch.click();
+    await expect.poll(() => page.evaluate(() =>
+      JSON.parse(localStorage.getItem('arcadeRecentGames') || '[]')[0])).toBe(key);
+    await page.goto('/index.html');
+    const banner = page.locator('#homeContinueTrack a').first();
+    await expect(banner).toHaveAttribute('href', game.href);
+    await expect(banner).toContainText('Continue Playing');
+    await expect(banner).not.toHaveAttribute('data-unlock', '');
+  });
+}
+
+for (const prefix of ['/', '/www/']) {
+  test(`all public games survive history reads and the banner is limited to five on ${prefix}`, async ({page}) => {
+    const keys = catalog.map(game => game.key);
+    await page.addInitScript(ids => localStorage.setItem('arcadeRecentGames', JSON.stringify(ids)), keys);
+    await page.goto(prefix + 'index.html');
+    expect(await page.evaluate(() => Arcade.playedGames())).toEqual(keys);
+    expect(await page.evaluate(() => Arcade.markRecent('snake'))).toHaveLength(5);
+    expect(await page.evaluate(() => Arcade.playedGames())).toHaveLength(keys.length);
+    await expect(page.locator('#homeContinueTrack a')).toHaveCount(5);
+  });
+}

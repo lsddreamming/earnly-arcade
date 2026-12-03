@@ -151,3 +151,29 @@ test('workshop categories keep upgrades reachable and preserve purchases on smal
   await page.locator('#closePanel').click();await expect(page.locator('#cargo')).toHaveText('Pouch 0 / 36');
  }
 });
+
+test('a saved Spuddy Evolution adventure resumes through Home Continue Playing',async({page})=>{
+ await page.route('https://**/*',route=>route.abort());
+ await page.goto(url);
+ expect(await page.evaluate(()=>localStorage.getItem('arcadeRecentGames'))).toBeNull();
+ const launch=page.locator('#start');
+ await expect(launch).toBeVisible({timeout:25000});
+ await expect(launch).toBeEnabled({timeout:25000});
+ await launch.click();
+ await expect.poll(()=>page.evaluate(()=>
+  JSON.parse(localStorage.getItem('arcadeRecentGames') || '[]')[0])).toBe('spuddyEvolution');
+ await page.locator('#pause').click();
+ await page.locator('#saveExit').click();
+ await expect(page).toHaveURL(/games\.html$/);
+ await page.goto('/index.html');
+ const banner=page.locator('#homeContinueTrack a').first();
+ await expect(banner).toHaveAttribute('href','spuddy-evolution.html');
+ await expect(banner).toContainText('Continue Playing');
+ await expect(banner).not.toHaveAttribute('data-unlock','');
+ const checkpoint=await page.evaluate(()=>JSON.parse(localStorage.getItem('earnly.spuddyEvolution.v1')).session);
+ await banner.click();
+ await expect(page.locator('#start')).toContainText('Resume saved adventure');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('earnly.spuddyEvolution.v1')).session)).toEqual(checkpoint);
+ await page.locator('#start').click();
+ await expect(page.locator('#intro')).not.toBeVisible();
+});

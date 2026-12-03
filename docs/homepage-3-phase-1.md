@@ -93,12 +93,12 @@ Local visual evidence uses a 390px iPhone-sized WebKit viewport with synthetic a
 | iPhone Safari and native app | Pending | Verify physical-device safe area and touch behavior, including the signed-in state. Browser emulation and the unsigned simulator are separate evidence. |
 | Continue Playing, discovery, daily rewards and bottom navigation | Verified | The existing sections and navigation implementation are untouched. Both browsers passed existing game-pick and daily bonus tests. |
 | Gameplay, rewards, accounts and advertising | Verified | Diff review confirmed no changes to gameplay, reward rules, authentication or ad code. |
-| Studio and Realms stay hidden | Implemented | Live baseline links omit both previews and Studio returns 404. The baseline still serves the unlinked Realms route. This phase adds a production package exclusion alongside Studio’s and checks direct routes after publication. |
+| Studio and Realms stay hidden | Verified | All 12 direct Studio, admin and Realms URLs returned 404 across both public hostnames and mirrors. [Deployment record](https://github.com/lsddreamming/earnly-arcade/blob/automation/development-state/records/homepage-3-phase-2/complete.md). |
 | Before-and-after mobile captures and visual inspection | Verified | Captures below show the baseline, signed-in Phase 2 and guest Phase 2. |
 | Interactive controls and real account display | Pending | Browser fixtures and production signed-in verification have separate evidence. |
-| Coordination, exact-head CI and protected merge | Pending | Use the existing development continuation journal for the release. |
-| Main QA, Pages and production smoke | Pending | Record the exact deployed commit and live checks. |
-| Phase 3 authorization | Pending | Requires separate authorization. |
+| Coordination, exact-head CI and protected merge | Verified | PR #578 passed 24 checks and merged through normal protections. [Phase 2 release record](https://github.com/lsddreamming/earnly-arcade/blob/automation/development-state/records/homepage-3-phase-2/complete.md). |
+| Main QA, Pages and production smoke | Verified | Both Pages jobs and the guest production checks passed. [Phase 2 release record](https://github.com/lsddreamming/earnly-arcade/blob/automation/development-state/records/homepage-3-phase-2/complete.md). |
+| Phase 3 authorization | Verified | Justin authorized Phase 3 after Phase 2 published. [Phase 3 release record](https://github.com/lsddreamming/earnly-arcade/blob/automation/development-state/records/homepage-3-phase-3/complete.md). |
 
 ### Phase 2 visual evidence
 
@@ -163,14 +163,14 @@ The [before](previews/homepage-3-phase-3/01-before.webp), [after](previews/homep
 | Preserve homepage header, discovery, rewards and bottom navigation | Verified | Scope review and existing Home test. |
 | Preserve gameplay, difficulty, coin rewards, leaderboards and accounts | Verified | Diff is limited to Home UI and additive game-start history. |
 | Preserve saved progress, ads, security and anti-cheat | Verified | No changes to their rules or data format. |
-| Studio and Realms stay hidden | Implemented | Release exclusions preserved. Production verification pending. |
+| Studio and Realms stay hidden | Verified | All 12 direct Studio, admin and Realms URLs returned 404 across both public hostnames and mirrors. [Deployment record](https://github.com/lsddreamming/earnly-arcade/blob/automation/development-state/records/homepage-3-phase-3/complete.md). |
 | Before-and-after captures and visual inspection | Verified | Three captures above. |
 | No-history, one-game and multiple-game fixtures | Verified | Covered in both browser engines. |
 | Saved progression fixtures | Verified | Existing values tested, with full device resume acceptance pending. |
 | Guest and signed-in behavior | Verified | Browser fixtures. Real signed-in and physical-device acceptance pending. |
 | Every banner launches the correct game | Implemented | Recent test validates catalog URLs and opens sample games. Full-device verification pending. |
-| Required CI and protected merge | Pending | Release evidence goes in the development journal. |
-| Production Pages and direct smoke | Pending | Await merged release and live verification. |
+| Required CI and protected merge | Verified | PR #579 passed 25 checks and merged through normal protections. [Phase 3 release record](https://github.com/lsddreamming/earnly-arcade/blob/automation/development-state/records/homepage-3-phase-3/complete.md). |
+| Production Pages and direct smoke | Verified | Both Pages jobs and four signed-out mobile WebKit scenarios passed. [Phase 3 release record](https://github.com/lsddreamming/earnly-arcade/blob/automation/development-state/records/homepage-3-phase-3/complete.md). |
 | Phase 4 authorization | Verified | Justin separately authorized Phase 4 on December 3, after Phase 3 published. |
 
 ## Phase 4 · Premium game discovery
@@ -186,7 +186,7 @@ Justin authorized the Home discovery redesign on December 3, 2026, after Phases 
 | Existing categories and catalog | Verified | Contract checks category and destination parity with Games. |
 | One View All Games link and a limited selection | Verified | Three cards per row and one direct Games link. |
 | Fair rotation across visits and Safari history restore | Verified | Coverage verifies all 33 titles and adjacent non-repetition. |
-| Prefer games outside recent gameplay history and give new games exposure | Verified | Prioritizes the beginning of each shuffled cycle. Each game retains its turn. Local history only. |
+| Prefer games outside recent gameplay history and give new games exposure | Verified | Prioritizes the beginning of each shuffled cycle. Each game retains its turn. The carousel uses the five most recent titles. Discovery can use all distinct titles retained on this browser. Older versions kept only five entries. |
 | No duplicate, hidden, unfinished or unavailable games and no paid recommendations | Verified | Code review and catalog parity test. |
 | Correct existing art, preserved upgraded files, consistent crop and readable titles | Verified | Existing catalog cover mapping preserved and mobile layout inspected. |
 | Every cover decodes and no missing asset or placeholder | Verified | Decodes all 33 covers in both packages. |
@@ -198,8 +198,17 @@ Justin authorized the Home discovery redesign on December 3, 2026, after Phases 
 | Dark navy, electric blue and cyan presentation without distracting effects | Verified | Inspected the rendered iPhone-sized screenshots. |
 | Preserve header, Continue Playing, daily rewards, bottom navigation and Games tab | Verified | Scoped diff and existing Home and Continue Playing fixtures. |
 | Preserve gameplay, difficulty, rewards, ads, accounts, saves and security | Verified | No changes to their implementation or data. |
-| Studio and Realms stay hidden | Implemented | Release tests verify exclusion. Repeat direct checks after deployment. |
+| Studio and Realms stay hidden | Verified | All 12 direct Studio, admin and Realms URLs returned 404 across both public hostnames and mirrors. [Deployment record](https://github.com/lsddreamming/earnly-arcade/blob/automation/development-state/records/homepage-3-phase-4/complete.md). |
 | Every displayed launch route and guest/signed-in experiences | Implemented | Catalog URLs tested and representative links opened in browser fixtures. Live signed-in and physical-device acceptance pending. |
 | Before/after visuals and review checklist | Verified | Mobile captures linked above. |
-| Checks on final PR, protected merge, Pages and live browser smoke | Pending | Release evidence belongs in the continuation journal. |
+| Checks on final PR, protected merge, Pages and live browser smoke | Verified | PR #580, main QA, publication, and the guest production smoke passed. [Phase 4 release record](https://github.com/lsddreamming/earnly-arcade/blob/automation/development-state/records/homepage-3-phase-4/complete.md). |
 | Phase 5 | Pending | Separate authorization required. |
+
+### December 3 corrections to Phases 3 and 4
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Record actual play in all seven previously omitted games | Implemented | The Home browser suite starts each game, returns to Home, and checks its Continue Playing destination. The same catalog-history contract covers both packages. |
+| Give the six missing releases their 30-day badge and discovery priority | Implemented | The release-date fixtures cover Harbor Getaway (#442), Spuddy Turf (#457), Spuddy Evolution (#459), Metal Mayhem (#484), Spud’s Kitchen (#491) and Spud’s Arcade Empire (#497), including exact expiration. |
+| Publish and verify the corrections | Pending | Follow the [correction journal](https://github.com/lsddreamming/earnly-arcade/tree/automation/development-state/records/homepage-3-4-corrections) for the protected merge, Pages deployment and guest smoke. |
+| Real-account and physical iPhone acceptance | Pending | Verify a real saved run, signed-in discovery, interaction in Safari and the app, and high-density artwork on device. |
