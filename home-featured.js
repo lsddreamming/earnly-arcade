@@ -205,11 +205,11 @@
 ];
 
   // A persisted shuffle bag gives every title a turn before another cycle starts.
-  function nextPair(items, saved, random = Math.random, count = 2) {
+  function nextPair(items, saved, random = Math.random, count = 2, priority = null) {
     const ids = items.map(item => item.key);
     const signature = ids.slice().sort().join('|');
     const validIds = new Set(ids);
-    const previous = Array.isArray(saved?.previous) ? saved.previous.filter(id => validIds.has(id)).slice(0, 2) : [];
+    const previous = Array.isArray(saved?.previous) ? saved.previous.filter(id => validIds.has(id)).slice(0, count) : [];
     const queueValid = saved?.signature === signature && Array.isArray(saved.remaining) &&
       saved.remaining.every(id => validIds.has(id)) && new Set(saved.remaining).size === saved.remaining.length;
     let remaining = queueValid ? saved.remaining.slice() : [];
@@ -221,7 +221,9 @@
           const j = Math.floor(random() * (i + 1));
           [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
         }
-        // Do not repeat the just-shown pair at a cycle boundary.
+        // Bias the next cycle without removing any game from the shuffle bag.
+        if (priority) remaining.sort((a, b) => priority(b) - priority(a));
+        // Do not repeat the just-shown games at a cycle boundary.
         const avoid = new Set([...previous, ...selected]);
         remaining = [...remaining.filter(id => !avoid.has(id)), ...remaining.filter(id => avoid.has(id))];
       }
@@ -232,15 +234,24 @@
     return {selected, state:{signature, remaining, previous:selected}};
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = {catalog, nextPair};
-  if (typeof document === 'undefined') return;
-  const grid = document.getElementById('homeFeaturedGames');
-  const template = document.getElementById('homeGameChoices');
-  if (!grid || !template) return;
-  const existing = Array.from(template.content.querySelectorAll('a'));
-  const storageKey = 'earnly.home.featured.queue.v2';
-  let memoryState = null;
-  const themes = ['slice','snake','jungle','breach'];
+  // Match the existing Games tab classification. A contract checks parity.
+  const deepPlayKeys = new Set([
+    'bubblePop','crystalCommand','neonBreach','spuddyTurf',
+    'spuddyDefense','harborGetaway','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
+  ]);
+  const firstPublished = {
+    bigFishEnergy: '2026-11-12',
+    spuddyDefense: '2026-11-26'
+  };
+  const newGameDays = 30;
+  function isNewGame(key, now = Date.now()) {
+    const age = now - Date.parse(firstPublished[key]);
+    return age >= 0 && age < newGameDays * 86400000;
+  }
+  function nextDiscovery(items, saved, recent, now = Date.now(), random = Math.random) {
+    const played = new Set(recent);
+    return nextPair(items, saved, random, 3, key => (played.has(key) ? 0 : 1) + (isNewGame(key, now) ? 2 : 0));
+  }
   const previewImages = {
     "spuddyDefense": "spuddy-defense-cover.webp",
     "mergeRush": "merge-rush.webp",
@@ -276,6 +287,10 @@
     "metalMayhem": "metal-mayhem.webp",
     "bigFishEnergy": "big-fish-energy.webp"
 };
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {catalog, nextPair, nextDiscovery, deepPlayKeys, isNewGame, previewImages};
+  }
+  if (typeof document === 'undefined') return;
   function renderCover(container, key, icon) {
     const filename = previewImages[key];
     if (!filename) { container.textContent = icon; return; }
@@ -292,39 +307,74 @@
   window.renderHomeGameCover = renderCover;
   window.EarnlyHomeDiscovery = {catalog, nextPair, renderCover};
 
-  function makeCard(info) {
-    const original = existing.find(card => card.getAttribute('href') === info.href);
-    const card = original ? original.cloneNode(true) : document.createElement('a');
+  function makeCard(info, now) {
+    const card = document.createElement('a');
+    card.className = 'home-game-card';
     card.dataset.game = info.key;
-    if (original) return card;
-    card.className = 'home-game-card home-game-' + themes[catalog.indexOf(info) % themes.length];
     card.href = info.href;
     const art = document.createElement('span');
     art.className = 'home-game-art';
     art.setAttribute('aria-hidden', 'true');
     renderCover(art, info.key, info.icon);
-    const copy = document.createElement('span');
-    copy.className = 'home-game-copy';
-    const name = document.createElement('strong'); name.textContent = info.name;
-    const play = document.createElement('b'); play.textContent = 'Play now ↗';
-    copy.append(name, play); card.append(art, copy);
+    const img = art.querySelector('img');
+    if (img) {
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.draggable = false;
+    }
+    const title = document.createElement('strong');
+    title.textContent = info.name;
+    card.append(art, title);
+    if (isNewGame(info.key, now)) {
+      const badge = document.createElement('span');
+      badge.className = 'home-discovery-new';
+      badge.textContent = 'New';
+      card.append(badge);
+    }
     return card;
   }
 
-  function chooseGames(announce = false) {
-    let saved = memoryState;
-    try { saved = JSON.parse(localStorage.getItem(storageKey) || 'null') || saved; } catch { /* Storage is optional. */ }
-    const result = nextPair(catalog, saved);
-    memoryState = result.state;
-    const chosen = result.selected.map(id => catalog.find(info => info.key === id));
-    grid.replaceChildren(...chosen.map(makeCard));
-    try { localStorage.setItem(storageKey, JSON.stringify(memoryState)); } catch { /* Keep the in-memory queue. */ }
-    if (announce) document.getElementById('homePicksStatus').textContent = 'Now showing ' + chosen.map(info => info.name).join(' and ');
+  function connectRow(id, category, matchesCategory) {
+    const row = document.getElementById(id);
+    if (!row) return;
+    const items = catalog.filter(matchesCategory);
+    const byKey = new Map(items.map(item => [item.key, item]));
+    const key = 'earnly.home.discovery.v1.' + category;
+    let memoryState;
+    function rotate() {
+      let saved = memoryState;
+      try { saved = JSON.parse(localStorage.getItem(key) || 'null') || saved; } catch { /* Use in-memory rotation. */ }
+      const now = Date.now();
+      let recent = [];
+      try {
+        if (typeof Arcade !== 'undefined') recent = Arcade.recentGames();
+      } catch { /* Storage can be disabled for this visit. */ }
+      const result = nextDiscovery(items, saved, recent, now);
+      memoryState = result.state;
+      row.replaceChildren(...result.selected.map(id => makeCard(byKey.get(id), now)));
+      row.scrollLeft = 0;
+      try { localStorage.setItem(key, JSON.stringify(memoryState)); } catch { /* Use in-memory rotation. */ }
+    }
+
+    let pointer;
+    let moved = false;
+    row.addEventListener('pointerdown', event => {
+      pointer = {id:event.pointerId, x:event.clientX, y:event.clientY};
+      moved = false;
+    }, {passive:true});
+    row.addEventListener('pointermove', event => {
+      if (pointer?.id === event.pointerId &&
+          Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 10) moved = true;
+    }, {passive:true});
+    row.addEventListener('pointercancel', () => { moved = true; pointer = null; });
+    row.addEventListener('pointerup', () => { pointer = null; }, {passive:true});
+    row.addEventListener('click', event => {
+      if (event.detail && moved && event.target.closest('a')) event.preventDefault();
+    });
+    rotate();
+    window.addEventListener('pageshow', event => { if (event.persisted) rotate(); });
   }
 
-  chooseGames();
-  const more = document.getElementById('homeMorePicks');
-  if (more) { more.hidden = false; more.addEventListener('click', () => chooseGames(true)); }
-  // Safari restores Home from its back-forward cache without rerunning this script.
-  window.addEventListener('pageshow', event => { if (event.persisted) chooseGames(); });
+  connectRow('homeQuickGames', 'quick', ({key}) => !deepPlayKeys.has(key));
+  connectRow('homeAdventureGames', 'adventure', ({key}) => deepPlayKeys.has(key));
 })();
