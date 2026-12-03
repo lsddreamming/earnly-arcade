@@ -1,0 +1,7 @@
+# Studio composer account isolation
+
+December 2, 2026. Local commit `645cffbd9f0a5fa739727939c27ff6f3668d2ebf` in `/workspace/scratch/8093f6783e99/studio-post-finance` follows `4e587d873a8e8f731c4300754d195ebcbe3e7b6a`. A browser fixture reproduced a private creation's remixed prompt remaining in the composer as the account switched. Studio now clears open Library-derived drafts and remixes on account changes, including while an account change event is being verified. Device-saved drafts remain in their existing account storage. Root and www match.
+
+All 11 Studio fixtures passed on each of phone-sized Chromium and emulated mobile WebKit. The 16 contract commands and four native environment/release checks passed locally. #563 and #567 remain drafts. No source push, hosted auth, physical device, real ad, spend, provider test or Studio release.
+
+[Main QA attempt 2](https://github.com/lsddreamming/earnly-arcade/actions/runs/47000165928/attempts/2) and both jobs in [existing Pages run](https://github.com/lsddreamming/earnly-arcade/actions/runs/47010098808) succeeded for `c0c179ca8e1613ff972f7153b86c81a3cee1054c`, a verified descendant of #571 (first parent) and #573. Deployment `8243391063` succeeded. Read-only HTTPS found exact Home and Games bytes with no Studio links under both root and www paths on both public hostnames. All eight Studio/admin URLs returned 404. #578 coordination and its own completion are separate.
