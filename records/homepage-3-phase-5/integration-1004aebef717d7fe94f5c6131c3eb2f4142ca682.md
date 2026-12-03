@@ -1,0 +1,3 @@
+# Integrate Homepage Phase 5 with the latest main
+
+[PR #581](https://github.com/lsddreamming/earnly-arcade/pull/581) advanced main to `1004aebef717d7fe94f5c6131c3eb2f4142ca682`. It changed five World-only files, none of the 22 in [PR #583](https://github.com/lsddreamming/earnly-arcade/pull/583). The automatic local merge of `c5bf79856c267bb65739d0b37ec109fa56e58a64` and the new base produced tree `25736f4f35c41983a542baf375dde93cdf0837ac`. Its patch relative to the new base is byte-identical to the previously reviewed product patch. Seven focused mobile WebKit cases and 193 economy checks passed. Claiming the normal no-force branch update with fresh exact-head CI.
