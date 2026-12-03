@@ -1,0 +1,3 @@
+# Homepage Phase 4 recovery 1
+
+December 3, 2026. Claim scoped correction on #580 head 37de9502247e4c61a35f255c3fd65ffd0fa52c5f. [Desktop Chromium job 144057828849](https://github.com/lsddreamming/earnly-arcade/actions/runs/47049585804/job/144057828849) failed and retried an assertion in tests/neonbreach.spec.js for the retired “Pick your next game” Home heading. Native App Store promotion was correctly hidden. Update only the expected heading to Discover Games and verify both discovery rows have three game links, preserving the native promotion check. Run the affected first-screen suite locally before pushing and require new exact-head CI. No product changes or CI rerun of the stale head.
