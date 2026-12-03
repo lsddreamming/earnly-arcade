@@ -1,0 +1,3 @@
+# Homepage 3.0 Phase 3
+
+Justin explicitly authorized Phase 3 Continue Playing implementation, testing, normal protected merge and existing Pages deployment on December 2, 2026. Deterministic branch `automation/queue-homepage-3-phase-3`. Scope includes only the Home Continue Playing banner, existing discovery rotation for its guest fallback, and additive recent-play tracking where needed. Phase 1 Pages run 46887721110 and Phase 2 Pages run 47010098808 passed both jobs. Physical iPhone and production sign-in remain separate verification. Preserve Studio and Realms exclusion, release controls and all game, wallet, account and saved-progress behavior. Phase 4 requires separate authorization.
