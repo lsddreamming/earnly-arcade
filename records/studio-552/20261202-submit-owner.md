@@ -1,0 +1,7 @@
+# Studio submission account checks
+
+December 2, 2026. Local commit `bd4d038164075be1e485362ba67f33ee9f9330c0` on `local/studio-post-finance` in `/workspace/scratch/8093f6783e99/studio-post-finance` follows `645cffbd9f0a5fa739727939c27ff6f3668d2ebf`. A local browser fixture reproduced a queued submission being sent to its mock after an account switch. Root and www now bind preparation and response handling to the initiating account. The browser rechecks signed-in identity, consent and the accepted quote before invoking the existing handler. A late response from a previous account no longer changes navigation or notices. An ambiguous same-account response still reuses its original reservation ID.
+
+All 11 fixture scenarios passed in each of phone-sized Chromium and emulated mobile WebKit, plus 16 local Studio contract commands and four native environment/release checks. No hosted auth, physical-device test, live generation, provider activity, spend or source deployment. #563 and #567 remain drafts pending hosted compatibility. #570, #571 and #573 are already merged.
+
+Fresh read-only checks against the successful [Pages run 47010098808](https://github.com/lsddreamming/earnly-arcade/actions/runs/47010098808) confirmed deployment 8243391063 for `c0c179ca8e1613ff972f7153b86c81a3cee1054c`, a verified descendant of #573. Home and Games HTML matched that commit with no Studio links at the root and under /www on both hostnames. All eight Studio/admin paths returned 404.
