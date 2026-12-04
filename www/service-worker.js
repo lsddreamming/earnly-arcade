@@ -24,7 +24,7 @@ const CACHE_NAME = 'earnly-home-phase-7-20261204';const CORE_ASSETS = [
   './about.html',
   './game-guides.html',
   './public-info.css',
-  './games.html',
+  './games.html', './games-catalog-refresh.css?v=1',
   './rewards.html',
   './profile.html', './coin-discovery.css', './avatars.html', './avatar-studio.css', './avatar-studio.js', './avatar-config.js', './cosmetic-ui.css', './cosmetic-ui.js',
 './cosmetic-cyber-starter.svg','./cosmetic-astral-armor.svg','./cosmetic-starter-suit.svg','./cosmetic-neon-jacket.svg','./cosmetic-solar-cannon.svg','./cosmetic-vortex-mech.svg','./cosmetic-astra-prime.svg','./cosmetic-starter-blaster.svg','./cosmetic-neon-phantom.svg','./cosmetic-pulse-blade.svg',

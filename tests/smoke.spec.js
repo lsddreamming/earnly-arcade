@@ -1424,6 +1424,7 @@ test('game catalog search filters cleanly and recovers', async ({ page }) => {
   const search = page.locator('#gameSearch');
   await expect(search).toBeVisible();
 
+  await page.locator('#gameFilterToggle').click();
   await page.locator('#gameFilters [data-filter="quick"]').click();
   await expect(page.locator('#games')).not.toContainText('Snake');
   await search.fill('snake');
@@ -2539,6 +2540,7 @@ test('Crystal Command belongs to the 33-game catalog as a free searchable strate
   await page.locator('[data-filter=all]').click();
   await expect(page.locator('#games .catalog-tile')).toHaveCount(33);
   await expect(page.locator('#gameBrowseCount')).toHaveText('33 games to explore');
+  await page.locator('#gameFilterToggle').click();
   await page.locator('[data-filter=strategy]').click();
   const card=page.locator('#games [data-game=crystalCommand]');
   const strategy = page.locator('#games .catalog-tile');

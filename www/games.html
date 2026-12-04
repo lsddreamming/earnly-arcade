@@ -73,11 +73,12 @@
       body.games-dashboard .game-browse-heading { margin-block: 4px !important; }
     }
   </style>
+  <link rel="stylesheet" href="games-catalog-refresh.css?v=1">
 </head>
 <body class="games-dashboard">
   <main class="container">
     <div class="topbar">
-      <a class="brand" href="index.html">🎮 Earnly</a>
+      <a class="brand" href="index.html" aria-label="Earnly Arcade home"><img src="earnly-icon.svg" width="28" height="28" alt=""><span>Earnly <span class="games-brand-word">Arcade</span></span></a>
       <div class="game-title-actions"><a class="balance-chip" href="avatars.html">✦ Shop</a>
         <a class="balance-chip" href="profile.html">👤 L<span id="level">1</span></a>
         <a class="balance-chip" href="rewards.html">🪙 <span id="balance">0</span></a>
@@ -85,37 +86,38 @@
     </div>
 
     <header class="games-hero">
-      <h1>Play your <span>kind of game.</span></h1>
-      <p>Five minutes or a whole afternoon? Choose how you want to play.</p>
+      <h1>Find your <span>next game.</span></h1>
+      <div id="gamesChatSlot"></div>
     </header>
     <section class="games-paths" id="gamePlayPaths" aria-label="Choose a game play style">
       <button class="game-path game-path-quick" type="button" data-path="short-session" aria-pressed="false">
         <span class="game-path-icon" aria-hidden="true">⚡</span>
-        <span class="game-path-copy"><strong>Quick Play</strong><span class="game-path-duration">2–5 minutes</span><span class="game-path-description">Jump in, beat a score, and have fun.</span></span>
-        <span class="game-path-arrow" aria-hidden="true">›</span>
+        <span class="game-path-copy"><strong>Quick Play</strong><span class="game-path-duration">2–5 minutes</span></span>
       </button>
       <button class="game-path game-path-deep" type="button" data-path="deep-session" aria-pressed="false">
         <span class="game-path-icon" aria-hidden="true">🌎</span>
-        <span class="game-path-copy"><strong>Big Adventures</strong><span class="game-path-duration">Longer play &amp; progression</span><span class="game-path-description">Explore, build, grow, and come back for more.</span></span>
-        <span class="game-path-arrow" aria-hidden="true">›</span>
+        <span class="game-path-copy"><strong>Big Adventures</strong><span class="game-path-duration">Longer sessions</span></span>
       </button>
     </section>
 
     <section class="game-browser-tools" aria-label="Find a game">
       <label class="game-search-wrap" for="gameSearch">
-        <span>🔎</span>
+        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
         <input id="gameSearch" type="search" inputmode="search" autocomplete="off" placeholder="Search games…" aria-label="Search games">
       </label>
-      <div class="game-filter-row" id="gameFilters" aria-label="Game categories">
+      <div class="game-filter-row" id="gameFilters" role="group" aria-label="Game categories">
         <button type="button" class="game-filter active" data-filter="starter" aria-pressed="true">Fresh picks</button>
         <button type="button" class="game-filter" data-filter="all" aria-pressed="false">All games</button>
-        <button type="button" class="game-filter" data-filter="favorites" aria-pressed="false">⭐ Favorites</button>
-        <button type="button" class="game-filter" data-filter="new" aria-pressed="false">✨ New</button>
-        <button type="button" class="game-filter" data-filter="action" aria-pressed="false">⚡ Action</button>
-        <button type="button" class="game-filter" data-filter="quick" aria-pressed="false">⏱️ Quick</button>
-        <button type="button" class="game-filter" data-filter="classic" aria-pressed="false">🕹️ Classic</button>
-        <button type="button" class="game-filter" data-filter="strategy" aria-pressed="false">◈ Strategy</button>
-        <button type="button" class="game-filter" data-filter="brain" aria-pressed="false">🧠 Brain</button>
+        <button type="button" class="game-filter" data-filter="favorites" aria-pressed="false">Favorites</button>
+        <button type="button" class="game-filter" id="gameFilterToggle" aria-controls="gameMoreFilters" aria-expanded="false">Filters</button>
+        <div id="gameMoreFilters" class="game-more-filters" hidden>
+          <button type="button" class="game-filter" data-filter="new" aria-pressed="false">New</button>
+          <button type="button" class="game-filter" data-filter="action" aria-pressed="false">Action</button>
+          <button type="button" class="game-filter" data-filter="quick" aria-pressed="false">Quick</button>
+          <button type="button" class="game-filter" data-filter="classic" aria-pressed="false">Classic</button>
+          <button type="button" class="game-filter" data-filter="strategy" aria-pressed="false">Strategy</button>
+          <button type="button" class="game-filter" data-filter="brain" aria-pressed="false">Brain</button>
+        </div>
       </div>
     </section>
 
@@ -155,7 +157,7 @@
       <section class="card game-card compact-game catalog-tile" data-game="bubblePop"><div class="game-title-row"><h2>🫧 Bubble Pop</h2></div><p class="reward-rule">1,000 levels · First clears earn 15–35 Coins + milestones</p><a class="wide game-play-button" href="bubble-pop.html">Play</a></section>
       <section class="card game-card compact-game catalog-tile" data-game="spuddyEvolution"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🌱</span><h2>Spuddy Evolution</h2></div></div><p class="reward-rule">3D adventure · device-only saves · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="spuddy-evolution.html" aria-label="Play Spuddy Evolution">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="spudsEmpire"><div class="game-title-row"><h2>Spud’s Arcade Empire</h2></div><p class="reward-rule">Run the register, hire a crew, and grow your neighborhood arcade.</p><a class="wide game-play-button" href="spuds-arcade-empire.html" aria-label="Play Spud’s Arcade Empire">Play</a></section>
-      <section class="card game-card compact-game catalog-tile" data-game="spudsKitchen"><div class="game-title-row"><h2>Spud’s Kitchen: Merge &amp; Serve</h2></div><p class="reward-rule">Merge delicious ingredients, serve hungry customers, discover hundreds of recipes, and transform your tiny café into a worldwide restaurant empire!</p><a class="wide game-play-button" href="spuds-kitchen.html" aria-label="Play Spud’s Kitchen: Merge &amp; Serve">Play</a></section>
+      <section class="card game-card compact-game catalog-tile" data-game="spudsKitchen"><div class="game-title-row"><h2>Spud’s Kitchen: Merge &amp; Serve</h2></div><p class="reward-rule">Merge ingredients, serve hungry customers, and grow your café with hundreds of recipes.</p><a class="wide game-play-button" href="spuds-kitchen.html" aria-label="Play Spud’s Kitchen: Merge &amp; Serve">Play</a></section>
       <section class="card game-card compact-game catalog-tile" data-game="metalMayhem"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🤖</span><h2>Metal Mayhem</h2></div></div><p class="reward-rule">3D robot combat · sever limbs · survive endless waves</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="metal-mayhem.html" aria-label="Play Metal Mayhem">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="spuddyDefense"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🏰</span><h2>Spuddy Defense</h2></div></div><p class="reward-rule">Build towers and defend the patch from waves of Gloops.</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="spuddy-defense.html" aria-label="Play Spuddy Defense">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="bigFishEnergy"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🦈</span><h2>BIG FISH ENERGY</h2></div></div><p class="reward-rule">Eat smaller fish · grow into an ocean giant</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="big-fish-energy.html" aria-label="Play BIG FISH ENERGY">Play</a></div></section>
@@ -226,7 +228,7 @@
       { key:'harborGetaway', icon:'🌆', name:'Harbor Getaway', note:'Explore the city · complete jobs · optional live free roam', href:'harbor-getaway.html', freeBeta:true },
       { key:'spuddyEvolution', icon:'🌱', name:'Spuddy Evolution', note:'3D adventure · device-only saves · no Arcade Coin rewards', href:'spuddy-evolution.html', freeBeta:true },
       { key:'spudsEmpire', icon:'🕹️', name:'Spud’s Arcade Empire', note:'Run the register, hire a crew, and grow your neighborhood arcade.', href:'spuds-arcade-empire.html', freeBeta:true },
-      { key:'spudsKitchen', icon:'🍳', name:'Spud’s Kitchen: Merge & Serve', note:'Merge delicious ingredients, serve hungry customers, discover hundreds of recipes, and transform your tiny café into a worldwide restaurant empire!', href:'spuds-kitchen.html', freeBeta:true },
+      { key:'spudsKitchen', icon:'🍳', name:'Spud’s Kitchen: Merge & Serve', note:'Merge ingredients, serve hungry customers, and grow your café with hundreds of recipes.', href:'spuds-kitchen.html', freeBeta:true },
       { key:'metalMayhem', icon:'🤖', name:'Metal Mayhem', note:'3D robot combat · sever limbs · survive endless waves', href:'metal-mayhem.html', freeBeta:true },
       { key:'spuddyDefense', icon:'🏰', name:'Spuddy Defense', note:'Build towers and defend the patch from waves of Gloops.', href:'spuddy-defense.html', freeBeta:true },
       { key:'bigFishEnergy', icon:'🦈', name:'BIG FISH ENERGY', note:'Eat smaller fish · grow into an ocean giant', href:'big-fish-energy.html', freeBeta:true }
@@ -326,7 +328,7 @@
       bubblePop: {src:'bubble-pop.webp', label:'Take your time', description:'Match colorful bubbles. Solve one level at a time.'},
       spuddyEvolution: {src:'spuddy-evolution.webp', label:'Capture & evolve', description:'Pull in monsters. Haul cargo to base. Upgrade your alien Spuddy.'},
       spudsEmpire: {src:'spuds-empire.webp', label:'Build your arcade', description:'Hire a crew and expand your arcade.'},
-      spudsKitchen: {src:'spuds-kitchen.webp', label:'Fresh from your kitchen', description:'Merge ingredients and serve your neighborhood.'},
+      spudsKitchen: {src:'spuds-kitchen.webp', label:'Fresh from your kitchen'},
       metalMayhem: {src:'metal-mayhem.webp', label:'Built to break.', description:'Dismantle robot gladiators. Upgrade. Survive the next wave.'},
       spuddyDefense: {src:'spuddy-defense-cover.webp', label:'Defend the patch', description:'Spuddy defenders face waves of colorful Gloops.'},
       bigFishEnergy: {src:'big-fish-energy.webp', label:'Small fry. Big future.', description:'Eat, escape and grow into a gigantic ocean legend.'}
@@ -388,7 +390,7 @@
       const recent = Arcade.recentGames().filter(key => byKey[key]).slice(0, 3);
       const favorites = gameInfo.filter(catalogFavorite).map(info=>info.key).slice(0,3);
       const keys = recent.length ? recent : favorites;
-      const title = recent.length ? '🔥 Play again' : (favorites.length ? '⭐ Favorites' : '✨ Recommended');
+      const title = recent.length ? 'Play again' : (favorites.length ? 'Favorites' : 'Recommended');
       const section = renderQuickSection(title, keys);
       if (section) root.append(section);
     }
@@ -416,7 +418,7 @@
     }
 
     function syncDiscoveryControls() {
-      document.querySelectorAll('#gameFilters .game-filter').forEach(item => {
+      document.querySelectorAll('#gameFilters [data-filter]').forEach(item => {
         const selected = item.dataset.filter === activeGameFilter;
         item.classList.toggle('active', selected);
         item.setAttribute('aria-pressed', String(selected));
@@ -456,7 +458,7 @@
       document.getElementById('browseAllGames').textContent = 'Explore all ' + gameInfo.length + ' games →';
       root.classList.toggle('starter-grid', activeGameFilter === 'starter');
       document.getElementById('gameBrowseCount').textContent =
-        activeGameFilter === 'starter' ? starterKeys.length + ' fresh picks · new games every visit'
+        activeGameFilter === 'starter' ? starterKeys.length + ' fresh picks'
         : activeGameFilter === 'short-session' ? visibleGames.length + ' quick games · 2–5 minute sessions'
         : activeGameFilter === 'deep-session' ? visibleGames.length + ' big adventures · stay and explore'
         : visibleGames.length + ' game' + (visibleGames.length === 1 ? '' : 's') + (gameSearchText || activeGameFilter !== 'all' ? ' found' : ' to explore');
@@ -519,15 +521,20 @@
         actions.append(favorite);
         heading.append(titleWrap, actions);
 
+        const preview = activeGameFilter === 'starter' ? starterPreview(info) : null;
         const rule = document.createElement('p');
         rule.className = 'reward-rule';
         const playStyle = document.createElement('span');
         playStyle.className = 'game-session-label ' + (deepPlayKeys.has(info.key) ? 'deep' : 'quick');
         playStyle.textContent = deepPlayKeys.has(info.key) ? '🌎 Big adventure' : '⚡ Quick play';
-        const rewardCopy = document.createElement('span');
-        rewardCopy.className = 'game-reward-copy';
-        rewardCopy.textContent = info.note;
-        rule.append(playStyle, document.createTextNode(' '), rewardCopy);
+        rule.append(playStyle);
+        const previewDescription = preview?.description || info.note;
+        if (!preview || previewDescription.replace(/\.$/, '') !== info.note.replace(/\.$/, '')) {
+          const rewardCopy = document.createElement('span');
+          rewardCopy.className = 'game-reward-copy';
+          rewardCopy.textContent = info.note;
+          rule.append(document.createTextNode(' '), rewardCopy);
+        }
 
         const bestLine = document.createElement('div');
         bestLine.className = 'game-best';
@@ -568,7 +575,6 @@
         footer.className = 'game-card-footer ' + (best.value ? 'has-best' : 'no-best');
         footer.append(bestLine, play);
 
-        const preview = activeGameFilter === 'starter' ? starterPreview(info) : null;
         if (preview) {
           // A visible illustration remains even if a photograph is missing on
           // the deployed CDN. No card ever collapses to an empty placeholder.
@@ -601,7 +607,7 @@
         if (preview) {
           const description = document.createElement('p');
           description.className = 'game-description';
-          description.textContent = preview.description || info.note;
+          description.textContent = previewDescription;
           card.append(description);
         }
         card.append(rule, footer);
@@ -628,6 +634,19 @@
       }
     }
     const gameFilters = document.getElementById('gameFilters');
+    const filterToggle = document.getElementById('gameFilterToggle');
+    const moreFilters = document.getElementById('gameMoreFilters');
+    filterToggle.addEventListener('click', () => {
+      moreFilters.hidden = !moreFilters.hidden;
+      filterToggle.setAttribute('aria-expanded', String(!moreFilters.hidden));
+    });
+    gameFilters.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !moreFilters.hidden) {
+        event.preventDefault();
+        filterToggle.click();
+        filterToggle.focus();
+      }
+    });
 
     document.getElementById('gamePlayPaths').addEventListener('click', event => {
       const button = event.target.closest('[data-path]');
@@ -684,5 +703,9 @@
   <script src="cloud.js"></script>
 <script src="potato-rig.js"></script>
 <script src="arcade-chat.js"></script>
+<script>
+  const gamesChatButton = document.getElementById('arcadeChatButton');
+  if (gamesChatButton) document.getElementById('gamesChatSlot').append(gamesChatButton);
+</script>
 <script defer src="metricool-web.js"></script></body>
 </html>

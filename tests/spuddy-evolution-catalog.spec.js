@@ -18,6 +18,7 @@ for (const prefix of ['/', '/www/']) {
     await page.getByRole('button', { name: 'Add Spuddy Evolution favorite', exact: true }).click();
     await page.locator('[data-filter="favorites"]').click();
     await expect(cards).toHaveCount(1);
+    await page.locator('#gameFilterToggle').click();
     await page.locator('[data-filter="new"]').click();
     await expect(cards).toHaveCount(1);
     await page.locator('[data-filter="action"]').click();

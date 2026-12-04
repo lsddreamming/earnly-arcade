@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {catalog}=require('../home-featured.js');
 const deep=['bubblePop','crystalCommand','neonBreach','spuddyTurf','spuddyDefense','harborGetaway','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'];
 for(const prefix of ['/','/www/']){
  for(const [width,height] of [[320,568],[390,844],[1024,844]]){
@@ -49,6 +50,48 @@ for(const prefix of ['/','/www/']){
 
 
 for(const prefix of ['/','/www/']){
+ test(`games paths keep filters reachable and Chat clear of Play ${prefix}`,async({page,baseURL})=>{
+  await page.setViewportSize({width:320,height:568});
+  await page.addInitScript(ids=>{
+   localStorage.setItem('earnly.games.starter.queue.v1',JSON.stringify({
+    signature:ids.slice().sort().join('|'),
+    remaining:['spudsKitchen',...ids.filter(key=>key!=='spudsKitchen')],previous:[]
+   }));
+  },catalog.map(game=>game.key));
+  await page.goto(new URL(prefix+'games.html',baseURL).href);
+
+  const firstCard=page.locator('#games.starter-grid > .catalog-tile').first();
+  await expect(firstCard).toHaveAttribute('data-game','spudsKitchen');
+  await expect(firstCard.locator('.game-description')).toContainText('hundreds of recipes');
+  await expect(firstCard.locator('.game-reward-copy')).toHaveCount(0);
+  const play=await firstCard.locator('.game-play-button').boundingBox();
+  expect(play.y+play.height).toBeLessThanOrEqual(504);
+
+  const toggle=page.getByRole('button',{name:'Filters',exact:true});
+  const action=page.getByRole('button',{name:'Action',exact:true});
+  await expect(toggle).toBeInViewport({ratio:1});
+  await expect(action).toBeHidden();
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await expect(action).toBeVisible();
+  await action.click();
+  await expect(action).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#games > .catalog-tile').first()).toBeVisible();
+  await action.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect(action).toBeHidden();
+
+  const chat=page.locator('#gamesChatSlot #arcadeChatButton');
+  await expect(chat).toBeVisible();
+  expect(await chat.evaluate(button=>getComputedStyle(button).position)).toBe('static');
+  await chat.click();
+  const dialog=page.getByRole('dialog',{name:'Arcade Chat'});
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button',{name:'Close chat'}).click();
+  await expect(chat).toBeFocused();
+ });
+
  test(`catalog cards keep one clear keyboard play action ${prefix}`,async({page,baseURL})=>{
   await page.setViewportSize({width:390,height:844});
   await page.route('**/functions/v1/**',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":"QA_OFFLINE"}'}));
