@@ -10,6 +10,7 @@ test('guest sees a featured game and Home updates after actual guest gameplay',a
   await page.goto('/index.html');
   const banner=page.locator('.home-continue-slide');
   const first=await banner.getAttribute('href');
+  await expect(banner).toContainText('Featured Game');
   await expect(banner).toContainText('Play Now');
   await expect(banner.locator('img')).toBeVisible();
   expect(catalog.some(game=>game.href===first)).toBe(true);
