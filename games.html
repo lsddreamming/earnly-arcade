@@ -73,7 +73,7 @@
       body.games-dashboard .game-browse-heading { margin-block: 4px !important; }
     }
   </style>
-  <link rel="stylesheet" href="games-catalog-refresh.css?v=1">
+  <link rel="stylesheet" href="games-catalog-refresh.css?v=2">
 </head>
 <body class="games-dashboard">
   <main class="container">
@@ -629,7 +629,20 @@
       if (!visibleGames.length) {
         const empty = document.createElement('div');
         empty.className = 'game-browser-empty';
-        empty.innerHTML = '<strong>No games found</strong><span>Try another search or category.</span>';
+        if (activeGameFilter === 'favorites' && !gameSearchText) {
+          const title = document.createElement('strong');
+          title.textContent = 'No favorites yet';
+          const guidance = document.createElement('span');
+          guidance.textContent = 'Tap the star on any game to save it here.';
+          const action = document.createElement('button');
+          action.className = 'game-browser-empty-action';
+          action.type = 'button';
+          action.dataset.emptyAction = 'fresh-picks';
+          action.textContent = 'Browse fresh picks';
+          empty.append(title, guidance, action);
+        } else {
+          empty.innerHTML = '<strong>No games found</strong><span>Try another search or category.</span>';
+        }
         root.append(empty);
       }
     }
@@ -668,6 +681,17 @@
       gameSearch.value = '';
       syncDiscoveryControls();
       render();
+    });
+
+    document.getElementById('games').addEventListener('click', event => {
+      const action = event.target.closest('[data-empty-action="fresh-picks"]');
+      if (!action) return;
+      activeGameFilter = 'starter';
+      gameSearchText = '';
+      gameSearch.value = '';
+      syncDiscoveryControls();
+      render();
+      gameFilters.querySelector('[data-filter="starter"]').focus();
     });
 
     document.getElementById('browseAllGames').addEventListener('click', () => {
