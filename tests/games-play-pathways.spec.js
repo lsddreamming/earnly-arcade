@@ -46,3 +46,28 @@ for(const prefix of ['/','/www/']){
   });
  }
 }
+
+
+for(const prefix of ['/','/www/']){
+ test(`catalog cards keep one clear keyboard play action ${prefix}`,async({page,baseURL})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/functions/v1/**',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":"QA_OFFLINE"}'}));
+  await page.route('**/rest/v1/**',route=>route.abort());
+  await page.route('**/auth/v1/**',route=>route.abort());
+  await page.goto(new URL(prefix+'games.html',baseURL).href);
+  await page.locator('[data-path="short-session"]').click();
+  const card=page.locator('#games [data-game="snake"]');
+  await expect(card).toBeVisible();
+  await expect(card).not.toHaveAttribute('role','link');
+  await expect(card).not.toHaveAttribute('tabindex');
+  await expect(card.locator('.favorite-button')).toHaveAttribute('aria-label','Add Snake favorite');
+  await expect(card.locator('.game-play-button')).toHaveAttribute('aria-label','Play Snake');
+  await expect(card.locator('.game-play-button')).toHaveAttribute('href','snake.html');
+  await expect(card.locator('button,a,[tabindex]')).toHaveCount(2);
+  await card.locator('.favorite-button').click();
+  await expect(page).toHaveURL(/games\.html$/);
+  await expect(card.locator('.favorite-button')).toHaveAttribute('aria-label','Remove Snake favorite');
+  await card.click({position:{x:8,y:8}});
+  await expect(page).toHaveURL(/snake\.html$/);
+ });
+}
