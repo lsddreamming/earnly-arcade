@@ -263,7 +263,85 @@ Justin authorized the Daily Gift and Rewards navigation changes on December 3, 2
 | Rewards tab navigation and existing rewarded ads | Implemented | Rewards links and verification after a simulated ad reward passed mobile WebKit. Live ad fill is pending. |
 | Preserve earlier Home design, games, shop and World | Implemented | The Home diff is scoped to Daily Gift and its existing balance connection. |
 | Studio and Realms exclusions | Implemented | Native environment contracts passed. Production exclusion checks are pending. |
-| Required CI and protected merge | Pending | Await exact-head checks and branch rules. |
-| Pages release and public smoke | Pending | Verify the published commit and the latest live mobile WebKit checks. |
+| Required CI and protected merge | Verified | Exact-head checks passed and PR #583 merged normally as `50db92c3be7143ef52ef3ba89d7425b2dbfe75cc`. |
+| Pages release and public smoke | Verified | Main QA run `47231150750`, Pages run `47236249645` and deployment `8273007136` were verified before Phase 6 began. |
 | Physical iPhone Safari, native app, live account and ad fill | Pending | Requires independent real-device, account and ad-fill evidence. |
-| Phase 6 | Pending | Requires separate authorization. |
+| Phase 6 | Implemented | Justin separately authorized Phase 6 on December 3, 2026. Work is tracked below. |
+
+## Phase 6 · Premium graphics, animations & visual polish
+
+Justin authorized the full Phase 6 Home visual-polish scope on December 3, 2026, after the exact Phase 5 web release was verified. The implementation branch is `automation/queue-homepage-3-phase-6` from Phase 5 merge `50db92c3be7143ef52ef3ba89d7425b2dbfe75cc`. Phase 7 and any App Store release remain outside this authorization.
+
+[Full Phase 5 baseline](previews/homepage-3-phase-6/01-before-full.jpg) · [Phase 5 phone viewport](previews/homepage-3-phase-6/02-before-viewport.jpg) · [Phase 6 full Home](previews/homepage-3-phase-6/03-after-full.jpg) · [Phase 6 phone viewport](previews/homepage-3-phase-6/04-after-viewport.jpg) · [header](previews/homepage-3-phase-6/05-header.jpg) · [Continue Playing](previews/homepage-3-phase-6/06-continue-playing.jpg) · [Quick Games](previews/homepage-3-phase-6/07-quick-games.jpg) · [Big Adventure Games](previews/homepage-3-phase-6/08-big-adventure-games.jpg) · [Daily Gift](previews/homepage-3-phase-6/09-daily-rewards.jpg) · [shortcuts](previews/homepage-3-phase-6/10-arcade-shortcuts.jpg) · [navigation](previews/homepage-3-phase-6/11-bottom-navigation.jpg) · [guest](previews/homepage-3-phase-6/12-guest-experience.jpg) · [signed in](previews/homepage-3-phase-6/13-signed-in-experience.jpg) · [signed-in header](previews/homepage-3-phase-6/14-signed-in-header.jpg) · [interaction demonstration](previews/homepage-3-phase-6/15-homepage-interaction-demo.webm)
+
+Local performance comparison used seven cold mobile WebKit contexts at 390×844 with third-party requests blocked. Median first contentful paint improved from 255 ms to 240 ms. Median DOM content loaded moved from 328 ms to 347 ms and median load from 395 ms to 430 ms. The five new public requests add 25,887 raw bytes across the scoped CSS, JavaScript and SVG assets; the full report and individual samples are in [performance-comparison.json](previews/homepage-3-phase-6/performance-comparison.json). Both versions kept a stable 390 px document width; Phase 6 added only 5 px to the full document height.
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Verify Phases 1–5 merged and deployed | Verified | Phase 5 completion record links exact main QA, Pages and production evidence for merge `50db92c3be7143ef52ef3ba89d7425b2dbfe75cc`. |
+| Preserve Phase 1 simplified organization | Implemented | Existing compact order remains Header → Continue Playing → discovery → Daily Gift → shortcuts. |
+| Preserve Phase 2 personalized header, Spud and balance | Implemented | Existing account and wallet scripts remain owners; presentation changes are additive. |
+| Preserve Phase 3 Continue Playing and recent history | Implemented | Existing `home-continue.js` behavior and storage remain unchanged. |
+| Preserve Phase 4 categories, fair rotation and upgraded covers | Implemented | Existing discovery logic and WebP artwork remain unchanged. |
+| Preserve Phase 5 Daily Gift and reward rules | Implemented | Gift logic, amount, eligibility, wallet receipt and reset rules remain unchanged. |
+| Cohesive premium dark-navy identity | Implemented | Shared Phase 6 color and surface tokens. |
+| Electric blue and cyan accents | Implemented | Brand, section cues, focus, navigation and calls to action use the shared accent tokens. |
+| Restrained purple environmental lighting | Implemented | One static background depth layer; it does not compete with game art. |
+| Gold Arcade Coin presentation | Implemented | Existing coin art is preserved and receives a compact premium balance treatment. |
+| Modern typography and hierarchy | Implemented | System-native typography, tighter display tracking and consistent section hierarchy. |
+| Premium gradients, shadows and depth | Implemented | Shared card and raised-surface tokens replace unrelated one-off treatments. |
+| Consistent rounded corners | Implemented | Shared small, medium and large radius tokens. |
+| Preserve official Earnly branding | Implemented | Existing Earnly icon and wordmark remain; no generic replacement. |
+| Premium Spud avatar presentation | Implemented | Existing equipped/default avatar behavior remains with a refined frame and depth. |
+| Upgrade Arcade Shop shortcut graphic | Implemented | Optimized custom SVG with cyan/blue depth and a gold Arcade Coin. |
+| Upgrade Ranks shortcut graphic | Implemented | Optimized custom trophy SVG with gold and cyan depth. |
+| Upgrade Chat shortcut graphic | Implemented | Optimized custom chat SVG, existing unread badge and dialog behavior preserved. |
+| Preserve high-quality game artwork | Verified | Phase 6 does not replace or recompress existing game covers. |
+| Mobile-optimized new assets | Implemented | Three dependency-free SVG shortcut assets; no raster payload or external art library. |
+| Atmospheric background depth | Implemented | Static gradient, restrained light pools and a clipped arcade grid. |
+| No busy particles or constant glow movement | Implemented | Environmental layers are static; no looping decorative particle system. |
+| Compact first screen with playable content | Implemented | Header and hero stay compact; game discovery begins in the first phone viewport. |
+| Consistent spacing and section transitions | Implemented | Shared rhythm and compact section cues across the full Home flow. |
+| Balanced card heights and margins | Implemented | Stable aspect ratios and consistent title rows for both discovery carousels. |
+| Smooth page entry | Implemented | Brief non-blocking transform/opacity entry; content remains visible if script or animation fails. |
+| Responsive button press effects | Implemented | Buttons and shortcuts use short transform/brightness feedback. |
+| Subtle game-card tap scaling | Implemented | Hardware-accelerated short transform with no delayed navigation. |
+| Smooth horizontal carousel movement | Implemented | Native overflow and snap behavior remain; programmatic moves use smooth scrolling. |
+| Lightweight reward animation preserved | Implemented | Existing finite Daily Gift animation remains unchanged and preference-aware. |
+| Natural image loading transition | Implemented | Existing reserved aspect ratios plus decode-driven opacity; images remain visible without script. |
+| Subtle selected navigation animation | Implemented | One finite icon settle and active cyan indicator. |
+| Smooth Coin balance updates | Implemented | Mutation-driven finite balance bump; wallet remains authoritative. |
+| Haptic feedback where supported | Implemented | Touch feedback uses the existing haptics preference and optional Vibration API only. |
+| Reduced-motion accessibility | Implemented | System and in-app reduced-motion settings remove entry, nav, card and reward motion. |
+| No flashing, blocking or forced waits | Implemented | No flashing keyframes, navigation delay, modal or infinite bounce. |
+| Six primary navigation destinations preserved | Verified | Home, Games, World, Missions, Rewards and Profile remain unchanged. |
+| Premium active tab and icon consistency | Implemented | Existing SVG sprite receives consistent sizing, selected surface and indicator. |
+| Bottom navigation safe-area handling | Implemented | Existing safe-area inset is preserved with refined depth and touch spacing. |
+| Navigation does not cover important Home content | Implemented | First-viewport Daily Gift ends above the navigation at 390×844; existing bottom clearance remains. |
+| Compact Shop, Ranks and Chat row | Implemented | Three equal shortcuts share one compact row and preserve existing destinations/actions. |
+| Reusable colors, spacing, radii, shadows and animation tokens | Implemented | Phase 6 variables are centralized in `home-phase-6.css`; navigation uses shared platform styling. |
+| Backward-compatible shared navigation | Implemented | Markup, destinations and active-page detection remain unchanged. |
+| Lazy-load offscreen game art | Verified | Existing discovery renderer retains lazy loading; primary hero stays eager/high priority. |
+| Stable layout while images load | Implemented | Reserved card and hero aspect/height prevents late structural movement. |
+| No heavy visual library | Verified | Phase 6 adds CSS, small vanilla JavaScript and three SVGs only. |
+| Hardware-accelerated motion | Implemented | Motion is limited to opacity/transform and removed for reduced motion. |
+| Root and native `www` mirror consistency | Implemented | Exact Home, CSS, JS, SVG and service-worker mirrors are generated together. |
+| Public offline cache registration | Implemented | Versioned CSS/JS and SVGs are registered without changing fetch behavior. |
+| 320–430 px phone portrait layouts | Verified | Focused mobile WebKit exercised 320×568, 390×844 and 430×932 with exact width and touch-target assertions. |
+| Phone landscape, tablet and desktop layouts | Verified | Focused mobile WebKit exercised 844×390, 768×1024 and 1280×800 layout geometry; hosted CI remains responsible for the separate Chromium engine gate. |
+| No horizontal overflow or unwanted zoom | Verified | Every focused viewport kept document width at or below the viewport; the Home viewport remains non-scalable only through the existing app policy. |
+| Guest experience screenshot and inspection | Verified | Full guest capture was inspected for hierarchy, clipping, artwork quality, gift state and navigation clearance. |
+| Signed-in fixture screenshot and inspection | Verified | `DREAMER` and the formatted 12,345 authoritative balance were inspected in the full and header captures; real production account remains separate. |
+| Header, Continue, Quick, Adventure, Gift, shortcuts and nav captures | Verified | Each requested surface has a separate mobile WebKit image and was visually inspected after the final CSS pass. |
+| Short scroll, carousel and navigation demonstration | Verified | Mobile WebKit recording covers vertical scrolling, a Quick Games carousel move and the existing Chat interaction. |
+| Before/after performance comparison | Verified | Seven-run median report records FCP −15 ms, DOMContentLoaded +19 ms, load +35 ms, five lightweight requests and 25,887 raw added bytes. |
+| Existing gameplay, difficulty and economy untouched | Implemented | Phase 6 changed no game, reward or commerce logic. |
+| Accounts, balances, progression and leaderboards untouched | Implemented | No data model, backend, cloud or leaderboard change. |
+| Ads, memberships and purchases untouched | Implemented | No ad placement, entitlement, product or payment change. |
+| Authentication, database and anti-cheat untouched | Implemented | No security, auth, SQL, worker or validation change. |
+| World room behavior untouched | Implemented | No World files or room logic changed. |
+| Studio, admin and Realms remain publicly excluded | Implemented | Existing native/public exclusions are preserved; production verification remains pending. |
+| Exact-head applicable CI and protected merge | Pending | Await final implementation head and trusted GitHub checks. |
+| Main QA, exact Pages deployment and live WebKit | Pending | Required after protected merge. |
+| Physical iPhone Safari and native app acceptance | Pending | Requires independent real-device evidence; does not block truthful web completion status. |
+| Phase 7 | Pending | Requires separate concrete authorization after Phase 6 completion. |

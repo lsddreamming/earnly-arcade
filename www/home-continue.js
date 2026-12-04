@@ -74,6 +74,7 @@
     if (art.firstElementChild) {
       art.firstElementChild.loading = index === 0 ? 'eager' : 'lazy';
       art.firstElementChild.decoding = 'async';
+      art.firstElementChild.fetchPriority = index === 0 ? 'high' : 'auto';
     }
     const copy = span('home-continue-copy');
     const name = document.createElement('strong');
