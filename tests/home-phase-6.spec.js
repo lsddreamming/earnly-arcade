@@ -19,7 +19,7 @@ test('Phase 6 assets, mirrors and public cache stay exact and lightweight', () =
     expect(home + worker).toContain(asset);
     expect(worker).toContain("'./" + asset + "'");
   }
-  expect(worker).toContain("const CACHE_NAME = 'earnly-home-phase-6-20261203'");
+  expect(worker).toContain("const CACHE_NAME = 'earnly-home-phase-7-20261204'");
   expect(statSync('home-phase-6.css').size).toBeLessThan(24000);
   expect(statSync('home-phase-6.js').size).toBeLessThan(8000);
   expect(['home-shop-icon.svg','home-ranks-icon.svg','home-chat-icon.svg'].reduce((sum,file)=>sum+statSync(file).size,0)).toBeLessThan(6000);

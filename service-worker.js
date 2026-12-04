@@ -1,4 +1,4 @@
-const CACHE_NAME = 'earnly-home-phase-6-20261203';const CORE_ASSETS = [
+const CACHE_NAME = 'earnly-home-phase-7-20261204';const CORE_ASSETS = [
  './star-defender.css?v=3','./star-defender-scene.js?v=1','./star-defender-flight.js?v=1',
  './lane-runner.css?v=1','./shape-fit.css?v=1','./shape-fit-rules.js?v=1','./mini-games.js?v=depth-polish-1',
  './spuddy-turf.html','./spuddy-turf.css?v=1','./spuddy-turf-engine.js?v=1','./spuddy-turf-renderer.js?v=1','./spuddy-turf.js?v=1',
@@ -17,7 +17,7 @@ const CACHE_NAME = 'earnly-home-phase-6-20261203';const CORE_ASSETS = [
   './crystal-command.html', './crystal-command.css', './crystal-command.js', './crystal-command-engine.js', './crystal-command-renderer.js', './crystal-command-art.js', './crystal-command-network.js', './crystal-command-vendor.js',
   './compact-game-entry.css', './snake-ui.css',
   './',
-  './index.html', './home-featured.js', './home-featured.js?v=4', './home-compact.css', './home-compact.css?v=6', './home-compact.css?v=7', './home-header.js?v=1', './home-featured.js?v=6', './home-compact.css?v=9', './home-continue.js?v=1', './home-play-history.js', './cosmetic-cream-potato.svg',
+  './index.html', './home-featured.js', './home-featured.js?v=4', './home-compact.css', './home-compact.css?v=6', './home-compact.css?v=7', './home-header.js?v=1', './home-featured.js?v=6', './home-compact.css?v=9', './home-compact.css?v=10', './home-continue.js?v=1', './home-play-history.js', './cosmetic-cream-potato.svg',
   './premium.css?v=35', './app-surfaces.css?v=1', './arcade-chat.css?v=1', './nav-icons.svg',
   './progress-hub.css?v=1', './earn-coins.css?v=2', './profile-showcase.css',
   './daily-arcade.js', './daily-arcade.css', './arcade-weekly-cup.svg',
@@ -26,7 +26,7 @@ const CACHE_NAME = 'earnly-home-phase-6-20261203';const CORE_ASSETS = [
   './public-info.css',
   './games.html',
   './rewards.html',
-  './profile.html', './avatars.html', './avatar-studio.css', './avatar-studio.js', './avatar-config.js', './cosmetic-ui.css', './cosmetic-ui.js',
+  './profile.html', './coin-discovery.css', './avatars.html', './avatar-studio.css', './avatar-studio.js', './avatar-config.js', './cosmetic-ui.css', './cosmetic-ui.js',
 './cosmetic-cyber-starter.svg','./cosmetic-astral-armor.svg','./cosmetic-starter-suit.svg','./cosmetic-neon-jacket.svg','./cosmetic-solar-cannon.svg','./cosmetic-vortex-mech.svg','./cosmetic-astra-prime.svg','./cosmetic-starter-blaster.svg','./cosmetic-neon-phantom.svg','./cosmetic-pulse-blade.svg',
   './leaderboards.html',
   './account.html',
