@@ -57,12 +57,14 @@ body.home-dashboard {
 .home-atmosphere-orb-one { width:150px;height:260px;right:0;top:12%;border-radius:100% 0 0 100%;background:radial-gradient(circle at 100% 50%,rgba(47,203,255,.36),transparent 72%); }
 .home-atmosphere-orb-two { width:165px;height:300px;left:0;top:54%;border-radius:0 100% 100% 0;background:radial-gradient(circle at 0 50%,rgba(117,76,255,.28),transparent 72%); }
 
-body.home-dashboard .home-container {
+body.home-dashboard .home-container,
+body.home-dashboard.has-app-nav .home-container {
   position:relative;
   width:min(100%,920px);
   max-width:920px;
   box-sizing:border-box;
   padding-top:max(11px,calc(env(safe-area-inset-top,0px) + 7px));
+  padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;
 }
 
 /* Brand, balance and player identity */
