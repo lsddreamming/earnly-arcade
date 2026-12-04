@@ -210,6 +210,24 @@ body.games-dashboard #games.compact-catalog-grid > .catalog-tile:has(.game-sessi
   outline-offset: 1px;
 }
 
+.games-dashboard .game-browser-empty-action {
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 7px;
+  padding: 10px 14px;
+  border: 1px solid #70e4e8aa;
+  border-radius: 10px;
+  background: #163f51;
+  color: var(--games-cyan);
+  font: inherit;
+  font-weight: 800;
+}
+
+.games-dashboard .game-browser-empty-action:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
 body.games-dashboard #games.starter-grid > .catalog-tile .game-description {
   color: #e2edfa !important;
 }
