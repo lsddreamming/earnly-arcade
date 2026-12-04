@@ -1,0 +1,182 @@
+{
+  "measuredAt": "2026-12-04T01:08:24.931Z",
+  "engine": "Playwright WebKit",
+  "viewport": "390x844",
+  "method": "Median of seven local cold browser contexts; third-party requests blocked; 800ms settle.",
+  "baseline": {
+    "runs": 7,
+    "medians": {
+      "domContentLoadedMs": 328,
+      "loadMs": 395,
+      "firstContentfulPaintMs": 255,
+      "localResourceCount": 34,
+      "encodedBodyBytes": 1194541,
+      "documentHeight": 1292
+    },
+    "stableWidth": true,
+    "samples": [
+      {
+        "domContentLoadedMs": 420,
+        "loadMs": 480,
+        "firstContentfulPaintMs": 320,
+        "localResourceCount": 34,
+        "encodedBodyBytes": 1346655,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1292
+      },
+      {
+        "domContentLoadedMs": 306,
+        "loadMs": 395,
+        "firstContentfulPaintMs": 245,
+        "localResourceCount": 34,
+        "encodedBodyBytes": 1301095,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1292
+      },
+      {
+        "domContentLoadedMs": 362,
+        "loadMs": 416,
+        "firstContentfulPaintMs": 286,
+        "localResourceCount": 34,
+        "encodedBodyBytes": 1134639,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1292
+      },
+      {
+        "domContentLoadedMs": 311,
+        "loadMs": 373,
+        "firstContentfulPaintMs": 236,
+        "localResourceCount": 33,
+        "encodedBodyBytes": 1280577,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1292
+      },
+      {
+        "domContentLoadedMs": 371,
+        "loadMs": 441,
+        "firstContentfulPaintMs": 257,
+        "localResourceCount": 33,
+        "encodedBodyBytes": 1168987,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1292
+      },
+      {
+        "domContentLoadedMs": 294,
+        "loadMs": 350,
+        "firstContentfulPaintMs": 227,
+        "localResourceCount": 34,
+        "encodedBodyBytes": 1170027,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1292
+      },
+      {
+        "domContentLoadedMs": 328,
+        "loadMs": 386,
+        "firstContentfulPaintMs": 255,
+        "localResourceCount": 33,
+        "encodedBodyBytes": 1194541,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1292
+      }
+    ]
+  },
+  "phase6": {
+    "runs": 7,
+    "medians": {
+      "domContentLoadedMs": 347,
+      "loadMs": 430,
+      "firstContentfulPaintMs": 240,
+      "localResourceCount": 39,
+      "encodedBodyBytes": 1285550,
+      "documentHeight": 1297
+    },
+    "stableWidth": true,
+    "samples": [
+      {
+        "domContentLoadedMs": 358,
+        "loadMs": 434,
+        "firstContentfulPaintMs": 244,
+        "localResourceCount": 39,
+        "encodedBodyBytes": 1216804,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1297
+      },
+      {
+        "domContentLoadedMs": 342,
+        "loadMs": 434,
+        "firstContentfulPaintMs": 236,
+        "localResourceCount": 39,
+        "encodedBodyBytes": 1285550,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1297
+      },
+      {
+        "domContentLoadedMs": 347,
+        "loadMs": 427,
+        "firstContentfulPaintMs": 241,
+        "localResourceCount": 39,
+        "encodedBodyBytes": 1310264,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1297
+      },
+      {
+        "domContentLoadedMs": 352,
+        "loadMs": 430,
+        "firstContentfulPaintMs": 240,
+        "localResourceCount": 38,
+        "encodedBodyBytes": 1031382,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1297
+      },
+      {
+        "domContentLoadedMs": 331,
+        "loadMs": 415,
+        "firstContentfulPaintMs": 233,
+        "localResourceCount": 38,
+        "encodedBodyBytes": 1352808,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1297
+      },
+      {
+        "domContentLoadedMs": 388,
+        "loadMs": 476,
+        "firstContentfulPaintMs": 277,
+        "localResourceCount": 39,
+        "encodedBodyBytes": 1297748,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1297
+      },
+      {
+        "domContentLoadedMs": 323,
+        "loadMs": 408,
+        "firstContentfulPaintMs": 227,
+        "localResourceCount": 39,
+        "encodedBodyBytes": 1109278,
+        "scrollWidth": 390,
+        "viewportWidth": 390,
+        "documentHeight": 1297
+      }
+    ]
+  },
+  "delta": {
+    "domContentLoadedMs": 19,
+    "loadMs": 35,
+    "firstContentfulPaintMs": -15,
+    "localResourceCount": 5,
+    "encodedBodyBytes": 91009,
+    "documentHeight": 5
+  }
+}

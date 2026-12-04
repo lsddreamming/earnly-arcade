@@ -24,11 +24,17 @@
   <link rel="stylesheet" href="rank-discovery.css">
   <link rel="stylesheet" href="home-compact.css?v=9">
   <link rel="stylesheet" href="home-daily-gift.css?v=1">
+  <link rel="stylesheet" href="home-phase-6.css?v=1">
   <style>
     .home-game-art img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
   </style>
 </head>
 <body class="home-dashboard">
+  <div class="home-atmosphere" aria-hidden="true">
+    <span class="home-atmosphere-grid"></span>
+    <span class="home-atmosphere-orb home-atmosphere-orb-one"></span>
+    <span class="home-atmosphere-orb home-atmosphere-orb-two"></span>
+  </div>
   <main class="container home-container">
     <header class="home-arcade-header">
       <div class="home-header-brand">
@@ -108,8 +114,16 @@
 
     <section class="home-explore" aria-label="Arcade shortcuts">
       <nav aria-label="Arcade shortcuts" class="home-shortcuts">
-        <a id="home-coin-shop" href="avatars.html">Arcade Shop</a>
-        <a href="leaderboards.html">Ranks</a>
+        <a id="home-coin-shop" href="avatars.html">
+          <img src="home-shop-icon.svg" width="28" height="28" alt="">
+          <span><strong>Arcade Shop</strong><small>Style your Spud</small></span>
+          <b aria-hidden="true">›</b>
+        </a>
+        <a href="leaderboards.html">
+          <img src="home-ranks-icon.svg" width="28" height="28" alt="">
+          <span><strong>Ranks</strong><small>See top players</small></span>
+          <b aria-hidden="true">›</b>
+        </a>
       </nav>
       <div id="homeChatSlot"></div>
     </section>
@@ -246,6 +260,7 @@
 <script src="home-header.js?v=1"></script>
 <script defer src="home-daily-gift.js?v=1"></script>
 <script src="arcade-chat.js"></script>
+<script defer src="home-phase-6.js?v=1"></script>
 <script>
 // Forward saved links to their new tabs and keep the daily bonus link on Home.
 function revealHomeTarget(){
