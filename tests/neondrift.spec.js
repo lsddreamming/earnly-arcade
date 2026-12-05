@@ -62,7 +62,7 @@ test('Neon Drift starts offline from the Arcade cache before its first visit',as
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
   // Drop origin connections so the service worker sees a real fetch failure.
   online=false;
-  await page.goto(origin+'/neondrift.html');
+  await page.goto(origin+'/neondrift.html',{waitUntil:'domcontentloaded'});
   expect(blockedLaunches).toBeGreaterThan(0);
   await page.locator('#startButton').click();
   await expect(page.locator('#gameStatus')).toHaveText('Running',{timeout:10000});
