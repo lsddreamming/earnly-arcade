@@ -67,7 +67,7 @@ for(const prefix of ['/','/www/']){
   const play=await firstCard.locator('.game-play-button').boundingBox();
   expect(play.y+play.height).toBeLessThanOrEqual(504);
 
-  const toggle=page.getByRole('button',{name:'Filters',exact:true});
+  const toggle=page.locator('#gameFilterToggle');
   const action=page.getByRole('button',{name:'Action',exact:true});
   await expect(toggle).toBeInViewport({ratio:1});
   await expect(action).toBeHidden();
