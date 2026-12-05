@@ -19,3 +19,10 @@
 ## Exact next action
 
 Complete the now-unblocked `games-favorites-empty-state` release record using the verified descendant, send the single approved live update, then inspect the next bounded guest catalog improvement without creating overlapping work.
+
+## Completion update
+
+Live: Favorites now explains how to save games and lets guests return to Fresh picks without reloading, backed by stable mobile Safari release checks.
+PR #591: checks passed, merged and verified live.
+Next: inspecting the guest game catalog for another bounded player-facing improvement.
+No action needed.
