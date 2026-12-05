@@ -12,7 +12,7 @@
 
 ## Trusted selection evidence
 
-A public unauthenticated guest inspection of `https://earnlyarcade.com/games.html` selected the advanced Quick category, reducing the catalog to six games, then collapsed the advanced panel. The live control returned to the unqualified label “Filters” with no visible or accessible indication that an advanced category remained active and no direct reset action. Players can therefore mistake the narrowed catalog for the full library and must reopen the panel and infer that pressing the selected category again is the way to clear it.
+A public unauthenticated guest inspection of `https://earnlyarcade.com/games.html` selected the advanced Quick category, reducing the catalog to six games, then collapsed the advanced panel. The live control returned to the unqualified label “Filters” with no textual or accessible indication that an advanced category remained active and no direct reset action; its subtle color treatment is not announced and does not identify what remains applied. Players can therefore mistake the narrowed catalog for the full library and must reopen the panel and infer that pressing the selected category again is the way to clear it.
 
 Current `main` confirms that the toggle label and accessible name remain static while the active advanced category lives only inside the hidden panel. Open same-repository PRs and changed paths were checked first. Stale draft PR #471 also lists `games.html`, but its patch only adds the separate Spuddy Defense catalog entry and is not configured automation work; this task will not reuse its branch or alter that game scope. Studio drafts remain separate and hidden.
 
