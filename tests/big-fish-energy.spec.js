@@ -105,3 +105,27 @@ test('start screen provides standard static information links without covering g
   await open(page);await page.locator('.site-links summary').click();await expect(page.locator('.public-footer')).toBeVisible();
   await expect(page.locator('.public-footer a[href="support.html"]')).toBeVisible();await start(page);await expect(page.locator('.public-footer')).toBeHidden();
 });
+
+test('Space starts a focused dive and boosts while the player steers by pointer', async ({page}) => {
+  await frozen(page);
+  await open(page);
+  await page.locator('#start').focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#hud')).toBeVisible();
+  const sea = await page.locator('#sea').boundingBox();
+  await page.mouse.move(sea.x + sea.width * .85, sea.y + sea.height * .5);
+  await page.mouse.down();
+  await page.keyboard.down('Space');
+  await page.clock.runFor(400);
+  const moving = await page.evaluate(() => {
+    const {boosting, player} = window.__fishTestGame.state;
+    return {boosting, vx: player.vx, energy: player.boost};
+  });
+  expect(moving.boosting).toBe(true);
+  expect(moving.vx).toBeGreaterThan(0);
+  expect(moving.energy).toBeLessThan(1);
+  await page.keyboard.up('Space');
+  await page.clock.runFor(200);
+  expect(await page.evaluate(() => window.__fishTestGame.state.boosting)).toBe(false);
+  await page.mouse.up();
+});
