@@ -446,6 +446,8 @@ test('Home Daily Gift updates the signed-in wallet only after the receipt and us
   await expect(page.locator('#dailyGiftMessage')).toBeEmpty();
   await expect(page.locator('#points')).toHaveText('50');
   await expect(page.locator('#dailyGiftMessage')).toHaveText('+10 Arcade Coins added');
+  await page.waitForTimeout(2300);
+  await expect(page.locator('#dailyGiftMessage')).toHaveText('+10 Arcade Coins added');
   await expect(page.locator('#dailyGift')).toHaveAttribute('data-state', 'claimed');
   await expect(page.locator('.daily-gift-coin')).toHaveCount(0);
   await expect(page.locator('#bonusText')).toHaveText(/Next gift in 01:25:/);
