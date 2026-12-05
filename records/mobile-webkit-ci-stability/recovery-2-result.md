@@ -4,15 +4,18 @@
 - Pull request: #591
 - Previous head: `d82c37f3aa99c826cf1017ad1a3e9e982fd085d7`
 - Corrected head: `2177bd1196a68275389a099bcc1c0c90ede32424`
-- Failed workflow: `47463295141`
-- Failed jobs: `145494118309` mobile WebKit shard 2/3; `145494118431` desktop Chromium
-- Result state: correction-pushed-checks-pending
-- Recorded at: `2026-12-05T02:24Z`
+- Initial failed workflow: `47463295141`
+- Final verification workflow: `47467207681`
+- Final failed jobs: `145506834562` desktop Chromium; `145506834599` mobile WebKit shard 2/3
+- Result state: correction-failed-recovery-exhausted
+- Recorded at: `2026-12-05T02:59Z`
 
-The two failed jobs reproduced one deterministic Daily Gift cross-tab harness mismatch. The test now observes the lost-receipt error before another tab can trigger normal focus/status refresh, then requires the recovered tab's successful `+10 Arcade Coins added` confirmation to remain visible beyond the former 2.2-second auto-clear window. The test still verifies one stable claim key, exactly two idempotent requests, unchanged 50-coin balance, claimed state, and reload reconciliation.
+Recovery 2 changed only `tests/mobile-density.spec.js`: it observes the lost-receipt error before another tab can trigger normal focus/status refresh, then requires the recovered tab's successful `+10 Arcade Coins added` confirmation to remain visible beyond the former 2.2-second auto-clear window. The test still verifies one stable claim key, exactly two idempotent requests, unchanged 50-coin balance, claimed state, and reload reconciliation.
 
-Only `tests/mobile-density.spec.js` changed. No product code, reward semantics, retries, workflow configuration, timeouts, assertions unrelated to the approved confirmation behavior, or security/account logic changed. No failed workflow was manually rerun; the new head must earn a fresh full workflow set.
+The final exact-head core workflow `47467207681` passed simulation/contracts and mobile WebKit shards 1/3 and 3/3, but desktop Chromium and mobile WebKit shard 2/3 both failed the same assertion, including each built-in retry: `tests/mobile-density.spec.js:493` expected the first tab's `Couldn’t confirm` message while the status region remained empty for the full assertion window. Every specialized exact-head workflow passed. The result is not a proven transient infrastructure failure, so no rerun is permitted.
+
+Both approved corrective slots are now used. PR #591 was not merged and no deployment was started.
 
 ## Exact next action
 
-Fetch PR #591 and every pull-request workflow/job for exact head `2177bd1196a68275389a099bcc1c0c90ede32424`. Ignore all earlier-head results. Stay quiet while checks are pending. Because both corrective slots are now used, stop and record a blocker for any new deterministic failure or unclassified infrastructure result. If all applicable exact-head workflows/jobs, reviews, statuses, and branch rules pass, perform only the normal expected-head merge, then verify descendant main QA, authoritative Pages publication, live routes/assets, and post-deploy mobile WebKit.
+Leave PR #591 open and unchanged. Wait for Justin to authorize one additional narrowly scoped corrective slot to diagnose and correct only the remaining Daily Gift lost-receipt test/interaction, or for direction to close PR #591 without merging. Do not rerun, push, merge, or deploy before that authorization.
