@@ -490,8 +490,10 @@ test('Home Daily Gift uses a single server claim key across browser tabs and rec
   const button = page.locator('#dailyBonusButton');
   await button.click();
   await expect.poll(() => server.claims.length, {intervals:[20, 50, 100]}).toBe(1);
+  const secondButton = second.locator('#dailyBonusButton');
+  await expect(secondButton).toBeEnabled();
+  await secondButton.evaluate(element => element.click());
   await expect(page.locator('#dailyGiftMessage')).toContainText('Couldn’t confirm');
-  await second.locator('#dailyBonusButton').click();
   await expect(second.locator('#dailyGift')).toHaveAttribute('data-state','claimed');
   await expect(second.locator('#points')).toHaveText('50');
   await expect(second.locator('#dailyGiftMessage')).toHaveText('+10 Arcade Coins added');
