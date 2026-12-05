@@ -4,9 +4,14 @@ async function frozenClock(page){
   await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
   await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
 }
-async function practice(page){await page.goto('/spuddy-turf.html');await page.locator('[data-mode="practice"]').click();await page.locator('#start').click();await expect(page.locator('#status')).toHaveText('SAFE AT HOME');}
+async function expectSafeStart(page) {
+  // Practice leaves home in about half a second. Observe the short window
+  // during normal play without relying on the default one-second poll.
+  await expect.poll(() => page.locator('#status').textContent(), {intervals: [50]}).toBe('SAFE AT HOME');
+}
+async function practice(page){await page.goto('/spuddy-turf.html');await page.locator('[data-mode="practice"]').click();await page.locator('#start').click();await expectSafeStart(page);}
 test('phone onboarding fits and pad plus pause controls have 44px targets',async({page},info)=>{for(const width of [320,390,440]){await page.setViewportSize({width,height:844});await page.goto('/spuddy-turf.html');await expect(page.locator('#start')).toBeInViewport();expect(await page.locator('#intro').evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);for(const button of await page.locator('[data-dir]').all()){const r=await button.boundingBox();expect(r.width).toBeGreaterThanOrEqual(44);expect(r.height).toBeGreaterThanOrEqual(44);}const pause=page.locator('#pause');await expect(pause).toHaveAttribute('aria-label','Pause match');await expect(pause.locator('.pause-icon')).toHaveAttribute('aria-hidden','true');await expect(pause.locator('.pause-icon > span')).toHaveCount(2);const pauseBox=await pause.boundingBox();expect(pauseBox.width).toBeGreaterThanOrEqual(44);expect(pauseBox.height).toBeGreaterThanOrEqual(44);await page.screenshot({path:info.outputPath('spuddy-turf-'+width+'.png')});}});
-test('practice starts, pauses without advancing, resumes and offers one results screen',async({page},info)=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));await practice(page);await expect(page.locator('#time')).not.toHaveText('3:00');await page.locator('#pause').click();await expect(page.locator('#pausePanel')).toBeVisible();const clock=await page.locator('#time').innerText();await page.waitForTimeout(500);await expect(page.locator('#time')).toHaveText(clock);await page.locator('#resume').click();await expect(page.locator('#pausePanel')).toBeHidden();await page.locator('[data-dir="1"]').click();await expect(page.locator('#time')).not.toHaveText(clock);await page.locator('#pause').click();await page.locator('#quit').click();await expect(page.locator('#result')).toBeVisible();await expect(page.locator('#pausePanel')).toBeHidden();await expect(page.locator('#reason')).toContainText('Match ended');await page.locator('#replay').click();await expect(page.locator('#result')).toBeHidden();await expect(page.locator('#status')).toHaveText('SAFE AT HOME');await page.locator('#pause').click();await page.screenshot({path:info.outputPath('spuddy-turf-paused.png')});expect(errors).toEqual([]);});
+test('practice starts, pauses without advancing, resumes and offers one results screen',async({page},info)=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));await practice(page);await expect(page.locator('#time')).not.toHaveText('3:00');await page.locator('#pause').click();await expect(page.locator('#pausePanel')).toBeVisible();const clock=await page.locator('#time').innerText();await page.waitForTimeout(500);await expect(page.locator('#time')).toHaveText(clock);await page.locator('#resume').click();await expect(page.locator('#pausePanel')).toBeHidden();await page.locator('[data-dir="1"]').click();await expect(page.locator('#time')).not.toHaveText(clock);await page.locator('#pause').click();await page.locator('#quit').click();await expect(page.locator('#result')).toBeVisible();await expect(page.locator('#pausePanel')).toBeHidden();await expect(page.locator('#reason')).toContainText('Match ended');await page.locator('#replay').click();await expect(page.locator('#result')).toBeHidden();await expectSafeStart(page);await page.locator('#pause').click();await page.screenshot({path:info.outputPath('spuddy-turf-paused.png')});expect(errors).toEqual([]);});
 test('swipe input and background pause remain usable',async({page})=>{await practice(page);const box=await page.locator('#turf').boundingBox();await page.mouse.move(box.x+120,box.y+100);await page.mouse.down();await page.mouse.move(box.x+120,box.y+160);await page.mouse.up();await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await expect(page.locator('#pausePanel')).toBeVisible();await page.locator('#resume').click();await expect(page.locator('#pausePanel')).toBeHidden();await expect(page.locator('#time')).not.toHaveText('3:00');});
 test('landscape keeps canvas and pause controls accessible',async({page},info)=>{await page.setViewportSize({width:844,height:390});await practice(page);await expect(page.locator('#pause')).toBeInViewport();await expect(page.locator('#turf')).toBeInViewport();await page.locator('#pause').click();await expect(page.locator('#resume')).toBeInViewport();await page.screenshot({path:info.outputPath('spuddy-turf-landscape.png')});});
 test('catalog search finds the free solo game',async({page})=>{await page.goto('/games.html');await page.locator('[data-filter=all]').click();const card=page.locator('[data-game="spuddyTurf"]');await expect(card).toBeVisible();await expect(card.locator('a[href="spuddy-turf.html"]')).toBeVisible();});
@@ -60,4 +65,29 @@ test('live Turf trail cues point toward owned land, pause safely and keep phone 
  await page.locator('#resume').click();
  await expect(page.locator('#pausePanel')).toBeHidden();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('island renderer draws a frozen match consistently with reduced motion', async ({page}, info) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/spuddy-turf.html');
+  const comparison = await page.evaluate(() => {
+    const engine = window.SpuddyTurfEngine;
+    const state = engine.create({seed:123, mode:'classic'});
+    const canvas = document.getElementById('turf');
+    // Stage the coastline and two crews in one view for visual review.
+    Object.assign(state.actors[0], {px:3,x:3,py:35,y:35});
+    Object.assign(state.actors[1], {px:7,x:7,py:34,y:34});
+    const renderer = window.SpuddyTurfRenderer.create(canvas);
+    renderer.reset(state);
+    const initialState = JSON.stringify(state);
+    renderer.draw(state);
+    const first = canvas.toDataURL();
+    renderer.event({type:'cut',id:2,x:7,y:34});
+    renderer.draw(state);
+    return {stable:first===canvas.toDataURL(),unchanged:initialState===JSON.stringify(state)};
+  });
+  expect(comparison).toEqual({stable:true,unchanged:true});
+  await page.locator('#intro').evaluate(el=>el.hidden=true);
+  await page.locator('#turf').screenshot({path:info.outputPath('spuddy-turf-coast.png')});
 });

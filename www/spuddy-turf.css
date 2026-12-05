@@ -32,3 +32,35 @@ body.playing .public-footer{display:none}
 @media(prefers-reduced-motion:reduce){
  .arena.trail-exposed,.arena.trail-danger{transition:none!important}
 }
+
+/* Coastal match presentation. The active controls keep their phone geometry. */
+:root{--ink:#fff5d9;--muted:#a8c7bd;--blue:#80dfeb;--line:#b5dbbe30}
+body{background:radial-gradient(ellipse at 50% 15%,#285952,#153a3c 52%,#102e32);color:var(--ink);font-family:system-ui,-apple-system,sans-serif}
+.heading h1{font-family:Georgia,serif;font-size:clamp(32px,6vw,44px);font-weight:900;letter-spacing:-.055em;text-shadow:0 2px #062f38}
+.heading h1 em{color:#e7c279;font-style:italic}
+.arena{border-radius:18px;border:2px solid #a6af81;background:#549f9c;box-shadow:0 4px 0 #102c2c,0 12px 30px #061b246b}
+.hud{padding:5px 2px}.hud .goal-track span{color:#bdd7cd}.hud progress{height:7px}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#32a6bb,#93f0cf)}
+.timer strong,.hud strong{color:#fff2cc}
+.panel{background:#1034376b;backdrop-filter:none;padding:12px}
+.panel-card{color:#254747;background:#fff1cd;border:1px solid #fff6da;border-radius:16px;overflow:hidden;box-shadow:0 4px 0 #a38e67,0 14px 26px #14333163;padding:0 16px 12px}
+#islandArt{width:calc(100% + 32px);height:auto;aspect-ratio:720/206;margin:0 -16px 9px;pointer-events:none;border-bottom:3px solid #e0cb94}
+.panel h2{font:900 clamp(25px,4vw,34px)/1.04 Georgia,serif;letter-spacing:-.055em;color:#24494a;margin:6px 0}
+.panel p,.compact p{color:#385956;margin:6px auto}
+.panel .tip{color:#576854}
+.panel .eyebrow,.panel .free-note,.result-stats span{color:#596b60}
+.mode-picker{margin:10px 0 9px}.mode-picker button{background:#e7e5c9;border:1px solid #b0b49a;color:#355551}
+.mode-picker button.selected{background:#d1e9cf;color:#154c46;border-color:#428c75;box-shadow:inset 0 -2px #8bb9a0}
+.mode-picker small{color:#47695d}
+.primary{background:linear-gradient(#ffdb88,#f1ba5f);color:#423323;border:1px solid #ba8c47;border-bottom:3px solid #ad7841;box-shadow:0 2px 0 #b39e7140}
+.panel-card.compact{padding:20px 16px 14px;border-top:6px solid #e4bc73}
+.secondary{color:#375754;border-color:#a9b79f;background:#e8e8d1}
+.back-link,.result-stats strong{color:#226c65}
+.rank{color:#c2d8cf;background:#102f32;border-bottom:2px solid var(--c)}
+.dpad button,.pause{color:#f8ebc9;background:linear-gradient(#346159,#244a47);border:1px solid #5a8071;box-shadow:inset 0 -3px #193b39}
+.dpad button.held,.dpad button:active{background:#397c73;color:white}
+.control-hint #trailGuide,.keyboard-note{color:#b4cdbe}.toast{background:#153e3fe8;color:#fff1ce}
+@media(max-height:650px) and (orientation:landscape){#islandArt{max-height:67px}.panel-card{max-width:315px}.panel p{margin:4px auto}}
+@media(orientation:portrait){
+ .playing .arena{aspect-ratio:auto;height:clamp(200px,calc(100dvh - 265px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),720px)}
+}
