@@ -55,5 +55,20 @@
     }
     return events;
   }
-  return {width, height, baseSpeed, maxSpeed, speedFor, widthFor, placePaddle, step};
+  function landingX(ball, paddleY) {
+    if (!ball || !Number.isFinite(paddleY) || !Number.isFinite(ball.x) || !Number.isFinite(ball.y) ||
+        !Number.isFinite(ball.r) || !Number.isFinite(ball.dx) || !Number.isFinite(ball.dy) ||
+        ball.r <= 0 || ball.dy <= 0) return null;
+    const contactY = paddleY - ball.r;
+    if (ball.y >= contactY) return null;
+    const time = (contactY - ball.y) / ball.dy;
+    if (!Number.isFinite(time) || time <= 0) return null;
+    const corridor = width - ball.r * 2;
+    if (corridor <= 0) return null;
+    const period = corridor * 2;
+    const raw = ball.x + ball.dx * time - ball.r;
+    const folded = ((raw % period) + period) % period;
+    return ball.r + (folded <= corridor ? folded : period - folded);
+  }
+  return {width, height, baseSpeed, maxSpeed, speedFor, widthFor, placePaddle, landingX, step};
 });
