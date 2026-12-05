@@ -117,6 +117,7 @@
           <button type="button" class="game-filter" data-filter="classic" aria-pressed="false">Classic</button>
           <button type="button" class="game-filter" data-filter="strategy" aria-pressed="false">Strategy</button>
           <button type="button" class="game-filter" data-filter="brain" aria-pressed="false">Brain</button>
+          <button type="button" class="game-filter game-filter-clear" id="gameFilterClear" hidden>Clear filters</button>
         </div>
       </div>
     </section>
@@ -417,6 +418,7 @@
       return (gameTags[info.key] || []).includes(activeGameFilter);
     }
 
+    const advancedGameFilters = new Set(['new','action','quick','classic','strategy','brain']);
     function syncDiscoveryControls() {
       document.querySelectorAll('#gameFilters [data-filter]').forEach(item => {
         const selected = item.dataset.filter === activeGameFilter;
@@ -428,6 +430,11 @@
         item.classList.toggle('active', selected);
         item.setAttribute('aria-pressed', String(selected));
       });
+      const hasAdvancedFilter = advancedGameFilters.has(activeGameFilter);
+      filterToggle.textContent = hasAdvancedFilter ? 'Filters (1)' : 'Filters';
+      filterToggle.setAttribute('aria-label', hasAdvancedFilter ? 'Filters, 1 active' : 'Filters');
+      filterToggle.classList.toggle('active', hasAdvancedFilter);
+      filterClear.hidden = !hasAdvancedFilter;
     }
 
     function render() {
@@ -661,6 +668,7 @@
     const gameFilters = document.getElementById('gameFilters');
     const filterToggle = document.getElementById('gameFilterToggle');
     const moreFilters = document.getElementById('gameMoreFilters');
+    const filterClear = document.getElementById('gameFilterClear');
     filterToggle.addEventListener('click', () => {
       moreFilters.hidden = !moreFilters.hidden;
       filterToggle.setAttribute('aria-expanded', String(!moreFilters.hidden));
@@ -671,6 +679,14 @@
         filterToggle.click();
         filterToggle.focus();
       }
+    });
+    filterClear.addEventListener('click', () => {
+      activeGameFilter = 'all';
+      gameSearchText = '';
+      gameSearch.value = '';
+      syncDiscoveryControls();
+      render();
+      filterToggle.focus();
     });
 
     document.getElementById('gamePlayPaths').addEventListener('click', event => {

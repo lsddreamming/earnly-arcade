@@ -133,6 +133,10 @@ body.games-dashboard .game-filter-row {
   display: none;
 }
 
+.games-dashboard .game-filter-clear {
+  grid-column: 1 / -1;
+}
+
 body.games-dashboard .game-filter-row .game-filter {
   min-height: 38px !important;
   padding: 5px 3px !important;
