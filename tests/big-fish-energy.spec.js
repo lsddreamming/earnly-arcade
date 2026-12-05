@@ -81,7 +81,7 @@ test('big bite feedback explains growth and voluntary finish saves without a fak
   await page.clock.runFor(200);
   await expect(page.locator('#biteFeedback')).toContainText('BIG BITE!');
   await expect(page.locator('#biteFeedback')).toHaveText(/BIG BITE! \+[0-9.]+%/);
-  expect(await page.locator('#biteFeedback').evaluate(el=>Number(getComputedStyle(el).opacity))).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('#biteFeedback').evaluate(el => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0);
   const actualSize=await page.evaluate(()=>window.__fishTestGame.state.player.size);
   await page.locator('#pause').click();await page.locator('#endDive').click();
   await expect(page.locator('#pauseSheet')).toBeHidden();await expect(page.locator('#resultSheet')).toBeVisible();
