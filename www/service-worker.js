@@ -1,4 +1,4 @@
-const CACHE_NAME = 'earnly-games-favorites-empty-20261204';const CORE_ASSETS = [
+const CACHE_NAME = 'earnly-mobile-webkit-ci-stability-20261205';const CORE_ASSETS = [
  './star-defender.css?v=3','./star-defender-scene.js?v=1','./star-defender-flight.js?v=1',
  './lane-runner.css?v=1','./shape-fit.css?v=1','./shape-fit-rules.js?v=1','./mini-games.js?v=depth-polish-1',
  './spuddy-turf.html','./spuddy-turf.css?v=1','./spuddy-turf-engine.js?v=1','./spuddy-turf-renderer.js?v=1','./spuddy-turf.js?v=1',
@@ -8,7 +8,7 @@ const CACHE_NAME = 'earnly-games-favorites-empty-20261204';const CORE_ASSETS = [
  './shop-polish.css',
  './coin-pack-starter.svg','./coin-pack-plus.svg','./coin-pack-vault.svg',
  './shop-two.css','./shop-bundles.js','./shop-two.js','./shop-presence.js','./battle-style.js',
- './rank-discovery.css', './home-daily-gift.css?v=1', './home-daily-gift.js?v=1',
+ './rank-discovery.css', './home-daily-gift.css?v=1', './home-daily-gift.js?v=2',
  './home-phase-6.css?v=1', './home-phase-6.js?v=1', './home-shop-icon.svg', './home-ranks-icon.svg', './home-chat-icon.svg',
  './arcade-chat.js','./arcade-chat.css','./potato-rig.js',
   './app-surfaces.css',

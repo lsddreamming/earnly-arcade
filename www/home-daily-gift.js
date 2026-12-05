@@ -97,7 +97,7 @@
     const coinTarget = document.getElementById('points');
     message.textContent = '+' + amount + ' Arcade Coins added';
     clearTimeout(confirmationEnd);
-    confirmationEnd = setTimeout(() => { message.textContent = ''; }, 2200);
+    confirmationEnd = null;
     Arcade.feedback('catch-coin');
     if (!coinTarget || Arcade.reducedMotionEnabled() || matchMedia('(prefers-reduced-motion: reduce)').matches ||
         !Element.prototype.animate) return;
