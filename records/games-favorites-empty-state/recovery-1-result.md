@@ -6,11 +6,19 @@
 - Workflow run: `47449342391`
 - Recovery attempt: 2
 - Rerun job: `145467656309` — `smoke (mobile-webkit, shard 2/3)`
-- Result state: pending
-- Recorded at: `2026-12-05T00:35Z`
+- Result state: settled-failure
+- Recorded at: `2026-12-05T01:28Z`
 
-GitHub accepted the single failed-job rerun. The workflow is in progress on the same exact merge SHA. The previously successful simulation, desktop Chromium, mobile WebKit 1/3, and mobile WebKit 3/3 jobs remain successful in the latest attempt. No code changed and no second workflow or deployment was created.
+The single permitted transient failed-job rerun completed with failure on the same exact merge SHA. The original attempt's sole Neon Drift offline-cache navigation timeout did not recur. Instead, attempt 2 reported:
+
+- deterministic failure after Playwright's internal retry: `tests/neon-slice.spec.js:180`, expected `#sliceHeading` to be `New personal best!` but received `Ready to slice?`;
+- one recovered flaky assertion: `tests/mobile-density.spec.js:433`, Daily Gift message was initially empty before passing on retry;
+- 217 other tests passed, including the Neon Drift suite that had failed in attempt 1.
+
+This changed, unrelated failure set disproves the original task-regression hypothesis and is classified as unclassified mobile-WebKit CI instability. The checked-in control file requires stopping for unclassified infrastructure and forbids another retry. No code, deployment, workflow, or additional recovery was created.
+
+The authoritative Pages-after-QA run `47461248688` was skipped because main QA did not succeed, so exact merge `e01882d82e70834f72a29b0b784cdc4378c58af9` is not deployment-verified.
 
 ## Exact next action
 
-On the next wake-up, fetch the control file and durable records first. Verify workflow run `47449342391` attempt 2 and job `145467656309`. If it succeeds, update this result as settled-success and verify the authoritative Pages-after-QA workflow and deployment for exact merge SHA `e01882d82e70834f72a29b0b784cdc4378c58af9`. If it fails, update this result as settled-failure, do not retry again, and record the exact blocker.
+Do not rerun or create a corrective PR for this queue item. Await Justin's direction or a separately authorized CI-stabilization task. If that work later produces a successful exact-merge main QA result, resume authoritative Pages correlation and live verification before claiming completion.
