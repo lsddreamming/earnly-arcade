@@ -641,7 +641,19 @@
           action.textContent = 'Browse fresh picks';
           empty.append(title, guidance, action);
         } else {
-          empty.innerHTML = '<strong>No games found</strong><span>Try another search or category.</span>';
+          const title = document.createElement('strong');
+          title.textContent = 'No games found';
+          const guidance = document.createElement('span');
+          guidance.textContent = 'Try another search or category.';
+          empty.append(title, guidance);
+          if (gameSearchText) {
+            const action = document.createElement('button');
+            action.className = 'game-browser-empty-action';
+            action.type = 'button';
+            action.dataset.emptyAction = 'clear-search';
+            action.textContent = 'Clear search';
+            empty.append(action);
+          }
         }
         root.append(empty);
       }
@@ -684,8 +696,18 @@
     });
 
     document.getElementById('games').addEventListener('click', event => {
-      const action = event.target.closest('[data-empty-action="fresh-picks"]');
+      const action = event.target.closest('[data-empty-action]');
       if (!action) return;
+      if (action.dataset.emptyAction === 'clear-search') {
+        activeGameFilter = 'all';
+        gameSearchText = '';
+        gameSearch.value = '';
+        syncDiscoveryControls();
+        render();
+        gameSearch.focus();
+        return;
+      }
+      if (action.dataset.emptyAction !== 'fresh-picks') return;
       activeGameFilter = 'starter';
       gameSearchText = '';
       gameSearch.value = '';
