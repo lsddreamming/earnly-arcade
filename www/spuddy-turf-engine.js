@@ -11,7 +11,7 @@ function create({seed=Date.now(),mode='classic'}={}){
 function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296;}
 function area(s,id){let n=0;for(const v of s.grid)if(v===id)n++;return n/N*100;}
 function turn(s,dir){const a=s.actors[0];if(!s.ended&&Number.isInteger(dir)&&dir>=0&&dir<4&&(dir+2)%4!==a.dir)a.next=dir;}
-function eliminate(s,a,why,killer){if(!a.alive)return;a.alive=false;for(let i=0;i<N;i++){if(s.grid[i]===a.id)s.grid[i]=0;if(s.trails[i]===a.id)s.trails[i]=0;}a.path=[];s.events.push({type:'cut',id:a.id,x:a.x,y:a.y});if(killer===1&&a.id!==1)s.cuts++;if(a.id===1){s.ended=true;s.reason=why;}else a.respawn=s.time+4;}
+function eliminate(s,a,why,killer){if(!a.alive)return;a.alive=false;for(let i=0;i<N;i++){if(s.grid[i]===a.id)s.grid[i]=0;if(s.trails[i]===a.id)s.trails[i]=0;}a.path=[];s.events.push({type:'cut',id:a.id,killer,x:a.x,y:a.y});if(killer===1&&a.id!==1)s.cuts++;if(a.id===1){s.ended=true;s.reason=why;}else a.respawn=s.time+4;}
 function close(s,a){
  const before=area(s,a.id);for(const p of a.path){s.grid[p]=a.id;s.trails[p]=0;}a.path=[];
  // Boundary flood fill: only this actor's territory blocks the exterior.

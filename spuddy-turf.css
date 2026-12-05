@@ -64,3 +64,9 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#32a6bb,#93f0c
 @media(orientation:portrait){
  .playing .arena{aspect-ratio:auto;height:clamp(200px,calc(100dvh - 265px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),720px)}
 }
+
+.toast[data-kind="claim"],.toast[data-kind="cut"]{
+ max-width:calc(100% - 24px);width:max-content;white-space:normal;text-align:center;
+ border:1px solid #9fe8dc;background:#133e3f;color:#e6fff6;
+}
+.toast[data-kind="cut"]{border-color:#ffce85;background:#483321;color:#ffe9b9}
