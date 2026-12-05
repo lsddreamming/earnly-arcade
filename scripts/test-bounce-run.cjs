@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {create,wave,arc,speedFor}=require('../bounce-run-engine.js');
+const {create,wave,arc,speedFor,hazardCueStrength}=require('../bounce-run-engine.js');
 function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 test('Bounce Run starts briskly and accelerates every clear without speed drops',()=>{
   const g=create(()=>.5);
@@ -87,4 +87,17 @@ test('cleared hazards travel offscreen without rescoring or delaying the next wa
   for(let i=0;i<50;i++)g.step();
   assert.equal(s.obstacles.length,0,'Cleanup happens after the full hazard exits left');
   assert.equal(s.cleared,1);assert.equal(s.alive,true);
+});
+
+test('hazard cue strength warns before entry and clears outside the approach window',()=>{
+  assert.equal(hazardCueStrength(null),0);
+  assert.equal(hazardCueStrength([{x:390,w:20,speed:3}]),1);
+  assert.equal(hazardCueStrength([{x:410,w:20,speed:3}]),.5);
+  assert.equal(hazardCueStrength([{x:330,w:20,speed:3}]),.5);
+  assert.equal(hazardCueStrength([{x:300,w:20,speed:3}]),0);
+  assert.equal(hazardCueStrength([{x:250,w:20,speed:3}]),0);
+  assert.equal(hazardCueStrength([{x:390,w:20,speed:3,passed:true}]),0);
+  assert.equal(hazardCueStrength([{x:390,w:20,speed:3}],16),.6);
+  assert.equal(hazardCueStrength([{x:390,w:0,speed:3}]),0);
+  assert.equal(hazardCueStrength([{x:390,w:20,speed:3}],Infinity),0);
 });

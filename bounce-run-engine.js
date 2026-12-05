@@ -35,6 +35,22 @@
       // even at maximum speed. Waves never catch up to each other.
       delay:Math.max(12,arc.land+14-300/speed)+random()*22};
   }
+  function hazardCueStrength(obstacles,cameraX=0){
+    if(!Array.isArray(obstacles))return 0;
+    const offset=Number(cameraX);
+    if(!Number.isFinite(offset))return 0;
+    let nearest=Infinity;
+    for(const obstacle of obstacles){
+      if(!obstacle||obstacle.passed===true)continue;
+      const x=Number(obstacle.x),width=Number(obstacle.w);
+      if(!Number.isFinite(x)||!Number.isFinite(width)||width<=0||x+width<=0)continue;
+      nearest=Math.min(nearest,x+offset);
+    }
+    if(!Number.isFinite(nearest)||nearest<=300||nearest>=430)return 0;
+    const entering=(nearest-300)/60;
+    const approaching=(430-nearest)/40;
+    return Math.max(0,Math.min(1,entering,approaching));
+  }
   function create(random=Math.random){
     const s={y:GROUND,vy:0,obstacles:[],distance:0,travel:0,speed:speedFor(0),cleared:0,alive:true,buffer:0,wait:36,ticks:0,jumps:0,lands:0};
     function jump(){if(!s.alive)return false;s.buffer=7;if(s.y>=GROUND){s.vy=JUMP;s.buffer=0;s.jumps++;return true;}return false;}
@@ -59,5 +75,5 @@
     }
     return {state:s,jump,step};
   }
-  return {create,wave,speedFor,arc,STEP,GROUND};
+  return {create,wave,speedFor,hazardCueStrength,arc,STEP,GROUND};
 });

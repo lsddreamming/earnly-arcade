@@ -264,3 +264,28 @@ for(const path of ['/mini.html?game=bounceRun','/www/mini.html?game=bounceRun'])
   expect(errors).toEqual([]);
  });
 }
+
+for(const path of ['/mini.html?game=bounceRun','/www/mini.html?game=bounceRun']){
+ test('Bounce Run previews an approaching hazard and hides the cue while paused '+path,async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const errors=await open(page,path);
+  await page.evaluate(()=>{
+    testBounce.step=()=>{};
+    Object.assign(testBounce.state,{y:349,vy:0,travel:0,wait:10000,obstacles:[{x:390,w:20,speed:3.25}]});
+  });
+  const cuePixels=()=>page.evaluate(()=>{
+    const pixels=document.querySelector('#surface canvas').getContext('2d').getImageData(300,276,55,44).data;
+    let red=0;
+    for(let i=0;i<pixels.length;i+=4)if(pixels[i]>110&&pixels[i]>pixels[i+1]*1.35&&pixels[i]>pixels[i+2]*1.15)red++;
+    return red;
+  });
+  await expect.poll(cuePixels).toBeGreaterThan(70);
+  await page.locator('#earnlyPauseButton').click();
+  await expect.poll(cuePixels).toBeLessThan(20);
+  await page.getByRole('button',{name:/Resume/}).click();
+  await expect.poll(cuePixels).toBeGreaterThan(70);
+  await page.evaluate(()=>{testBounce.state.obstacles[0].x=260;});
+  await expect.poll(cuePixels).toBeLessThan(20);
+  expect(errors).toEqual([]);
+ });
+}

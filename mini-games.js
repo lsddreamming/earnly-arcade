@@ -403,7 +403,7 @@
       }
     }
 
-    let y=349,vy=0,obstacles=[],distance=0,cleared=0,alive=false,raf=null,last=0,readyUntil=0,queuedJump=false,lastClearAt=0,combo=0,bestCombo=0,levelFlashUntil=0,levelFlashText='',trail=[];
+    let y=349,vy=0,obstacles=[],distance=0,cleared=0,alive=false,raf=null,last=0,readyUntil=0,queuedJump=false,lastClearAt=0,combo=0,bestCombo=0,levelFlashUntil=0,levelFlashText='',trail=[],visualPaused=false;
 
     function runLevel(){return 1+Math.floor(cleared/5)}
     function stageName(){
@@ -507,6 +507,17 @@
       ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='900 15px system-ui';ctx.fillText(stageName(),35,36);
       ctx.fillStyle='#bce2ef';ctx.font='800 9px system-ui';ctx.fillText('LEVEL '+runLevel()+'  ·  NEXT IN '+(5-cleared%5)+' CLEARS',35,51);
       for(let i=0;i<5;i++)fill(i<cleared%5?'#9bffcd':'#ffffff30',35+i*28,60,22,4,2);
+      const hazardCue=!visualPaused&&now>=readyUntil?BounceRunEngine.hazardCueStrength(obstacles,cameraX):0;
+      if(hazardCue>0){
+        const lift=reduced?0:Math.sin(now/150)*2;
+        ctx.save();
+        ctx.globalAlpha=.42+hazardCue*.58;
+        fill('#4c1d2fee',302,278+lift,50,38,12);
+        ctx.strokeStyle='#ffb59f';ctx.lineWidth=1.5;ctx.strokeRect(306,282+lift,42,30);
+        ctx.textAlign='center';ctx.fillStyle='#fff7ed';ctx.font='900 8px system-ui';ctx.fillText('HAZARD',327,293+lift);
+        ctx.fillStyle='#ff7b7b';ctx.beginPath();ctx.moveTo(327,299+lift);ctx.lineTo(339,307+lift);ctx.lineTo(327,315+lift);ctx.closePath();ctx.fill();
+        ctx.restore();
+      }
       ctx.save();ctx.translate(cameraX,0);
       // Red crystal hazards share the exact existing obstacle footprint.
       obstacles.forEach(o=>{
@@ -722,12 +733,16 @@
 
     return {
       start(){
-        y=349;vy=0;obstacles=[];distance=0;cleared=0;lastClearAt=0;combo=0;bestCombo=0;levelFlashUntil=0;levelFlashText='';trail=[];queuedJump=false;last=0;alive=true;accum=0;landAt=0;clearAt=0;
+        y=349;vy=0;obstacles=[];distance=0;cleared=0;lastClearAt=0;combo=0;bestCombo=0;levelFlashUntil=0;levelFlashText='';trail=[];queuedJump=false;last=0;alive=true;accum=0;landAt=0;clearAt=0;visualPaused=false;
         jumpAt=0;
         readyUntil=performance.now()+1900;
         ui(0,0);
         draw();
         raf=requestAnimationFrame(loop);
+      },
+      setPaused(paused){
+        visualPaused=!!paused;
+        draw();
       },
       adjustPauseTime(ms){
         const pausedFor=Math.max(0,Number(ms)||0);
@@ -739,6 +754,7 @@
       },
       stop(){
         alive=false;
+        visualPaused=false;
         physics.state.alive=false;
         queuedJump=false;
         vy=0;
@@ -835,6 +851,7 @@
     pause:()=>{
       miniPaused=true;
       pauseStartedAt=performance.now();
+      if(engine&&typeof engine.setPaused==='function')engine.setPaused(true);
     },
     resume:()=>{
       if(pauseStartedAt){
@@ -849,6 +866,7 @@
       }
       pauseStartedAt=0;
       miniPaused=false;
+      if(engine&&typeof engine.setPaused==='function')engine.setPaused(false);
     }
   });
 
