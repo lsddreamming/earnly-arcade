@@ -120,3 +120,23 @@ test('Reactor Dive rush and recovery change actual descent pace without extra sc
  expect(rush.speed).toBeGreaterThan(recovery.speed);expect(rush.score).toBe(5);expect(recovery.score).toBe(8);expect(rush.art).not.toBe(recovery.art);
  expect(errors).toEqual([]);
 });
+
+
+test('Spiral Drop next-gap aim stays current through clears and lifecycle changes',async({page})=>{
+ const errors=await open(page);
+ const aim=page.locator('.spiral-steering-track');
+ const read=()=>aim.evaluate(el=>({hidden:el.getAttribute('aria-hidden'),label:el.getAttribute('aria-label'),target:parseFloat(el.parentElement.style.getPropertyValue('--gap-aim'))}));
+ for(const [gap,direction,target] of [[72,'left',15.4],[180,'center',50],[288,'right',84.6]]){
+  await page.evaluate(gap=>{const s=testSpiral.state;s.rows=[{id:0,y:s.y+180,gap,w:100,passed:false}];},gap);
+  await page.clock.runFor(20);
+  const cue=await read();expect(cue.hidden).toBe(null);expect(cue.label).toContain('Next gap '+direction);expect(cue.target).toBeCloseTo(target,1);
+ }
+ await page.evaluate(()=>{const s=testSpiral.state;s.wait=0;s.x=72;s.vy=88;s.rows=[{id:0,y:s.y+13,gap:72,w:100,passed:false},{id:1,y:s.y+193,gap:288,w:100,passed:false}];});
+ await page.clock.runFor(600);
+ await expect(page.locator('.spiral-feedback')).toContainText(/DROP|CENTERED/);
+ const afterClear=await read();expect(afterClear.label).toContain('Next gap right');expect(afterClear.target).toBeCloseTo(84.6,1);
+ await page.locator('#earnlyPauseButton').click();await expect(aim).toHaveAttribute('aria-hidden','true');await expect(page.locator('.spiral-control-zone')).toHaveAttribute('data-aim','false');
+ await page.getByRole('button',{name:/Resume/}).click();await page.clock.runFor(20);await expect(aim).not.toHaveAttribute('aria-hidden','true');
+ await page.evaluate(()=>{testSpiral.state.alive=false;});await page.clock.runFor(20);await expect(aim).toHaveAttribute('aria-hidden','true');
+ expect(errors).toEqual([]);
+});

@@ -9,22 +9,31 @@
     const ctx=canvas.getContext('2d');
     const progress=document.createElement('div');progress.className='spiral-route';progress.innerHTML='<div><strong class="spiral-zone">Prism Well</strong><span class="spiral-goal"></span></div><progress max="10" value="0" aria-label="Depth goal progress"></progress><div><span class="spiral-feedback" role="status">Slide toward the first gap</span><span class="spiral-best"></span></div><div class="spiral-flow" role="meter" aria-label="Centered drops toward Flow" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span class="spiral-flow-label">BUILD YOUR FLOW</span><span class="spiral-flow-pips" aria-hidden="true"><i></i><i></i><i></i></span><strong>0 / 3</strong></div>';
     surface.replaceChildren(canvas,progress);
-    const pad=document.createElement('div');pad.className='spiral-control-zone';pad.innerHTML='<strong>↔ DRAG TO STEER</strong><small>Slide here or across the shaft</small><span class="spiral-steering-track" aria-hidden="true"><i></i></span>';surface.after(pad);
+    const pad=document.createElement('div');pad.className='spiral-control-zone';pad.dataset.aim='false';pad.innerHTML='<strong>↔ DRAG TO STEER</strong><small>Slide here or across the shaft</small><span class="spiral-steering-track" role="img" aria-hidden="true"><i></i><b aria-hidden="true"></b></span>';surface.after(pad);
     const dock=document.createElement('div');dock.className='spiral-session-controls';pad.after(dock);
     const parked=[];
     for(const id of ['earnlyPauseButton','earnlyQuitButton']){const button=document.getElementById(id);if(button){const marker=document.createComment('spiral control home');button.before(marker);parked.push({button,marker});dock.append(button);}}
     let H=530,raf=null,last=0,alive=false,camera=-140,pointer=null,lastX=0,trail=[],sparks=[],rings=[],announcement=null,shards=[],gateBreaks=new Map(),cue='Slide toward the first gap',cueUntil=0,lastScore=-1,lastZone='',oldBest=Number(Arcade.best('spiralDrop')?.value)||0,pbShown=false,finalized=false;
     const held=new Set(),reduced=Arcade.reducedMotionEnabled?.()||false;
-    const zoneEl=progress.querySelector('.spiral-zone'),goalEl=progress.querySelector('.spiral-goal'),bar=progress.querySelector('progress'),feedback=progress.querySelector('.spiral-feedback'),bestEl=progress.querySelector('.spiral-best'),flowEl=progress.querySelector('.spiral-flow'),flowLabel=flowEl.querySelector('.spiral-flow-label'),flowCount=flowEl.querySelector('strong'),pips=[...flowEl.querySelectorAll('i')];
+    const zoneEl=progress.querySelector('.spiral-zone'),goalEl=progress.querySelector('.spiral-goal'),bar=progress.querySelector('progress'),feedback=progress.querySelector('.spiral-feedback'),bestEl=progress.querySelector('.spiral-best'),flowEl=progress.querySelector('.spiral-flow'),flowLabel=flowEl.querySelector('.spiral-flow-label'),flowCount=flowEl.querySelector('strong'),pips=[...flowEl.querySelectorAll('i')],steeringTrack=pad.querySelector('.spiral-steering-track');
     let flowKey='';
     bestEl.textContent=oldBest?'BEST '+oldBest+' ROWS':'CENTER 3 IN A ROW FOR FLOW';
     function resize(){const r=canvas.getBoundingClientRect();H=Math.max(1,360*r.height/Math.max(1,r.width));const dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(360*dpr);canvas.height=Math.round(H*dpr);lighting=null;ctx.setTransform(dpr,0,0,dpr,0,0);if(!s.ticks)camera=-H*.25;draw();}
     const observer=new ResizeObserver(resize);observer.observe(canvas);
     function label(text,seconds=1.1){cue=text;cueUntil=s.time+seconds;if(feedback.textContent!==text)feedback.textContent=text;}
+    function syncAim(){
+      const next=s.rows.find(r=>!r.passed),active=alive&&s.alive&&!isPaused()&&next;
+      pad.dataset.aim=String(Boolean(active));
+      if(!active){steeringTrack.setAttribute('aria-hidden','true');steeringTrack.removeAttribute('aria-label');return;}
+      const percent=Math.max(0,Math.min(100,(next.gap-24)/312*100)),direction=next.gap<140?'left':next.gap>220?'right':'center';
+      pad.style.setProperty('--gap-aim',percent+'%');
+      steeringTrack.removeAttribute('aria-hidden');
+      steeringTrack.setAttribute('aria-label','Next gap '+direction+', '+Math.round(percent)+' percent across');
+    }
     function update(){
       const flowing=s.flowUntil>s.time&&s.alive,key=s.streak+':'+flowing;
       if(flowKey!==key){flowKey=key;flowEl.dataset.active=String(flowing);flowEl.setAttribute('aria-valuenow',Math.min(3,s.streak));flowEl.setAttribute('aria-valuetext',flowing?'Flow active, '+s.streak+' centered drops':Math.min(3,s.streak)+' of 3 centered drops');flowLabel.textContent=flowing?'FLOW ACTIVE':s.streak>=3?'KEEP CENTERING':'BUILD YOUR FLOW';flowCount.textContent=s.streak>=3?'×'+s.streak:s.streak+' / 3';pips.forEach((p,i)=>p.classList.toggle('lit',i<s.streak));}
-      pad.style.setProperty('--steering',((s.x-24)/312*100)+'%');
+      pad.style.setProperty('--steering',((s.x-24)/312*100)+'%');syncAim();
       if(lastScore!==s.score){ui(s.score,1+Math.floor(s.score/5));lastScore=s.score;const goal=nextGoal(s.score,oldBest);goalEl.textContent=(goal.label==='BEAT YOUR BEST'?'BEST':'GOAL')+' · '+goal.n+' ROWS';bar.max=goal.n;bar.value=s.score;}
       const zone=E.zone(s.score);if(zone.name!==lastZone){lastZone=zone.name;zoneEl.textContent=zone.name;surface.style.setProperty('--spiral-color',zone.color);if(s.score)label(zone.name.toUpperCase(),1.6);}
       if(s.time>cueUntil){const next=s.rows.find(r=>!r.passed),text=s.score<2?'Slide toward the gap':s.streak>=3?'CENTERED ×'+s.streak+' · KEEP YOUR FLOW':s.streak?'CENTERED ×'+s.streak+' · '+(3-s.streak)+' TO FLOW':next?'Next gap '+(next.gap<140?'← LEFT':next.gap>220?'RIGHT →':'↓ CENTER'):'Keep your flow';if(feedback.textContent!==text)feedback.textContent=text;}
@@ -217,7 +226,7 @@
     function onKey(e){if(!alive||isPaused()||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName))return;const dir=e.key==='ArrowLeft'?'left':e.key==='ArrowRight'?'right':null;if(dir){e.preventDefault();held.add(dir);}}
     function onUp(e){if(e.key==='ArrowLeft')held.delete('left');if(e.key==='ArrowRight')held.delete('right');}
     document.addEventListener('keydown',onKey);document.addEventListener('keyup',onUp);window.addEventListener('blur',clearInput);
-    return {start(){alive=true;resize();update();draw();raf=requestAnimationFrame(loop);},adjustPauseTime(){last=0;clearInput();},stop(){alive=false;cancelAnimationFrame(raf);observer.disconnect();clearInput();document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onUp);window.removeEventListener('blur',clearInput);for(const {button,marker} of parked){marker.replaceWith(button);}pad.remove();dock.remove();}};
+    return {start(){alive=true;resize();update();draw();raf=requestAnimationFrame(loop);},setPaused(){clearInput();syncAim();},adjustPauseTime(){last=0;clearInput();syncAim();},stop(){alive=false;syncAim();cancelAnimationFrame(raf);observer.disconnect();clearInput();document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onUp);window.removeEventListener('blur',clearInput);for(const {button,marker} of parked){marker.replaceWith(button);}pad.remove();dock.remove();}};
   }
   window.SpiralDropGame={create,idle,nextGoal};
 })();

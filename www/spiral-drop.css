@@ -59,6 +59,10 @@ html body.mini-spiralDrop.game-active .game-meta{grid-row:2!important}
 html body.mini-spiralDrop.game-active .spiral-control-zone{position:relative;overflow:hidden;padding-bottom:6px!important}
 .spiral-steering-track{position:absolute;bottom:4px;left:14px;right:14px;height:3px;border-radius:5px;background:#164b652a;pointer-events:none}
 .spiral-steering-track i{position:absolute;left:var(--steering,50%);top:-2px;transform:translateX(-50%);width:22px;height:7px;border-radius:5px;background:#145371;border:1px solid #d4ffff}
+.spiral-steering-track b{position:absolute;left:var(--gap-aim,50%);top:-6px;transform:translateX(-50%);width:16px;height:13px;border:2px solid #ffe3a1;border-top:0;border-bottom:0;border-radius:4px;opacity:0;box-shadow:0 0 8px #ffd48688}
+.spiral-steering-track b::after{content:'';position:absolute;left:50%;top:4px;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#ffe3a1;box-shadow:0 0 7px #ffd486}
+.spiral-control-zone[data-aim="true"] .spiral-steering-track b{opacity:1}
+@media(prefers-reduced-motion:reduce){.spiral-steering-track b,.spiral-steering-track b::after{animation:none!important;transition:none!important}}
 html body.mini-spiralDrop.game-active .spiral-control-zone.steering{box-shadow:inset 0 0 0 2px #e0ffff,0 0 20px #71e2ed22}
 @media(max-height:650px){.spiral-route .spiral-flow{padding-top:3px;min-height:12px}.spiral-flow-label{font-size:7px}}
 
