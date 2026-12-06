@@ -1,0 +1,5 @@
+# Perfect Drop recovery 1 result
+
+- 2026-12-06: GitHub Actions run `47666515507`, push on main at `ca960c0f6bf4753ba8acc567bd6788ca781b5b24`, attempt 2 completed successfully. All five jobs passed: simulations/contracts, desktop Chromium, and mobile WebKit shards 1/3, 2/3, 3/3. The six other main push QA workflows also passed.
+- The resulting authoritative Pages workflow_run `47674079555` for this SHA failed in its publish job at `actions/deploy-pages`. It uploaded artifact `github-pages-1` (ID `15997937163`, 10,815,020 bytes), which GitHub's artifact API lists, but the deploy action reported undefined artifact metadata/size. Published catalog WebKit was skipped. The earlier Pages run `47670769196` was skipped for failed QA attempt 1.
+- Exact next action: reconcile any newer Pages deployment or retry, then use at most the remaining recovery slot for a justified full Pages workflow retry if available. A failed-job-only retry is unsafe here because the workflow names the upload artifact by run attempt. Do not claim live publication or start the next game until the exact deployment and live checks pass.
