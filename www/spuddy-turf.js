@@ -1,4 +1,4 @@
-(()=>{'use strict';const E=SpuddyTurfEngine,$=id=>document.getElementById(id),renderer=SpuddyTurfRenderer.create($('turf'));let mode='classic',state=E.create({mode}),phase='ready',last=0,raf=0,toastUntil=0,pointer=null,countdown=0,audio=null,sound=false,lastHud=0;
+(()=>{'use strict';const E=SpuddyTurfEngine,$=id=>document.getElementById(id),renderer=SpuddyTurfRenderer.create($('turf')),HOME_DIRECTION={RIGHT:0,DOWN:1,LEFT:2,UP:3},DIRECTION_NAMES=['right','down','left','up'];let mode='classic',state=E.create({mode}),phase='ready',last=0,raf=0,toastUntil=0,pointer=null,countdown=0,audio=null,sound=false,lastHud=0;
 const safeGet=k=>{try{return localStorage.getItem(k);}catch{return null;}},safeSet=(k,v)=>{try{localStorage.setItem(k,String(v));}catch{}};
 sound=safeGet('spuddyTurfSound')==='1';
 SpuddyTurfRenderer.banner($('islandArt'));
@@ -6,6 +6,8 @@ function soundUI(){$('sound').textContent=sound?'♫ On':'♫ Off';$('sound').se
 function tone(type){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const notes=type==='claim'?[440,660,880]:type==='cut'?[160,100]:[330];notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.07;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.055,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.17);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.18);});}catch{}}
 $('sound').onclick=()=>{sound=!sound;safeSet('spuddyTurfSound',sound?1:0);soundUI();if(sound)tone('start');else audio?.suspend().catch(()=>{});};
 function hud(){const risk=E.trailStatus(state),edge=phase==='running'&&risk.edge;
+const homeDirection=phase==='running'&&risk.exposed&&risk.home?HOME_DIRECTION[risk.homeDirection]:undefined;
+document.querySelectorAll('[data-dir]').forEach(button=>{const direction=Number(button.dataset.dir),homeward=direction===homeDirection;button.classList.toggle('homeward',homeward);button.setAttribute('aria-label','Go '+DIRECTION_NAMES[direction]+(homeward?' · toward blue territory':''));});
 $('status').classList.toggle('danger',edge||phase==='running'&&risk.nearbyRival);
 $('status').classList.toggle('warning',phase==='running'&&risk.exposed&&!risk.nearbyRival);
 $('arena').classList.toggle('trail-danger',phase==='running'&&risk.nearbyRival);

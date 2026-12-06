@@ -70,3 +70,13 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#32a6bb,#93f0c
  border:1px solid #9fe8dc;background:#133e3f;color:#e6fff6;
 }
 .toast[data-kind="cut"]{border-color:#ffce85;background:#483321;color:#ffe9b9}
+/* Keep the fastest route home on the steering pad while the local trail is exposed. */
+.dpad button.homeward{
+ color:#fff8d6;background:linear-gradient(#4f9181,#28645e);border-color:#c4fbff;
+ outline:2px solid #c4fbff;outline-offset:2px;
+ box-shadow:inset 0 -3px #173f3c,0 0 0 3px #0f334d,0 0 16px #8defff99;
+}
+.dpad button.homeward.held,.dpad button.homeward:active{
+ color:#fff8d6;background:linear-gradient(#5aa191,#34766e);border-color:#e7fdff;
+}
+@media(prefers-reduced-motion:reduce){.dpad button.homeward{transition:none!important}}

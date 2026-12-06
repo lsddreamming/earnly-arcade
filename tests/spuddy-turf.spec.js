@@ -156,3 +156,35 @@ test('cut feedback credits the player and stays quiet for a bot cut', async ({pa
     }
   }
 });
+
+test('exposed trail cues the matching home direction on phone controls', async ({page}, info) => {
+  const directionIndex={RIGHT:'0',DOWN:'1',LEFT:'2',UP:'3'};
+  await frozenClock(page);
+  for (const width of [320,390,440]) {
+    await page.setViewportSize({width,height:844});
+    await page.goto('/spuddy-turf.html');
+    await page.locator('[data-mode="practice"]').click();
+    await page.locator('#start').click();
+    await page.clock.fastForward(2100);
+    await expect(page.locator('#status')).toHaveText('SAFE AT HOME');
+    await page.clock.runFor(1250);
+    await expect(page.locator('#status')).toHaveText('TRAIL EXPOSED');
+    const guide=await page.locator('#trailGuide').textContent();
+    const direction=Object.keys(directionIndex).find(name=>guide.endsWith(name));
+    expect(direction).toBeTruthy();
+    const homeward=page.locator('[data-dir].homeward');
+    await expect(homeward).toHaveCount(1);
+    await expect(homeward).toHaveAttribute('data-dir',directionIndex[direction]);
+    await expect(homeward).toHaveAttribute('aria-label',new RegExp('^Go (up|right|down|left) · toward blue territory$'));
+    await expect(page.locator('[data-dir]:not(.homeward)')).toHaveCount(3);
+    for (const button of await page.locator('[data-dir]:not(.homeward)').all()) {
+      await expect(button).toHaveAttribute('aria-label',/^Go (up|right|down|left)$/);
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if(width===390) await page.screenshot({path:info.outputPath('spuddy-turf-home-direction.png')});
+    await page.locator('#pause').click();
+    await expect(page.locator('[data-dir].homeward')).toHaveCount(0);
+    await expect(page.locator('[data-dir][aria-label*="toward blue territory"]')).toHaveCount(0);
+    await page.locator('#quit').click();
+  }
+});
