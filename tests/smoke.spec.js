@@ -1031,8 +1031,10 @@ test('Coin Catch uses five persistent strikes instead of instant bomb death', as
   await expect(page.locator('#coinCatchExit')).toBeVisible();
 
   const source = await (await page.request.get('/coincatch.html')).text();
-  expect(source).toContain("if(!d.bomb && addMiss(1,'🪙 Missed coin'))return");
-  expect(source).toContain("if(d.bomb){if(addMiss(2,'💣 Bomb caught'))return;continue}");
+  expect(source).toContain('let missedCoins=0,missedX=0');
+  expect(source).toContain('if(!d.bomb){missedCoins++;missedX+=Math.max(55,Math.min(305,d.x));}');
+  expect(source).toContain('if(addMiss(missedCoins,reason))return');
+  expect(source).toContain("if(d.bomb){if(addMiss(2,'💣 Bomb caught','bomb'))return;continue}");
   expect(source).not.toContain("if(d.bomb){finish(true);return}");
 });
 

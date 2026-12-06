@@ -48,6 +48,35 @@ for(const path of ['/coincatch.html','/www/coincatch.html']){
   await expect(page.locator('#coinCatchExit')).toBeInViewport();
   await page.screenshot({path:test.info().outputPath('coin-catch-sky-vault-live.png')});
  });
+ test('Coin Catch groups same-frame missed-coin feedback '+path,async({page})=>{
+  await page.route('https://**',r=>r.abort());
+  await page.addInitScript(()=>localStorage.setItem('arcadeOnboardingSeen','1'));
+  await page.goto(path);
+  const state=await page.evaluate(()=>{
+   const feedback=[];
+   Arcade.feedback=kind=>feedback.push(kind);
+   Arcade.gameResult=()=>{};
+   const settle=(startingMisses,count)=>{
+    reset();running=true;misses=startingMisses;missesEl.textContent=String(misses);feedback.length=0;
+    const now=performance.now();lastFrame=now;lastSpawn=now;
+    drops=Array.from({length:count},(_,i)=>({x:65+i*70,y:canvas.height+30,r:12,speed:0,bomb:false}));
+    loop(now);cancelAnimationFrame(animation);animation=null;
+    return {misses,running,tip:catchLiveTip.textContent,cue:catchEffects[0]?.text,feedback:[...feedback]};
+   };
+   const single=settle(0,1);
+   const cluster=settle(0,3);
+   const terminal=settle(4,2);
+   reset();running=true;feedback.length=0;
+   const bombEnded=addMiss(2,'💣 Bomb caught','bomb');
+   const bomb={misses,running,tip:catchLiveTip.textContent,feedback:[...feedback],ended:bombEnded};
+   running=false;
+   return {single,cluster,terminal,bomb};
+  });
+  expect(state.single).toMatchObject({misses:1,running:true,tip:'🪙 Missed coin · 1/5 strikes',cue:'Miss · +1 strike',feedback:['catch-miss']});
+  expect(state.cluster).toMatchObject({misses:3,running:true,tip:'🪙 3 coins missed · 3/5 strikes',cue:'3 missed · 3/5 strikes',feedback:['catch-miss']});
+  expect(state.terminal).toMatchObject({misses:5,running:false,tip:'🪙 2 coins missed · 5/5 strikes',cue:'2 missed · 5/5 strikes',feedback:['catch-miss','fail']});
+  expect(state.bomb).toMatchObject({misses:2,running:true,tip:'💣 Bomb caught · 2/5 strikes',feedback:['catch-bomb'],ended:false});
+ });
 }
 
 test('Coin Catch desktop keeps Pause and Quit visible and resumes a locked session',async({page})=>{
