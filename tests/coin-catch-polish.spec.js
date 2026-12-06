@@ -74,7 +74,7 @@ for(const path of ['/coincatch.html','/www/coincatch.html']){
   });
   expect(state.single).toMatchObject({misses:1,running:true,tip:'🪙 Missed coin · 1/5 strikes',cue:'Miss · +1 strike',feedback:['catch-miss']});
   expect(state.cluster).toMatchObject({misses:3,running:true,tip:'🪙 3 coins missed · 3/5 strikes',cue:'3 missed · 3/5 strikes',feedback:['catch-miss']});
-  expect(state.terminal).toMatchObject({misses:5,running:false,tip:'🪙 2 coins missed · 5/5 strikes',cue:'2 missed · 5/5 strikes',feedback:['catch-miss']});
+  expect(state.terminal).toMatchObject({misses:5,running:false,tip:'🪙 2 coins missed · 5/5 strikes',cue:'2 missed · 5/5 strikes',feedback:['catch-miss','fail']});
   expect(state.bomb).toMatchObject({misses:2,running:true,tip:'💣 Bomb caught · 2/5 strikes',feedback:['catch-bomb'],ended:false});
  });
 }
