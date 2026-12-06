@@ -92,6 +92,28 @@ test('island renderer draws a frozen match consistently with reduced motion', as
   await page.locator('#turf').screenshot({path:info.outputPath('spuddy-turf-coast.png')});
 });
 
+test('new territory reveal stays still for reduced motion and then clears', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/spuddy-turf.html');
+  const comparison=await page.evaluate(() => {
+    const engine=window.SpuddyTurfEngine;
+    const state=engine.create({seed:123,mode:'practice'});
+    const renderer=window.SpuddyTurfRenderer.create(document.getElementById('turf'));
+    renderer.reset(state);renderer.draw(state);
+    const baseline=document.getElementById('turf').toDataURL();
+    renderer.event({type:'claim',id:1,x:10,y:20,cells:[engine.index(11,20),engine.index(12,20)]});
+    renderer.draw(state);
+    const visible=document.getElementById('turf').toDataURL();
+    renderer.draw(state,.4);
+    const stable=document.getElementById('turf').toDataURL();
+    renderer.draw(state,.9);
+    const cleared=document.getElementById('turf').toDataURL();
+    return {visible:visible!==baseline,stable:stable===visible,cleared:cleared===baseline};
+  });
+  expect(comparison).toEqual({visible:true,stable:true,cleared:true});
+});
+
 test('cut feedback credits the player and stays quiet for a bot cut', async ({page}) => {
   await frozenClock(page);
   await page.addInitScript(() => {
