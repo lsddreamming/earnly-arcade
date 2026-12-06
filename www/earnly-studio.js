@@ -32,6 +32,7 @@
   let draftId = '';
   let librarySequence = 0;
   let accountSequence = 0;
+  let guestLinkState = null;
   let noticeTimer;
   let pendingRequest = null;
   let accountMessage = '';
@@ -388,7 +389,7 @@
       ? credits + ' Studio Credit' + (credits === 1 ? '' : 's') + (available ? ' · Private pilot' : ' · Image and video generation paused')
       : userId ? 'Signed in · Studio balance unavailable' : 'Sign in with your Earnly testing account';
     byId('balance').textContent = online ? 'Studio balance · ' + credits + ' credits' : '';
-    byId('refresh').hidden = !userId;
+    byId('refresh').hidden = !userId || guestLinkState?.available === true;
     byId('studioAccountOptions').hidden = testingPilot || !!userId;
     byId('admin').hidden = !online || !admin;
     byId('reward').hidden = !(online && adOffer && window.EarnlyNativeAds?.isNative && !window.EarnlyNativeAds.testMode);
@@ -399,19 +400,193 @@
     byId('watch').disabled = byId('cancelAd').disabled = adBusy;
   }
   function empty(text) { const node = element('p', text); node.className = 'empty'; return node; }
-  async function saveMedia(job, url) {
+  function renderGuestLink() {
+    const panel = byId('guestLink');
+    if (!panel) return;
+    const state = guestLinkState;
+    panel.hidden = !state?.available;
+    byId('guestLinkForm').hidden = !!state?.destination || state?.linked === true;
+    byId('guestLinkForm').querySelector('button').disabled = !!state?.busy;
+    byId('guestLinkConfirm').hidden = !state?.destination;
+    byId('guestLinkApply').disabled = byId('guestLinkCancel').disabled = !!state?.busy;
+    byId('guestLinkDestination').textContent = state?.destination ?
+      'Show these guest images in the private Library for ' + state.destination.email + '?' : '';
+    byId('guestLinkStatus').textContent = state?.message || '';
+  }
+  function resetGuestLink() {
+    guestLinkState = null;
+    byId('guestLinkForm')?.reset();
+    renderGuestLink();
+  }
+  async function guestSessionFor(state) {
+    const session = await window.EarnlyCloud.session();
+    if (state !== guestLinkState || session?.user?.id !== state.id ||
+        session.user.is_anonymous !== true || !session.access_token) throw Error();
+    return session;
+  }
+  async function offerGuestLink(account) {
+    if (testingPilot || !byId('guestLink') || account?.is_anonymous !== true ||
+        typeof window.EarnlyCloud.signInForStudioLink !== 'function') return false;
+    if (guestLinkState?.id === account.id && guestLinkState.available) return true;
+    const state = {id:account.id,available:false};
+    guestLinkState = state;
+    try {
+      const session = await guestSessionFor(state);
+      const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio-link?mode=guest',{
+        method:'GET',headers:{Authorization:'Bearer ' + session.access_token}
+      });
+      if (state !== guestLinkState || error || data?.canLink !== true) return false;
+      state.available = true;
+      renderGuestLink();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  byId('guestLinkForm')?.addEventListener('submit',async event => {
+    event.preventDefault();
+    const state = guestLinkState;
+    if (!state?.available || state.busy || state.destination || state.linked) return;
+    const form = event.currentTarget;
+    const {email,password} = form.elements;
+    const enteredEmail = email.value;
+    const enteredPassword = password.value;
+    password.value = '';
+    state.busy = true;
+    state.message = 'Checking your Arcade account…';
+    renderGuestLink();
+    try {
+      await guestSessionFor(state);
+      const {user,session} = await window.EarnlyCloud.signInForStudioLink(enteredEmail,enteredPassword);
+      await guestSessionFor(state);
+      if (user?.is_anonymous !== false || !user.email || !user.email_confirmed_at ||
+          user.id === state.id || session?.user?.id !== user.id || !session.access_token ||
+          !session.refresh_token) throw Error();
+      state.destination = {email:user.email,session};
+      state.message = '';
+    } catch {
+      state.message = 'Couldn’t verify that Arcade account. Check your email and password, then try again.';
+    } finally {
+      state.busy = false;
+      if (state === guestLinkState) {
+        renderGuestLink();
+        if (state.destination) byId('guestLinkApply').focus();
+      }
+    }
+  });
+  byId('guestLinkCancel')?.addEventListener('click',() => {
+    const state = guestLinkState;
+    if (!state?.destination || state.busy) return;
+    state.destination = null;
+    byId('guestLinkForm').reset();
+    renderGuestLink();
+    byId('guestLinkForm').elements.email.focus();
+  });
+  byId('guestLinkApply')?.addEventListener('click',async () => {
+    const state = guestLinkState;
+    const destination = state?.destination?.session;
+    if (!destination || state.busy || state.linked) return;
+    state.busy = true;
+    state.message = 'Linking your guest images…';
+    renderGuestLink();
+    try {
+      const session = await guestSessionFor(state);
+      const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio-link',{
+        headers:{Authorization:'Bearer ' + destination.access_token},
+        body:{guestAccessToken:session.access_token,confirm:true}
+      });
+      if (state !== guestLinkState) return;
+      if (error || data?.linked !== true) {
+        const status = error?.context?.status;
+        if ([401,403,409].includes(status)) state.destination = null;
+        state.message = status === 409 ? 'This guest session already linked an Arcade account.' :
+          status === 401 || status === 403 ? 'A session couldn’t be verified. Check your Arcade account again.' :
+          'Couldn’t confirm the link. Try this same account again.';
+        return;
+      }
+      state.linked = true;
+      state.destination = null;
+      state.message = 'Your guest images are linked. Sign in to Arcade to see them if the Library doesn’t update.';
+      await guestSessionFor(state);
+      await window.EarnlyCloud.adoptStudioLinkedSession(state.id,destination);
+      tell('Guest images linked to your Arcade account.');
+    } catch {
+      if (!state.linked) state.message = 'Couldn’t confirm the link. Try this same account again.';
+    } finally {
+      state.busy = false;
+      if (state === guestLinkState) renderGuestLink();
+    }
+  });
+  async function loadLinkedImages(owner, isCurrent) {
+    const cloud = window.EarnlyCloud;
+    const session = await cloud.session();
+    if (!isCurrent()) return [];
+    if (session?.user?.id !== owner || !session.access_token) throw Error();
+    const {data,error} = await cloud.client.functions.invoke('earnly-studio-link',{
+      method:'GET', headers:{Authorization:'Bearer ' + session.access_token}
+    });
+    if (error || !Array.isArray(data?.images)) throw Error();
+    return data.images;
+  }
+  function renderLinkedImages(images, status = '') {
+    const panel = byId('linkedGuestLibrary');
+    if (!panel) return;
+    const list = byId('linkedGuestImages');
+    const message = byId('linkedGuestStatus');
+    list.replaceChildren();
+    for (const image of images) {
+      const expiration = Date.parse(image.expires_at);
+      if (!(expiration > Date.now())) continue;
+      const card = element('article'); card.className = 'card';
+      card.append(element('h3',image.title || 'Guest image'),element('p',image.prompt));
+      const expiry = element('time',new Date(expiration).toLocaleDateString());
+      expiry.dateTime = image.expires_at;
+      const retention = element('p','Available until ');
+      retention.append(expiry);
+      card.append(retention);
+      let url;
+      try { url = new URL(image.url); } catch {}
+      if (url?.protocol === 'https:') {
+        const preview = element('img');
+        preview.alt = image.prompt;
+        preview.loading = 'lazy';
+        preview.referrerPolicy = 'no-referrer';
+        preview.src = url.href;
+        const actions = element('div'); actions.className = 'actions';
+        const original = element('a','Open original ↗');
+        original.href = url.href; original.target = '_blank'; original.rel = 'noopener noreferrer';
+        actions.append(button('Save or share file',() => saveMedia(image,url.href,true)),original);
+        card.append(preview,actions);
+      } else {
+        card.append(element('p','Preview unavailable. Tap Refresh to try again.'));
+      }
+      list.append(card);
+    }
+    message.textContent = status;
+    message.hidden = !status;
+    panel.hidden = !list.childElementCount && !status;
+  }
+  async function saveMedia(job, url, linked = false) {
     const owner = userId;
     const ownerSequence = accountSequence;
     const sameOwner = () => owner === userId && ownerSequence === accountSequence;
     const requestOptions = {credentials:'omit',referrerPolicy:'no-referrer'};
     try {
+      if (linked && !(Date.parse(job.expires_at) > Date.now())) throw Error();
       let response = await fetch(url, requestOptions);
       if (!sameOwner()) return;
       if ([400,401,403].includes(response.status)) {
-        const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio',{body:{action:'library'}});
+        let rows;
+        if (linked) {
+          rows = await loadLinkedImages(owner,sameOwner);
+        } else {
+          const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio',{body:{action:'library'}});
+          if (error || !Array.isArray(data?.jobs)) throw Error();
+          rows = data.jobs;
+        }
         if (!sameOwner()) return;
-        if (error || !Array.isArray(data?.jobs)) throw Error();
-        const current = data.jobs.find(row => row.id === job.id && row.state === 'ready');
+        const current = rows.find(row => row.id === job.id &&
+          (linked ? Date.parse(row.expires_at) > Date.now() : row.state === 'ready'));
         const fresh = new URL(current?.url);
         if (fresh.protocol !== 'https:' || fresh.href === url) throw Error();
         response = await fetch(fresh.href, requestOptions);
@@ -575,17 +750,21 @@
       }
       list.append(card);
     }
-    if (!list.childElementCount) list.append(empty(online ? 'Your submitted jobs will appear here.' :
+    if (!list.childElementCount) list.append(empty(online ? 'Creations you make while signed in will appear here.' :
       accountMessage || 'AI generation is closed during this preview. Explore your drafts below.'));
   }
   async function refreshLibrary(manual = false) {
-    if (!userId) return;
+    if (!userId || guestLinkState?.available === true) return;
     const sequence = ++librarySequence;
+    const owner = userId;
+    const authSequence = accountSequence;
+    const linkedIsCurrent = () => sequence === librarySequence && owner === userId && authSequence === accountSequence;
     const status = byId('refreshStatus');
     const refresh = byId('refresh');
     const recovery = byId('libraryRecovery');
     const signIn = byId('librarySignIn');
     let accessStatus;
+    let loadLinked = false;
     if (manual) {
       status.hidden = false;
       status.textContent = 'Checking your creations…';
@@ -610,6 +789,7 @@
       prices = data.prices || {}; admin = data.admin === true; adOffer = data.adOffer === true;
       accountMessage = available ? '' : 'Generation is currently paused. Your existing jobs remain in My Library.';
       if (recovery) recovery.hidden = true;
+      loadLinked = !testingPilot && !!byId('linkedGuestLibrary') && data.linkedGuestLibrary === true;
     } catch {
       if (sequence !== librarySequence) return;
       status.hidden = false;
@@ -625,9 +805,21 @@
     }
     refresh.disabled = false;
     refreshControls(); renderLibrary();
+    if (!linkedIsCurrent()) return;
+    if (!loadLinked) {
+      renderLinkedImages([]);
+      return;
+    }
+    try {
+      const images = await loadLinkedImages(owner,linkedIsCurrent);
+      if (linkedIsCurrent()) renderLinkedImages(images);
+    } catch {
+      if (linkedIsCurrent()) renderLinkedImages([],'Couldn’t load your guest images. Tap Refresh to try again.');
+    }
   }
   function selectAccount(current) {
     if (userId === (current?.id || '')) return;
+    resetGuestLink();
     const previous=byId('sandboxStore'),container=previous.cloneNode(false);
     previous.replaceWith(container);
     if(!testingPilot && current?.app_metadata?.studio_billing_tester)import('./earnly-studio-billing.js').then(m=>m.openSandboxStore(container,current)).catch(()=>{container.textContent='Sandbox storefront unavailable.';});
@@ -643,13 +835,24 @@
     refreshControls();
     renderLibrary();
   }
-  async function accountChanged() {
+  async function accountChanged(event) {
     const sequence = ++accountSequence;
+    renderLinkedImages([]);
+    if (event?.detail && (event.detail.session?.user?.id !== guestLinkState?.id ||
+        event.detail.session?.user?.is_anonymous !== true)) resetGuestLink();
     try {
       const current = await window.EarnlyCloud?.user();
       if (sequence !== accountSequence) return;
       selectAccount(current);
-      if (userId) await refreshLibrary();
+      const offer = await offerGuestLink(current);
+      if (sequence !== accountSequence) return;
+      if (offer) {
+        librarySequence++;
+        byId('refreshStatus').hidden = true;
+        if (byId('libraryRecovery')) byId('libraryRecovery').hidden = true;
+        accountMessage = 'Link an Arcade account below to keep access to your guest images until they expire.';
+        refreshControls(); renderLibrary();
+      } else if (userId) await refreshLibrary();
       else { accountMessage = 'Public generation is paused until funded creations are available. You can save this idea on your device.'; refreshControls(); renderLibrary(); }
     } catch {
       if (sequence !== accountSequence) return;

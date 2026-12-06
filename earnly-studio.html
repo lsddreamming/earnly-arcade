@@ -57,6 +57,11 @@
       <div class="section-head"><h2>Creations</h2><button id="refresh" hidden>Refresh</button></div>
       <p id="refreshStatus" role="status" hidden></p>
       <div id="jobs" class="cards"></div>
+      <section id="linkedGuestLibrary" aria-labelledby="linkedGuestHeading" hidden>
+        <div class="section-head"><h2 id="linkedGuestHeading">Images from your guest session</h2></div>
+        <p id="linkedGuestStatus" role="status" hidden></p>
+        <div id="linkedGuestImages" class="cards"></div>
+      </section>
       <aside id="libraryRecovery" class="footnote" aria-label="Library recovery" hidden>
         <p>Created something in the private pilot? Testing uses a separate sign-in.</p>
         <p><a href="earnly-studio.html?pilot=testing#library">Open Testing Library</a></p>
@@ -68,6 +73,23 @@
         <strong>Already have an Earnly Arcade account?</strong>
         <p>Use the same account for Studio. Device drafts stay in this browser.</p>
         <p><a href="account.html">Sign in</a> · <a href="account.html#create-account">Create a free account</a> · <a href="account.html#reset-password">Forgot password?</a></p>
+      </aside>
+      <aside id="guestLink" class="footnote" aria-labelledby="guestLinkHeading" hidden>
+        <div class="section-head"><h2 id="guestLinkHeading">Keep your guest images</h2></div>
+        <p>Link an existing Earnly Arcade account to see these images in its private Library until they expire.</p>
+        <form id="guestLinkForm">
+          <p><label>Earnly Arcade email <input name="email" type="email" autocomplete="username" required></label></p>
+          <p><label>Earnly Arcade password <input name="password" type="password" autocomplete="current-password" required></label></p>
+          <div class="actions"><button type="submit">Check account</button></div>
+        </form>
+        <div id="guestLinkConfirm" hidden>
+          <p id="guestLinkDestination"></p>
+          <div class="actions">
+            <button type="button" id="guestLinkApply">Link to this account</button>
+            <button type="button" id="guestLinkCancel">Use a different account</button>
+          </div>
+        </div>
+        <p id="guestLinkStatus" role="status"></p>
       </aside>
     </section>
     <section id="premium" hidden>
