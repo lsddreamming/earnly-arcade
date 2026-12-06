@@ -6,6 +6,7 @@
   const SOIL = ['', '#137da6', '#8152af', '#be612d', '#59892f'];
   const LIGHT = ['', '#b0f5ff', '#eed1ff', '#ffe1a8', '#e3ffad'];
   const SLANT = -.19, PITCH = .77;
+  const CLAIM_REVEAL_SECONDS = 1.2;
 
   function poly(c, points, color) {
     c.fillStyle = color;
@@ -200,8 +201,10 @@
     let cx=8.5, cy=20.5, effects=[];
     function reset(s) {cx=s.actors[0].x+.5;cy=s.actors[0].y+.5;effects=[];}
     function event(e) {
-      if ((e.type==='cut'||e.type==='claim') && !reduced.matches) {
-        effects.push({x:e.x+.5,y:e.y+.5,id:e.id,cut:e.type==='cut',age:0});
+      const claim=!!(e.type==='claim'&&e.id===1&&Array.isArray(e.cells)&&e.cells.length);
+      if (claim||(e.type==='cut'&&!reduced.matches)) {
+        effects.push({x:e.x+.5,y:e.y+.5,id:e.id,cut:e.type==='cut',claim,age:0,
+          cells:claim?e.cells.slice(0,SIZE*SIZE):[]});
         if(effects.length>12)effects.shift();
       }
     }
@@ -223,6 +226,7 @@
       const reach=width*.5+Math.abs(SLANT)*height*.6+2;
       const x0=Math.max(0,Math.floor(cx-reach)),x1=Math.min(SIZE,Math.ceil(cx+reach));
       const y0=Math.max(0,Math.floor(cy-height*.55)-2),y1=Math.min(SIZE,Math.ceil(cy+height*.45)+3);
+      for(const e of effects)e.age+=dt;
       const sea=c.createLinearGradient(0,0,w,h);
       sea.addColorStop(0,'#266f84');sea.addColorStop(.6,'#49a8ac');sea.addColorStop(1,'#9fd4b9');
       c.fillStyle=sea;c.fillRect(0,0,w,h);
@@ -262,6 +266,17 @@
         if(x===0||s.grid[p-1]!==id)stroke(c,[x+.025,y,x+.025,y+1],LIGHT[id],.075);
         if(y===0||s.grid[p-SIZE]!==id)stroke(c,[x,y+.035,x+1,y+.035],LIGHT[id],.08);
         if(x===SIZE-1||s.grid[p+1]!==id)stroke(c,[x+.96,y,x+.96,y+1],SOIL[id],.12);
+      }
+      // Show exactly what the local player just banked before it settles into
+      // the normal blue patch. Reduced motion keeps one stable, non-pulsing wash.
+      for(const e of effects)if(e.claim&&e.age<CLAIM_REVEAL_SECONDS) {
+        const fade=reduced.matches?1:Math.max(0,1-e.age/CLAIM_REVEAL_SECONDS);
+        c.save();c.globalAlpha=.72*fade;c.fillStyle='#fff0a6';c.strokeStyle='#ffffff';c.lineWidth=.075;
+        for(const p of e.cells){
+          const x=p%SIZE,y=Math.floor(p/SIZE);if(x<x0||x>=x1||y<y0||y>=y1)continue;
+          c.fillRect(x+.075,y+.075,.85,.85);c.strokeRect(x+.075,y+.075,.85,.85);
+        }
+        c.restore();
       }
       // Paint each unbanked run as a continuous raised, glossy cord.
       for(const b of s.actors) {
@@ -328,9 +343,9 @@
           spud(c,x,y,cell*.77,o.id,o.dir,reduced.matches?0:Math.sin(s.time*21+o.id));
         }
       }
-      if(reduced.matches)effects=[];
       for(const e of effects){
-        e.age+=dt;const t=Math.min(1,e.age/.55),x=sx(e.x,e.y),y=sy(e.y);
+        if(reduced.matches)continue;
+        const t=Math.min(1,e.age/.55),x=sx(e.x,e.y),y=sy(e.y);
         c.globalAlpha=1-t;
         if(!e.cut){c.strokeStyle=LIGHT[e.id];c.lineWidth=2.3;c.beginPath();c.ellipse(x,y,cell*(.5+2.4*t),cell*(.32+1.4*t),0,0,TAU);c.stroke();}
         for(let i=0;i<8;i++){
@@ -339,7 +354,7 @@
         }
         c.globalAlpha=1;
       }
-      effects=effects.filter(e=>e.age<.55);
+      effects=effects.filter(e=>e.age<(e.claim?CLAIM_REVEAL_SECONDS:.55));
       minimap(c,s,w,cx,cy,width,height);
     }
     return {reset,event,draw};
