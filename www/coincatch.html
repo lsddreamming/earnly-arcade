@@ -371,12 +371,12 @@
       Arcade.gameResult({icon:'💰',title:result.newBest?'Coin Catch — New Best!':reason?'Coin Catch — Run Over':'Run Complete',badgeText:result.newBest?'🏆 NEW PERSONAL BEST':reason?'❌ 5 STRIKES':'',scoreLabel:'Coins Caught',score,best:result.best.display,coins:earned,result,playsLeft:Arcade.remaining('coinCatch'),game:'coinCatch',
         extra:[...(medalLine?[medalLine]:[]),score>runBest?'✨ '+(score-runBest)+' above your previous best':'🎯 '+(runBest-score+1)+' more catches to beat your best','🏁 Level reached: '+level,'❌ Strikes: '+misses+'/'+MAX_MISSES,'⏱️ Time played: '+Math.max(1,Math.round((performance.now()-earnlyRunStartedAt-totalPausedMs)/1000))+'s','🔥 Best streak: '+bestStreak+' in a row'],onReplay:startGame,onMorePlays:()=>Arcade.out('coinCatch',refreshChrome)});
     }
-    function addMiss(amount,reason){
+    function addMiss(amount,reason,kind='coin'){
       if(!running)return true;
       misses=Math.min(MAX_MISSES,misses+Math.max(1,amount||1));
       missesEl.textContent=String(misses);
       catchMissHud.classList.toggle('danger',misses>=MAX_MISSES-1);
-      streak=0;celebrationUntil=0;refreshChase();Arcade.feedback(amount===2?'catch-bomb':'catch-miss');
+      streak=0;celebrationUntil=0;refreshChase();Arcade.feedback(kind==='bomb'?'catch-bomb':'catch-miss');
       showLiveTip(reason+' · '+misses+'/'+MAX_MISSES+' strikes',1500);
       if(misses>=MAX_MISSES){finish('strikes');return true}
       return false;
@@ -387,6 +387,7 @@
       if(!lastFrame)lastFrame=now;const dt=Math.min(50,Math.max(0,now-lastFrame))/16.67;lastFrame=now;
       if(!lastSpawn||now-lastSpawn<0)lastSpawn=now;
       const interval=Math.max(310,560-(level-1)*40);if(now-lastSpawn>=interval)spawn(now);
+      let missedCoins=0,missedX=0;
       for(let i=drops.length-1;i>=0;i--){
         const d=drops[i];const previousBottom=d.y+d.r;d.y+=d.speed*dt;
         const basketTop=basket.y-7;
@@ -399,13 +400,19 @@
         if(overlapsBasket){
           drops.splice(i,1);
           if(d.bomb){rimBurst(d.x,true);catchFeedback(d.x,basket.y-28,'+2 strikes','#fda4af');}
-          if(d.bomb){if(addMiss(2,'💣 Bomb caught'))return;continue}
+          if(d.bomb){if(addMiss(2,'💣 Bomb caught','bomb'))return;continue}
           score++;celebrateCatch(d.x);scoreEl.textContent=String(score);refreshReward();
         }else if(d.y-d.r>canvas.height){
           drops.splice(i,1);
-          if(!d.bomb)catchFeedback(Math.max(55,Math.min(305,d.x)),468,'Miss · +1 strike','#fda4af');
-          if(!d.bomb && addMiss(1,'🪙 Missed coin'))return;
+          if(!d.bomb){missedCoins++;missedX+=Math.max(55,Math.min(305,d.x));}
         }
+      }
+      if(missedCoins){
+        const resultingMisses=Math.min(MAX_MISSES,misses+missedCoins);
+        const reason=missedCoins===1?'🪙 Missed coin':'🪙 '+missedCoins+' coins missed';
+        const cue=missedCoins===1?'Miss · +1 strike':missedCoins+' missed · '+resultingMisses+'/'+MAX_MISSES+' strikes';
+        catchFeedback(missedX/missedCoins,468,cue,'#fda4af');
+        if(addMiss(missedCoins,reason))return;
       }
       draw();animation=requestAnimationFrame(loop);
     }
