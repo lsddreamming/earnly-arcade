@@ -162,7 +162,9 @@ test('exposed trail cues the matching home direction on phone controls', async (
   await frozenClock(page);
   for (const width of [320,390,440]) {
     await page.setViewportSize({width,height:844});
-    await practice(page);
+    await page.goto('/spuddy-turf.html');
+    await page.locator('[data-mode="practice"]').click();
+    await page.locator('#start').click();
     await page.clock.fastForward(2100);
     await expect(page.locator('#status')).toHaveText('SAFE AT HOME');
     await page.clock.runFor(1250);
