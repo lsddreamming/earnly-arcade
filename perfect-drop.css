@@ -33,3 +33,9 @@ body.mini-perfectDrop .game-result-dialog{background:radial-gradient(ellipse at 
 @media(max-height:650px){html body.mini-perfectDrop.game-active main.container{gap:5px!important}html body.mini-perfectDrop.game-active .page-header h1{font-size:19px!important}.perfect-console{padding:6px 9px;gap:4px}html body.mini-perfectDrop.game-active .perfect-drop-action{min-height:48px!important;height:48px!important}}
 @media(min-width:520px) and (max-height:520px){html body.mini-perfectDrop.game-active main.container{max-width:900px!important;width:100%!important;display:grid!important;grid-template-columns:minmax(0,1fr) 190px;grid-template-rows:auto minmax(0,1fr) 46px;gap:8px!important}html body.mini-perfectDrop.game-active .page-header{grid-column:1/-1!important;grid-row:1!important}html body.mini-perfectDrop.game-active .mini-surface{grid-column:1;grid-row:2/4;height:100%!important}html body.mini-perfectDrop.game-active .perfect-drop-action{grid-column:2;grid-row:2;height:100%!important;min-height:48px!important;font-size:22px!important}.perfect-session-controls{grid-column:2;grid-row:3}}
 @media(prefers-reduced-motion:reduce){.perfect-idle-orb{animation:none}}
+
+/* Match the launch preview to the chamber’s projected geometry. */
+.perfect-idle{perspective:380px;background:radial-gradient(ellipse at 50% 40%,#386879,#0b2038 74%)}
+.perfect-idle-ring{border:9px solid #4df0b8;border-radius:17px;background:#174a51;box-shadow:0 10px 0 #246975,0 17px 0 #0e263c,0 28px 22px #010b1b99;transform:rotateX(49deg) rotateZ(-12deg)}
+.perfect-idle-ring::after{inset:0 50px;border:0;border-radius:3px;background:#ffe29a}
+.perfect-idle-orb{background:radial-gradient(circle at 29% 23%,#fffdec,#ffe4a0 25%,#bc733e 64%,#56324b);box-shadow:0 12px 28px #040c2780}
