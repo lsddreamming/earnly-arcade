@@ -13,6 +13,15 @@ test('1,000 generated rounds offer two complete 200ms catch windows and reaction
   assert.ok(first>=320,JSON.stringify({hits,r,first}));assert.ok(windows.length>=2,JSON.stringify({hits,r,windows}));assert.ok(windows.every(w=>w>=198),JSON.stringify({hits,r,windows}));
  }}assert.equal(modes.size,2);
 });
+test('the opening drop takes tighter timing and the rail speeds up through the run',()=>{
+ const opening=E.round(0,rng(1)),mid=E.round(10,rng(1)),late=E.round(35,rng(1));
+ const catchWindow=r=>(r.w-2*E.RADIUS)/r.speed;
+ assert.ok(catchWindow(opening)<=.55);
+ assert.ok(catchWindow(mid)<catchWindow(opening));
+ assert.ok(catchWindow(late)<=.225);
+ assert.ok(late.speed>mid.speed&&mid.speed>opening.speed);
+ assert.equal(E.round(5,()=>.5).type,'PULSE');
+});
 test('whole-orb edge clearance and gold-center classification use the drawn geometry',()=>{
  const r=E.round(70,rng(2)),safe=r.w/2-E.RADIUS;
  assert.equal(E.landing(r,r.center-safe).hit,true);assert.equal(E.landing(r,r.center+safe).hit,true);assert.equal(E.landing(r,r.center+safe+.01).hit,false);assert.equal(E.landing(r,r.center-safe-.01).hit,false);assert.equal(E.landing(r,r.center).perfect,true);assert.equal(E.landing(r,r.center+safe).perfect,false);
