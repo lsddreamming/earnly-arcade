@@ -48,7 +48,7 @@ for(const path of ['/coincatch.html','/www/coincatch.html']){
   await expect(page.locator('#coinCatchExit')).toBeInViewport();
   await page.screenshot({path:test.info().outputPath('coin-catch-sky-vault-live.png')});
  });
- test('Coin Catch groups same-frame missed-coin feedback ${path}',async({page})=>{
+ test('Coin Catch groups same-frame missed-coin feedback '+path,async({page})=>{
   await page.route('https://**',r=>r.abort());
   await page.addInitScript(()=>localStorage.setItem('arcadeOnboardingSeen','1'));
   await page.goto(path);
