@@ -19,7 +19,13 @@ for(const path of ['/mini.html?game=perfectDrop','/www/mini.html?game=perfectDro
   expect(await page.evaluate(()=>testPerfect.state.phase)).toBe('flight');
   await page.evaluate(()=>{const c=document.querySelector('#surface canvas');for(let i=0;i<4;i++){c.dispatchEvent(new PointerEvent('pointerdown',{pointerId:10+i,isPrimary:i===0,pointerType:'touch',bubbles:true,cancelable:true}));c.dispatchEvent(new PointerEvent('pointerup',{pointerId:10+i,isPrimary:i===0,pointerType:'touch',bubbles:true}));}document.dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',repeat:true,bubbles:true,cancelable:true}));});
   await page.clock.runFor(1100);expect(await page.evaluate(()=>({hits:testPerfect.state.hits,attempts:testPerfect.state.attempts,perfects:testPerfect.state.perfects,phase:testPerfect.state.phase}))).toEqual({hits:1,attempts:1,perfects:1,phase:'aim'});
-  await page.evaluate(()=>{testPerfect.state.x=testPerfect.state.round.center;});await page.keyboard.down('Space');await page.clock.runFor(1300);await page.keyboard.up('Space');await page.clock.runFor(100);
+  await expect(page.locator('.perfect-cue')).toHaveText('PERFECT! · +1 HIT');
+  await page.evaluate(()=>{testPerfect.state.x=testPerfect.state.round.center;});
+  await page.keyboard.down('Space');
+  await expect(page.locator('.perfect-cue')).toHaveText('Watch it land');
+  await expect(page.locator('.perfect-time')).toHaveText('POSITION LOCKED');
+  await expect(page.locator('.perfect-clock')).toHaveJSProperty('value',0);
+  await page.clock.runFor(1300);await page.keyboard.up('Space');await page.clock.runFor(100);
   expect(await page.evaluate(()=>testPerfect.state.attempts)).toBe(2);expect(await page.evaluate(()=>testPerfect.state.hits)).toBe(2);
   await page.evaluate(()=>{const c=document.querySelector('#surface canvas');c.dispatchEvent(new PointerEvent('pointerdown',{pointerId:30,isPrimary:false,pointerType:'touch',bubbles:true}));c.dispatchEvent(new PointerEvent('pointerdown',{pointerId:31,isPrimary:true,pointerType:'mouse',button:2,bubbles:true}));});expect(await page.evaluate(()=>testPerfect.state.phase)).toBe('aim');
   expect(errors).toEqual([]);
