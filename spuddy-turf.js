@@ -14,11 +14,29 @@ $('trailGuide').textContent=phase==='running'&&risk.exposed?
  (risk.nearbyRival?'Protect your trail · return home':risk.home?'Blue land '+risk.homeDistance+' tiles '+risk.homeDirection:'Find your blue patch'):
  'Leave blue land, then loop back to claim it.';
 $('trailGuide').classList.toggle('urgent',phase==='running'&&(edge||risk.nearbyRival));$('ranks').replaceChildren(...E.rank(state).map(r=>{const el=document.createElement('div');el.className='rank'+(!r.alive?' dead':'');el.style.setProperty('--c',SpuddyTurfRenderer.COLORS[r.id]);const dot=document.createElement('i'),name=document.createElement('span'),value=document.createElement('b');name.textContent=r.name;value.textContent=r.area.toFixed(1)+'%';el.append(dot,name,value);return el;}));}
-function toast(text){$('toast').textContent=text;$('toast').classList.add('show');toastUntil=performance.now()+1500;}
+function toast(text, kind=''){const message=$('toast');message.textContent=text;message.dataset.kind=kind;message.classList.add('show');toastUntil=performance.now()+(kind?2200:1500);}
+function matchFeedback(events){
+ const messages=[];
+ let kind='';
+ for(const event of events){
+   renderer.event(event);
+   if(event.type==='claim'&&event.id===1){
+     messages.push('Patch claimed · +'+event.gain.toFixed(1)+'%');
+     kind='claim';
+   }else if(event.type==='cut'&&event.killer===1&&event.id!==1){
+     messages.push('You cut '+state.actors[event.id-1].name);
+     kind=kind||'cut';
+   }
+ }
+ if(messages.length){
+   toast(messages.join(' · '),kind);
+   tone('claim');
+ }
+}
 function stopInput(){pointer=null;document.querySelectorAll('[data-dir]').forEach(b=>b.classList.remove('held'));}
 function finish(){if(phase==='ended')return;phase='ended';stopInput();$('toast').classList.remove('show');$('pause').disabled=true;$('pausePanel').hidden=true;const coverage=state.peak,key='spuddyTurfBest:'+mode,best=Number(safeGet(key)||0),record=coverage>best+.001;safeSet(key,Math.max(best,coverage));$('resultKicker').textContent=record?'NEW PERSONAL BEST':mode==='practice'?'PRACTICE COMPLETE':'MATCH COMPLETE';$('resultTitle').textContent=coverage>=35?'Island royalty.':state.reason.startsWith('Time! You')?'Top of the turf.':'Another patch awaits.';$('reason').textContent=state.reason;$('resultLand').textContent=coverage.toFixed(1)+'%';$('resultCuts').textContent=state.cuts;$('best').textContent=(mode==='practice'?'Practice':'Battle')+' best: '+Math.max(best,coverage).toFixed(1)+'% · '+state.captures+(state.captures===1?' loop closed':' loops closed');$('result').hidden=false;tone('cut');hud();}
-function frame(now){const animate=phase==='running'||phase==='countdown';const elapsed=Math.max(0,(now-last)/1000);let dt=Math.min(.05,elapsed);last=now;if(phase==='countdown'){countdown-=elapsed;const n=Math.ceil(countdown);$('toast').textContent=n>0?String(n):'GO!';$('toast').classList.add('show');if(countdown<=0){phase='running';dt=0;toast('Close a loop. Claim your patch.');}}
- if(phase==='running'){E.tick(state,dt);for(const e of state.events){renderer.event(e);if(e.type==='claim'&&e.id===1){toast('+'+e.gain.toFixed(1)+'% · PATCH CLAIMED');tone('claim');}else if(e.type==='cut'&&e.id!==1){toast('RIVAL TRAIL CUT!');tone('claim');}}if(state.ended)finish();}if(animate)renderer.draw(state,phase==='running'?dt:0);if(phase!=='countdown'&&now>toastUntil)$('toast').classList.remove('show');if(animate&&now-lastHud>100){hud();lastHud=now;}raf=requestAnimationFrame(frame);}
+function frame(now){const animate=phase==='running'||phase==='countdown';const elapsed=Math.max(0,(now-last)/1000);let dt=Math.min(.05,elapsed);last=now;if(phase==='countdown'){countdown-=elapsed;const n=Math.ceil(countdown);$('toast').dataset.kind='';$('toast').textContent=n>0?String(n):'GO!';$('toast').classList.add('show');if(countdown<=0){phase='running';dt=0;toast('Close a loop. Claim your patch.');}}
+ if(phase==='running'){E.tick(state,dt);matchFeedback(state.events);if(state.ended)finish();}if(animate)renderer.draw(state,phase==='running'?dt:0);if(phase!=='countdown'&&now>toastUntil)$('toast').classList.remove('show');if(animate&&now-lastHud>100){hud();lastHud=now;}raf=requestAnimationFrame(frame);}
 function start(){cancelAnimationFrame(raf);state=E.create({mode});renderer.reset(state);phase='countdown';window.EarnlyPlayHistory?.mark('spuddyTurf');countdown=2;stopInput();$('intro').hidden=true;$('result').hidden=true;$('pausePanel').hidden=true;$('pause').disabled=false;document.body.classList.add('playing');tone('start');hud();last=performance.now();raf=requestAnimationFrame(frame);}
 function pause(){if(phase!=='running'&&phase!=='countdown')return;const was=phase;phase='paused';$('pausePanel').dataset.from=was;$('pausePanel').hidden=false;stopInput();audio?.suspend().catch(()=>{});hud();$('resume').focus({preventScroll:true});}
 function resume(){if(phase!=='paused')return;phase=$('pausePanel').dataset.from||'running';$('pausePanel').hidden=true;stopInput();last=performance.now();if(sound)audio?.resume().catch(()=>{});$('pause').focus({preventScroll:true});}
