@@ -35,10 +35,10 @@ test('Shape Fit keeps its time budget, stage progression and next goals',()=>{
 const html=fs.readFileSync('lanerunner.html','utf8');
 function steering(){
   const listeners={};
-  const element=name=>({name,textContent:'',contains:t=>t?.name===name,setPointerCapture(){},releasePointerCapture(){},addEventListener(type,fn){listeners[name+':'+type]=fn;}});
+  const element=name=>({name,textContent:'',disabled:false,dataset:{},classList:{toggle(){}},contains:t=>t?.name===name,setAttribute(){},setPointerCapture(){},releasePointerCapture(){},addEventListener(type,fn){listeners[name+':'+type]=fn;}});
   const elements=Object.fromEntries(['game','laneControlZone','laneLeft','laneRight','lanePosition'].map(n=>[n,element(n)]));
   const document={body:{classList:{contains:()=>false}},getElementById:n=>elements[n],addEventListener(type,fn){listeners['document:'+type]=fn;}};
-  const state={document,canvas:elements.game,laneControlZone:elements.laneControlZone,running:true,starting:false,pauseStartedAt:0,lane:1,targetLane:1,startGame(){},Arcade:{feedback(){},isProtectedGameControlTarget:t=>!!t?.protected,inExpandedGameZone:()=>true}};
+  const state={document,canvas:elements.game,laneControlZone:elements.laneControlZone,laneLeft:elements.laneLeft,laneRight:elements.laneRight,lanes:[72,180,288],laneDangerStartY:280,laneDangerEndY:430,obstacles:[],running:true,starting:false,pauseStartedAt:0,lane:1,targetLane:1,startGame(){},Arcade:{feedback(){},isProtectedGameControlTarget:t=>!!t?.protected,inExpandedGameZone:()=>true}};
   vm.createContext(state);
   vm.runInContext(html.slice(html.indexOf('    function setLane('),html.indexOf('    let earnlyRunStartedAt='))+html.slice(html.indexOf('    let lanePointer='),html.indexOf('    function pauseLaneRunner()')),state);
   const fire=(owner,type,more={})=>listeners[owner+':'+type]({pointerId:1,isPrimary:true,pointerType:'touch',button:0,clientX:100,clientY:100,target:elements[owner],currentTarget:elements[owner],preventDefault(){},...more});
