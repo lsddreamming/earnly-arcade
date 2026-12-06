@@ -74,6 +74,21 @@ for(const prefix of ['/','/www/']){
     expect(Number(await page.locator('#time').textContent())).toBe(Number(before)+1);
     await expect(page.locator('#plays')).toHaveText('2');expect(errors).toEqual([]);
   });
+  test('Lane Runner destination cue stays bounded to nearby active traffic '+prefix,async({page})=>{
+    const errors=await open(page,prefix+'lanerunner.html');
+    const left=page.locator('#laneLeft'),right=page.locator('#laneRight');
+    await page.evaluate(()=>{cancelAnimationFrame(animation);animation=null;obstacles=[{lane:0,y:laneDangerStartY-1,speed:4,variant:1}];syncLaneControls();});
+    await expect(left).toHaveAttribute('data-danger','false');
+    await page.evaluate(()=>{obstacles[0].y=laneDangerStartY;syncLaneControls();});
+    await expect(left).toHaveAttribute('data-danger','true');await expect(left).toHaveAttribute('aria-label','Move left, traffic approaching');
+    await expect(right).toHaveAttribute('data-danger','false');await expect(right).toHaveAttribute('aria-label','Move right');
+    await page.evaluate(()=>{lane=0;targetLane=0;obstacles=[{lane:0,y:laneDangerStartY,speed:4,variant:1}];syncLaneControls();});
+    await expect(left).toBeDisabled();await expect(left).toHaveAttribute('data-danger','false');
+    await page.evaluate(()=>{lane=1;targetLane=1;obstacles=[{lane:0,y:laneDangerStartY,speed:4,variant:1}];syncLaneControls();document.dispatchEvent(new Event('pause'));});
+    await expect(left).toHaveAttribute('data-danger','false');
+    await page.evaluate(()=>{running=false;pauseStartedAt=0;document.body.classList.remove('earnly-game-paused');syncLaneControls();});
+    await expect(left).toHaveAttribute('data-danger','false');expect(errors).toEqual([]);
+  });
   for(const game of ['lanerunner.html','mini.html?game=shapeFit'])test('Countdown interruption starts paused without a second play '+prefix+game,async({page})=>{
     const errors=await open(page,prefix+game,{countdown:true});
     await page.evaluate(()=>document.dispatchEvent(new Event('pause')));await page.clock.runFor(3500);
