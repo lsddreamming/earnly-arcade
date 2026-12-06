@@ -42,22 +42,47 @@ html body.paddlerally-page .game-guide-more{margin:8px 0!important;padding:0!imp
 html body.paddlerally-page .game-guide-more summary{min-height:44px;padding:12px 4px;box-sizing:border-box;color:#afc9d8}
 html body.paddlerally-page .game-guide-link{display:block;margin:14px 0;font-size:12px}
 html body.paddlerally-page.game-active :is(.topbar,#arcadeBottomNav,#arcadeDesktopNav,.rally-entry,.game-guide-more,.game-guide-link,.public-footer){display:none!important}
-html body.paddlerally-page.game-active main.container{padding-top:max(10px,env(safe-area-inset-top))!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
-html body.paddlerally-page.game-active .game-guide-surface-wrap{width:min(100%,390px,calc((100dvh - 235px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .72))!important}
-html body.paddlerally-page.game-active canvas.rally-board{width:100%!important}
+/* The active game fills the viewport while the lobby remains an ordinary page. */
+html body.paddlerally-page.game-active{
+ height:100dvh;overflow:hidden;overscroll-behavior:none;
+ background:radial-gradient(ellipse at 50% 12%,#233a58,#090f20 68%)
+}
+html body.paddlerally-page.game-active main.container{
+ display:grid!important;grid-template-rows:auto auto minmax(0,1fr) auto auto;
+ gap:6px;height:100dvh!important;min-height:0!important;max-width:720px!important;margin:0 auto!important;
+ padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right))
+ max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))!important
+}
+html body.paddlerally-page.game-active .page-header,
+html body.paddlerally-page.game-active .game-title-status-row,
+html body.paddlerally-page.game-active .arcade-pulse{margin:0!important}
+html body.paddlerally-page.game-active .game-title-status-row{margin-bottom:5px!important}
+html body.paddlerally-page.game-active .meta-pill{min-height:40px!important}
+html body.paddlerally-page.game-active .game-guide-surface-wrap{
+ width:100%!important;height:100%;min-width:0;min-height:0;border-radius:14px
+}
+html body.paddlerally-page.game-active canvas.rally-board{
+ width:100%!important;height:100%!important;border-radius:14px!important
+}
+html body.paddlerally-page.game-active .rally-control-zone{
+ height:48px;margin:0;border-radius:13px
+}
+html body.paddlerally-page.game-active .rally-actions{margin:0}
 @media(max-height:650px){
- html body.paddlerally-page .game-title-status-row{margin-bottom:7px!important}
  html body.paddlerally-page .page-header h1{font-size:22px!important}
  html body.paddlerally-page .meta-pill{min-height:44px!important}
  html body.paddlerally-page .meta-pill b{font-size:20px}
  .rally-entry{padding:12px}.rally-entry h2{font-size:22px;margin:6px 0}.rally-entry p{font-size:11px;margin-bottom:10px}.rally-entry small{margin-top:7px}
- html body.paddlerally-page .rally-control-zone{height:48px;margin-top:6px}.rally-actions{margin-top:6px}
- html body.paddlerally-page.game-active .game-guide-surface-wrap{width:min(100%,360px,calc((100dvh - 250px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .72))!important}
 }
-@media(max-height:500px) and (orientation:landscape){
- html body.paddlerally-page.game-active main.container{display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;gap:6px 20px;max-width:800px!important;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))!important}
- .game-active .page-header{grid-column:1;grid-row:1}.game-active .arcade-pulse{grid-column:1;grid-row:2}
- html body.paddlerally-page.game-active .game-guide-surface-wrap{grid-column:2;grid-row:1 / 5;width:calc((100dvh - 20px) * .72)!important;min-width:0;max-width:100%!important}
- html body.paddlerally-page.game-active .rally-control-zone{grid-column:1;grid-row:3;height:80px;align-self:end}
- .game-active .rally-actions{grid-column:1;grid-row:4}
+@media(orientation:landscape) and (min-width:560px){
+ html body.paddlerally-page.game-active main.container{
+  grid-template-columns:minmax(0,1fr) clamp(180px,28vw,300px);
+  grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  max-width:1050px!important;gap:6px 12px
+ }
+ html body.paddlerally-page.game-active .game-guide-surface-wrap{grid-column:1;grid-row:1 / -1}
+ html body.paddlerally-page.game-active .page-header{grid-column:2;grid-row:1}
+ html body.paddlerally-page.game-active .arcade-pulse{grid-column:2;grid-row:2}
+ html body.paddlerally-page.game-active .rally-control-zone{grid-column:2;grid-row:4;height:64px}
+ html body.paddlerally-page.game-active .rally-actions{grid-column:2;grid-row:5}
 }

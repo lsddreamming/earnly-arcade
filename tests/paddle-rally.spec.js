@@ -1,20 +1,4 @@
 const {test,expect}=require('@playwright/test');
-const rallyEngine=require('../paddle-rally-engine.js');
-
-test('landing projection follows direct and reflected paddle paths',()=>{
-  const paddleY=458,direct={x:100,y:100,r:7,dx:100,dy:200};
-  expect(rallyEngine.landingX(direct,paddleY)).toBeCloseTo(275.5,5);
-  expect(rallyEngine.landingX({...direct,x:330},paddleY)).toBeCloseTo(200.5,5);
-  expect(rallyEngine.landingX({...direct,x:30,dx:-100},paddleY)).toBeCloseTo(159.5,5);
-});
-test('landing projection rejects rising, stationary, invalid and completed paths',()=>{
-  const base={x:180,y:100,r:7,dx:120,dy:200};
-  expect(rallyEngine.landingX({...base,dy:-200},458)).toBeNull();
-  expect(rallyEngine.landingX({...base,dy:0},458)).toBeNull();
-  expect(rallyEngine.landingX({...base,y:451},458)).toBeNull();
-  expect(rallyEngine.landingX({...base,x:NaN},458)).toBeNull();
-});
-
 test.beforeEach(async({page})=>{
   await page.route('https://**',route=>route.abort());
   await page.goto('/paddlerally.html');
@@ -83,20 +67,26 @@ test('held keyboard input moves smoothly even after the Play button was focused'
   expect(moved-x).toBeCloseTo(22);
   expect(await page.evaluate(()=>keys.size)).toBe(0);
 });
-test('landing cue appears only during active descent',async({page})=>{
+test('identical ball positions render identically regardless of future direction',async({page})=>{
   await start(page);
-  const states=await page.evaluate(()=>{
-    ball.x=300;ball.y=200;ball.dx=120;ball.dy=300;
-    const descending=landingCue();
-    ball.dy=-300;const rising=landingCue();
-    ball.dy=300;togglePause();const paused=landingCue();
-    togglePause();const resumed=landingCue();
-    running=false;const over=landingCue();
-    return {descending,rising,paused,resumed,over};
+  const stable=await page.evaluate(()=>{
+    Object.assign(ball,{x:200,y:245,dx:200,dy:300});
+    trail=[];sparks=[];rings=[];draw();
+    const descending=canvas.toDataURL();
+    ball.dx=-100;ball.dy=-300;draw();
+    return canvas.toDataURL()===descending;
   });
-  expect(states.descending).toEqual(expect.any(Number));
-  expect(states.resumed).toBeCloseTo(states.descending,8);
-  expect(states).toMatchObject({rising:null,paused:null,over:null});
+  expect(stable).toBe(true);
+});
+test('touching the rendered court aligns the paddle to the same horizontal point',async({page})=>{
+  await start(page);
+  const center=await page.evaluate(()=>{
+    const rect=canvas.getBoundingClientRect();
+    const [x]=project(95,paddle.y);
+    moveTo(rect.left+rect.width*x/W);
+    return paddle.x+paddle.w/2;
+  });
+  expect(center).toBeCloseTo(95);
 });
 test('returns score once, precision stays cosmetic and finish awards once',async({page})=>{
   await start(page);
@@ -125,7 +115,10 @@ for(const viewport of [{width:320,height:568},{width:390,height:844},{width:430,
   await page.evaluate(()=>{ball.x=paddle.x+paddle.w/2;ball.y=paddle.y-ball.r-1;ball.dx=0;ball.dy=400;lastFrame=100;loop(116.67);cancelAnimationFrame(animation);draw()});
   for(const id of ['game','rallyControlZone','rallyActions','pauseButton','earnlyQuitButton','rallySound']){const b=await page.locator('#'+id).boundingBox();expect(b.x).toBeGreaterThanOrEqual(0);expect(b.y).toBeGreaterThanOrEqual(0);expect(b.x+b.width).toBeLessThanOrEqual(viewport.width+1);expect(b.y+b.height).toBeLessThanOrEqual(viewport.height+1);expect(b.width).toBeGreaterThanOrEqual(44)}
   const board=await page.locator('#game').boundingBox(),controls=await page.locator('#rallyControlZone').boundingBox();
-  if(viewport.width<viewport.height){expect(board.y+board.height).toBeLessThanOrEqual(controls.y);const pause=await page.locator('#pauseButton').boundingBox();expect(pause.y).toBeGreaterThanOrEqual(controls.y+controls.height);expect(pause.height).toBeGreaterThanOrEqual(44)}
+  if(viewport.width<viewport.height){
+   expect(board.width).toBeGreaterThanOrEqual(viewport.width-20);
+   expect(board.height).toBeGreaterThan(viewport.height*.55);
+   expect(board.y+board.height).toBeLessThanOrEqual(controls.y);const pause=await page.locator('#pauseButton').boundingBox();expect(pause.y).toBeGreaterThanOrEqual(controls.y+controls.height);expect(pause.height).toBeGreaterThanOrEqual(44)}
   await page.screenshot({path:info.outputPath('paddle-active-'+viewport.width+'.png'),fullPage:true});
   expect(errors).toEqual([]);
  });
