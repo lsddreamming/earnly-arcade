@@ -1,0 +1,7 @@
+# Paddle Rally 3D reflex court
+
+- Game: Paddle Rally (`paddleRally`). Justin explicitly asked on December 6 to remove the landing marker that makes returns too easy and upgrade to full-screen 2.5D–3D visuals.
+- Branch: `automation/queue-paddle-rally-3d-reflex-court`. Preparation base: `ca960c0f6bf4753ba8acc567bd6788ca781b5b24`. Perfect Drop #606 already owns the preceding release slot. Its publication and live verification must complete before any Paddle Rally merge. Refresh the base and required CI after prior release.
+- Scope: Remove the projected landing marker and its helper, build a perspective court with raised rails, shaded ball and paddle, fill the active play viewport in portrait and landscape, preserve projection-aligned input, and tighten the existing speed/width curves from 420 to 920 units/sec and 82 to 54 units. Preserve rewards, historical scores, input modes, day play usage, account/ads, native settings and reduced motion.
+- Evidence: The existing shipped renderer predicts the exact future paddle contact. Local phone and landscape renders show the new court, and the browser regression confirms a stationary ball draws identically when its velocity is reversed. Seven engine tests and 13 Chromium browser tests passed; root/www versions match.
+- Next: open the scoped PR, finish the earlier release, recheck the base and all exact-head checks, merge normally, then verify exact-main QA, Pages and a fresh live match before advancing.
