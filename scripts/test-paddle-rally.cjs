@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const Rally=require('../paddle-rally-engine.js');
-const paddle=()=>({x:132,y:458,w:96,h:14});
+const paddle=()=>({x:139,y:458,w:82,h:14});
 test('fast returns use the contact point and never tunnel through the paddle',()=>{
   const p=paddle(),b={x:130,y:440,r:7,dx:600,dy:780};
   const events=Rally.step(b,p,.05,30);
@@ -24,7 +24,7 @@ test('genuine misses do not get rescued by a late horizontal overlap',()=>{
 });
 test('center and edge hits are aimable, bounded and never perfectly vertical',()=>{
   for(const hit of [-1,-.5,0,.5,1]){
-    const p=paddle(),b={x:180+48*hit,y:450,r:7,dx:0,dy:500};
+    const p=paddle(),b={x:180+p.w/2*hit,y:450,r:7,dx:0,dy:500};
     const event=Rally.step(b,p,.01,10)[0];
     assert.equal(event.kind,'paddle');assert.equal(event.center,hit===0);
     assert.ok(b.dy<0&&Math.abs(b.dx)>0);
@@ -33,11 +33,14 @@ test('center and edge hits are aimable, bounded and never perfectly vertical',()
   }
 });
 test('difficulty progresses smoothly with a reachable speed and paddle ceiling',()=>{
+  assert.equal(Rally.speedFor(0),420);
+  assert.ok(Rally.speedFor(10)>610);
+  assert.equal(Rally.widthFor(10),74);
   let previous=Rally.baseSpeed;
   for(let score=0;score<10000;score++){
     const speed=Rally.speedFor(score),w=Rally.widthFor(score);
-    assert.ok(speed>=previous&&speed<=780&&speed-previous<15);
-    assert.ok(w>=76&&w<=96);previous=speed;
+    assert.ok(speed>=previous&&speed<=920&&speed-previous<25);
+    assert.ok(w>=54&&w<=82);previous=speed;
   }
 });
 test('30, 60 and 120 fps agree across wall and paddle impacts',()=>{

@@ -23,5 +23,5 @@ test('Block Drop successive seven-piece bags are balanced',async({page})=>{
 test('Paddle Rally caps speed while tracking center returns',async({page})=>{
  await page.goto('/paddlerally.html');
  const state=await page.evaluate(()=>{running=true;score=300;ball.x=paddle.x+paddle.w/2;ball.y=paddle.y-ball.r-1;ball.dx=0;ball.dy=780;lastFrame=100;loop(116.67);cancelAnimationFrame(animation);return {score,cleanReturns,speed:Math.hypot(ball.dx,ball.dy)}});
- expect(state.score).toBe(301);expect(state.cleanReturns).toBe(1);expect(state.speed).toBeLessThanOrEqual(780);expect(state.speed).toBeGreaterThan(779);
+ expect(state.score).toBe(301);expect(state.cleanReturns).toBe(1);expect(state.speed).toBeLessThanOrEqual(920);expect(state.speed).toBeGreaterThan(919);
 });

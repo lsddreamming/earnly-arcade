@@ -2,7 +2,7 @@ const CACHE_NAME = 'earnly-games-filter-status-reset-20261205';const CORE_ASSETS
  './star-defender.css?v=3','./star-defender-scene.js?v=1','./star-defender-flight.js?v=1',
  './lane-runner.css?v=1','./shape-fit.css?v=1','./shape-fit-rules.js?v=1','./mini-games.js?v=depth-polish-1',
  './spuddy-turf.html','./spuddy-turf.css?v=4','./spuddy-turf-engine.js?v=2','./spuddy-turf-renderer.js?v=3','./spuddy-turf.js?v=3',
- './paddle-rally.css?v=1','./paddle-rally-engine.js?v=1',
+ './paddle-rally.css?v=2','./paddle-rally-engine.js?v=3',
  './crystal-command-rewards.js','./turbo-kart-driver.js','./turbo-kart.html','./turbo-kart.css','./turbo-kart.js','./turbo-kart-engine.js','./turbo-kart-renderer.js',
  './world.html','./world.css','./world.js','./world-config.js','./world-renderer.js','./world-room-layouts.js','./world-placement.js',
  './shop-polish.css',
