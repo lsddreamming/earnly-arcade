@@ -15,7 +15,7 @@ html body.paddlerally-page .meta-pill:first-child b{color:#91f7de}
 html body.paddlerally-page .meta-pill:last-child b{color:#ffe1a0}
 .rally-stage{position:relative}
 html body.paddlerally-page .game-guide-surface-wrap{width:fit-content!important;max-width:100%!important;margin:0 auto!important;display:block!important;border-radius:20px;overflow:hidden}
-html body.paddlerally-page canvas.rally-board{display:block!important;width:min(100%,360px)!important;height:auto!important;max-width:100%!important;max-height:none!important;margin:0!important;border:1px solid #4e7e8b!important;border-radius:20px!important;box-sizing:border-box;box-shadow:0 15px 45px #0005!important;filter:none!important;opacity:1!important;touch-action:none;user-select:none;-webkit-user-select:none}
+html body.paddlerally-page canvas.rally-board{display:block!important;width:min(100%,360px)!important;height:auto!important;aspect-ratio:18/25;max-width:100%!important;max-height:none!important;margin:0!important;border:1px solid #4e7e8b!important;border-radius:20px!important;box-sizing:border-box;box-shadow:0 15px 45px #0005!important;filter:none!important;opacity:1!important;touch-action:none;user-select:none;-webkit-user-select:none}
 html body.paddlerally-page .game-guide-surface-wrap{width:min(100%,360px,calc((100dvh - 290px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .72))!important;min-width:190px}
 .rally-entry{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:18px;background:linear-gradient(#071622bb,#071622e8 35%,#07162288 65%,transparent)}
 .rally-entry .rally-kicker{font-size:10px;font-weight:800;letter-spacing:.18em;color:#8ff2d7}
@@ -59,10 +59,10 @@ html body.paddlerally-page.game-active .arcade-pulse{margin:0!important}
 html body.paddlerally-page.game-active .game-title-status-row{margin-bottom:5px!important}
 html body.paddlerally-page.game-active .meta-pill{min-height:40px!important}
 html body.paddlerally-page.game-active .game-guide-surface-wrap{
- width:100%!important;height:100%;min-width:0;min-height:0;border-radius:14px
+ position:relative!important;width:100%!important;height:100%;min-width:0;min-height:0;border-radius:14px
 }
 html body.paddlerally-page.game-active canvas.rally-board{
- width:100%!important;height:100%!important;border-radius:14px!important
+ position:absolute!important;inset:0;width:100%!important;height:100%!important;border-radius:14px!important
 }
 html body.paddlerally-page.game-active .rally-control-zone{
  height:48px;margin:0;border-radius:13px

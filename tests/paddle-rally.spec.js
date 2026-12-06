@@ -99,9 +99,9 @@ test('returns score once, precision stays cosmetic and finish awards once',async
   await expect(page.locator('.game-result-dialog')).toBeVisible();
 });
 test('sound choice persists and reduced motion removes trails and bursts',async({page})=>{
-  await page.locator('#rallySound').click();await expect(page.locator('#rallySound')).toHaveText('Sound off');await page.reload();
+  await page.locator('#rallySound').click();await expect(page.locator('#rallySound')).toHaveText('Sound off');await page.reload({waitUntil:'domcontentloaded'});
   await expect(page.locator('#rallySound')).toHaveText('Sound off');
-  await page.emulateMedia({reducedMotion:'reduce'});await page.reload();
+  await page.emulateMedia({reducedMotion:'reduce'});await page.reload({waitUntil:'domcontentloaded'});
   const effects=await page.evaluate(()=>{running=true;lastFrame=100;burst(100,100,true);loop(116);cancelAnimationFrame(animation);return {sparks:sparks.length,rings:rings.length,trail:trail.length}});
   expect(effects).toEqual({sparks:0,rings:0,trail:0});
 });

@@ -92,7 +92,11 @@
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
       draw();
     }
-    new ResizeObserver(resizeCourt).observe(canvas);
+    let resizeFrame;
+    new ResizeObserver(()=>{
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame=requestAnimationFrame(resizeCourt);
+    }).observe(guide.wrapper);
     const rewardFor=value=>Arcade.gameReward('paddleRally',value);
     function refreshChrome(){playsEl.textContent=Arcade.remaining('paddleRally');balanceEl.textContent=Arcade.number('points').toLocaleString();document.getElementById('bestScore').textContent=Arcade.best('paddleRally').value||0;refreshReward()}
     function refreshReward(){rewardPreviewEl.textContent=rewardFor(score)}
