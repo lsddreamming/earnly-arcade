@@ -4,7 +4,7 @@ async function open(page,path='/mini.html?game=perfectDrop',countdown=false){
  await page.clock.install({time:new Date('2026-11-01T12:00:00Z')});
  await page.route('https://**',r=>r.abort());
  await page.addInitScript(()=>{localStorage.setItem('arcadeOnboardingSeen','1');localStorage.setItem('arcadeSound','off');localStorage.setItem('perfectDropBest','60');});
- await page.route('**/perfect-drop-engine.js',async route=>{const r=await route.fetch();await route.fulfill({response:r,body:await r.text()+`;const originalPerfectCreate=PerfectDropEngine.create;PerfectDropEngine.create=(...args)=>{const game=originalPerfectCreate(...args);window.testPerfect=game;return game;};`});});
+ await page.route(/\/perfect-drop-engine\.js(?:\?.*)?$/,async route=>{const r=await route.fetch();await route.fulfill({response:r,body:await r.text()+`;const originalPerfectCreate=PerfectDropEngine.create;PerfectDropEngine.create=(...args)=>{const game=originalPerfectCreate(...args);window.testPerfect=game;return game;};`});});
  await page.goto(path);await page.clock.pauseAt(new Date('2026-11-01T12:02:00Z'));
  if(!countdown)await page.evaluate(()=>{Arcade.countdown=fn=>fn();});
  await page.screenshot({path:test.info().outputPath('perfect-drop-launch.png')});

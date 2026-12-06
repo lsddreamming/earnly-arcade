@@ -47,9 +47,9 @@ jobs:
     # WebKit and all three mobile shards remain required.
     runs-on: ${{ matrix.os }}
     # Include browser installation and the growing regression suite, including
-    # the dedicated game checks on slower WebKit hosts. The 35-minute cap
-    # cancelled a clean production run at smoke test 194/196.
-    timeout-minutes: 50
+    # the dedicated game checks on slower WebKit hosts. The 50-minute cap
+    # cancelled a clean PR run at smoke test 201/220 on shard 3/3.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
