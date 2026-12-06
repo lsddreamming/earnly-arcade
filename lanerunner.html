@@ -19,6 +19,10 @@
   <style>
     html,body,.container{touch-action:manipulation}
     .lane-board{width:min(88vw,360px);height:auto;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:20px;border:2px solid rgba(34,211,238,.28);background:#071522;box-shadow:inset 0 0 34px rgba(0,0,0,.22),0 16px 36px rgba(0,0,0,.28),0 0 0 1px rgba(34,211,238,.04)}
+    .lane-control-zone button{position:relative}
+    .lane-control-zone button.lane-danger{border-color:#fbbf24!important;background:linear-gradient(180deg,#713f12,#422006)!important;color:#fff7cc!important;box-shadow:0 0 0 2px rgba(251,191,36,.22),0 0 18px rgba(251,146,60,.24)!important}
+    .lane-control-zone button.lane-danger::after{content:'!';position:absolute;right:4px;top:3px;display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#fde047;color:#422006;font:900 10px/1 system-ui}
+    .lane-control-zone button:disabled{opacity:.42;cursor:not-allowed}
     @media(max-width:600px){
       body.lanerunner-page main.container{padding-top:max(14px,calc(env(safe-area-inset-top) + 8px))!important}
       body.lanerunner-page .topbar{margin-bottom:6px}
@@ -131,14 +135,14 @@
       refreshChrome(); return true;
     }
 
-    const canvas=document.getElementById('game'),laneControlZone=document.getElementById('laneControlZone'),ctx=canvas.getContext('2d'),timeEl=document.getElementById('time'),passedEl=document.getElementById('passed'),rewardPreviewEl=document.getElementById('rewardPreview');
+    const canvas=document.getElementById('game'),laneControlZone=document.getElementById('laneControlZone'),laneLeft=document.getElementById('laneLeft'),laneRight=document.getElementById('laneRight'),ctx=canvas.getContext('2d'),timeEl=document.getElementById('time'),passedEl=document.getElementById('passed'),rewardPreviewEl=document.getElementById('rewardPreview');
     Arcade.gameGuide({game:'laneRunner',surface:canvas,steps:[{icon:'👆',title:'Start',text:'Tap board or press Enter'},{icon:'↔️',title:'Control',text:'Swipe left/right or use arrows'},{icon:'🏎️',title:'Goal',text:'Dodge traffic as long as you can'}],
       overlayIcon:'🏎️',overlayTitle:'City Run',overlayText:'Choose your gap. Swipe or tap an arrow to change lanes.',replayTitle:'Tap to Play Again',
       tips:['On computer use Left/Right arrows. On phone swipe left/right or tap an arrow to change lanes.','Traffic gets faster and arrives more often the longer you survive.'],reward:'Long skilled runs keep earning. Survival time and passed cars can earn up to 100 Coins.'});
     const W=360,H=520,ratio=Math.min(2,window.devicePixelRatio||1);canvas.width=W*ratio;canvas.height=H*ratio;ctx.scale(ratio,ratio);
     const goalEl=document.getElementById('laneGoal'),goalFill=document.getElementById('laneProgressFill');
     let goalSecond=-1,pauseAfterCountdown=false;
-    const lanes=[72,180,288];let lane=1,targetLane=1,playerX=lanes[1],obstacles=[],passed=0,seconds=0,running=false,starting=false,animation=null,startAt=0,lastSpawn=0,lastSpawnLane=-1,sameLaneSpawns=0,roadOffset=0,lastFrame=0;
+    const lanes=[72,180,288],laneDangerStartY=280,laneDangerEndY=430;let lane=1,targetLane=1,playerX=lanes[1],obstacles=[],passed=0,seconds=0,running=false,starting=false,animation=null,startAt=0,lastSpawn=0,lastSpawnLane=-1,sameLaneSpawns=0,roadOffset=0,lastFrame=0;
     function rewardFor(s,p){ return Arcade.gameReward('laneRunner',s,p); }
     function refreshReward(){rewardPreviewEl.textContent=rewardFor(seconds,passed)}
     const laneGoal=()=>[15,30,60,90,120].find(value=>value>seconds)||(Math.floor(seconds/30)+1)*30;
@@ -245,7 +249,7 @@
       ctx.fillStyle='#0c2132d9';ctx.beginPath();ctx.roundRect(111,12,138,26,9);ctx.fill();
       ctx.fillStyle='#d3e6ee';ctx.font='800 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(passed+' CARS PASSED',180,25);
     }
-    function finish(){if(!running)return;running=false;pauseStartedAt=0;cancelAnimationFrame(animation);animation=null;lastFrame=0;lastSpawn=0;clearLaneGesture();const earned=rewardFor(seconds,passed);Arcade.earn(earned,'Lane Runner',{kind:'game',game:'laneRunner',metric:seconds,aux:passed});Arcade.feedback('fail');const result=Arcade.recordResult('laneRunner',seconds);starting=false;refreshChrome();startButton.disabled=false;startButton.textContent='👆 Tap Game to Play Again';setStatus('Crash','over');draw();
+    function finish(){if(!running)return;running=false;pauseStartedAt=0;cancelAnimationFrame(animation);animation=null;lastFrame=0;lastSpawn=0;clearLaneGesture();syncLaneControls();const earned=rewardFor(seconds,passed);Arcade.earn(earned,'Lane Runner',{kind:'game',game:'laneRunner',metric:seconds,aux:passed});Arcade.feedback('fail');const result=Arcade.recordResult('laneRunner',seconds);starting=false;refreshChrome();startButton.disabled=false;startButton.textContent='👆 Tap Game to Play Again';setStatus('Crash','over');draw();
       requestAnimationFrame(()=>Arcade.gameResult({icon:'🏎️',title:'Run Over',scoreLabel:'Seconds Survived',score:seconds,best:result.best.display,coins:earned,result,playsLeft:Arcade.remaining('laneRunner'),game:'laneRunner',extra:['⏱️ Time played: '+Math.max(1,Math.round((performance.now()-earnlyRunStartedAt-totalPausedMs)/1000))+'s','🚘 Cars passed: '+passed,seconds>=30?'🔥 Great highway run!':'Switch lanes early.'],onReplay:startGame,onMorePlays:()=>Arcade.out('laneRunner',refreshChrome)}))}
     function loop(now){
       if(!running||pauseStartedAt)return;
@@ -275,7 +279,7 @@
           if(passed===1||passed%10===0)Arcade.feedback('score');
         }
       }
-      draw();animation=requestAnimationFrame(loop);
+      syncLaneControls();draw();animation=requestAnimationFrame(loop);
     }
     function setLane(n){if(!canSteer())return;const next=Math.max(0,Math.min(2,n));if(next===lane)return;lane=next;targetLane=next;syncLaneControls();Arcade.feedback('move')}
     let earnlyRunStartedAt=0,totalPausedMs=0,pauseStartedAt=0;
@@ -283,15 +287,27 @@
       Arcade.countdown(()=>{starting=false;running=true;earnlyRunStartedAt=performance.now();startAt=earnlyRunStartedAt;lastSpawn=0;startButton.textContent='Game Running';setStatus('Running','running');if(document.hidden||pauseAfterCountdown)pauseLaneRunner();else animation=requestAnimationFrame(loop)})}
     const lanePauseControl=Arcade.installPauseControl({isRunning:()=>running,preserveOnHistoryRestore:true,allowWhilePaused:event=>event.type==='keydown'&&!!event.target?.closest?.('#earnlyPauseButton')&&(event.key==='Enter'||event.code==='Space'),pause:()=>{
       if(!running||pauseStartedAt)return;
-      pauseStartedAt=performance.now();lastFrame=0;cancelAnimationFrame(animation);animation=null;clearLaneGesture();
+      pauseStartedAt=performance.now();lastFrame=0;cancelAnimationFrame(animation);animation=null;clearLaneGesture();syncLaneControls();
     },resume:()=>{
       if(!running||!pauseStartedAt)return;
-      const d=performance.now()-pauseStartedAt;totalPausedMs+=d;pauseStartedAt=0;startAt+=d;if(lastSpawn)lastSpawn+=d;lastFrame=0;cancelAnimationFrame(animation);animation=null;animation=requestAnimationFrame(loop);
+      const d=performance.now()-pauseStartedAt;totalPausedMs+=d;pauseStartedAt=0;startAt+=d;if(lastSpawn)lastSpawn+=d;lastFrame=0;cancelAnimationFrame(animation);animation=null;syncLaneControls();animation=requestAnimationFrame(loop);
     }});
     // One pointer owns a gesture. Cancellation and pause discard it completely.
     let lanePointer=null,lanePointerSurface=null,swipeStartX=0,swipeStartY=0,swipeChangedLane=false;
     function canSteer(){return running&&!starting&&!pauseStartedAt&&!document.body.classList.contains('earnly-game-paused');}
-    function syncLaneControls(){document.getElementById('lanePosition').textContent=['LEFT LANE','CENTER LANE','RIGHT LANE'][lane];}
+    function hasDestinationTraffic(destination){return destination>=0&&destination<lanes.length&&obstacles.some(obstacle=>obstacle.lane===destination&&obstacle.y>=laneDangerStartY&&obstacle.y<=laneDangerEndY);}
+    function syncLaneControl(button,direction,destination){
+      const available=destination>=0&&destination<lanes.length;
+      const danger=available&&canSteer()&&hasDestinationTraffic(destination);
+      button.disabled=!available;
+      button.classList.toggle('lane-danger',danger);
+      button.dataset.danger=String(danger);
+      button.setAttribute('aria-label','Move '+direction+(danger?', traffic approaching':''));
+    }
+    function syncLaneControls(){
+      document.getElementById('lanePosition').textContent=['LEFT LANE','CENTER LANE','RIGHT LANE'][lane];
+      syncLaneControl(laneLeft,'left',lane-1);syncLaneControl(laneRight,'right',lane+1);
+    }
     function clearLaneGesture(){
       const id=lanePointer,owner=lanePointerSurface;lanePointer=null;lanePointerSurface=null;swipeChangedLane=false;
       if(owner&&id!==null){try{owner.releasePointerCapture(id);}catch{}}
@@ -323,8 +339,8 @@
     document.addEventListener('pointermove',laneSwipeMove,{passive:false});
     document.addEventListener('pointerup',laneSwipeEnd,{passive:false});
     document.addEventListener('pointercancel',laneSwipeCancel);
-    document.getElementById('laneLeft').addEventListener('click',()=>setLane(lane-1));
-    document.getElementById('laneRight').addEventListener('click',()=>setLane(lane+1));
+    laneLeft.addEventListener('click',()=>setLane(lane-1));
+    laneRight.addEventListener('click',()=>setLane(lane+1));
     document.addEventListener('keydown',event=>{
       if(event.target?.closest?.('input,textarea,select,dialog,.modal-backdrop'))return;
       if((event.key==='Enter'||event.key===' ')&&event.target?.closest?.('button,a'))return;
