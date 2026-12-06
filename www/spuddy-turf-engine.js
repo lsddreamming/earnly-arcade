@@ -13,14 +13,14 @@ function area(s,id){let n=0;for(const v of s.grid)if(v===id)n++;return n/N*100;}
 function turn(s,dir){const a=s.actors[0];if(!s.ended&&Number.isInteger(dir)&&dir>=0&&dir<4&&(dir+2)%4!==a.dir)a.next=dir;}
 function eliminate(s,a,why,killer){if(!a.alive)return;a.alive=false;for(let i=0;i<N;i++){if(s.grid[i]===a.id)s.grid[i]=0;if(s.trails[i]===a.id)s.trails[i]=0;}a.path=[];s.events.push({type:'cut',id:a.id,killer,x:a.x,y:a.y});if(killer===1&&a.id!==1)s.cuts++;if(a.id===1){s.ended=true;s.reason=why;}else a.respawn=s.time+4;}
 function close(s,a){
- const before=area(s,a.id);for(const p of a.path){s.grid[p]=a.id;s.trails[p]=0;}a.path=[];
+ const before=area(s,a.id),cells=[];for(const p of a.path){if(s.grid[p]!==a.id)cells.push(p);s.grid[p]=a.id;s.trails[p]=0;}a.path=[];
  // Boundary flood fill: only this actor's territory blocks the exterior.
  const outside=new Uint8Array(N),queue=new Int32Array(N);let head=0,tail=0;
  function add(p){if(!outside[p]&&s.grid[p]!==a.id){outside[p]=1;queue[tail++]=p;}}
  for(let i=0;i<SIZE;i++){add(i);add((SIZE-1)*SIZE+i);add(i*SIZE);add(i*SIZE+SIZE-1);}
  while(head<tail){const p=queue[head++],x=p%SIZE,y=Math.floor(p/SIZE);if(x)add(p-1);if(x<SIZE-1)add(p+1);if(y)add(p-SIZE);if(y<SIZE-1)add(p+SIZE);}
- for(let p=0;p<N;p++)if(!outside[p])s.grid[p]=a.id;
- const gain=area(s,a.id)-before;s.events.push({type:'claim',id:a.id,gain,x:a.x,y:a.y});if(a.id===1){s.captures++;s.peak=Math.max(s.peak,area(s,1));}
+ for(let p=0;p<N;p++)if(!outside[p]){if(s.grid[p]!==a.id)cells.push(p);s.grid[p]=a.id;}
+ const gain=area(s,a.id)-before;s.events.push({type:'claim',id:a.id,gain,x:a.x,y:a.y,cells});if(a.id===1){s.captures++;s.peak=Math.max(s.peak,area(s,1));}
  // A trail swallowed by another claim is severed, never left invisible beneath land.
  for(const other of s.actors)if(other.alive&&other.id!==a.id&&(other.path.some(p=>s.grid[p]===a.id)||!s.grid.includes(other.id)))eliminate(s,other,'A rival claimed your trail.',a.id);
 }
