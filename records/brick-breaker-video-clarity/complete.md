@@ -1,0 +1,7 @@
+# Brick Breaker video clarity — complete
+
+- PR #612 passed every applicable exact-head workflow and required core job at `e0b0f2c98deb01b4a216c6c84208c5957cf2fa66`, then merged normally with the expected head into main `928782d6d57de14854528a9599c511fe54703430`.
+- Main push QA run `47941620924` and six other applicable push workflows succeeded for the merge. Pages run `47947166696` attempt 2 published that exact SHA successfully after the single bounded transient artifact-metadata retry. Post-deployment mobile WebKit job `147076585862` succeeded.
+- Live root and `www/` Brick Breaker routes serve the same updated game script: streak status is in the header and the canvas steering cue is ready-only. Both game routes loaded. Home and Games loaded, with working navigation to the catalog and Brick Breaker. See `deployment-928782d6d57de14854528a9599c511fe54703430.md`.
+- The current guest browser had zero plays left, so no new live ball-run replay was attempted. This task's video-play evidence and phone checks were verified before and after merge. No entitlement was altered.
+- Next action: reconcile the earlier `brick-breaker-armor-readability` live-play gate under PR #610 after the ordinary play refresh; do not claim another game while that recorded gate remains active. When settled, resume the established playable-games catalog pass, starting with an unpolished game such as Neon Maze.
