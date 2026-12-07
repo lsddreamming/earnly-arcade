@@ -1,0 +1,6 @@
+# Recovery 2 result
+
+- Claimed final correction at state commit `8d5f708332a38305d1dd554f3b36bbeb79927637` after exact-head run 47729502394 failed only mobile WebKit shard 2 job 146335385612. Its Brick Breaker phone-size test repeatedly measured a 234px court while the viewport called for at least 275.76px.
+- The shared guide wrapper retained its smaller pre-game `fit-content` width and constrained the canvas with `max-width:100%`. Set the active portrait wrapper to the same bounded width as the canvas. No engine, economy, navigation, or other game changed.
+- PR #608 now has head `23a73ab0202f625e14af6cdc4074aa5c035170b8`, base `0b32a23b031c590b6d0fdba6af6fb8a784cbe4bc`. Root and www Brick Breaker files have identical blob SHA `f6fcaf7e20ee8452f4edb2a1342640929945aaaf`.
+- Exact next action: await all PR workflows and jobs for this new head, including mobile WebKit shards. No recovery slots remain. If any required check fails, record the exact blocker without rerunning or broadening scope. If all pass, verify current main/base, statuses, reviews and effective rules, claim the merge for this head atomically, then use normal expected-head PR merge and verify main QA, Pages, live guest play and post-deploy WebKit before completion.
