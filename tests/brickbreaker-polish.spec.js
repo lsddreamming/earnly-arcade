@@ -178,6 +178,15 @@ test('Brick Breaker impact sounds respect mute and rewarded-ad silence',async({p
   expect(result.after).toBeGreaterThan(result.ad);
 });
 
+test('keyboard sound toggle does not consume a game play',async({page})=>{
+  await page.evaluate(()=>{window.brickStartAttempted=false;Arcade.consume=()=>{window.brickStartAttempted=true;return false}});
+  await page.locator('#brickSoundButton').focus();
+  const before=await page.locator('#brickSoundButton').getAttribute('aria-pressed');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#brickSoundButton')).toHaveAttribute('aria-pressed',before==='true'?'false':'true');
+  expect(await page.evaluate(()=>window.brickStartAttempted)).toBe(false);
+});
+
 
 test('late-stage paddle width survives power expiry and Continue snapshots preserve run stats',async({page})=>{
   const r=await page.evaluate(()=>{

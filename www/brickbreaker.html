@@ -264,6 +264,9 @@
       soundButton.textContent=matchMedia('(max-width:600px) and (orientation:portrait)').matches?(enabled?'🔊':'🔇'):(enabled?'🔊 Sound on':'🔇 Sound off');
     }
     soundButton.addEventListener('click',()=>{Arcade.setSoundEnabled(!Arcade.soundEnabled());updateSoundButton()});
+    soundButton.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')event.stopPropagation()});
+    window.addEventListener('storage',event=>{if(event.key==='arcadeSound')updateSoundButton()});
+    window.addEventListener('resize',updateSoundButton);
     updateSoundButton();
 
     Arcade.gameGuide({
