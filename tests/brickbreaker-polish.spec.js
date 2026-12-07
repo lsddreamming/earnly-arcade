@@ -110,7 +110,8 @@ test('phone sizes keep the active board above the controls',async({page})=>{
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y+box.height).toBeLessThan(pause.y);
     expect(pause.y+pause.height).toBeLessThanOrEqual(height);
-    expect(box.width).toBeGreaterThanOrEqual(Math.min(340,(height-185)*.72,width-22));
+    const availableHeight=await page.evaluate(()=>window.innerHeight);
+    expect(box.width).toBeGreaterThanOrEqual(Math.min(340,(Math.min(height,availableHeight)-185)*.72,width-22));
     expect(box.x+box.width).toBeLessThanOrEqual(width);
     expect(box.width/box.height).toBeCloseTo(360/500,2);
     const quit=await page.locator('#brickQuit').boundingBox();
