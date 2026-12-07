@@ -14,12 +14,10 @@
   - Spuddy Turf desktop Chromium and Ubuntu mobile WebKit
   - Neon Slice desktop Chromium
   - Tower architecture desktop Chromium
-- Exact-head jobs still pending:
-  - Earnly automated tests: desktop Chromium in progress; all three mobile WebKit smoke shards queued.
+- Exact-head jobs still pending at the latest GitHub reconciliation:
+  - Earnly automated tests: desktop Chromium and all three mobile WebKit smoke shards in progress.
   - Earnly iOS native build: simulator-build queued.
-  - Memory polish: macOS mobile WebKit queued.
-  - Spuddy Turf: macOS mobile WebKit in progress.
-  - Neon Slice: macOS mobile WebKit in progress.
-  - Tower architecture: macOS mobile WebKit in progress.
-- No exact-head failure, external commit status, recovery use, merge, or deployment attempt observed.
+  - Memory polish: macOS mobile WebKit in progress.
+- Newly verified success: Spuddy Turf macOS mobile WebKit, Neon Slice macOS mobile WebKit, and Tower architecture macOS mobile WebKit; their workflows are complete. Safari save clarity and Arcade trio workflows are also complete. All observed completed jobs succeeded.
+- PR remains same-repository, open, non-draft and mergeable but blocked by pending checks; main and the PR head/base are unchanged. The active Protect main ruleset still requires a normal PR merge and five current-base contexts, with zero required reviews and no bypass. No exact-head failure, external commit status, recovery use, merge, or deployment attempt observed.
 - Exact next action: on the next GitHub wake, re-fetch `main`, this journal, PR #609, changed paths, exact head/base, reviews, ruleset, statuses, and every latest exact-head workflow job. If every applicable gate succeeds and the base remains current, atomically create `merge-764cb9b777eb263a076be33a70e9abfe90e37d85.md` and perform one normal expected-head merge. Otherwise wait or use only the bounded recovery rules.
