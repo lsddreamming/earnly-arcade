@@ -165,7 +165,8 @@
         display:none!important
       }
       html body.brick-breaker-page.game-active .page-header{
-        margin:0 0 5px!important;padding:5px 6px!important
+        margin:0 0 5px!important;padding:5px 6px!important;
+        height:84px!important;box-sizing:border-box!important
       }
       html body.brick-breaker-page.game-active .game-title-status-row{
         margin:0 0 4px!important
@@ -173,8 +174,7 @@
       html body.brick-breaker-page.game-active .page-header h1{font-size:19px!important}
       html body.brick-breaker-page.game-active .game-guide-surface-wrap{max-width:100%!important}
       html body.brick-breaker-page.game-active .brick-board{
-        width:min(calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)),
-          calc((100dvh - 175px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .72),392px)!important;
+        width:min(94vw,calc(72vh - 126px),392px)!important;
         height:auto!important;margin:0!important
       }
       html body.brick-breaker-page.game-active .earnly-session-dock{
