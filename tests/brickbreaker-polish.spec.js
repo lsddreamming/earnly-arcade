@@ -72,7 +72,7 @@ test('paddle follows each drag delta once, clamps to edges, and stops on cancell
   expect(r.edge).toBe(270);expect(r.afterCancel).toBe(270);expect(r.paused).toBe(270);
 });
 
-test('arena renders streaks and armored damage without errors or mobile overflow',async({page},testInfo)=>{
+test('arena keeps the ball lane clear during streaks without mobile overflow',async({page},testInfo)=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.evaluate(()=>{
     level=8;resetBricks();levelBroken=12;totalBroken=60;running=true;
@@ -82,12 +82,39 @@ test('arena renders streaks and armored damage without errors or mobile overflow
     setStatus('Running · Level 8','running');draw();
   });
   await expect(page.locator('#game')).toBeVisible();
+  await expect(page.locator('#gameStatus')).toHaveText('×7 STREAK');
   const geometry=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,board:canvas.getBoundingClientRect().toJSON()}));
   expect(geometry.width).toBeLessThanOrEqual(geometry.viewport);
   expect(geometry.board.top).toBeGreaterThanOrEqual(0);
   if(testInfo.project.name==='mobile-webkit')expect(geometry.board.bottom).toBeLessThan(844-65);
   await page.screenshot({path:testInfo.outputPath('brickbreaker-neon-arena.png'),fullPage:true});
   expect(errors).toEqual([]);
+});
+
+test('streak and steering hint stay out of the live ball lane',async({page})=>{
+  const report=await page.evaluate(()=>{
+    running=true;setStatus('Running · Level 1','running');
+    combo=3;comboUntil=performance.now()+2200;
+    const labels=[];const original=ctx.fillText;
+    ctx.fillText=function(text,...args){labels.push(String(text));return original.call(this,text,...args)};
+    draw();
+    const active={status:statusEl.textContent,streak:statusEl.classList.contains('streak'),labels:[...labels]};
+    document.body.classList.add('earnly-game-paused');statusEl.textContent='Paused';statusEl.classList.remove('running');draw();
+    const paused=statusEl.textContent;
+    document.body.classList.remove('earnly-game-paused');statusEl.classList.add('running');
+    labels.length=0;comboUntil=performance.now()-1;draw();
+    const expired={status:statusEl.textContent,streak:statusEl.classList.contains('streak'),labels:[...labels]};
+    labels.length=0;running=false;draw();
+    const ready=[...labels];ctx.fillText=original;
+    return {active,paused,expired,ready};
+  });
+  expect(report.active).toMatchObject({status:'×3 STREAK',streak:true});
+  expect(report.paused).toBe('Paused');
+  expect(report.active.labels).not.toContain('3 HIT STREAK');
+  expect(report.active.labels).not.toContain('DRAG TO STEER');
+  expect(report.expired).toMatchObject({status:'Running · Level 1',streak:false});
+  expect(report.expired.labels).not.toContain('DRAG TO STEER');
+  expect(report.ready).toContain('DRAG TO STEER');
 });
 
 
