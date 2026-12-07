@@ -102,15 +102,40 @@ test('late-stage paddle width survives power expiry and Continue snapshots prese
 });
 
 test('phone sizes keep the active board above the controls',async({page})=>{
-  for(const [width,height] of [[320,740],[390,664],[390,844],[440,956]]){
+  for(const [width,height] of [[320,568],[320,740],[390,664],[390,844],[440,956]]){
     await page.setViewportSize({width,height});
     await page.evaluate(()=>{running=true;setStatus('Running · Level 1','running');draw();});
     const box=await page.locator('#game').boundingBox();
     const pause=await page.locator('#earnlyPauseButton').boundingBox();
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y+box.height).toBeLessThan(pause.y);
-    expect(box.width).toBeGreaterThan(200);
+    expect(pause.y+pause.height).toBeLessThanOrEqual(height);
+    expect(box.width).toBeGreaterThanOrEqual(Math.min(340,(height-185)*.72,width-22));
+    expect(box.x+box.width).toBeLessThanOrEqual(width);
+    expect(box.width/box.height).toBeCloseTo(360/500,2);
+    const quit=await page.locator('#brickQuit').boundingBox();
+    expect(quit.y+quit.height).toBeLessThanOrEqual(height);
+    await page.evaluate(()=>{
+      wideUntil=fireUntil=performance.now()+10000;
+      updatePowerTimers();
+    });
+    const timers=page.locator('#powerTimers');
+    await expect(timers.locator('.power-timer')).toHaveCount(2);
+    const timerBox=await timers.boundingBox();
+    expect(timerBox.y+timerBox.height).toBeLessThanOrEqual(height);
   }
+});
+
+test('the next-level control keeps the widened court in place',async({page})=>{
+  await page.setViewportSize({width:390,height:664});
+  await page.evaluate(()=>{running=true;setStatus('Running · Level 1','running');draw();});
+  const before=await page.locator('#game').boundingBox();
+  await page.evaluate(()=>advanceLevel());
+  const next=page.getByRole('button',{name:/Play Level 2/});
+  await expect(next).toBeInViewport();
+  expect(await page.locator('#game').boundingBox()).toEqual(before);
+  await next.click();
+  await expect(page.locator('#gameStatus')).toHaveText('Running · Level 2');
 });
 
 async function loseRun(page,{continued=false}={}){
