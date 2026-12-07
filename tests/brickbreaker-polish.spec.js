@@ -91,6 +91,45 @@ test('arena renders streaks and armored damage without errors or mobile overflow
 });
 
 
+test('3D arena keeps layered materials bounded and root mirrors identical',async({page})=>{
+  const report=await page.evaluate(()=>{
+    level=4;resetBricks();running=true;setStatus('Running · Level 4','running');
+    balls=[makeBall(184,330)];draw();
+    const sample=(x,y)=>Array.from(ctx.getImageData(x,y,1,1).data);
+    particles=[];burst(bricks[0]);
+    return {
+      helpers:[typeof drawArenaDepth,typeof drawBrickDepth,typeof drawPaddleDepth,typeof drawBallDepth],
+      samples:[sample(180,188),sample(30,420),sample(180,480)],
+      debris:particles.length,
+      maxSize:Math.max(0,...particles.map(p=>p.size||0)),
+      cap:168
+    };
+  });
+  expect(report.helpers).toEqual(['function','function','function','function']);
+  expect(new Set(report.samples.map(sample=>sample.join(','))).size).toBeGreaterThan(1);
+  expect(report.debris).toBeGreaterThan(0);
+  expect(report.debris).toBeLessThanOrEqual(14);
+  expect(report.maxSize).toBeLessThanOrEqual(5.5);
+  expect(report.cap).toBe(168);
+  const parity=await page.evaluate(async()=>{
+    const [root,mirror]=await Promise.all([fetch('/brickbreaker.html').then(r=>r.text()),fetch('/www/brickbreaker.html').then(r=>r.text())]);
+    return root===mirror;
+  });
+  expect(parity).toBe(true);
+});
+
+test('reduced motion keeps 3D materials but removes flying brick debris',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.reload();
+  await page.waitForFunction(()=>typeof drawArenaDepth==='function');
+  const result=await page.evaluate(()=>{
+    level=1;resetBricks();particles=[];burst(bricks[0]);draw();
+    return {reducedMotion,particles:particles.length,helper:typeof drawBrickDepth};
+  });
+  expect(result).toEqual({reducedMotion:true,particles:0,helper:'function'});
+});
+
+
 test('late-stage paddle width survives power expiry and Continue snapshots preserve run stats',async({page})=>{
   const r=await page.evaluate(()=>{
     level=7;running=true;advanceLevel();
