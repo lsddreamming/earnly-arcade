@@ -43,6 +43,10 @@
     .power-timer.wide{border-color:#22c55e;color:#86efac}
     .power-timer.fire{border-color:#fb923c;color:#fdba74}
     .power-timer.urgent{animation:powerTimerPulse .55s ease-in-out infinite alternate;border-color:#ef4444;color:#fecaca}
+    .brick-sound-button{position:absolute;top:9px;right:9px;z-index:2;min-width:44px;min-height:44px;padding:6px 10px;border:1px solid rgba(103,232,249,.48);border-radius:12px;background:linear-gradient(145deg,#173450,#0a1c31);color:#e0faff;font:800 12px system-ui;box-shadow:inset 0 1px rgba(255,255,255,.12),0 5px 16px rgba(0,0,0,.25);touch-action:manipulation}
+    .brick-sound-button[aria-pressed="false"]{color:#b5c6d8;border-color:#52677e;background:#152337}
+    .brick-sound-button:focus-visible{outline:3px solid #facc15;outline-offset:2px}
+    body.brick-breaker-page .page-header{position:relative;padding-right:126px}
     .brick-quit-button{display:none;min-height:44px;align-items:center;justify-content:center;max-width:180px;margin:8px auto;border:1px solid #64748b;border-radius:14px;background:#253247;color:#f8fafc;font-weight:850;text-decoration:none}
     body.brick-breaker-page.game-active .brick-quit-button{display:flex;position:fixed;left:16px;bottom:16px;z-index:1400}
     /* During a run the shared ranking card becomes a single neon ticker. */
@@ -165,9 +169,10 @@
         display:none!important
       }
       html body.brick-breaker-page.game-active .page-header{
-        margin:0 0 5px!important;padding:5px 6px!important;
+        margin:0 0 5px!important;padding:5px 56px 5px 6px!important;
         height:84px!important;box-sizing:border-box!important
       }
+      html body.brick-breaker-page.game-active .brick-sound-button{top:3px;right:4px;min-width:44px;min-height:40px;padding:4px;font-size:19px}
       html body.brick-breaker-page.game-active .game-title-status-row{
         margin:0 0 4px!important
       }
@@ -216,6 +221,7 @@
         <span class="meta-pill"><span id="plays">0</span> plays left</span>
       </div>
       <span class="game-status" id="gameStatus">Ready</span>
+      <button class="brick-sound-button" id="brickSoundButton" type="button" aria-label="Mute Brick Breaker sounds" aria-pressed="true">Sound on</button>
     </header>
 
     <button class="green wide" id="startButton" type="button">👆 Tap the Game to Start</button>
@@ -250,6 +256,18 @@
     const balanceEl=document.getElementById('balance');
     const statusEl=document.getElementById('gameStatus');
     const startButton=document.getElementById('startButton');
+    const soundButton=document.getElementById('brickSoundButton');
+    function updateSoundButton(){
+      const enabled=Arcade.soundEnabled();
+      soundButton.setAttribute('aria-pressed',String(enabled));
+      soundButton.setAttribute('aria-label',enabled?'Mute Brick Breaker sounds':'Turn on Brick Breaker sounds');
+      soundButton.textContent=matchMedia('(max-width:600px) and (orientation:portrait)').matches?(enabled?'🔊':'🔇'):(enabled?'🔊 Sound on':'🔇 Sound off');
+    }
+    soundButton.addEventListener('click',()=>{Arcade.setSoundEnabled(!Arcade.soundEnabled());updateSoundButton()});
+    soundButton.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')event.stopPropagation()});
+    window.addEventListener('storage',event=>{if(event.key==='arcadeSound')updateSoundButton()});
+    window.addEventListener('resize',updateSoundButton);
+    updateSoundButton();
 
     Arcade.gameGuide({
       game:'brickBreaker',
@@ -300,6 +318,7 @@
     let bestCombo=0, paddleHits=0, bestCelebrated=false;
     const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let lastHitSound=0;
+    let paddleFlashUntil=0;
     let levelGoal=35;
     let layoutName='Classic Wall';
     let lastFrame=0;
@@ -413,6 +432,7 @@
     }
 
     function activatePower(type){
+      Arcade.feedback('brick-power');
       if(type==='multi'){
         const source=balls[0] || makeBall();
         while(balls.length<3){
@@ -580,6 +600,30 @@
       ctx.fillStyle=rgbaColor(accent,.7);ctx.fillRect(0,0,3,canvas.height);ctx.fillRect(canvas.width-3,0,3,canvas.height);
     }
 
+    function drawArenaLights(accent,now){
+      // All lighting stays behind the collision plane; no gameplay coordinates change.
+      const pulse=reducedMotion?0.5:(0.5+0.5*Math.sin(now*.002));
+      ctx.save();
+      ctx.globalCompositeOperation='screen';
+      for(const side of [0,1]){
+        const x=side?350:10,beam=ctx.createLinearGradient(x,36,180,250);
+        beam.addColorStop(0,rgbaColor(accent,.13+pulse*.05));beam.addColorStop(1,rgbaColor(accent,0));
+        ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(x,38);ctx.lineTo(x+(side?-5:5),238);ctx.lineTo(180,290);ctx.closePath();ctx.fill();
+        for(let i=0;i<7;i++){
+          const y=65+i*55;
+          ctx.fillStyle=rgbaColor(accent,.34+(i%2?pulse*.23:0));
+          ctx.fillRect(side?351:5,y,4,19);
+        }
+      }
+      ctx.strokeStyle=rgbaColor(accent,.28);ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(13,192);ctx.lineTo(29,203);ctx.lineTo(29,385);ctx.lineTo(13,400);
+      ctx.moveTo(347,192);ctx.lineTo(331,203);ctx.lineTo(331,385);ctx.lineTo(347,400);ctx.stroke();
+      const floor=ctx.createRadialGradient(180,474,7,180,474,142);
+      floor.addColorStop(0,rgbaColor(accent,.12+pulse*.05));floor.addColorStop(1,rgbaColor(accent,0));
+      ctx.fillStyle=floor;ctx.fillRect(34,404,292,96);
+      ctx.restore();
+    }
+
     function drawBrickDepth(b){
       const depth=4;
       ctx.save();
@@ -598,6 +642,10 @@
       const sheen=ctx.createLinearGradient(b.x,b.y,b.x+b.w,b.y);
       sheen.addColorStop(0,'rgba(255,255,255,.10)');sheen.addColorStop(.42,'rgba(255,255,255,.48)');sheen.addColorStop(.58,'rgba(255,255,255,.08)');sheen.addColorStop(1,'rgba(255,255,255,0)');
       ctx.fillStyle=sheen;ctx.beginPath();ctx.roundRect(b.x+2,b.y+2,b.w-4,4,2);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.37)';ctx.fillRect(b.x+3,b.y+5,2,2);
+      ctx.fillStyle='rgba(2,10,25,.58)';ctx.fillRect(b.x+b.w-5,b.y+b.h-5,2,2);
+      ctx.strokeStyle=rgbaColor(b.color,.7);ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(b.x+3,b.y+b.h-3);ctx.lineTo(b.x+b.w-3,b.y+b.h-3);ctx.stroke();
       ctx.strokeStyle=b.hp>1?'rgba(255,255,255,.92)':'rgba(210,240,255,.30)';ctx.lineWidth=b.hp>1?1.7:1;
       ctx.strokeRect(b.x+.75,b.y+.75,b.w-1.5,b.h-1.5);
 
@@ -638,11 +686,20 @@
       ctx.shadowColor=glow;ctx.shadowBlur=17;ctx.fillStyle=shell;ctx.beginPath();ctx.roundRect(paddle.x,paddle.y,paddle.w,paddle.h,6);ctx.fill();
       ctx.shadowBlur=0;ctx.fillStyle='rgba(255,255,255,.72)';ctx.beginPath();ctx.roundRect(paddle.x+8,paddle.y+1,Math.max(12,paddle.w-16),2.6,2);ctx.fill();
       ctx.fillStyle=rgbaColor(glow,.8);ctx.fillRect(paddle.x+5,paddle.y+4,3,paddle.h-6);ctx.fillRect(paddle.x+paddle.w-8,paddle.y+4,3,paddle.h-6);
+      if(!reducedMotion && now<paddleFlashUntil){
+        ctx.globalAlpha=Math.max(0,(paddleFlashUntil-now)/210)*.6;
+        ctx.strokeStyle='#e9ffff';ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(paddle.x+paddle.w/2,paddle.y+3,paddle.w*.62,10,0,Math.PI,0);ctx.stroke();
+      }
       ctx.restore();
     }
 
     function drawBallDepth(ball,accent,now){
       if(!reducedMotion){
+        ctx.save();ctx.strokeStyle=now<fireUntil?'rgba(255,135,63,.27)':rgbaColor(accent,.22);
+        ctx.lineWidth=ball.r*1.05;ctx.lineCap='round';ctx.beginPath();
+        (ball.trail||[]).forEach((t,i)=>i?ctx.lineTo(t.x,t.y):ctx.moveTo(t.x,t.y));
+        ctx.lineTo(ball.x,ball.y);ctx.stroke();ctx.restore();
         (ball.trail||[]).forEach((t,i,trail)=>{
           ctx.globalAlpha=(i+1)/trail.length*.26;ctx.fillStyle=now<fireUntil?'#ff8a3d':accent;
           ctx.beginPath();ctx.arc(t.x,t.y,ball.r*(.25+.65*(i+1)/trail.length),0,Math.PI*2);ctx.fill();
@@ -665,6 +722,7 @@
       const now=performance.now();
       const accent=['#38e8ff','#ba9cff','#ff8bd1','#ffc46b'][(level-1)%4];
       drawArenaDepth(accent);
+      drawArenaLights(accent,now);
 
       ctx.font='bold 10px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#d5f6ff';
       ctx.fillText('SECTOR '+String(level).padStart(2,'0')+' / '+layoutName.toUpperCase(),12,17);
@@ -711,6 +769,14 @@
         flare.addColorStop(0,rgbaColor(p.color,.42*alpha));flare.addColorStop(1,rgbaColor(p.color,0));
         ctx.fillStyle=flare;ctx.fillRect(p.x-radius*1.6,p.y-radius*1.6,radius*3.2,radius*3.2);
         ctx.globalAlpha=alpha;ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.stroke();
+        if(!reducedMotion){
+          ctx.lineWidth=1.5;
+          for(let i=0;i<8;i++){
+            const a=i*Math.PI/4,inner=radius*.63,outer=radius*(1.06+(1-alpha)*.35);
+            ctx.beginPath();ctx.moveTo(p.x+Math.cos(a)*inner,p.y+Math.sin(a)*inner);
+            ctx.lineTo(p.x+Math.cos(a)*outer,p.y+Math.sin(a)*outer);ctx.stroke();
+          }
+        }
       });ctx.globalAlpha=1;
 
       balls.forEach(ball=>drawBallDepth(ball,accent,now));
@@ -724,6 +790,13 @@
         angle:Math.random()*Math.PI*2,spin:(Math.random()-.5)*.24
       });
       if(particles.length>168)particles.splice(0,particles.length-168);
+    }
+
+    function playBrickImpact(kind){
+      const now=performance.now();
+      // Multiball may produce several impacts in one frame. Keep only one voice.
+      if(now-lastHitSound<75)return;
+      lastHitSound=now;Arcade.feedback(kind);
     }
 
     function hitBrick(ball,b){
@@ -753,13 +826,13 @@
           maybeDropPowerUp(b);
         }
         // Throttle impact audio when multiball breaks several bricks together.
-        if(performance.now()-lastHitSound>65){Arcade.feedback(combo>=5?'catch-streak':'hit');lastHitSound=performance.now();}
+        if(!b.special)playBrickImpact(combo>=5?'catch-streak':'brick-shatter');
         if(totalBroken===10) Arcade.milestone('💥 10 bricks smashed!');
         if(totalBroken===20) Arcade.milestone('🔥 20 bricks · Brick Smasher!', 'perfect');
         bricksEl.textContent=levelBroken;
         rewardPreviewEl.textContent=currentReward();
       }else{
-        Arcade.feedback('move');
+        playBrickImpact('brick-armor');
       }
     }
 
@@ -839,7 +912,8 @@
         ball.dy=-Math.sqrt(Math.max((targetSpeed*0.55)*(targetSpeed*0.55),targetSpeed*targetSpeed-ball.dx*ball.dx));
         ball.y=paddle.y-ball.r-1;
         paddleHits++;
-        if(performance.now()-lastHitSound>65){Arcade.feedback('move');lastHitSound=performance.now();}
+        paddleFlashUntil=performance.now()+210;
+        playBrickImpact('brick-paddle');
       }
       collideBrick(ball,prevX,prevY);
     }
@@ -1153,6 +1227,7 @@
       continueUsed=false;continueEventId='';
       runSettled=false;settledResult=null;
       bestCombo=0;paddleHits=0;bestCelebrated=false;lastHitSound=0;
+      paddleFlashUntil=0;
       awaitingNextLevel=false;levelWaitStartedAt=0;
       document.body.classList.remove('awaiting-next-level');
 

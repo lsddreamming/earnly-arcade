@@ -144,6 +144,49 @@ test('reduced motion keeps 3D materials but removes flying brick debris',async({
   expect(result).toEqual({reducedMotion:true,particles:0,helper:'function'});
 });
 
+test('Brick Breaker impact sounds respect mute and rewarded-ad silence',async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem('arcadeSound','on');
+    window.brickAudioStarts=0;
+    const param={setValueAtTime(){},exponentialRampToValueAtTime(){},value:0};
+    window.AudioContext=class{
+      state='running';currentTime=0;sampleRate=16000;destination={};
+      resume(){this.state='running';return Promise.resolve()}
+      suspend(){this.state='suspended';return Promise.resolve()}
+      createGain(){return {gain:param,connect(){}}}
+      createOscillator(){return {type:'',frequency:param,detune:param,connect(){},start(){window.brickAudioStarts++},stop(){}}}
+      createBuffer(){return {getChannelData:()=>new Float32Array(1600)}}
+      createBufferSource(){return {connect(){},start(){window.brickAudioStarts++},stop(){}}}
+      createBiquadFilter(){return {frequency:{value:0},connect(){}}}
+    };
+  });
+  await page.reload();
+  const result=await page.evaluate(()=>{
+    for(const sound of ['brick-paddle','brick-armor','brick-shatter','brick-power'])Arcade.feedback(sound);
+    const audible=window.brickAudioStarts;
+    soundButton.click();Arcade.feedback('brick-shatter');const muted=window.brickAudioStarts;
+    const pressed=soundButton.getAttribute('aria-pressed');
+    soundButton.click();window.dispatchEvent(new Event('earnly-web-ad-started'));
+    Arcade.feedback('brick-paddle');const ad=window.brickAudioStarts;
+    window.dispatchEvent(new Event('earnly-web-ad-ended'));
+    Arcade.feedback('brick-paddle');return {audible,muted,pressed,ad,after:window.brickAudioStarts};
+  });
+  expect(result.audible).toBeGreaterThan(7);
+  expect(result.muted).toBe(result.audible);
+  expect(result.pressed).toBe('false');
+  expect(result.ad).toBeGreaterThanOrEqual(result.muted);
+  expect(result.after).toBeGreaterThan(result.ad);
+});
+
+test('keyboard sound toggle does not consume a game play',async({page})=>{
+  await page.evaluate(()=>{window.brickStartAttempted=false;Arcade.consume=()=>{window.brickStartAttempted=true;return false}});
+  await page.locator('#brickSoundButton').focus();
+  const before=await page.locator('#brickSoundButton').getAttribute('aria-pressed');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#brickSoundButton')).toHaveAttribute('aria-pressed',before==='true'?'false':'true');
+  expect(await page.evaluate(()=>window.brickStartAttempted)).toBe(false);
+});
+
 
 test('late-stage paddle width survives power expiry and Continue snapshots preserve run stats',async({page})=>{
   const r=await page.evaluate(()=>{

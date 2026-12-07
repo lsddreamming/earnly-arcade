@@ -2485,6 +2485,25 @@ const Arcade = (() => {
       tone(310, 0.045, 0.018, 'square', 0, 190);
       noise(0.028, 0.012, 0, 1100);
       vibrate(7);
+    } else if (kind === 'brick-paddle') {
+      tone(310, 0.07, 0.019, 'triangle', 0, 520);
+      tone(760, 0.055, 0.009, 'sine', 0.025, 980);
+      vibrate(6);
+    } else if (kind === 'brick-armor') {
+      tone(460, 0.085, 0.018, 'triangle', 0, 245);
+      tone(215, 0.08, 0.009, 'sine', 0.015, 145);
+      noise(0.035, 0.005, 0, 1450);
+      vibrate(10);
+    } else if (kind === 'brick-shatter') {
+      tone(420, 0.07, 0.017, 'triangle', 0, 750);
+      tone(1020, 0.085, 0.009, 'sine', 0.02, 1330);
+      noise(0.065, 0.008, 0, 1250);
+      vibrate(8);
+    } else if (kind === 'brick-power') {
+      tone(523, 0.075, 0.015, 'sine');
+      tone(784, 0.075, 0.015, 'sine', 0.06);
+      tone(1175, 0.14, 0.018, 'sine', 0.12);
+      vibrate([8, 30, 8]);
     } else if (kind === 'stack') {
       tone(170, 0.065, 0.024, 'triangle', 0, 105);
       noise(0.038, 0.009, 0, 700);
