@@ -118,6 +118,21 @@ test('3D arena keeps layered materials bounded and root mirrors identical',async
   expect(parity).toBe(true);
 });
 
+test('armored bricks show remaining hits through the last layer',async({page})=>{
+  const colors=await page.evaluate(()=>{
+    const b={x:100,y:100,w:30,h:17,color:'#a78bfa',maxHp:3,hp:3,alive:true,special:false};
+    return [3,2,1].map(hp=>{
+      b.hp=hp;ctx.clearRect(95,95,45,30);drawBrickDepth(b);
+      const plateW=3*6-2+6,left=b.x+(b.w-plateW)/2;
+      return [0,1,2].map(i=>Array.from(ctx.getImageData(left+4+i*6,b.y+b.h-4,1,1).data).slice(0,3));
+    });
+  });
+  // Filled white armor pips are brighter than the depleted slate slots.
+  const light=rgb=>rgb[0]+rgb[1]+rgb[2];
+  expect(colors.map(row=>row.map(rgb=>light(rgb)>500)))
+    .toEqual([[true,true,true],[true,true,false],[true,false,false]]);
+});
+
 test('reduced motion keeps 3D materials but removes flying brick debris',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.reload();
