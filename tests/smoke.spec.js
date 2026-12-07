@@ -1277,7 +1277,7 @@ test('Block Drop web and iOS copies keep the same interaction contract', async (
   }
 });
 
-test('Traffic Escape hides live rankings while Brick Breaker keeps its compact ticker', async ({ page }) => {
+test('Traffic Escape and Brick Breaker hide live rankings during phone play', async ({ page }) => {
   for (const url of ['/brickbreaker.html', '/mini.html?game=trafficEscape']) {
     await page.goto(url);
     const podium = page.locator('#earnlyCompactLeaderboard');
@@ -1291,9 +1291,15 @@ test('Traffic Escape hides live rankings while Brick Breaker keeps its compact t
       await expect(podium).toBeVisible();
       continue;
     }
+    const compactPhone = await page.evaluate(() => matchMedia('(max-width:600px) and (orientation:portrait)').matches);
+    if (compactPhone) await expect(podium).toBeHidden();
+    else {
+      await expect(podium).toBeVisible();
+      await expect(podium.locator('.compact-leaderboard-ticker')).toBeVisible();
+    }
+    await page.evaluate(() => document.body.classList.remove('game-active'));
     await expect(podium).toBeVisible();
-    await expect(podium.locator('.compact-leaderboard-ticker')).toBeVisible();
-    if (url.includes('brickbreaker')) await expect(page.locator('.compact-leaderboard-record-chip')).toBeHidden();
+    await expect(page.locator('.compact-leaderboard-record-chip')).toBeHidden();
     const layout = await page.evaluate(() => {
       const card = document.querySelector('#earnlyCompactLeaderboard').getBoundingClientRect();
       const board = document.querySelector('canvas#game, #surface')?.getBoundingClientRect();
