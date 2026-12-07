@@ -1,0 +1,6 @@
+# CI state — corrected PR head pending
+
+- Task `brick-breaker-spectacle-audio`, PR #611, corrected exact head `a402d062d090c994e2e2359869bf800838f553c5` with both `arcade.js` mirrors identical.
+- The earlier head `bf3c6ca4...` ran Earnly tests `47899872514`; desktop Brick Breaker step 33 succeeded and preview artifact `16096457048` was visually inspected. Its simulation contract failure was the now-corrected shared-file parity. Old-head success cannot gate a merge.
+- On the corrected head, Bubble Pop `47900021307`, Neon Slice `47900286239`, and Spuddy Turf `47900302699` returned `startup_failure` before any jobs. GitHub's run summary for a contemporaneous startup failure reported “An unexpected error has occurred and we've been automatically notified”; it did not identify code failure. Arcade trio `47900157839` is queued. Core required PR jobs are still absent. GitHub's public status listed all systems operational at inspection; do not label a confirmed outage.
+- Do not merge, weaken required checks, or repeat the one close/reopen recovery while workflows are pending. Re-fetch exact-head Actions runs and jobs, identify whether GitHub starts normal checks, and only use a bounded retry with evidence and a fresh journal claim if the control allows it.
