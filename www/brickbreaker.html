@@ -1082,8 +1082,14 @@
           if(!canContinue)return;
           const actions=dialog.querySelector('.result-actions');
           const balance=Arcade.number('points');
+          const continueCost=25;
+          const continueShortfall=Math.max(0,continueCost-balance);
+          const shortfallLabel=continueShortfall
+            ? continueShortfall.toLocaleString()+' more Coin'+(continueShortfall===1?'':'s')
+            : '';
           const wallet=document.createElement('p');wallet.className='continue-wallet';
-          wallet.textContent='Continue keeps this board and score · 25 Coins · Balance: '+balance.toLocaleString();
+          wallet.textContent='Continue keeps this board and score · 25 Coins · Balance: '+balance.toLocaleString()
+            +(continueShortfall?' · '+continueShortfall.toLocaleString()+' Coin'+(continueShortfall===1?'':'s')+' short':'');
           const note=document.createElement('p');note.className='continue-note';
           note.textContent='Coins and score save when you replay or leave. One Continue per run.';
           const status=document.createElement('p');status.className='continue-error';
@@ -1091,7 +1097,9 @@
           actions.before(wallet,note,status);
           const button=document.createElement('button');
           button.type='button';button.className='wide green brick-continue-button';
-          button.textContent='🪙 Continue · 25 Coins';
+          button.textContent=continueShortfall
+            ? '🪙 Continue · 25 Coins · Need '+shortfallLabel
+            : '🪙 Continue · 25 Coins';
           actions.prepend(button);
           button.addEventListener('click',async()=>{
             if(continuePending)return;
