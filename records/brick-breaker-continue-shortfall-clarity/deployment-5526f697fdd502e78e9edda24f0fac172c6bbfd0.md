@@ -1,0 +1,7 @@
+# Pages and live verification
+
+- PR #615 merged commit `5526f697fdd502e78e9edda24f0fac172c6bbfd0`; all applicable push QA passed, including core run 48141320210 and all five jobs.
+- Authoritative `Publish Earnly Pages after QA` workflow_run 48148186538, filtered by this commit, completed successfully. Publish job 147767797588 checked out the exact QA commit, rechecked main, deployed to Pages; post-deployment mobile WebKit job 147768104734 succeeded, including root and `www` catalog asset verification.
+- Live guest browser checks on 2026-12-08: homepage at https://earnlyarcade.com/ showed Continue Playing Brick Breaker and working game link; https://earnlyarcade.com/games.html showed the catalog and Play Again Brick Breaker link; root https://earnlyarcade.com/brickbreaker.html and mirror https://earnlyarcade.com/www/brickbreaker.html loaded with game board and navigation; mirror Back to Games reached https://earnlyarcade.com/www/games.html.
+- A live guest Brick Breaker round on the mirror ended with 24 displayed Coins and 25-Coin Continue price. Result copy said `Balance: 24 · 1 Coin short`; button said `Continue · 25 Coins · Need 1 more Coin`. The button remained available. No spend was attempted.
+- Exact next action: atomically record task completion, deduplicate release notification, then inspect the next established playable game under the standing queue when no other active work exists.
