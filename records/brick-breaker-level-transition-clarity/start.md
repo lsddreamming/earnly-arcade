@@ -1,0 +1,7 @@
+# Brick Breaker level transition clarity
+
+- Owner input: December 7 four-minute iPhone recording through Levels 1–5. At 227s the Level 4 Twin Towers clear incorrectly announces “ZIG ZAG · LEVEL 4 CLEAR” because the milestone reads the new layout after reset. The next board is Zig Zag; at 235s the single ball misses the paddle normally. The sound toggle is muted in the recording, so preserve the player’s choice.
+- Level 4 gameplay visibly reaches armored bricks. The prior armor live-play gate may be reconciled against this recording if its post-hit pips can be confirmed; do not infer missing pips or a collision defect from sampled frames alone.
+- PR #613: https://github.com/lsddreamming/earnly-arcade/pull/613, exact head `12face45a5d3384bf169148c0efcb941fe8c0b6b`, base `928782d6d57de14854528a9599c511fe54703430`. Root/`www` mirrors, correct cleared label, next-stage name and difficulty cue, focused regression.
+- Local inline JS syntax, test syntax, mirror parity and diff whitespace passed. Local Playwright browser absent; browser CDN denied download. Await exact-head CI, normal protected merge, main QA, Pages, post-deployment mobile verification and live assets. Do not claim live until those gates pass.
+- Continue Brick Breaker polish today per owner request, after this release is verified; do not start a different game yet.
