@@ -282,8 +282,10 @@ test('the next-level control keeps the widened court in place',async({page})=>{
   await expect(page.locator('#gameStatus')).toHaveText('Running · Level 2');
 });
 
-async function loseRun(page,{continued=false}={}){
-  await page.evaluate(({continued})=>{
+async function loseRun(page,{continued=false,balance=25}={}){
+  await page.evaluate(({continued,balance})=>{
+    const arcadeNumber=Arcade.number.bind(Arcade);
+    Arcade.number=key=>key==='points'?balance:arcadeNumber(key);
     window.resultSaves=0;window.coinSaves=0;
     const record=Arcade.recordResult,earn=Arcade.earn;
     Arcade.recordResult=(...args)=>{window.resultSaves++;sessionStorage.setItem('brickResultSaves',String(window.resultSaves));return record(...args)};
@@ -291,7 +293,7 @@ async function loseRun(page,{continued=false}={}){
     Arcade.countdown=callback=>callback();
     level=1;resetBricks();levelBroken=20;totalBroken=20;continueUsed=continued;
     running=true;finishGame();window.firstResult=document.querySelector('dialog[open]');
-  },{continued});
+  },{continued,balance});
 }
 
 for(const path of ['/brickbreaker.html','/www/brickbreaker.html']){
@@ -310,6 +312,17 @@ for(const path of ['/brickbreaker.html','/www/brickbreaker.html']){
     await expect(result).toHaveCount(0);
     await expect.poll(()=>page.evaluate(()=>({results:resultSaves,coins:coinSaves,running,totalBroken})))
       .toEqual({results:1,coins:1,running:true,totalBroken:0});
+  });
+}
+
+for(const path of ['/brickbreaker.html','/www/brickbreaker.html']){
+  test('Continue spells out an insufficient displayed Coin balance without blocking cloud validation '+path,async({page})=>{
+    await page.goto(path);await loseRun(page,{balance:24});
+    const result=page.locator('dialog[open]');
+    await expect(result).toContainText('Balance: 24 · 1 Coin short');
+    const button=page.getByRole('button',{name:'🪙 Continue · 25 Coins · Need 1 more Coin',exact:true});
+    await expect(button).toBeVisible();
+    await expect(button).toBeEnabled();
   });
 }
 
