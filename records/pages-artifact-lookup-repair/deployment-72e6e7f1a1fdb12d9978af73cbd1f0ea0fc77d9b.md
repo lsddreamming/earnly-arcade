@@ -1,0 +1,6 @@
+# Pages repair merge and pending deployment
+
+- PR #614 merged normally via GitHub with expected head `f3c0d6c978d99ad5fcd715b384a85dbc53712775`. GitHub reports merge commit `72e6e7f1a1fdb12d9978af73cbd1f0ea0fc77d9b`, and main points to the same SHA. The repair changed only the Pages action pin and its queue entry.
+- This is the final correction linked to blocked Brick Breaker PR #613 (`f1494a4e0c5946a83cbb281ae112cc22300d3a3f`). Its main QA passed on retry, but the earlier Pages deployment failed. No additional rerun or correction remains under the shared budget.
+- Main push Earnly automated tests run 48069029896 is queued; other push suites are queued/in progress. No successful Pages publication or live confirmation for this descendant is established.
+- Next: verify all applicable main push QA on `72e6e7f1a1fdb12d9978af73cbd1f0ea0fc77d9b`; correlate the resulting `Publish Earnly Pages after QA` workflow_run to that successful push and require publish plus post-deploy mobile WebKit success. Then verify both hosts' Brick Breaker root/`www` HTML and navigation/assets against the descendant, Studio/Realms exclusions, and record completion for the repair and original release. If a required gate fails, record and report the exact failure; do not retry or begin another game.
