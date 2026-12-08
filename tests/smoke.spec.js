@@ -2371,12 +2371,19 @@ for(const route of ['/neonmaze.html','/www/neonmaze.html']){
 
     // The starting cell has a wall immediately above it. A blocked move should
     // explain why steering stopped without taking a life, cell, or extra play.
-    await page.getByRole('button',{name:'Up',exact:true}).click();
+    const up=page.getByRole('button',{name:'Up',exact:true});
+    await up.dispatchEvent('pointerdown',{pointerId:11,pointerType:'touch',isPrimary:true,button:0});
     await expect(page.locator('#mazePulse')).toHaveText('WALL AHEAD · SWIPE TO TURN');
     await expect(page.locator('#mazeWallAnnounce')).toContainText('Wall ahead. Swipe or press another direction to turn.');
     await expect(page.locator('#chips')).toHaveText('0');
     await expect(page.locator('#lives')).toHaveText('3');
     await expect(page.locator('#plays')).toHaveText('2');
+
+    await page.locator('body').dispatchEvent('pointerup',{pointerId:11,pointerType:'touch',isPrimary:true,button:0});
+    await expect(page.locator('#mazeWallAnnounce')).toBeEmpty();
+    await up.dispatchEvent('pointerdown',{pointerId:12,pointerType:'touch',isPrimary:true,button:0});
+    await expect(page.locator('#mazeWallAnnounce')).toContainText('Wall ahead. Swipe or press another direction to turn.');
+    await page.locator('body').dispatchEvent('pointerup',{pointerId:12,pointerType:'touch',isPrimary:true,button:0});
 
     await page.getByRole('button',{name:'Right',exact:true}).click();
     await expect(page.locator('#chips')).toHaveText('1');
