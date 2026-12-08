@@ -1,0 +1,6 @@
+# PR #613 recovery 2: one failed-job CI retry
+
+- Linked release gate: merge `f1494a4e0c5946a83cbb281ae112cc22300d3a3f`, main push run 47986371021 attempt 1.
+- The only failed main QA job is mobile WebKit shard 2/3, job 147207707335, at World floor-tap test `tests/world.spec.js:194`; it returned tile (9,5) instead of (9,7) twice within the job. All other main QA jobs passed.
+- The same World test passed in mobile WebKit shard 2/3 on exact PR head `6e2215e2c5872854cc834619cda6fe45adefe8e3`, run 47964411779, job 147134805168. GitHub's merge commit has that head as a parent and changes only Brick Breaker HTML and tests, no World files. This supports one bounded repeat to distinguish an intermittent World test from a persistent regression; it does not establish publication or excuse a failure.
+- Claim the one permitted transient rerun of failed job 147207707335, only once. Next: invoke GitHub's rerun-job API for that job; reconcile the result and newest attempt before any further action. If it fails again, diagnose and register the separately scoped repair authorized December 8, within the shared remaining correction budget. Do not weaken the test, create a new game claim, or mark PR #613 live.
