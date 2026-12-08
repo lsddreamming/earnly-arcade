@@ -403,11 +403,17 @@
       return 13.35 + (level-8)*0.38;
     }
 
-    function levelPaddleWidth(){
-      if(level>=9) return 68;
-      if(level>=7) return 74;
-      if(level>=5) return 80;
+    function levelPaddleWidth(forLevel=level){
+      if(forLevel>=9) return 68;
+      if(forLevel>=7) return 74;
+      if(forLevel>=5) return 80;
       return 90;
+    }
+
+    function nextLevelChallenge(){
+      if(levelPaddleWidth(level)<levelPaddleWidth(level-1)) return 'Faster ball · tighter paddle';
+      if(level>=4) return 'Faster ball · armored bricks';
+      return 'New pattern · faster ball';
     }
 
     function levelClearBonus(clearedLevel){
@@ -744,8 +750,8 @@
 
       ctx.save();ctx.textAlign='center';ctx.font='900 64px system-ui';ctx.fillStyle='rgba(184,232,255,.045)';ctx.fillText(String(level).padStart(2,'0'),180,300);
       if(!running){
-        ctx.fillStyle='#b7cede';ctx.font='bold 12px system-ui';ctx.fillText(awaitingNextLevel?'NEXT SECTOR READY':'AIM. BREAK. REPEAT.',180,242);
-        ctx.font='11px system-ui';ctx.fillText('Catch the lightning brick power-up',180,264);
+        ctx.fillStyle='#b7cede';ctx.font='bold 12px system-ui';ctx.fillText(awaitingNextLevel?'NEXT: '+layoutName.toUpperCase():'AIM. BREAK. REPEAT.',180,242);
+        ctx.font='11px system-ui';ctx.fillText(awaitingNextLevel?nextLevelChallenge():'Catch the lightning brick power-up',180,264);
       }
       ctx.restore();
 
@@ -978,6 +984,7 @@
 
       levelsCleared+=1;
       const clearedLevel=level;
+      const clearedLayoutName=layoutName;
       const bonus=levelClearBonus(clearedLevel);
       level+=1;
       levelBroken=0;
@@ -998,10 +1005,10 @@
       launchBall();
       draw();
 
-      Arcade.milestone('🏁 '+layoutName.toUpperCase()+' · LEVEL '+clearedLevel+' CLEAR! · +'+bonus+' bonus', 'perfect');
+      Arcade.milestone('🏁 '+clearedLayoutName.toUpperCase()+' · LEVEL '+clearedLevel+' CLEAR! · +'+bonus+' bonus', 'perfect');
       setStatus('Level '+level+' · Speed '+levelSpeed().toFixed(1),'running');
       startButton.disabled=false;
-      startButton.textContent='▶ Play Level '+level;
+      startButton.textContent='▶ Play Level '+level+' · '+layoutName;
       setStatus('Level '+level+' · Ready when you are','running');
       requestAnimationFrame(()=>window.scrollTo(0,levelScrollY));
     }

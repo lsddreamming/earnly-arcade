@@ -53,6 +53,25 @@ test('every sector has a catchable bonus and late boards add distinct patterns',
   for(const s of stages){expect(s.bonus).toBe(1);expect(s.count).toBeGreaterThan(0);expect(s.valid).toBe(true);}
 });
 
+test('level four clear credits Twin Towers while previewing Zig Zag and its tighter paddle',async({page})=>{
+  const report=await page.evaluate(()=>{
+    level=4;resetBricks();running=true;setStatus('Running · Level 4','running');
+    levelBroken=levelGoal;totalBroken=162;
+    const notices=[];const labels=[];
+    const milestone=Arcade.milestone,fillText=ctx.fillText;
+    Arcade.milestone=(message)=>notices.push(message);
+    ctx.fillText=function(text,...args){labels.push(String(text));return fillText.call(this,text,...args)};
+    try{advanceLevel()}finally{Arcade.milestone=milestone;ctx.fillText=fillText}
+    return {notices,labels,level,layout:layoutName,waiting:awaitingNextLevel,
+      button:startButton.textContent,paddle:paddle.w,broken:levelBroken};
+  });
+  expect(report.notices).toEqual(['🏁 TWIN TOWERS · LEVEL 4 CLEAR! · +4 bonus']);
+  expect(report).toMatchObject({level:5,layout:'Zig Zag',waiting:true,
+    button:'▶ Play Level 5 · Zig Zag',paddle:80,broken:0});
+  expect(report.labels).toContain('NEXT: ZIG ZAG');
+  expect(report.labels).toContain('Faster ball · tighter paddle');
+});
+
 test('paddle follows each drag delta once, clamps to edges, and stops on cancellation',async({page})=>{
   const r=await page.evaluate(()=>{
     running=true;paddle.x=100;
