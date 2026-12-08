@@ -158,8 +158,8 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deployment
-        # v4.0.0 uses the same run-scoped REST artifact lookup verified above.
-        uses: actions/deploy-pages@f33f41b675f0ab2dc5a6863c9a170fe83af3571e
+        # Current v4 uses the Actions artifact service; retain the named run artifact.
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
 
