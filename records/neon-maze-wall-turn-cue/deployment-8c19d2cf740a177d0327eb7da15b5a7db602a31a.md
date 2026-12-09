@@ -1,0 +1,8 @@
+# Published release verification
+
+- Task: `neon-maze-wall-turn-cue`; PR #617 merged normally at exact head `bb84f482c1c083c182c609174b3927f18f397bdd` into main commit `8c19d2cf740a177d0327eb7da15b5a7db602a31a`.
+- Main `Earnly automated tests` push run 48251163681 succeeded on `8c19d2cf740a177d0327eb7da15b5a7db602a31a`, including simulation/contracts, desktop Chromium, and all three mobile WebKit shards. All other applicable main push QA runs succeeded.
+- Authoritative `Publish Earnly Pages after QA` workflow_run 48256106784 attempt 1 succeeded on main `8c19d2cf740a177d0327eb7da15b5a7db602a31a`; publish job 148138101998 checked out and rechecked that exact latest main commit, uploaded the Pages artifact, and completed `Deploy to GitHub Pages`.
+- Post-deployment `Verify published catalog on mobile WebKit` job 148138336419 succeeded, including exact root and `www/` assets and live phone catalog.
+- Read-only fresh guest at 2026-12-09 08:10 UTC: https://earnlyarcade.com/neonmaze.html loaded and started. Steering into the top wall showed `WALL AHEAD · SWIPE TO TURN` with visible wall cue. https://earnlyarcade.com/www/neonmaze.html loaded; its Games link reached https://earnlyarcade.com/www/games.html and Home reached https://earnlyarcade.com/www/index.html. Studio and Realms were not exposed in the observed navigation.
+- Current main remained `8c19d2cf740a177d0327eb7da15b5a7db602a31a` at verification. Next: atomically create `complete.md`, then inspect Spuddy Turf on a phone viewport for the next bounded improvement. Do not send another release message if completion already exists.
