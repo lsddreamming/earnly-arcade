@@ -114,3 +114,16 @@ html body.safecracker-page.game-active .safe-tap-zone:active { transform:transla
 @media(max-width:620px){.safe-howto{padding:11px}.safe-howto-heading{display:block}.safe-howto-heading strong{display:block;margin-top:2px}.safe-howto-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.safe-howto-steps li{padding:7px}.safe-howto-steps small{font-size:.62rem}.safe-live-step{font-size:.6rem}.safe-live-step b{width:15px;height:15px}}
 @media(max-height:700px) and (orientation:landscape){.safe-howto{display:none}.safe-live-guide{margin:4px 0 2px}.safe-live-command{margin-bottom:3px;font-size:.64rem}}
 @media(prefers-reduced-motion:reduce){.safe-live-step{transition:none}}
+
+/* Keep the full dial usable on compact phone viewports. */
+@media (max-width:360px) and (max-height:600px) {
+ html body.safecracker-page.game-active .safe-action-panel{padding:6px 8px}
+ .safe-direction-card{margin:3px 0 2px;padding:4px 6px}
+ .safe-timing-row{margin:3px 0 2px}
+ .safe-live-guide{margin:3px 0 2px;gap:3px}
+ .safe-live-step{padding:2px 1px}
+ .safe-live-command{min-height:0;margin:0 0 2px;font-size:.66rem}
+ .safe-contact-readout{min-height:14px;margin:2px 0 0}
+ .safe-combo-line{min-height:14px;margin:2px 0}
+ html body.safecracker-page.game-active .safe-tap-zone{height:48px}
+}
