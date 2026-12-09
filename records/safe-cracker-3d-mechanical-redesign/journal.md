@@ -13,3 +13,11 @@
 - Exact-head workflow runs now pending: Spuddy Turf QA 48371370339; Safari save clarity QA 48371370477; Earnly iOS native build 48371370588; Arcade trio polish QA 48371370630; Tower architecture QA 48371370712; Neon Slice polish QA 48371370767; Earnly automated tests 48371370853.
 - Separate gate: `brick-breaker-armor-readability` remains pending the ordinary guest-play refill and is not closed by this work.
 - Exact next action: wait for every applicable PR workflow/job on head `ef9cc4852c5160ffa59999eebf1880016046f2a2`. If any fails, diagnose the exact job and use only checked-in bounded recovery. If all pass, reverify base/head, branch protection and reviews, merge normally with expected head, then require descendant main QA, authoritative Pages publication, live root/`www` play verification and post-deploy mobile WebKit before declaring the redesign live.
+
+## 2026-12-09 — bounded correction 1 submitted
+
+- Original head `ef9cc4852c5160ffa59999eebf1880016046f2a2` produced deterministic failures in run 48371370853: retired timing-strip engine assertions in simulation-and-contracts and a nondeterministic second-direction fixture in desktop Chromium. Other jobs were still pending.
+- Atomic recovery claim: `records/safe-cracker-3d-mechanical-redesign/recovery-1.md`, commit `100b78a97572ddc0755dca0668b1e3bb5aed46e1`.
+- Replaced the obsolete engine assertions with generated mechanical combination, direction, contact, wraparound and grade checks. Made the browser direction fixture explicit. No game behavior changed and no transient rerun was used.
+- Corrected PR #621 head: `29c00e7472bee511b6b36637040b5e9364c7cd76`. Corrective action 1 of 2.
+- Exact next action: inspect every applicable PR workflow and job for this new head, including core smoke shards and native simulator. Diagnose any failure against its exact run; do not merge until every check, review and branch rule is satisfied. Then merge with expected head and verify main QA, Pages, live root/`www` and post-deploy WebKit.
