@@ -19,17 +19,28 @@ for(const path of ['/safecracker.html','/www/safecracker.html']){
   expect(second).toEqual({score:12,completedLocks:10,pinStep:0,perfectPins:2,cue:'VAULT BREACHED!'});
  });
  test('Safe Cracker deadline, double taps, repeated keys and settlement stay guarded '+path,async({page})=>{
-  await page.goto(path);
+  await page.goto(path);await page.clock.install();
+  const timeout=await page.evaluate(()=>{
+   localStorage.setItem('safeCrackerBest','80');reset();running=true;newTarget(performance.now());roundStartedAt=performance.now()-roundLimit;marker=targetX+targetW/2;attempt();
+   safeTapZone.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,isPrimary:true,pointerId:1,pointerType:'touch'}));
+   safeTapZone.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Enter',code:'Enter'}));
+   return {score,lives,locked:roundLocked,hold:holdUntil-performance.now()};
+  });
+  expect(timeout.score).toBe(0);expect(timeout.lives).toBe(2);expect(timeout.locked).toBe(true);expect(timeout.hold).toBeGreaterThanOrEqual(890);
+  await page.clock.runFor(800);
+  const guarded=await page.evaluate(()=>{attempt();loop(performance.now());cancelAnimationFrame(animation);animation=null;return {score,lives,locked:roundLocked};});
+  expect(guarded).toEqual({score:0,lives:2,locked:true});
+  await page.clock.runFor(150);
+  const resumed=await page.evaluate(()=>{loop(performance.now());cancelAnimationFrame(animation);animation=null;marker=targetX+targetW/2;attempt();return {score,lives,locked:roundLocked};});
+  expect(resumed).toEqual({score:1,lives:2,locked:true});
   const state=await page.evaluate(()=>{
-   localStorage.setItem('safeCrackerBest','80');reset();running=true;newTarget(performance.now());roundStartedAt=performance.now()-roundLimit;marker=targetX+targetW/2;attempt();attempt();
-   const timeout={score,lives};
    reset();running=true;newTarget(performance.now());marker=targetX+targetW/2;
    document.dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',repeat:true,bubbles:true}));
    const held=score;attempt();attempt();const duplicate=score;
    score=33;let awards=[],screens=[];Arcade.earn=(amount,label,evidence)=>awards.push({amount,evidence});Arcade.gameResult=x=>screens.push(x);finish();finish();
-   return {timeout,held,duplicate,awards,best:Arcade.best('safeCracker').value,result:{score:screens[0].score,coins:screens[0].coins},settlements:screens.length};
+   return {held,duplicate,awards,best:Arcade.best('safeCracker').value,result:{score:screens[0].score,coins:screens[0].coins},settlements:screens.length};
   });
-  expect(state.timeout).toEqual({score:0,lives:2});expect(state.held).toBe(0);expect(state.duplicate).toBe(1);
+  expect(state.held).toBe(0);expect(state.duplicate).toBe(1);
   expect(state.awards).toEqual([{amount:14,evidence:{kind:'game',game:'safeCracker',metric:33}}]);expect(state.best).toBe(80);expect(state.result).toEqual({score:33,coins:14});expect(state.settlements).toBe(1);
  });
 }
