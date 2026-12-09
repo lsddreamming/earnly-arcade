@@ -1,0 +1,8 @@
+# Recovery 2 result — PR #621
+- Corrected: 2026-12-09.
+- Atomic claim: `records/safe-cracker-3d-mechanical-redesign/recovery-2.md`, commit `7d61fa60c18ddcf1a04e5739f42c88ec23cdeefa`.
+- The legacy bonus smoke now sets every generated tumbler in its alternating direction before asserting the fourth-safe bonus, score, streak and visible controls. The timeout browser test checks input rejection just before `holdUntil`, then recovery at its exact boundary, and retains one-life, duplicate-input and settlement assertions.
+- Changed only `tests/smoke.spec.js` and `tests/safe-cracker.spec.js` on the existing PR branch. Both files passed JavaScript syntax parsing. No gameplay, reward, account, security or native configuration change in this correction.
+- Exact PR head: `1dced5237049a5950f0e6818cd89fc0e662f2e64`; base `0c5e9ca94777318ed23a7f08e67fcbc386e93864`. Fresh PR runs: core 48384934614, native 48384934417, Spuddy 48384934521, Memory 48384934334, Neon Slice 48384934561, Safari save clarity 48384934406, Arcade trio 48384934359, Tower architecture 48384934405. All queued/pending at record time.
+- Budget: 2 of 2 corrective actions used; 0 of 1 transient rerun used. Do not make another code correction under this task.
+- Exact next action: wait for every applicable exact-head workflow/job and branch rule. If a proven transient native artifact upload timeout recurs, use the one allowed atomic rerun; if deterministic failure remains, stop with the exact blocker. Merge only after full green exact-head evidence, then verify descendant main QA, authoritative Pages, live root/`www` and post-deploy WebKit.
