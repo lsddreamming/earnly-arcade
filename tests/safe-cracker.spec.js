@@ -66,6 +66,14 @@ test('Safe Cracker countdown starts fresh and pause freezes the mechanical lock 
  const after=await page.evaluate(()=>{const lifeBefore=lives;attempt();document.getElementById('earnlyPauseButton').click();return {elapsed:performance.now()-roundStartedAt,lives,score,lifeBefore,paused:document.body.classList.contains('earnly-game-paused')};});
  expect(after.elapsed).toBeCloseTo(before.elapsed,1);expect(after.lives).toBe(before.lives);expect(after.score).toBe(before.score);expect(after.paused).toBe(false);
 });
+test('Safe Cracker gives clear four-step instructions and advances the live guide',async({page})=>{
+ await page.goto('/safecracker.html');await expect(page.locator('#safeHowTo')).toContainText('Crack it in four moves');
+ await expect(page.locator('#safeHowTo')).toContainText('Turn');await expect(page.locator('#safeHowTo')).toContainText('Feel contact');await expect(page.locator('#safeHowTo')).toContainText('Set');await expect(page.locator('#safeHowTo')).toContainText('Reverse');
+ await page.evaluate(()=>{reset();running=true;newTarget(performance.now());setStatus('Running','running');});
+ await expect(page.locator('.safe-live-step.is-active')).toContainText('Turn');
+ await page.evaluate(()=>{dialNumber=roundConfig.combination[tumblerStep];rotationDir=roundConfig.directions[tumblerStep];updateContact();});
+ await expect(page.locator('.safe-live-step.is-active')).toContainText('Set');await expect(page.locator('#safeLiveCommand')).toContainText('Contact found');
+});
 test('Safe Cracker 3D door, contact feedback and controls fit phones, landscape and desktop',async({page})=>{
  await page.goto('/safecracker.html');
  for(const viewport of [{width:320,height:568},{width:390,height:844},{width:440,height:956},{width:667,height:375},{width:1363,height:936},{width:1024,height:600}]){
