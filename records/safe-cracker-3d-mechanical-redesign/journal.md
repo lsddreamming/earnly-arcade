@@ -21,3 +21,10 @@
 - Replaced the obsolete engine assertions with generated mechanical combination, direction, contact, wraparound and grade checks. Made the browser direction fixture explicit. No game behavior changed and no transient rerun was used.
 - Corrected PR #621 head: `29c00e7472bee511b6b36637040b5e9364c7cd76`. Corrective action 1 of 2.
 - Exact next action: inspect every applicable PR workflow and job for this new head, including core smoke shards and native simulator. Diagnose any failure against its exact run; do not merge until every check, review and branch rule is satisfied. Then merge with expected head and verify main QA, Pages, live root/`www` and post-deploy WebKit.
+
+## 2026-12-09 — native artifact upload timeout
+
+- Corrected head `29c00e7472bee511b6b36637040b5e9364c7cd76`: native run 48372915894, simulator-build job 148549753270 failed only at “Upload generated iOS project.” The log shows five `ArtifactService/CreateArtifact` request timeouts; the build steps completed. This is a proven transient external artifact-service failure.
+- Core run 48372915792 remains in progress. Its simulation-and-contracts job 148550497365 passed; desktop Chromium and all three mobile WebKit shards are still pending. Six game-specific workflows passed.
+- Budget unchanged: correction 1 of 2 used; zero of one transient reruns used. No second claim or retry yet.
+- Exact next action: await core run 48372915792 and inspect every job. If no deterministic failure remains, atomically claim recovery slot 2 and rerun only failed native job 148549753270 once. Require its successful latest attempt and every applicable PR job before merge.
