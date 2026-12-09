@@ -57,3 +57,11 @@
 - Prior head `29c00e7472bee511b6b36637040b5e9364c7cd76` passed Neon Slice QA run 48372915951 with unchanged Neon Slice pages/spec. Current mobile job timed out on repeated local page `load` waits, supporting one transient rerun.
 - Atomic rerun claim: `transient-rerun-1.md`, commit `82ac10c7e684a1ad323641e0c04f8a79a8e2885f`. GitHub accepted one single-job rerun for job 148592705653. Budget: 1 of 1 transient reruns spent; 2 of 2 corrections spent. No merge attempted.
 - Exact next action: inspect the latest attempt of Neon Slice run 48384934561 and job list. If mobile WebKit passes, reverify PR head/base, all status checks, reviews and branch rules and claim an expected-head normal merge. If it fails or is ambiguous, record/report the exact exhausted-recovery blocker. After any merge, require descendant main QA, Pages, live root/`www` and post-deploy WebKit.
+
+## 2026-12-09 — protected merge completed, main QA pending
+
+- Neon Slice run 48384934561 attempt 2 passed; all 19 exact-head check runs succeeded on `1dced5237049a5950f0e6818cd89fc0e662f2e64`. Ruleset 28564909's strict core contexts passed, with no required approvals, unresolved threads or external statuses.
+- Atomic merge claim `merge-1dced5237049a5950f0e6818cd89fc0e662f2e64.md` committed as `c21a48b009918c996ada38f7a39d4ac3a83ffbc9`.
+- GitHub normal expected-head merge succeeded: PR #621 merge commit `82a85068fd5064bdcdd89a552d151891616b62bb`, now main HEAD. Recovery spent: 2/2 corrections and 1/1 transient rerun.
+- Descendant main push run `48395031372` (Earnly automated tests) is queued; Safari save clarity push run `48395031582` is in progress. No Pages deployment or live verification claimed yet.
+- Exact next action: inspect exact-merge main QA jobs and any other applicable main workflows. After successful main QA, correlate the authoritative Pages publish run and deployed SHA, then verify public root/`www` Safe Cracker assets and navigation and post-deploy mobile WebKit. Keep release gate open and do not select another game until verified live.
