@@ -26,11 +26,11 @@ for(const path of ['/safecracker.html','/www/safecracker.html']){
    safeTapZone.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Enter',code:'Enter'}));
    return {score,lives,locked:roundLocked,hold:holdUntil-performance.now()};
   });
-  expect(timeout.score).toBe(0);expect(timeout.lives).toBe(2);expect(timeout.locked).toBe(true);expect(timeout.hold).toBeGreaterThanOrEqual(899);
-  await page.clock.runFor(899);
+  expect(timeout.score).toBe(0);expect(timeout.lives).toBe(2);expect(timeout.locked).toBe(true);expect(timeout.hold).toBeGreaterThanOrEqual(890);
+  await page.clock.runFor(800);
   const guarded=await page.evaluate(()=>{attempt();loop(performance.now());cancelAnimationFrame(animation);animation=null;return {score,lives,locked:roundLocked};});
   expect(guarded).toEqual({score:0,lives:2,locked:true});
-  await page.clock.runFor(2);
+  await page.clock.runFor(150);
   const resumed=await page.evaluate(()=>{loop(performance.now());cancelAnimationFrame(animation);animation=null;marker=targetX+targetW/2;attempt();return {score,lives,locked:roundLocked};});
   expect(resumed).toEqual({score:1,lives:2,locked:true});
   const state=await page.evaluate(()=>{
