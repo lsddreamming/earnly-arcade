@@ -987,14 +987,18 @@ test('Safe Cracker awards a bonus lock every fourth clean hit', async ({ page })
     score=3;
     hitStreak=3;
     bestStreak=3;
-    targetX=120;
-    targetW=90;
-    marker=150;
-    roundStartedAt=performance.now();
-    roundLimit=5000;
-    roundLocked=false;
-    lastAttemptAt=0;
-    attempt();
+    newTarget(performance.now());
+    for (let step=0; step<roundConfig.tumblers; step++) {
+      dialNumber=roundConfig.combination[tumblerStep];
+      rotationDir=roundConfig.directions[tumblerStep];
+      lastAttemptAt=-Infinity;
+      attempt();
+      if (pendingStep) {
+        loop(holdUntil);
+        cancelAnimationFrame(animation);
+        animation=null;
+      }
+    }
     return {
       score,
       hitStreak,
