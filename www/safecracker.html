@@ -146,7 +146,7 @@
       feedback(completedLocks%10===0?'VAULT BREACHED!':grade==='perfect'?'PERFECT CRACK':'LOCK OPEN',grade);scoreEl.textContent=String(score);refreshReward();
     }
     function loseLife(reason){
-      if(!running||roundLocked)return;roundLocked=true;holdUntil=performance.now()+300;pinStep=0;hitStreak=0;safeComboLine.className='safe-combo-line';safeComboLine.textContent='Streak reset · next lock is a fresh chance';lives--;livesEl.textContent=String(lives);feedback(reason==='Too slow'?'TIME OUT':reason.toUpperCase(),'miss');Arcade.feedback('fail');
+      if(!running||roundLocked)return;const now=performance.now();roundLocked=true;holdUntil=now+(reason==='Too slow'?900:300);pinStep=0;hitStreak=0;safeComboLine.className='safe-combo-line';safeComboLine.textContent='Streak reset · next lock is a fresh chance';lives--;livesEl.textContent=String(lives);feedback(reason==='Too slow'?'TIME OUT':reason.toUpperCase(),'miss');Arcade.feedback('fail');
       if(lives<=0){finish();return;}setStatus(reason+' · '+lives+' lives','running');
     }
     function loop(now=performance.now()){
