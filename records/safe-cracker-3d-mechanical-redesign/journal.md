@@ -28,3 +28,10 @@
 - Core run 48372915792 remains in progress. Its simulation-and-contracts job 148550497365 passed; desktop Chromium and all three mobile WebKit shards are still pending. Six game-specific workflows passed.
 - Budget unchanged: correction 1 of 2 used; zero of one transient reruns used. No second claim or retry yet.
 - Exact next action: await core run 48372915792 and inspect every job. If no deterministic failure remains, atomically claim recovery slot 2 and rerun only failed native job 148549753270 once. Require its successful latest attempt and every applicable PR job before merge.
+
+## 2026-12-09 — corrected-head core failures diagnosed
+
+- PR #621 remains open on exact head `29c00e7472bee511b6b36637040b5e9364c7cd76`, base `0c5e9ca94777318ed23a7f08e67fcbc386e93864`.
+- Core run 48372915792: simulation-and-contracts passed. Desktop job 148550498123 failed `tests/smoke.spec.js:981`: its old timing-strip fixture still calls `attempt()` once, while the mechanical safe requires three alternating tumbler sets; expected bonus score 5, observed 3 on initial and retry. WebKit shard 1 job 148550497957 failed `tests/safe-cracker.spec.js:25`: the fake-clock fixture advanced beyond locked feedback and expected `roundLocked=true`, while observed false on initial and retry. These are deterministic test-fixture failures, not release evidence.
+- WebKit shards 2/3 and 3/3 are still in progress. Native run 48372915894 remains failed only at artifact upload timeouts. No recovery slot 2 claimed, no transient rerun used, and no merge attempted.
+- Exact next action: await shards 2/3 and 3/3, inspect every failure, then if all failures admit a narrow correction, atomically claim recovery slot 2 and update only scoped Safe Cracker fixtures without weakening bonus, lock or settlement assertions. Require fresh exact-head CI, including native simulator, before merge.
