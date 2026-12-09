@@ -188,3 +188,25 @@ test('exposed trail cues the matching home direction on phone controls', async (
     await page.locator('#quit').click();
   }
 });
+
+
+test('result label distinguishes the player cut count on phone layouts', async ({page}, info) => {
+  for (const route of ['/spuddy-turf.html','/www/spuddy-turf.html']) {
+    for (const width of [320,390,440]) {
+      await page.setViewportSize({width,height:844});
+      await page.goto(route);
+      await page.locator('#result').evaluate(panel=>{panel.hidden=false;});
+      await page.locator('#reason').evaluate(node=>{node.textContent='A rival cut your exposed trail.';});
+      await page.locator('#resultLand').evaluate(node=>{node.textContent='1.6%';});
+      await page.locator('#resultCuts').evaluate(node=>{node.textContent='0';});
+      const stats=page.locator('.result-stats > div');
+      await expect(stats.nth(1)).toContainText('0');
+      await expect(stats.nth(1)).toContainText('Rival trails you cut');
+      await expect(page.locator('#reason')).toHaveText('A rival cut your exposed trail.');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if(route==='/spuddy-turf.html'&&width===390) {
+        await page.screenshot({path:info.outputPath('spuddy-turf-result-cut-label.png')});
+      }
+    }
+  }
+});
