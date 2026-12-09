@@ -47,7 +47,7 @@ for(const path of ['/safecracker.html','/www/safecracker.html']){
 test('Safe Cracker dial supports pointer rotation, keyboard rotation and explicit setting',async({page})=>{
  await page.goto('/safecracker.html');await page.setViewportSize({width:390,height:844});
  await page.evaluate(()=>{
-  reset();running=true;newTarget(performance.now());roundConfig.combination[0]=25;roundConfig.directions[0]=1;roundConfig.tolerance=6;setStatus('Running','running');draw();
+  reset();running=true;newTarget(performance.now());roundConfig.combination[0]=25;roundConfig.directions[0]=1;roundConfig.directions[1]=-1;roundConfig.tolerance=6;setStatus('Running','running');draw();
  });
  const board=await page.locator('#game').boundingBox(),center={x:board.x+board.width/2,y:board.y+board.height/2};
  await page.mouse.move(center.x+board.width*.2,center.y);await page.mouse.down();await page.mouse.move(center.x,center.y+board.height*.2,{steps:8});await page.mouse.up();
