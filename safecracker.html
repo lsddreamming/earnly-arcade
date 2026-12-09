@@ -12,15 +12,15 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="earnly-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="earnly-icon.svg">
-  <title>Safe Cracker - Timing Challenge | Earnly Arcade</title>
-  <meta name="description" content="Stop a moving marker inside the green target to open a series of increasingly difficult locks.">
+  <title>Safe Cracker - Mechanical Vault Challenge | Earnly Arcade</title>
+  <meta name="description" content="Turn a mechanical combination dial, find each contact point, set the tumblers, and open increasingly difficult safes.">
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="premium.css?v=32">
 
   <link rel="stylesheet" href="public-info.css">
   <link rel="canonical" href="https://earnlyarcade.com/safecracker.html">
   <link rel="stylesheet" href="classic-game-ui.css?v=1">
-  <link rel="stylesheet" href="safecracker.css?v=1">
+  <link rel="stylesheet" href="safecracker.css?v=2">
 </head>
 <body class="classic-game-ui safecracker-page">
   <main class="container">
@@ -37,14 +37,14 @@
       <span class="game-status" id="gameStatus">Ready</span>
     </header>
     <button class="green wide" id="startButton" type="button">Start Safe Cracker</button>
-    <section class="safe-console" aria-label="Vault timing console">
-      <canvas class="safe-board touch-surface" id="game" width="360" height="360" aria-label="Safe Cracker timing game"></canvas>
+    <section class="safe-console" aria-label="Mechanical safe cracking console">
+      <canvas class="safe-board touch-surface" id="game" width="360" height="360" tabindex="0" role="application" aria-label="Mechanical safe dial. Drag around the dial or use Left and Right arrows, then release or press Enter to set a tumbler." aria-describedby="safeComboLine safeContactReadout"></canvas>
       <div class="safe-action-panel">
-        <div class="safe-mission-bar"><strong id="safeStageTitle">Blue Steel · Lock 1</strong><span id="safePattern">Steady</span></div>
-        <div class="safe-timing-row"><span class="safe-round-timer" id="safeRoundTimer" aria-live="off">Ready</span><span id="safeRewardNext">5 locks to +2 Coins</span></div>
-        <progress class="safe-timer-track" id="safeTimerTrack" max="1" value="1" aria-label="Time remaining for this pin"></progress>
-        <div class="safe-combo-line" id="safeComboLine" aria-live="polite">4 clean locks = +1 bonus lock · Center = perfect</div>
-        <button type="button" class="safe-tap-zone" id="safeTapZone">TAP TO CRACK</button>
+        <div class="safe-mission-bar"><strong id="safeStageTitle">Blue Steel · Safe 1</strong><span id="safePattern">Tumbler 1/3</span></div>
+        <div class="safe-direction-card"><span>Combination sequence</span><strong id="safeDirection">TURN RIGHT</strong></div><div class="safe-timing-row"><span class="safe-round-timer" id="safeRoundTimer" aria-live="off">Ready</span><span id="safeRewardNext">5 locks to +2 Coins</span></div>
+        <progress class="safe-timer-track" id="safeTimerTrack" max="1" value="1" aria-label="Time remaining to crack this safe"></progress><div class="safe-contact-readout" id="safeContactReadout" aria-live="polite">Listen for the mechanical tick</div>
+        <div class="safe-combo-line" id="safeComboLine" aria-live="polite">Turn right · listen for contact · set the tumbler</div>
+        <button type="button" class="safe-tap-zone" id="safeTapZone">SET TUMBLER 1 OF 3</button>
       </div>
     </section>
     <a class="button wide secondary safecracker-exit" id="safeCrackerExit" href="games.html">Quit</a>
@@ -59,17 +59,17 @@
     </footer>
 </main>
   <script src="arcade.js"></script>
-  <script src="safe-cracker-engine.js?v=1"></script>
+  <script src="safe-cracker-engine.js?v=2"></script>
   <script>
     const playsEl=document.getElementById('plays'),balanceEl=document.getElementById('balance'),statusEl=document.getElementById('gameStatus'),startButton=document.getElementById('startButton');
     function setStatus(text,mode){statusEl.textContent=text;statusEl.className='game-status'+(mode?' '+mode:'');document.body.classList.toggle('game-active',mode==='running');}
     function refreshChrome(){playsEl.textContent=Arcade.remaining('safeCracker');balanceEl.textContent=Arcade.number('points').toLocaleString();refreshReward();}
     function beginPlay(){if(!Arcade.consume('safeCracker')){Arcade.out('safeCracker',refreshChrome);return false;}refreshChrome();return true;}
-    const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),safeTapZone=document.getElementById('safeTapZone'),safeRoundTimer=document.getElementById('safeRoundTimer'),safeComboLine=document.getElementById('safeComboLine'),scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),rewardPreviewEl=document.getElementById('rewardPreview'),safeTimerTrack=document.getElementById('safeTimerTrack'),Engine=SafeCrackerEngine;
-    Arcade.gameGuide({game:'safeCracker',surface:canvas,steps:[{icon:'👆',title:'Start',text:'Press Start or tap the board'},{icon:'🎯',title:'Time it',text:'Tap inside green · gold center is perfect'},{icon:'🔐',title:'Vaults',text:'Every 10th door needs 2 pins'}],overlayIcon:'🔐',overlayTitle:'Crack the Vault',overlayText:'Tap when the white pin enters green. Three mistakes end the run. Gold-center hits are optional precision challenges.',replayTitle:'Play Again',tips:['Steady, Surge and Pulse patterns are labeled before each lock.','Every 10th door has two pins. Set both to crack it.','Four clean locks still award one bonus lock. Precision effects never multiply Arcade Coins.'],reward:'5 locks earns 2 Coins · 100-Coin maximum at 200 locks.'});
-    let score=0,lives=3,hitStreak=0,bestStreak=0,targetX=120,targetW=90,marker=28,dir=1,speed=3,running=false,starting=false,animation=null,bounces=0,maxBounces=4,roundStartedAt=0,roundLimit=5200,lastAttemptAt=-Infinity,roundLocked=false;
-    let roundConfig=null,completedLocks=0,pinStep=0,perfectPins=0,feedbackUntil=0,feedbackText='',feedbackKind='',holdUntil=0,particles=[],bestBefore=0,bestAnnounced=false;
-    let earnlyRunStartedAt=0,totalPausedMs=0,pauseStartedAt=0;
+    const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),safeTapZone=document.getElementById('safeTapZone'),safeRoundTimer=document.getElementById('safeRoundTimer'),safeComboLine=document.getElementById('safeComboLine'),safeContactReadout=document.getElementById('safeContactReadout'),safeDirection=document.getElementById('safeDirection'),scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),rewardPreviewEl=document.getElementById('rewardPreview'),safeTimerTrack=document.getElementById('safeTimerTrack'),Engine=SafeCrackerEngine;
+    Arcade.gameGuide({game:'safeCracker',surface:canvas,steps:[{icon:'☝️',title:'Turn the dial',text:'Drag around the dial or use Left and Right'},{icon:'🎧',title:'Find contact',text:'The contact signal grows as a tumbler lines up'},{icon:'🔓',title:'Set the lock',text:'Release or press Set Tumbler, then reverse direction'}],overlayIcon:'🔐',overlayTitle:'Crack a Mechanical Safe',overlayText:'Turn in the shown direction. Feel for the contact point, set each tumbler, then throw the handle. Three mistakes end the run.',replayTitle:'Crack Another Safe',tips:['Each tumbler reverses direction like a real combination lock.','Watch the contact signal; sound and vibration only reinforce the visible cue.','High-security doors use four tumblers. Precision effects never multiply Arcade Coins.'],reward:'5 locks earns 2 Coins · 100-Coin maximum at 200 locks.'});
+    let score=0,lives=3,hitStreak=0,bestStreak=0,running=false,starting=false,animation=null,roundStartedAt=0,roundLimit=17000,lastAttemptAt=-Infinity,roundLocked=false;
+    let roundConfig=null,completedLocks=0,tumblerStep=0,perfectPins=0,dialNumber=0,rotationDir=0,pendingStep=false,feedbackUntil=0,feedbackText='',feedbackKind='',holdUntil=0,particles=[],bestBefore=0,bestAnnounced=false;
+    let earnlyRunStartedAt=0,totalPausedMs=0,pauseStartedAt=0,dragging=false,dragPointerId=null,lastPointerAngle=0,dragTravel=0,lastContactStrength=0;
     const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
     const calm=()=>Arcade.reducedMotionEnabled?.()||motionQuery.matches;
     function rewardFor(v){return Arcade.gameReward('safeCracker',v);}
@@ -78,96 +78,152 @@
       let next=score+1;while(next<=200&&rewardFor(next)<=earned)next++;
       document.getElementById('safeRewardNext').textContent=earned>=100?'100-Coin max · Chase your best':(next-score)+' locks to +'+(rewardFor(next)-earned)+' Coins';
     }
+    function updateStage(){
+      const chapter=Engine.chapter(completedLocks),direction=roundConfig?.directions[tumblerStep]||1,total=roundConfig?.tumblers||3;
+      document.getElementById('safeStageTitle').textContent=chapter.name+' · Safe '+(completedLocks+1);
+      document.getElementById('safePattern').textContent=(roundConfig?.vault?'HIGH SECURITY · ':'')+'TUMBLER '+(tumblerStep+1)+'/'+total;
+      safeDirection.textContent='TURN '+Engine.directionLabel(direction);
+      safeTapZone.textContent='SET TUMBLER '+(tumblerStep+1)+' OF '+total;
+      safeComboLine.className='safe-combo-line';
+      safeComboLine.textContent='Turn '+Engine.directionLabel(direction).toLowerCase()+' · listen for contact · set the tumbler';
+      updateContact();
+    }
     function newTarget(now=performance.now()){
-      roundConfig=Engine.create(score,completedLocks);targetX=roundConfig.x;targetW=roundConfig.width;speed=roundConfig.speed/60;dir=roundConfig.initialDir;marker=dir>0?28:332;bounces=0;roundStartedAt=now;roundLimit=roundConfig.limit;roundLocked=false;holdUntil=0;
-      const chapter=Engine.chapter(completedLocks);
-      document.getElementById('safeStageTitle').textContent=chapter.name+' · '+(completedLocks+1);
-      document.getElementById('safePattern').textContent=roundConfig.vault?'VAULT · PIN '+(pinStep+1)+'/2':({steady:'STEADY',surge:'SURGE · speeds up',pulse:'PULSE · changing tempo'})[roundConfig.mode];
-      safeTapZone.textContent=roundConfig.vault?'SET PIN '+(pinStep+1)+' OF 2':'TAP TO CRACK';
+      roundConfig=Engine.create(score,completedLocks);tumblerStep=0;dialNumber=0;rotationDir=0;pendingStep=false;roundStartedAt=now;roundLimit=roundConfig.limit;roundLocked=false;holdUntil=0;lastContactStrength=0;updateStage();
+    }
+    function advanceTumbler(now){
+      tumblerStep++;rotationDir=0;roundStartedAt=now;roundLocked=false;pendingStep=false;lastContactStrength=0;updateStage();
     }
     function reset(){
-      cancelAnimationFrame(animation);animation=null;score=0;lives=3;hitStreak=0;bestStreak=0;completedLocks=0;pinStep=0;perfectPins=0;lastAttemptAt=-Infinity;feedbackUntil=0;feedbackText='';holdUntil=0;particles=[];bestBefore=Arcade.best('safeCracker').value;bestAnnounced=false;
-      safeRoundTimer.textContent='Ready';safeRoundTimer.classList.remove('urgent');safeTimerTrack.value=1;safeComboLine.className='safe-combo-line';safeComboLine.textContent='4 clean locks = +1 bonus lock · Center = perfect';scoreEl.textContent='0';livesEl.textContent='3';newTarget(0);refreshReward();draw();
+      cancelAnimationFrame(animation);animation=null;score=0;lives=3;hitStreak=0;bestStreak=0;completedLocks=0;tumblerStep=0;perfectPins=0;dialNumber=0;rotationDir=0;lastAttemptAt=-Infinity;feedbackUntil=0;feedbackText='';feedbackKind='';holdUntil=0;pendingStep=false;particles=[];bestBefore=Arcade.best('safeCracker').value;bestAnnounced=false;dragging=false;
+      safeRoundTimer.textContent='Ready';safeRoundTimer.classList.remove('urgent');safeTimerTrack.value=1;scoreEl.textContent='0';livesEl.textContent='3';newTarget(0);refreshReward();draw();
     }
     function feedback(text,kind){
       feedbackText=text;feedbackKind=kind;feedbackUntil=performance.now()+900;
+      safeContactReadout.textContent=text;safeContactReadout.className='safe-contact-readout '+(kind==='miss'?'':'contact');
       if(calm())return;
-      const at=performance.now();particles=particles.filter(p=>at-p.at<450).slice(-16);
-      for(let i=0;i<8;i++){const angle=i*Math.PI/4;particles.push({at,x:marker,y:190,vx:Math.cos(angle)*35,vy:Math.sin(angle)*35,color:kind==='miss'?'#ff9fb0':'#c5f3ff'});}
+      const at=performance.now();particles=particles.filter(p=>at-p.at<500).slice(-18);
+      for(let i=0;i<10;i++){const angle=i*Math.PI/5;particles.push({at,x:172,y:181,vx:Math.cos(angle)*42,vy:Math.sin(angle)*42,color:kind==='miss'?'#ff9fb0':'#ffe19a'});}
+    }
+    function updateContact(){
+      if(!roundConfig||roundLocked)return;
+      const expected=roundConfig.directions[tumblerStep],strength=Engine.proximity(roundConfig,tumblerStep,dialNumber);
+      if(rotationDir&&rotationDir!==expected){safeContactReadout.textContent='Turn '+Engine.directionLabel(expected).toLowerCase()+' to engage this tumbler';safeContactReadout.className='safe-contact-readout';}
+      else if(strength>=.93){safeContactReadout.textContent='Contact point · release or set';safeContactReadout.className='safe-contact-readout contact';}
+      else if(strength>=.55){safeContactReadout.textContent='Contact getting stronger';safeContactReadout.className='safe-contact-readout near';}
+      else{safeContactReadout.textContent='Listen for the mechanical tick';safeContactReadout.className='safe-contact-readout';}
+      if(strength>=.93&&lastContactStrength<.93&&!calm())navigator.vibrate?.(8);
+      lastContactStrength=strength;
+    }
+    function turnDial(delta){
+      if(!running||roundLocked||document.body.classList.contains('earnly-game-paused')||!Number.isFinite(delta)||Math.abs(delta)<.001)return;
+      rotationDir=delta>0?1:-1;dialNumber=Engine.normalize(dialNumber+delta);dragTravel+=Math.abs(delta);updateContact();draw();
     }
     function draw(){
-      const now=performance.now(),quiet=calm(),chapter=Engine.chapter(completedLocks),vaultOpened=roundLocked&&feedbackText==='VAULT BREACHED!';
-      const bg=ctx.createLinearGradient(0,0,360,canvas.height);bg.addColorStop(0,chapter.dark);bg.addColorStop(1,'#071525');ctx.fillStyle=bg;ctx.fillRect(0,0,360,canvas.height);
-      ctx.fillStyle=chapter.color+'14';ctx.fillRect(8,0,1,canvas.height);ctx.fillRect(351,0,1,canvas.height);
+      const now=performance.now(),quiet=calm(),chapter=Engine.chapter(completedLocks),doorOpened=feedbackKind==='open'&&feedbackUntil>now;
+      const bg=ctx.createRadialGradient(150,80,10,180,190,280);bg.addColorStop(0,chapter.dark);bg.addColorStop(.55,'#0c1824');bg.addColorStop(1,'#02060b');ctx.fillStyle=bg;ctx.fillRect(0,0,360,canvas.height);
       const artScale=Math.min(1,canvas.height/360);ctx.save();ctx.translate((360-360*artScale)/2,(canvas.height-360*artScale)/2);ctx.scale(artScale,artScale);
-      const metal=ctx.createRadialGradient(140,115,12,180,170,145);metal.addColorStop(0,'#315174');metal.addColorStop(.65,'#162f49');metal.addColorStop(1,'#071426');
-      ctx.fillStyle=metal;ctx.beginPath();ctx.arc(180,171,143,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#789cba';ctx.lineWidth=2;ctx.stroke();
-      for(const r of [132,119,97]){ctx.strokeStyle=r===132?chapter.color+'77':'#83a9cb28';ctx.lineWidth=r===132?3:1;ctx.beginPath();ctx.arc(180,171,r,0,Math.PI*2);ctx.stroke();}
-      for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.fillStyle=i<Math.min(10,completedLocks%10)?chapter.color:'#3a5773';ctx.beginPath();ctx.arc(180+Math.cos(a)*132,171+Math.sin(a)*132,3.5,0,Math.PI*2);ctx.fill();}
-      ctx.save();ctx.translate(180,171);ctx.rotate(!quiet&&feedbackUntil>now&&feedbackKind!=='miss'?(feedbackUntil-now)*.001:0);ctx.strokeStyle='#9ab5c333';ctx.lineWidth=12;
-      for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,65);ctx.stroke();}ctx.restore();
-      ctx.textAlign='center';ctx.fillStyle=chapter.color;ctx.font='800 10px system-ui';ctx.fillText('SECURITY DOOR '+String(completedLocks+1).padStart(2,'0'),180,53);
-      ctx.fillStyle='#e0edf9';ctx.font='900 19px system-ui';ctx.fillText(roundConfig?.vault?'TWO-PIN VAULT':'LINE UP THE PIN',180,87);
-      ctx.fillStyle='#a8c6df';ctx.font='700 11px system-ui';ctx.fillText(vaultOpened?'BOTH PINS SET · VAULT OPEN':roundConfig?.vault?'PIN '+(pinStep+1)+' / 2 · BOTH MUST BE SET':'Green opens it · Gold center = perfect',180,108);
-      if(roundConfig?.vault)for(let i=0;i<2;i++){ctx.fillStyle=(vaultOpened||i<pinStep)?'#ffdb8e':'#3c566f';ctx.beginPath();ctx.arc(169+i*22,128,5,0,Math.PI*2);ctx.fill();}
-      ctx.fillStyle='#06101f';ctx.beginPath();ctx.roundRect(18,164,324,52,12);ctx.fill();ctx.strokeStyle='#57718c';ctx.lineWidth=1;ctx.stroke();
-      for(let i=0;i<31;i++){ctx.fillStyle=i%5===0?'#a7bddb88':'#8da6c833';ctx.fillRect(29+i*10,218,1,i%5===0?8:4);}
-      const green=ctx.createLinearGradient(targetX,0,targetX+targetW,0);green.addColorStop(0,'#12966f');green.addColorStop(.5,'#81f4c2');green.addColorStop(1,'#15916f');ctx.fillStyle=green;ctx.beginPath();ctx.roundRect(targetX,170,targetW,40,7);ctx.fill();
-      const core=Math.min(22,targetW*.3);ctx.fillStyle='#ffe7a1';ctx.fillRect(targetX+targetW/2-core/2,173,core,34);
-      ctx.save();ctx.shadowColor='#c7efff';ctx.shadowBlur=quiet?0:9;ctx.fillStyle='#f4fcff';ctx.fillRect(marker-2.5,150,5,80);ctx.beginPath();ctx.moveTo(marker-8,148);ctx.lineTo(marker+8,148);ctx.lineTo(marker,139);ctx.closePath();ctx.fill();ctx.restore();
-      ctx.fillStyle=chapter.color;ctx.font='800 14px system-ui';ctx.fillText(dir>0?'→':'←',180,254);
-      if(feedbackUntil>now){ctx.fillStyle=feedbackKind==='miss'?'#ffb5c1':'#ffe49e';ctx.font='900 16px system-ui';ctx.fillText(feedbackText,180,284,320);}
-      else{ctx.fillStyle='#d0e4f4';ctx.font='800 12px system-ui';ctx.fillText(roundConfig?.vault?'A vault door takes two clean taps':'ONE TAP · ONE LOCK',180,284);}
-      const target=score>bestBefore?Math.max(10,(Math.floor(score/10)+1)*10):Math.max(10,bestBefore+1);
-      ctx.fillStyle='#93b5d3';ctx.font='700 10px system-ui';ctx.fillText((bestBefore>0&&score<=bestBefore?'BEAT YOUR BEST · ':'NEXT MILESTONE · ')+target+' LOCKS',180,326);
-      particles=particles.filter(p=>now-p.at<450);if(!quiet){ctx.save();for(const p of particles){const t=(now-p.at)/1000;ctx.globalAlpha=1-t/.45;ctx.fillStyle=p.color;ctx.fillRect(p.x+p.vx*t-1.5,p.y+p.vy*t+45*t*t-1.5,3,3);}ctx.restore();}
+      for(let y=10;y<350;y+=18){ctx.fillStyle=y%36===10?'#ffffff08':'#00000012';ctx.fillRect(0,y,360,1);}
+      const frame=ctx.createLinearGradient(22,20,338,338);frame.addColorStop(0,'#a9bbc7');frame.addColorStop(.12,'#405464');frame.addColorStop(.52,'#111d27');frame.addColorStop(.88,'#536b7c');frame.addColorStop(1,'#d1dde3');
+      ctx.fillStyle='#020508';ctx.beginPath();ctx.roundRect(17,18,326,324,34);ctx.fill();
+      ctx.fillStyle=frame;ctx.beginPath();ctx.roundRect(22,23,316,314,31);ctx.fill();
+      ctx.fillStyle='#071019';ctx.beginPath();ctx.roundRect(36,37,288,286,24);ctx.fill();
+      for(const x of [42,318])for(const y of [49,311]){ctx.fillStyle='#b5c4cd';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#293743';ctx.fillRect(x-3,y-.6,6,1.2);}
+      const openProgress=doorOpened?(quiet?1:Math.min(1,Math.max(0,(now-(feedbackUntil-900))/620))):0;
+      ctx.save();ctx.translate(openProgress*34,0);ctx.transform(1-openProgress*.38,0,-openProgress*.06,1,openProgress*28,0);
+      const door=ctx.createLinearGradient(48,44,310,310);door.addColorStop(0,'#62798a');door.addColorStop(.18,'#263b4b');door.addColorStop(.58,'#0e1d29');door.addColorStop(.82,'#31495a');door.addColorStop(1,'#8093a0');
+      ctx.fillStyle=door;ctx.beginPath();ctx.roundRect(45,43,270,274,23);ctx.fill();ctx.strokeStyle=chapter.color+'88';ctx.lineWidth=2;ctx.stroke();
+      ctx.strokeStyle='#cbe3ed22';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(56,54,248,252,17);ctx.stroke();
+      const boltInset=doorOpened?18:0;
+      for(const y of [92,181,270]){ctx.fillStyle='#d4e0e5';ctx.beginPath();ctx.roundRect(47+boltInset,y,31-boltInset,12,5);ctx.fill();ctx.fillStyle='#263744';ctx.fillRect(49+boltInset,y+3,27-boltInset,6);}
+      for(const y of [95,181,267]){ctx.fillStyle='#263744';ctx.beginPath();ctx.roundRect(295,y,13,28,6);ctx.fill();ctx.fillStyle='#a7bbc6';ctx.fillRect(299,y+4,5,20);}
+      ctx.save();ctx.translate(170,181);
+      const ring=ctx.createRadialGradient(-22,-25,8,0,0,85);ring.addColorStop(0,'#dbe6eb');ring.addColorStop(.25,'#718694');ring.addColorStop(.62,'#1c2b35');ring.addColorStop(.84,'#050b10');ring.addColorStop(1,'#a8b9c3');
+      ctx.fillStyle='#03070a';ctx.beginPath();ctx.arc(0,0,89,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=ring;ctx.beginPath();ctx.arc(0,0,82,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#dce9ef99';ctx.lineWidth=2;ctx.stroke();
+      const contact=roundConfig?Engine.proximity(roundConfig,tumblerStep,dialNumber):0;
+      if(contact>.5){ctx.save();ctx.globalAlpha=(contact-.5)*1.7;ctx.shadowColor=chapter.color;ctx.shadowBlur=24;ctx.strokeStyle=chapter.color;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,87,-2.05,-1.1);ctx.stroke();ctx.restore();}
+      ctx.save();ctx.rotate(dialNumber/100*Math.PI*2);
+      for(let i=0;i<100;i++){const a=i/100*Math.PI*2;ctx.save();ctx.rotate(a);ctx.strokeStyle=i%10===0?'#f4e6c4':'#d7e3e988';ctx.lineWidth=i%10===0?2:1;ctx.beginPath();ctx.moveTo(0,-74);ctx.lineTo(0,i%10===0?-61:-67);ctx.stroke();ctx.restore();}
+      ctx.fillStyle='#e6eef2';ctx.font='700 8px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+      for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2;ctx.fillText(String(i*10),Math.cos(a)*52,Math.sin(a)*52);}
       ctx.restore();
-      // Keep motion decorative; pin speed comes only from the deterministic clock.
+      const hub=ctx.createRadialGradient(-9,-11,2,0,0,39);hub.addColorStop(0,'#c9d7de');hub.addColorStop(.35,'#607582');hub.addColorStop(1,'#101c24');ctx.fillStyle=hub;ctx.beginPath();ctx.arc(0,0,39,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#dce8ec66';ctx.stroke();
+      ctx.fillStyle='#f6ddb0';ctx.font='900 21px system-ui';ctx.fillText(String(Math.round(dialNumber)%100).padStart(2,'0'),0,1);
+      ctx.restore();
+      ctx.fillStyle='#f7d47f';ctx.beginPath();ctx.moveTo(170,83);ctx.lineTo(162,68);ctx.lineTo(178,68);ctx.closePath();ctx.fill();ctx.shadowColor='#f5c35f';ctx.shadowBlur=quiet?0:12;ctx.fill();ctx.shadowBlur=0;
+      ctx.save();ctx.translate(276,182);ctx.rotate(doorOpened?Math.PI/2:0);ctx.fillStyle='#0a1117';ctx.beginPath();ctx.arc(0,0,28,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#91a5b1';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#c2d0d6';ctx.beginPath();ctx.roundRect(-6,-50,12,100,6);ctx.fill();ctx.restore();
+      ctx.fillStyle=chapter.color;ctx.font='900 10px system-ui';ctx.textAlign='center';ctx.fillText((roundConfig?.vault?'HIGH SECURITY SAFE ':'SAFE ')+String(completedLocks+1).padStart(2,'0'),180,60);
+      ctx.fillStyle='#e8f1f6';ctx.font='900 13px system-ui';ctx.fillText(roundConfig?'TURN '+Engine.directionLabel(roundConfig.directions[tumblerStep])+' · TUMBLER '+(tumblerStep+1)+'/'+roundConfig.tumblers:'MECHANICAL LOCK',180,302);
+      ctx.restore();
+      if(feedbackUntil>now){ctx.fillStyle=feedbackKind==='miss'?'#ffb5c1':'#ffe49e';ctx.font='900 17px system-ui';ctx.fillText(feedbackText,180,329,330);}
+      else{ctx.fillStyle='#a9bed0';ctx.font='800 10px system-ui';ctx.fillText('DRAG THE DIAL · RELEASE AT CONTACT',180,329);}
+      particles=particles.filter(p=>now-p.at<500);if(!quiet){ctx.save();for(const p of particles){const t=(now-p.at)/1000;ctx.globalAlpha=1-t/.5;ctx.fillStyle=p.color;ctx.fillRect(p.x+p.vx*t-2,p.y+p.vy*t+30*t*t-2,4,4);}ctx.restore();}
+      ctx.restore();
     }
     function finish(){
-      if(!running)return;running=false;roundLocked=true;safeRoundTimer.textContent='Run complete';safeRoundTimer.classList.remove('urgent');cancelAnimationFrame(animation);animation=null;pauseStartedAt=0;holdUntil=0;
-      const earned=rewardFor(score);Arcade.earn(earned,'Safe Cracker',{kind:'game',game:'safeCracker',metric:score});const result=Arcade.recordResult('safeCracker',score);starting=false;refreshChrome();startButton.disabled=false;startButton.textContent='Play Again';setStatus('Locked Out','over');draw();
-      Arcade.gameResult({icon:'🔐',title:result.newBest?'Safe Cracker — New Best!':'Safe Run Over',scoreLabel:'Locks Cracked',score,best:result.best.display,coins:earned,result,playsLeft:Arcade.remaining('safeCracker'),game:'safeCracker',tip:'Next vault goal: '+Math.max(bestBefore+1,Math.ceil((score+1)/10)*10)+' locks. Aim for green; the gold center is an extra precision challenge.',extra:['⏱️ Time played: '+Math.max(1,Math.round((performance.now()-earnlyRunStartedAt-totalPausedMs)/1000))+'s','🔐 Vault doors opened: '+Math.floor(completedLocks/10),'✨ Perfect pins: '+perfectPins,'🔥 Best hit streak: '+bestStreak],onReplay:startGame,onMorePlays:()=>Arcade.out('safeCracker',refreshChrome)});
+      if(!running)return;running=false;roundLocked=true;safeRoundTimer.textContent='Run complete';safeRoundTimer.classList.remove('urgent');cancelAnimationFrame(animation);animation=null;pauseStartedAt=0;holdUntil=0;dragging=false;
+      const earned=rewardFor(score);Arcade.earn(earned,'Safe Cracker',{kind:'game',game:'safeCracker',metric:score});const result=Arcade.recordResult('safeCracker',score);starting=false;refreshChrome();startButton.disabled=false;startButton.textContent='Crack Another Safe';setStatus('Locked Out','over');draw();
+      Arcade.gameResult({icon:'🔐',title:result.newBest?'Safe Cracker — New Best!':'Safe Run Over',scoreLabel:'Safes Cracked',score,best:result.best.display,coins:earned,result,playsLeft:Arcade.remaining('safeCracker'),game:'safeCracker',tip:'Follow the shown direction, slow down when contact strengthens, and set each tumbler before time runs out.',extra:['⏱️ Time played: '+Math.max(1,Math.round((performance.now()-earnlyRunStartedAt-totalPausedMs)/1000))+'s','🔓 Safes opened: '+completedLocks,'✨ Perfect contacts: '+perfectPins,'🔥 Best safe streak: '+bestStreak],onReplay:startGame,onMorePlays:()=>Arcade.out('safeCracker',refreshChrome)});
     }
     function attempt(){
       if(!running||roundLocked||document.body.classList.contains('earnly-game-paused'))return;
       if(roundStartedAt&&performance.now()-roundStartedAt>=roundLimit){loseLife('Too slow');return;}
       const now=performance.now();if(now-lastAttemptAt<140)return;lastAttemptAt=now;
-      const grade=Engine.grade(marker,targetX,targetW);
-      if(grade==='miss'){loseLife('Missed the green');return;}
-      roundLocked=true;holdUntil=now+220;if(grade==='perfect')perfectPins++;
-      if(roundConfig.vault&&pinStep===0){pinStep=1;feedback(grade==='perfect'?'PERFECT · PIN 1 SET':'PIN 1 SET',grade);safeComboLine.textContent='One more clean pin opens this vault';Arcade.feedback('perfect');return;}
-      completedLocks++;pinStep=0;score++;hitStreak++;bestStreak=Math.max(bestStreak,hitStreak);
+      const grade=Engine.grade(roundConfig,tumblerStep,dialNumber,rotationDir);
+      if(grade==='direction'){loseLife('Wrong direction');return;}
+      if(grade==='miss'){loseLife('No contact');return;}
+      roundLocked=true;holdUntil=now+360;if(grade==='perfect')perfectPins++;
+      if(tumblerStep<roundConfig.tumblers-1){pendingStep=true;feedback(grade==='perfect'?'PERFECT CONTACT · TUMBLER SET':'CONTACT · TUMBLER SET',grade);safeComboLine.textContent='Tumbler set · reverse direction for the next contact';Arcade.feedback('perfect');return;}
+      completedLocks++;score++;hitStreak++;bestStreak=Math.max(bestStreak,hitStreak);pendingStep=false;holdUntil=now+760;
       const bonus=hitStreak%4===0;if(bonus)score++;
-      let message=bonus?'🔥 '+hitStreak+' HIT STREAK · +1 BONUS LOCK':'✓ '+hitStreak+' clean locks · '+(4-hitStreak%4)+' to bonus';
-      if(bestBefore>0&&!bestAnnounced&&score>bestBefore){bestAnnounced=true;message='NEW PERSONAL BEST · '+score+' locks'+(bonus?' · +1 BONUS LOCK':'');Arcade.feedback('newBest');}
+      let message=bonus?'🔥 '+hitStreak+' SAFE STREAK · +1 BONUS LOCK':'✓ '+hitStreak+' safes cracked · '+(4-hitStreak%4)+' to bonus';
+      if(bestBefore>0&&!bestAnnounced&&score>bestBefore){bestAnnounced=true;message='NEW PERSONAL BEST · '+score+' safes'+(bonus?' · +1 BONUS LOCK':'');Arcade.feedback('newBest');}
       else Arcade.feedback(completedLocks%10===0?'success':bonus||grade==='perfect'?'perfect':'score');
       safeComboLine.className='safe-combo-line'+(bonus||bestAnnounced?' hot':'');safeComboLine.textContent=message;
-      feedback(completedLocks%10===0?'VAULT BREACHED!':grade==='perfect'?'PERFECT CRACK':'LOCK OPEN',grade);scoreEl.textContent=String(score);refreshReward();
+      feedback(roundConfig.vault?'HIGH-SECURITY VAULT OPEN!':'BOLTS WITHDRAWN · SAFE OPEN', 'open');scoreEl.textContent=String(score);refreshReward();
     }
     function loseLife(reason){
-      if(!running||roundLocked)return;const now=performance.now();roundLocked=true;holdUntil=now+(reason==='Too slow'?900:300);pinStep=0;hitStreak=0;safeComboLine.className='safe-combo-line';safeComboLine.textContent='Streak reset · next lock is a fresh chance';lives--;livesEl.textContent=String(lives);feedback(reason==='Too slow'?'TIME OUT':reason.toUpperCase(),'miss');Arcade.feedback('fail');
+      if(!running||roundLocked)return;const now=performance.now();roundLocked=true;holdUntil=now+(reason==='Too slow'?900:620);pendingStep=false;tumblerStep=0;rotationDir=0;hitStreak=0;safeComboLine.className='safe-combo-line';safeComboLine.textContent='Streak reset · the next safe is a fresh chance';lives--;livesEl.textContent=String(lives);feedback(reason==='Too slow'?'TIME OUT':reason.toUpperCase(),'miss');Arcade.feedback('fail');
       if(lives<=0){finish();return;}setStatus(reason+' · '+lives+' lives','running');
     }
     function loop(now=performance.now()){
       if(!running)return;
-      if(roundLocked){if(now>=holdUntil)newTarget(now);else{draw();animation=requestAnimationFrame(loop);return;}}
-      const left=Math.max(0,roundLimit-(now-roundStartedAt));
-      safeRoundTimer.textContent=(left/1000).toFixed(1)+'s to set this pin';safeRoundTimer.classList.toggle('urgent',left<=1200);safeTimerTrack.value=left/roundLimit;
-      if(left<=0){loseLife('Too slow');}
-      else{const state=Engine.sample(roundConfig,now-roundStartedAt);marker=state.marker;dir=state.dir;bounces=state.bounces;if(bounces>=maxBounces)loseLife('Too many passes');}
-      draw();if(running)animation=requestAnimationFrame(loop);
+      if(roundLocked){
+        if(now>=holdUntil){if(pendingStep)advanceTumbler(now);else newTarget(now);}
+        else{draw();animation=requestAnimationFrame(loop);return;}
+      }
+      const left=Math.max(0,roundLimit-(now-roundStartedAt));safeRoundTimer.textContent=(left/1000).toFixed(1)+'s to crack this safe';safeRoundTimer.classList.toggle('urgent',left<=3000);safeTimerTrack.value=left/roundLimit;
+      if(left<=0)loseLife('Too slow');else draw();
+      if(running)animation=requestAnimationFrame(loop);
     }
     function startGame(){
       if(running||starting)return;starting=true;if(!beginPlay()){starting=false;return;}earnlyRunStartedAt=0;totalPausedMs=0;pauseStartedAt=0;reset();startButton.disabled=true;startButton.textContent='Get Ready…';setStatus('Get Ready');
-      Arcade.countdown(()=>{starting=false;running=true;earnlyRunStartedAt=performance.now();roundStartedAt=earnlyRunStartedAt;startButton.textContent='Game Running';setStatus('Running','running');document.querySelectorAll('.game-guide-overlay,.game-overlay').forEach(el=>el.style.display='none');requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:'auto'}));animation=requestAnimationFrame(loop);});
+      Arcade.countdown(()=>{starting=false;running=true;earnlyRunStartedAt=performance.now();roundStartedAt=earnlyRunStartedAt;startButton.textContent='Safe Cracking';setStatus('Running','running');document.querySelectorAll('.game-guide-overlay,.game-overlay').forEach(el=>el.style.display='none');requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:'auto'}));canvas.focus({preventScroll:true});animation=requestAnimationFrame(loop);});
     }
-    canvas.addEventListener('pointerdown',e=>{if(e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();if(!running){if(!starting)startGame();return;}attempt();});
-    safeTapZone.addEventListener('pointerdown',e=>{if(!running||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();attempt();},{passive:false});
-    safeTapZone.addEventListener('keydown',e=>{if((e.key==='Enter'||e.code==='Space')&&!e.repeat){e.preventDefault();attempt();}});
-    document.addEventListener('pointerdown',e=>{if(!running||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;if(Arcade.isProtectedGameControlTarget(e.target)||e.target===canvas||safeTapZone.contains(e.target))return;e.preventDefault();attempt();},{passive:false});
-    document.addEventListener('keydown',e=>{if(e.repeat||Arcade.isProtectedGameControlTarget(e.target))return;if(e.key==='Enter'&&!running&&!starting){e.preventDefault();startGame();return;}if(running&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();attempt();}});
-    Arcade.installPauseControl({isRunning:()=>running,pause:()=>{pauseStartedAt=performance.now();cancelAnimationFrame(animation);animation=null;},resume:()=>{if(!running||!pauseStartedAt)return;const pausedFor=Math.max(0,performance.now()-pauseStartedAt);totalPausedMs+=pausedFor;if(roundStartedAt)roundStartedAt+=pausedFor;if(holdUntil)holdUntil+=pausedFor;if(feedbackUntil)feedbackUntil+=pausedFor;for(const p of particles)p.at+=pausedFor;pauseStartedAt=0;cancelAnimationFrame(animation);animation=requestAnimationFrame(loop);}});
+    function pointerAngle(event){const box=canvas.getBoundingClientRect();return Math.atan2(event.clientY-(box.top+box.height/2),event.clientX-(box.left+box.width/2));}
+    canvas.addEventListener('pointerdown',event=>{
+      if(event.isPrimary===false||(event.pointerType==='mouse'&&event.button!==0))return;event.preventDefault();canvas.focus({preventScroll:true});
+      if(!running){if(!starting)startGame();return;}if(roundLocked)return;
+      dragging=true;dragPointerId=event.pointerId;lastPointerAngle=pointerAngle(event);dragTravel=0;canvas.setPointerCapture?.(event.pointerId);
+    });
+    canvas.addEventListener('pointermove',event=>{
+      if(!dragging||event.pointerId!==dragPointerId)return;event.preventDefault();const next=pointerAngle(event);let delta=next-lastPointerAngle;if(delta>Math.PI)delta-=Math.PI*2;if(delta<-Math.PI)delta+=Math.PI*2;lastPointerAngle=next;turnDial(delta*100/(Math.PI*2));
+    });
+    function releaseDial(event,commit){
+      if(!dragging||event.pointerId!==dragPointerId)return;event.preventDefault();dragging=false;canvas.releasePointerCapture?.(event.pointerId);dragPointerId=null;if(commit&&dragTravel>=.35)attempt();
+    }
+    canvas.addEventListener('pointerup',event=>releaseDial(event,true));canvas.addEventListener('pointercancel',event=>releaseDial(event,false));
+    safeTapZone.addEventListener('pointerdown',event=>{if(!running||event.isPrimary===false||(event.pointerType==='mouse'&&event.button!==0))return;event.preventDefault();attempt();},{passive:false});
+    safeTapZone.addEventListener('keydown',event=>{if((event.key==='Enter'||event.code==='Space')&&!event.repeat){event.preventDefault();attempt();}});
+    document.addEventListener('keydown',event=>{
+      if(event.repeat)return;const protectedTarget=Arcade.isProtectedGameControlTarget(event.target)&&event.target!==canvas;
+      if(event.key==='Enter'&&!running&&!starting&&!protectedTarget){event.preventDefault();startGame();return;}
+      if(!running||protectedTarget)return;
+      if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();turnDial((event.key==='ArrowRight'?1:-1)*(event.shiftKey?.35:1.4));}
+      else if(event.code==='Space'||event.key==='Enter'){event.preventDefault();attempt();}
+    });
+    Arcade.installPauseControl({isRunning:()=>running,pause:()=>{pauseStartedAt=performance.now();dragging=false;cancelAnimationFrame(animation);animation=null;},resume:()=>{if(!running||!pauseStartedAt)return;const pausedFor=Math.max(0,performance.now()-pauseStartedAt);totalPausedMs+=pausedFor;if(roundStartedAt)roundStartedAt+=pausedFor;if(holdUntil)holdUntil+=pausedFor;if(feedbackUntil)feedbackUntil+=pausedFor;for(const p of particles)p.at+=pausedFor;pauseStartedAt=0;cancelAnimationFrame(animation);animation=requestAnimationFrame(loop);}});
     const dock=document.querySelector('.earnly-session-dock')||document.createElement('div');dock.classList.add('earnly-session-dock','safe-session-dock');document.querySelector('.safe-console').after(dock);dock.append(document.getElementById('earnlyPauseButton'),document.getElementById('safeCrackerExit'));
     const stage=canvas.closest('.game-guide-surface-wrap');
     function fitSafeBoard(){const bounds=stage.getBoundingClientRect();if(bounds.width<=0||bounds.height<=0)return;const height=Math.max(1,Math.round(360*bounds.height/bounds.width));canvas.style.setProperty('--safe-width',bounds.width+'px');canvas.style.setProperty('--safe-height',bounds.height+'px');if(canvas.height!==height){canvas.height=height;draw();}}
