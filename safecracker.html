@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="public-info.css">
   <link rel="canonical" href="https://earnlyarcade.com/safecracker.html">
   <link rel="stylesheet" href="classic-game-ui.css?v=1">
-  <link rel="stylesheet" href="safecracker.css?v=2">
+  <link rel="stylesheet" href="safecracker.css?v=3">
 </head>
 <body class="classic-game-ui safecracker-page">
   <main class="container">
@@ -37,11 +37,28 @@
       <span class="game-status" id="gameStatus">Ready</span>
     </header>
     <button class="green wide" id="startButton" type="button">Start Safe Cracker</button>
+    <section class="safe-howto" id="safeHowTo" aria-labelledby="safeHowToTitle">
+      <div class="safe-howto-heading"><span>VAULT TRAINING</span><strong id="safeHowToTitle">Crack it in four moves</strong></div>
+      <ol class="safe-howto-steps">
+        <li><span>1</span><div><strong>Turn</strong><small>Follow the shown left or right direction.</small></div></li>
+        <li><span>2</span><div><strong>Feel contact</strong><small>Slow down as the contact signal grows.</small></div></li>
+        <li><span>3</span><div><strong>Set</strong><small>Release the dial or press Set at contact.</small></div></li>
+        <li><span>4</span><div><strong>Reverse</strong><small>Change direction for the next tumbler.</small></div></li>
+      </ol>
+      <p>Three wrong directions, missed contacts, or timeouts lock you out.</p>
+    </section>
     <section class="safe-console" aria-label="Mechanical safe cracking console">
       <canvas class="safe-board touch-surface" id="game" width="360" height="360" tabindex="0" role="application" aria-label="Mechanical safe dial. Drag around the dial or use Left and Right arrows, then release or press Enter to set a tumbler." aria-describedby="safeComboLine safeContactReadout"></canvas>
       <div class="safe-action-panel">
         <div class="safe-mission-bar"><strong id="safeStageTitle">Blue Steel · Safe 1</strong><span id="safePattern">Tumbler 1/3</span></div>
         <div class="safe-direction-card"><span>Combination sequence</span><strong id="safeDirection">TURN RIGHT</strong></div><div class="safe-timing-row"><span class="safe-round-timer" id="safeRoundTimer" aria-live="off">Ready</span><span id="safeRewardNext">5 locks to +2 Coins</span></div>
+        <div class="safe-live-guide" id="safeLiveGuide" aria-label="Current cracking step">
+          <span class="safe-live-step is-active" data-step="turn"><b>1</b>Turn</span>
+          <span class="safe-live-step" data-step="contact"><b>2</b>Contact</span>
+          <span class="safe-live-step" data-step="set"><b>3</b>Set</span>
+          <span class="safe-live-step" data-step="open"><b>4</b>Open</span>
+        </div>
+        <p class="safe-live-command" id="safeLiveCommand" aria-live="polite">Turn right to engage tumbler 1.</p>
         <progress class="safe-timer-track" id="safeTimerTrack" max="1" value="1" aria-label="Time remaining to crack this safe"></progress><div class="safe-contact-readout" id="safeContactReadout" aria-live="polite">Listen for the mechanical tick</div>
         <div class="safe-combo-line" id="safeComboLine" aria-live="polite">Turn right · listen for contact · set the tumbler</div>
         <button type="button" class="safe-tap-zone" id="safeTapZone">SET TUMBLER 1 OF 3</button>
@@ -66,7 +83,7 @@
     function refreshChrome(){playsEl.textContent=Arcade.remaining('safeCracker');balanceEl.textContent=Arcade.number('points').toLocaleString();refreshReward();}
     function beginPlay(){if(!Arcade.consume('safeCracker')){Arcade.out('safeCracker',refreshChrome);return false;}refreshChrome();return true;}
     const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),safeTapZone=document.getElementById('safeTapZone'),safeRoundTimer=document.getElementById('safeRoundTimer'),safeComboLine=document.getElementById('safeComboLine'),safeContactReadout=document.getElementById('safeContactReadout'),safeDirection=document.getElementById('safeDirection'),scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),rewardPreviewEl=document.getElementById('rewardPreview'),safeTimerTrack=document.getElementById('safeTimerTrack'),Engine=SafeCrackerEngine;
-    Arcade.gameGuide({game:'safeCracker',surface:canvas,steps:[{icon:'☝️',title:'Turn the dial',text:'Drag around the dial or use Left and Right'},{icon:'🎧',title:'Find contact',text:'The contact signal grows as a tumbler lines up'},{icon:'🔓',title:'Set the lock',text:'Release or press Set Tumbler, then reverse direction'}],overlayIcon:'🔐',overlayTitle:'Crack a Mechanical Safe',overlayText:'Turn in the shown direction. Feel for the contact point, set each tumbler, then throw the handle. Three mistakes end the run.',replayTitle:'Crack Another Safe',tips:['Each tumbler reverses direction like a real combination lock.','Watch the contact signal; sound and vibration only reinforce the visible cue.','High-security doors use four tumblers. Precision effects never multiply Arcade Coins.'],reward:'5 locks earns 2 Coins · 100-Coin maximum at 200 locks.'});
+    Arcade.gameGuide({game:'safeCracker',surface:canvas,steps:[{icon:'↻',title:'1 · Turn',text:'Follow the large TURN LEFT or TURN RIGHT instruction'},{icon:'🎧',title:'2 · Find contact',text:'Slow down when the contact signal starts getting stronger'},{icon:'🔓',title:'3 · Set',text:'At Contact point, release the dial or press Set Tumbler'},{icon:'↺',title:'4 · Reverse',text:'Change direction for the next tumbler and repeat'}],overlayIcon:'🔐',overlayTitle:'Crack a Mechanical Safe',overlayText:'Turn in the shown direction. Slow down as contact grows, set at the contact point, then reverse direction. Set every tumbler to throw the handle. Three mistakes end the run.',replayTitle:'Crack Another Safe',tips:['Each tumbler reverses direction like a real combination lock.','The four-step bar always shows what to do next. Sound and vibration only reinforce the visible contact cue.','High-security doors use four tumblers. Precision effects never multiply Arcade Coins.'],reward:'5 locks earns 2 Coins · 100-Coin maximum at 200 locks.'});
     let score=0,lives=3,hitStreak=0,bestStreak=0,running=false,starting=false,animation=null,roundStartedAt=0,roundLimit=17000,lastAttemptAt=-Infinity,roundLocked=false;
     let roundConfig=null,completedLocks=0,tumblerStep=0,perfectPins=0,dialNumber=0,rotationDir=0,pendingStep=false,feedbackUntil=0,feedbackText='',feedbackKind='',holdUntil=0,particles=[],bestBefore=0,bestAnnounced=false;
     let earnlyRunStartedAt=0,totalPausedMs=0,pauseStartedAt=0,dragging=false,dragPointerId=null,lastPointerAngle=0,dragTravel=0,lastContactStrength=0;
@@ -78,6 +95,10 @@
       let next=score+1;while(next<=200&&rewardFor(next)<=earned)next++;
       document.getElementById('safeRewardNext').textContent=earned>=100?'100-Coin max · Chase your best':(next-score)+' locks to +'+(rewardFor(next)-earned)+' Coins';
     }
+    function setGuideStep(step,message){
+      document.querySelectorAll('.safe-live-step').forEach(el=>el.classList.toggle('is-active',el.dataset.step===step));
+      const command=document.getElementById('safeLiveCommand');if(command&&message)command.textContent=message;
+    }
     function updateStage(){
       const chapter=Engine.chapter(completedLocks),direction=roundConfig?.directions[tumblerStep]||1,total=roundConfig?.tumblers||3;
       document.getElementById('safeStageTitle').textContent=chapter.name+' · Safe '+(completedLocks+1);
@@ -86,6 +107,7 @@
       safeTapZone.textContent='SET TUMBLER '+(tumblerStep+1)+' OF '+total;
       safeComboLine.className='safe-combo-line';
       safeComboLine.textContent='Turn '+Engine.directionLabel(direction).toLowerCase()+' · listen for contact · set the tumbler';
+      setGuideStep('turn','Turn '+Engine.directionLabel(direction).toLowerCase()+' to engage tumbler '+(tumblerStep+1)+'.');
       updateContact();
     }
     function newTarget(now=performance.now()){
@@ -108,10 +130,10 @@
     function updateContact(){
       if(!roundConfig||roundLocked)return;
       const expected=roundConfig.directions[tumblerStep],strength=Engine.proximity(roundConfig,tumblerStep,dialNumber);
-      if(rotationDir&&rotationDir!==expected){safeContactReadout.textContent='Turn '+Engine.directionLabel(expected).toLowerCase()+' to engage this tumbler';safeContactReadout.className='safe-contact-readout';}
-      else if(strength>=.93){safeContactReadout.textContent='Contact point · release or set';safeContactReadout.className='safe-contact-readout contact';}
-      else if(strength>=.55){safeContactReadout.textContent='Contact getting stronger';safeContactReadout.className='safe-contact-readout near';}
-      else{safeContactReadout.textContent='Listen for the mechanical tick';safeContactReadout.className='safe-contact-readout';}
+      if(rotationDir&&rotationDir!==expected){safeContactReadout.textContent='Turn '+Engine.directionLabel(expected).toLowerCase()+' to engage this tumbler';safeContactReadout.className='safe-contact-readout';setGuideStep('turn','Wrong direction — turn '+Engine.directionLabel(expected).toLowerCase()+'.');}
+      else if(strength>=.93){safeContactReadout.textContent='Contact point · release or set';safeContactReadout.className='safe-contact-readout contact';setGuideStep('set','Contact found — release the dial or press Set Tumbler.');}
+      else if(strength>=.55){safeContactReadout.textContent='Contact getting stronger';safeContactReadout.className='safe-contact-readout near';setGuideStep('contact','Contact is getting stronger — slow down.');}
+      else{safeContactReadout.textContent='Listen for the mechanical tick';safeContactReadout.className='safe-contact-readout';setGuideStep(rotationDir?'contact':'turn',rotationDir?'Keep turning until the contact signal grows.':'Follow the shown direction to engage this tumbler.');}
       if(strength>=.93&&lastContactStrength<.93&&!calm())navigator.vibrate?.(8);
       lastContactStrength=strength;
     }
@@ -123,24 +145,31 @@
       const now=performance.now(),quiet=calm(),chapter=Engine.chapter(completedLocks),doorOpened=feedbackKind==='open'&&feedbackUntil>now;
       const bg=ctx.createRadialGradient(150,80,10,180,190,280);bg.addColorStop(0,chapter.dark);bg.addColorStop(.55,'#0c1824');bg.addColorStop(1,'#02060b');ctx.fillStyle=bg;ctx.fillRect(0,0,360,canvas.height);
       const artScale=Math.min(1,canvas.height/360);ctx.save();ctx.translate((360-360*artScale)/2,(canvas.height-360*artScale)/2);ctx.scale(artScale,artScale);
+      const vaultGlow=ctx.createRadialGradient(180,170,55,180,190,205);vaultGlow.addColorStop(0,chapter.color+'28');vaultGlow.addColorStop(.62,'#06121c00');vaultGlow.addColorStop(1,'#00000088');ctx.fillStyle=vaultGlow;ctx.fillRect(0,0,360,360);
+      ctx.save();ctx.globalAlpha=.72;ctx.filter='blur(9px)';ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(184,333,142,16,0,0,Math.PI*2);ctx.fill();ctx.restore();
       for(let y=10;y<350;y+=18){ctx.fillStyle=y%36===10?'#ffffff08':'#00000012';ctx.fillRect(0,y,360,1);}
       const frame=ctx.createLinearGradient(22,20,338,338);frame.addColorStop(0,'#a9bbc7');frame.addColorStop(.12,'#405464');frame.addColorStop(.52,'#111d27');frame.addColorStop(.88,'#536b7c');frame.addColorStop(1,'#d1dde3');
       ctx.fillStyle='#020508';ctx.beginPath();ctx.roundRect(17,18,326,324,34);ctx.fill();
       ctx.fillStyle=frame;ctx.beginPath();ctx.roundRect(22,23,316,314,31);ctx.fill();
+      const frameSheen=ctx.createLinearGradient(30,24,330,334);frameSheen.addColorStop(0,'#ffffff66');frameSheen.addColorStop(.22,'#ffffff08');frameSheen.addColorStop(.7,'#00000055');frameSheen.addColorStop(1,'#ffffff2e');ctx.strokeStyle=frameSheen;ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(27,28,306,304,27);ctx.stroke();
       ctx.fillStyle='#071019';ctx.beginPath();ctx.roundRect(36,37,288,286,24);ctx.fill();
+      ctx.strokeStyle='#000b';ctx.lineWidth=7;ctx.beginPath();ctx.roundRect(39,40,282,280,21);ctx.stroke();
       for(const x of [42,318])for(const y of [49,311]){ctx.fillStyle='#b5c4cd';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#293743';ctx.fillRect(x-3,y-.6,6,1.2);}
       const openProgress=doorOpened?(quiet?1:Math.min(1,Math.max(0,(now-(feedbackUntil-900))/620))):0;
       ctx.save();ctx.translate(openProgress*34,0);ctx.transform(1-openProgress*.38,0,-openProgress*.06,1,openProgress*28,0);
       const door=ctx.createLinearGradient(48,44,310,310);door.addColorStop(0,'#62798a');door.addColorStop(.18,'#263b4b');door.addColorStop(.58,'#0e1d29');door.addColorStop(.82,'#31495a');door.addColorStop(1,'#8093a0');
-      ctx.fillStyle=door;ctx.beginPath();ctx.roundRect(45,43,270,274,23);ctx.fill();ctx.strokeStyle=chapter.color+'88';ctx.lineWidth=2;ctx.stroke();
-      ctx.strokeStyle='#cbe3ed22';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(56,54,248,252,17);ctx.stroke();
+      ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=18;ctx.shadowOffsetX=-5;ctx.shadowOffsetY=9;ctx.fillStyle=door;ctx.beginPath();ctx.roundRect(45,43,270,274,23);ctx.fill();ctx.restore();ctx.strokeStyle=chapter.color+'88';ctx.lineWidth=2;ctx.stroke();
+      const doorBevel=ctx.createLinearGradient(52,50,304,306);doorBevel.addColorStop(0,'#ffffff70');doorBevel.addColorStop(.24,'#ffffff12');doorBevel.addColorStop(.72,'#00000066');doorBevel.addColorStop(1,'#b9d0dc38');ctx.strokeStyle=doorBevel;ctx.lineWidth=6;ctx.beginPath();ctx.roundRect(51,49,258,262,19);ctx.stroke();
+      ctx.strokeStyle='#cbe3ed22';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(60,58,240,244,14);ctx.stroke();
+      ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle='#dceaf0';ctx.lineWidth=.7;for(let y=64;y<300;y+=5){ctx.beginPath();ctx.moveTo(65,y);ctx.lineTo(295,y);ctx.stroke();}ctx.restore();
       const boltInset=doorOpened?18:0;
-      for(const y of [92,181,270]){ctx.fillStyle='#d4e0e5';ctx.beginPath();ctx.roundRect(47+boltInset,y,31-boltInset,12,5);ctx.fill();ctx.fillStyle='#263744';ctx.fillRect(49+boltInset,y+3,27-boltInset,6);}
-      for(const y of [95,181,267]){ctx.fillStyle='#263744';ctx.beginPath();ctx.roundRect(295,y,13,28,6);ctx.fill();ctx.fillStyle='#a7bbc6';ctx.fillRect(299,y+4,5,20);}
+      for(const y of [92,181,270]){const bolt=ctx.createLinearGradient(47,y,78,y+12);bolt.addColorStop(0,'#f0f6f8');bolt.addColorStop(.42,'#8ea2ad');bolt.addColorStop(.72,'#31434f');bolt.addColorStop(1,'#d3e0e5');ctx.fillStyle=bolt;ctx.beginPath();ctx.roundRect(47+boltInset,y,31-boltInset,12,5);ctx.fill();ctx.strokeStyle='#061019';ctx.lineWidth=1;ctx.stroke();}
+      for(const y of [95,181,267]){const hinge=ctx.createLinearGradient(295,y,308,y);hinge.addColorStop(0,'#17252f');hinge.addColorStop(.5,'#c6d5db');hinge.addColorStop(1,'#344954');ctx.fillStyle=hinge;ctx.beginPath();ctx.roundRect(295,y,13,28,6);ctx.fill();ctx.fillStyle='#ecf4f6aa';ctx.fillRect(300,y+5,2,y===181?18:17);}
       ctx.save();ctx.translate(170,181);
       const ring=ctx.createRadialGradient(-22,-25,8,0,0,85);ring.addColorStop(0,'#dbe6eb');ring.addColorStop(.25,'#718694');ring.addColorStop(.62,'#1c2b35');ring.addColorStop(.84,'#050b10');ring.addColorStop(1,'#a8b9c3');
-      ctx.fillStyle='#03070a';ctx.beginPath();ctx.arc(0,0,89,0,Math.PI*2);ctx.fill();
+      ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=18;ctx.shadowOffsetY=9;ctx.fillStyle='#03070a';ctx.beginPath();ctx.arc(0,0,91,0,Math.PI*2);ctx.fill();ctx.restore();
       ctx.fillStyle=ring;ctx.beginPath();ctx.arc(0,0,82,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#dce9ef99';ctx.lineWidth=2;ctx.stroke();
+      ctx.strokeStyle='#ffffff24';ctx.lineWidth=3;ctx.beginPath();ctx.arc(-1,-1,77,-2.75,-.4);ctx.stroke();ctx.strokeStyle='#00000088';ctx.beginPath();ctx.arc(1,2,77,.35,2.55);ctx.stroke();
       const contact=roundConfig?Engine.proximity(roundConfig,tumblerStep,dialNumber):0;
       if(contact>.5){ctx.save();ctx.globalAlpha=(contact-.5)*1.7;ctx.shadowColor=chapter.color;ctx.shadowBlur=24;ctx.strokeStyle=chapter.color;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,87,-2.05,-1.1);ctx.stroke();ctx.restore();}
       ctx.save();ctx.rotate(dialNumber/100*Math.PI*2);
@@ -152,7 +181,7 @@
       ctx.fillStyle='#f6ddb0';ctx.font='900 21px system-ui';ctx.fillText(String(Math.round(dialNumber)%100).padStart(2,'0'),0,1);
       ctx.restore();
       ctx.fillStyle='#f7d47f';ctx.beginPath();ctx.moveTo(170,83);ctx.lineTo(162,68);ctx.lineTo(178,68);ctx.closePath();ctx.fill();ctx.shadowColor='#f5c35f';ctx.shadowBlur=quiet?0:12;ctx.fill();ctx.shadowBlur=0;
-      ctx.save();ctx.translate(276,182);ctx.rotate(doorOpened?Math.PI/2:0);ctx.fillStyle='#0a1117';ctx.beginPath();ctx.arc(0,0,28,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#91a5b1';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#c2d0d6';ctx.beginPath();ctx.roundRect(-6,-50,12,100,6);ctx.fill();ctx.restore();
+      ctx.save();ctx.translate(276,182);ctx.rotate(doorOpened?Math.PI/2:0);ctx.shadowColor='#000';ctx.shadowBlur=12;ctx.shadowOffsetY=6;ctx.fillStyle='#0a1117';ctx.beginPath();ctx.arc(0,0,29,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;const handleHub=ctx.createRadialGradient(-7,-8,2,0,0,26);handleHub.addColorStop(0,'#eef4f6');handleHub.addColorStop(.35,'#8499a5');handleHub.addColorStop(1,'#172631');ctx.fillStyle=handleHub;ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d8e4e9aa';ctx.lineWidth=3;ctx.stroke();const handleBar=ctx.createLinearGradient(-6,-50,7,50);handleBar.addColorStop(0,'#eef5f7');handleBar.addColorStop(.38,'#798e99');handleBar.addColorStop(.68,'#273943');handleBar.addColorStop(1,'#dbe6ea');ctx.fillStyle=handleBar;ctx.beginPath();ctx.roundRect(-7,-51,14,102,7);ctx.fill();for(const y of [-47,47]){ctx.fillStyle='#dce7eb';ctx.beginPath();ctx.arc(0,y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#50646f';ctx.stroke();}ctx.restore();
       ctx.fillStyle=chapter.color;ctx.font='900 10px system-ui';ctx.textAlign='center';ctx.fillText((roundConfig?.vault?'HIGH SECURITY SAFE ':'SAFE ')+String(completedLocks+1).padStart(2,'0'),180,60);
       ctx.fillStyle='#e8f1f6';ctx.font='900 13px system-ui';ctx.fillText(roundConfig?'TURN '+Engine.directionLabel(roundConfig.directions[tumblerStep])+' · TUMBLER '+(tumblerStep+1)+'/'+roundConfig.tumblers:'MECHANICAL LOCK',180,302);
       ctx.restore();
@@ -174,17 +203,17 @@
       if(grade==='direction'){loseLife('Wrong direction');return;}
       if(grade==='miss'){loseLife('No contact');return;}
       roundLocked=true;holdUntil=now+360;if(grade==='perfect')perfectPins++;
-      if(tumblerStep<roundConfig.tumblers-1){pendingStep=true;feedback(grade==='perfect'?'PERFECT CONTACT · TUMBLER SET':'CONTACT · TUMBLER SET',grade);safeComboLine.textContent='Tumbler set · reverse direction for the next contact';Arcade.feedback('perfect');return;}
+      if(tumblerStep<roundConfig.tumblers-1){pendingStep=true;feedback(grade==='perfect'?'PERFECT CONTACT · TUMBLER SET':'CONTACT · TUMBLER SET',grade);safeComboLine.textContent='Tumbler set · reverse direction for the next contact';setGuideStep('turn','Tumbler set — reverse direction for the next contact.');Arcade.feedback('perfect');return;}
       completedLocks++;score++;hitStreak++;bestStreak=Math.max(bestStreak,hitStreak);pendingStep=false;holdUntil=now+760;
       const bonus=hitStreak%4===0;if(bonus)score++;
       let message=bonus?'🔥 '+hitStreak+' SAFE STREAK · +1 BONUS LOCK':'✓ '+hitStreak+' safes cracked · '+(4-hitStreak%4)+' to bonus';
       if(bestBefore>0&&!bestAnnounced&&score>bestBefore){bestAnnounced=true;message='NEW PERSONAL BEST · '+score+' safes'+(bonus?' · +1 BONUS LOCK':'');Arcade.feedback('newBest');}
       else Arcade.feedback(completedLocks%10===0?'success':bonus||grade==='perfect'?'perfect':'score');
       safeComboLine.className='safe-combo-line'+(bonus||bestAnnounced?' hot':'');safeComboLine.textContent=message;
-      feedback(roundConfig.vault?'HIGH-SECURITY VAULT OPEN!':'BOLTS WITHDRAWN · SAFE OPEN', 'open');scoreEl.textContent=String(score);refreshReward();
+      feedback(roundConfig.vault?'HIGH-SECURITY VAULT OPEN!':'BOLTS WITHDRAWN · SAFE OPEN', 'open');setGuideStep('open','Safe open — the bolts are withdrawing.');scoreEl.textContent=String(score);refreshReward();
     }
     function loseLife(reason){
-      if(!running||roundLocked)return;const now=performance.now();roundLocked=true;holdUntil=now+(reason==='Too slow'?900:620);pendingStep=false;tumblerStep=0;rotationDir=0;hitStreak=0;safeComboLine.className='safe-combo-line';safeComboLine.textContent='Streak reset · the next safe is a fresh chance';lives--;livesEl.textContent=String(lives);feedback(reason==='Too slow'?'TIME OUT':reason.toUpperCase(),'miss');Arcade.feedback('fail');
+      if(!running||roundLocked)return;const now=performance.now();roundLocked=true;holdUntil=now+(reason==='Too slow'?900:620);pendingStep=false;tumblerStep=0;rotationDir=0;hitStreak=0;safeComboLine.className='safe-combo-line';safeComboLine.textContent='Streak reset · the next safe is a fresh chance';setGuideStep('turn',reason+' — reset and follow the shown direction.');lives--;livesEl.textContent=String(lives);feedback(reason==='Too slow'?'TIME OUT':reason.toUpperCase(),'miss');Arcade.feedback('fail');
       if(lives<=0){finish();return;}setStatus(reason+' · '+lives+' lives','running');
     }
     function loop(now=performance.now()){
