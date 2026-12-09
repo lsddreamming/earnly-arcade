@@ -65,3 +65,10 @@
 - GitHub normal expected-head merge succeeded: PR #621 merge commit `82a85068fd5064bdcdd89a552d151891616b62bb`, now main HEAD. Recovery spent: 2/2 corrections and 1/1 transient rerun.
 - Descendant main push run `48395031372` (Earnly automated tests) is queued; Safari save clarity push run `48395031582` is in progress. No Pages deployment or live verification claimed yet.
 - Exact next action: inspect exact-merge main QA jobs and any other applicable main workflows. After successful main QA, correlate the authoritative Pages publish run and deployed SHA, then verify public root/`www` Safe Cracker assets and navigation and post-deploy mobile WebKit. Keep release gate open and do not select another game until verified live.
+
+## 2026-12-09 — main QA passed; Pages pending
+
+- PR #621 merge commit `82a85068fd5064bdcdd89a552d151891616b62bb` remains main HEAD.
+- Main push QA run 48395031372 completed success: simulation-and-contracts, desktop Chromium, and all three mobile WebKit shards passed. All six other scheduled main push game workflows completed success.
+- Authoritative `Publish Earnly Pages after QA` run 48402114810 started from the successful QA workflow for this merge SHA and is in progress. No deployment or live-site claim yet.
+- Exact next action: inspect Pages run 48402114810 and its publish job. Require completed success and deployment evidence tied to the tested merge SHA. Then verify live public root and `www/` Safe Cracker pages/assets/navigation, hidden Studio/Realms, and post-deployment mobile WebKit. Keep release gate open until those checks pass; do not claim another game or notify early.
