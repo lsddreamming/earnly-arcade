@@ -1,0 +1,9 @@
+# Additional failed gate — Safe Cracker PR #625
+
+- Recorded: 2026-12-10 17:19 UTC.
+- Existing owner and claim: `records/safe-cracker-tumbler-feedback/start.md`; prior blocker `blocked-20261210T1656Z.md`. PR #625 remains open, exact head `cf11bb5a36d89d9c6b9451045b672e358baa9526`, base `4380ef0be10a10c0af4b5580df92843b91aa04df`.
+- New exact-head Earnly automated tests run 48598012078: simulation-and-contracts job 149335986804 passed. Desktop Chromium job 149335987657 and mobile WebKit shard 2 job 149335987959 both failed the Safe Cracker viewport check in `tests/safe-cracker.spec.js:84`: `#safeTapZone` Set control had viewport ratio 0. This is a code/layout failure on the final correction head. Mobile shards 1 and 3 were still in progress at observation.
+- iOS native run 48598012648 failed with only cancelled simulator-build job 149335986434; no job steps and log endpoint returned 404 BlobNotFound. The prior-head iOS run had the same cancellation pattern.
+- Spuddy Turf QA run 48598012166 still failed in Chromium dependency installation on Ubuntu 26.04; see prior blocker. Other completed applicable polish QA workflows passed.
+- Budget: two corrective actions used of two. No further code correction is authorized by the checked-in bounded recovery rules. The one transient rerun cannot repair a proven layout failure or deterministic missing Ubuntu packages.
+- Exact next action: preserve the claim, do not merge, deploy, start another game, or send a live-release notice. Await remaining current-head jobs read-only. Justin's additional authorization is required for a narrowly scoped Safe Cracker viewport correction and CI runner dependency repair beyond the exhausted correction budget. If authorized, register the separate linked repair and follow protected exact-head checks, expected-head merge, main QA, Pages, live and post-deploy WebKit gates.
