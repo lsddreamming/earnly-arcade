@@ -127,3 +127,99 @@ html body.safecracker-page.game-active .safe-tap-zone:active { transform:transla
  .safe-combo-line{min-height:14px;margin:2px 0}
  html body.safecracker-page.game-active .safe-tap-zone{height:48px}
 }
+
+
+/* Mechanical listening and wheel-pack feedback */
+.safe-mechanics{
+ --contact-strength:0;
+ display:grid;grid-template-columns:82px minmax(0,1fr) 42px;align-items:center;gap:8px;
+ margin:7px 0 2px;padding:7px 8px;border:1px solid #6f84984d;border-radius:12px;
+ background:linear-gradient(145deg,#081018,#142331 54%,#080e14);
+ box-shadow:inset 0 1px #fff1,inset 0 -8px 18px #0004;
+}
+.safe-listener,.safe-wheel-panel{min-width:0}
+.safe-listener>span,.safe-wheel-panel>span{display:block;margin-bottom:4px;color:#7892a5;font-size:8px;font-weight:950;letter-spacing:.12em}
+.safe-listener-gauge{
+ position:relative;width:70px;height:24px;overflow:hidden;border:1px solid #7890a450;border-radius:36px 36px 7px 7px;
+ background:radial-gradient(circle at 50% 100%,#1d3240,#071018 69%);
+}
+.safe-listener-gauge::before{
+ content:"";position:absolute;left:8px;right:8px;bottom:4px;height:14px;border-top:1px solid #8da2af70;
+ background:repeating-conic-gradient(from 245deg at 50% 100%,#c6d5dc 0 1deg,transparent 1deg 12deg);
+ clip-path:polygon(0 0,100% 0,82% 100%,18% 100%);
+ opacity:calc(.34 + var(--contact-strength)*.55);
+}
+.safe-listener-gauge::after{content:"";position:absolute;left:32px;bottom:2px;width:6px;height:6px;border-radius:50%;background:#d9e4e8;box-shadow:0 0 8px #000}
+#safeContactNeedle{
+ position:absolute;left:34px;bottom:5px;width:2px;height:19px;border-radius:2px;
+ background:linear-gradient(#fff0b4,#d59936);transform-origin:50% 100%;transform:rotate(var(--needle-angle,-58deg));
+ box-shadow:0 0 calc(3px + var(--contact-strength)*10px) rgba(255,210,112,.8);
+ transition:transform .08s linear;
+}
+.safe-listener strong{display:block;margin-top:3px;color:#9db1bf;font-size:8px;letter-spacing:.1em;text-align:center}
+.safe-mechanics[data-state="listening"] .safe-listener strong{color:#f5cf79}
+.safe-mechanics[data-state="contact"] .safe-listener strong{color:#8ff0d1;text-shadow:0 0 10px #5ce4b780}
+.safe-mechanics[data-state="error"] .safe-listener strong{color:#ff9fb0}
+.safe-wheel-pack{display:flex;align-items:center;justify-content:center;gap:5px;min-height:31px}
+.safe-wheel-pack i{
+ --wheel-turn:0deg;position:relative;display:block;width:27px;height:27px;border:3px solid #667b89;border-radius:50%;
+ background:radial-gradient(circle,#0a1117 0 35%,#6f818c 37% 44%,#182631 46% 68%,#a8b5bc 70% 75%,#263744 77%);
+ box-shadow:inset 0 0 0 2px #03070a,0 2px 4px #0008;transform:rotate(var(--wheel-turn));transition:transform .08s linear,filter .16s ease;
+}
+.safe-wheel-pack i::before{content:"";position:absolute;left:50%;top:-5px;width:4px;height:9px;border-radius:2px;background:#f0c96f;transform:translateX(-50%)}
+.safe-wheel-pack i::after{content:"";position:absolute;inset:7px;border:2px solid #334754;border-radius:50%}
+.safe-wheel-pack i.is-current{border-color:#e5be67;filter:drop-shadow(0 0 5px #e5be6755)}
+.safe-wheel-pack i.is-set{border-color:#75dfbd;background:radial-gradient(circle,#0a1714 0 35%,#68bda4 37% 44%,#15352c 46% 68%,#a8d7c8 70% 75%,#24473d 77%);filter:drop-shadow(0 0 5px #75dfbd66)}
+.safe-bolt-bank{display:grid;gap:4px;padding:5px;border-left:1px solid #768c9b55}
+.safe-bolt-bank i{display:block;width:28px;height:7px;border-radius:4px;background:linear-gradient(90deg,#e2eaed,#758996 45%,#24333d 65%,#afbec5);box-shadow:inset 0 1px #fff7,0 2px 3px #0007;transition:transform .28s ease,opacity .22s ease}
+.safe-mechanics[data-state="open"] .safe-bolt-bank i{transform:translateX(-17px);opacity:.35}
+.safe-mechanics[data-state="open"]{border-color:#7ce1c67a;box-shadow:inset 0 1px #fff2,0 0 18px #66ddb52c}
+.safe-mechanics[data-state="error"]{animation:safe-mechanics-recoil .18s ease 2;border-color:#ff819052}
+@keyframes safe-mechanics-recoil{50%{transform:translateX(-3px)}}
+@media(max-width:360px),(max-height:650px){
+ .safe-mechanics{grid-template-columns:70px minmax(0,1fr) 35px;gap:5px;margin:3px 0 1px;padding:4px 6px}
+ .safe-listener-gauge{width:60px;height:20px}.safe-listener-gauge::after{left:27px}
+ #safeContactNeedle{left:29px;height:16px}.safe-wheel-pack{gap:3px;min-height:25px}
+ .safe-wheel-pack i{width:22px;height:22px}.safe-bolt-bank i{width:23px;height:6px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .safe-mechanics{grid-template-columns:64px minmax(0,1fr) 32px;padding:3px 5px}
+ .safe-listener>span,.safe-wheel-panel>span,.safe-listener strong{font-size:7px}
+ .safe-listener-gauge{width:56px;height:18px}.safe-listener-gauge::after{left:25px}
+ #safeContactNeedle{left:27px;height:14px}.safe-wheel-pack i{width:20px;height:20px}
+}
+@media(min-width:600px) and (max-height:520px){
+ html body.safecracker-page.game-active .page-header{margin-bottom:2px!important}
+ html body.safecracker-page.game-active .safe-session-dock{margin-top:2px}
+ .safe-mechanics{margin:1px 0 0;padding:2px 4px}
+ .safe-wheel-pack{min-height:20px}
+}
+@media(prefers-reduced-motion:reduce){
+ #safeContactNeedle,.safe-wheel-pack i,.safe-bolt-bank i{transition:none}
+ .safe-mechanics[data-state="error"]{animation:none}
+}
+
+/* On the shortest phone viewport, the direction, step chips and contact meter already
+   communicate the live instruction. Keep repeated prose available to screen readers
+   without letting it squeeze the dial below a usable touch size. */
+@media (max-width:360px) and (max-height:600px) {
+ html body.safecracker-page.game-active .safe-live-command,
+ html body.safecracker-page.game-active .safe-combo-line {
+  position:absolute!important;width:1px!important;height:1px!important;
+  padding:0!important;margin:-1px!important;overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+ }
+}
+
+
+/* Justin-approved linked repair: keep Set in the persistent session dock. */
+html body.safecracker-page.game-active .safe-session-dock{align-items:stretch}
+html body.safecracker-page.game-active .safe-session-dock .safe-tap-zone{
+ display:flex;align-items:center;justify-content:center;flex:1.6 1 140px;width:auto;height:48px;min-height:48px;margin:0;
+}
+@media (max-width:360px) and (max-height:600px){
+ html body.safecracker-page.game-active .safe-session-dock{gap:5px}
+ html body.safecracker-page.game-active .safe-session-dock #earnlyPauseButton{flex:.7 1 70px}
+ html body.safecracker-page.game-active .safe-session-dock #safeCrackerExit{flex:0 0 58px;width:58px!important}
+ html body.safecracker-page.game-active .safe-session-dock :is(#earnlyPauseButton,#safeCrackerExit){padding:6px!important;font-size:12px!important}
+}

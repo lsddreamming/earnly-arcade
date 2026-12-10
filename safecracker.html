@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="public-info.css">
   <link rel="canonical" href="https://earnlyarcade.com/safecracker.html">
   <link rel="stylesheet" href="classic-game-ui.css?v=1">
-  <link rel="stylesheet" href="safecracker.css?v=3">
+  <link rel="stylesheet" href="safecracker.css?v=4">
 </head>
 <body class="classic-game-ui safecracker-page">
   <main class="container">
@@ -59,7 +59,20 @@
           <span class="safe-live-step" data-step="open"><b>4</b>Open</span>
         </div>
         <p class="safe-live-command" id="safeLiveCommand" aria-live="polite">Turn right to engage tumbler 1.</p>
-        <progress class="safe-timer-track" id="safeTimerTrack" max="1" value="1" aria-label="Time remaining to crack this safe"></progress><div class="safe-contact-readout" id="safeContactReadout" aria-live="polite">Listen for the mechanical tick</div>
+        <progress class="safe-timer-track" id="safeTimerTrack" max="1" value="1" aria-label="Time remaining to crack this safe"></progress>
+        <div class="safe-mechanics" id="safeMechanics" data-state="turn" aria-label="Mechanical lock feedback">
+          <div class="safe-listener">
+            <span>STETHOSCOPE</span>
+            <div class="safe-listener-gauge" aria-hidden="true"><i id="safeContactNeedle"></i></div>
+            <strong id="safeSignalLabel">QUIET</strong>
+          </div>
+          <div class="safe-wheel-panel">
+            <span>WHEEL PACK</span>
+            <div class="safe-wheel-pack" id="safeWheelPack" aria-label="Three tumbler wheels; none set"></div>
+          </div>
+          <div class="safe-bolt-bank" id="safeBoltBank" aria-label="Vault bolts engaged"><i></i><i></i><i></i></div>
+        </div>
+        <div class="safe-contact-readout" id="safeContactReadout" aria-live="polite">Listen for the mechanical tick</div>
         <div class="safe-combo-line" id="safeComboLine" aria-live="polite">Turn right · listen for contact · set the tumbler</div>
         <button type="button" class="safe-tap-zone" id="safeTapZone">SET TUMBLER 1 OF 3</button>
       </div>
@@ -82,11 +95,11 @@
     function setStatus(text,mode){statusEl.textContent=text;statusEl.className='game-status'+(mode?' '+mode:'');document.body.classList.toggle('game-active',mode==='running');}
     function refreshChrome(){playsEl.textContent=Arcade.remaining('safeCracker');balanceEl.textContent=Arcade.number('points').toLocaleString();refreshReward();}
     function beginPlay(){if(!Arcade.consume('safeCracker')){Arcade.out('safeCracker',refreshChrome);return false;}refreshChrome();return true;}
-    const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),safeTapZone=document.getElementById('safeTapZone'),safeRoundTimer=document.getElementById('safeRoundTimer'),safeComboLine=document.getElementById('safeComboLine'),safeContactReadout=document.getElementById('safeContactReadout'),safeDirection=document.getElementById('safeDirection'),scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),rewardPreviewEl=document.getElementById('rewardPreview'),safeTimerTrack=document.getElementById('safeTimerTrack'),Engine=SafeCrackerEngine;
+    const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),safeTapZone=document.getElementById('safeTapZone'),safeRoundTimer=document.getElementById('safeRoundTimer'),safeComboLine=document.getElementById('safeComboLine'),safeContactReadout=document.getElementById('safeContactReadout'),safeDirection=document.getElementById('safeDirection'),scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),rewardPreviewEl=document.getElementById('rewardPreview'),safeTimerTrack=document.getElementById('safeTimerTrack'),safeMechanics=document.getElementById('safeMechanics'),safeContactNeedle=document.getElementById('safeContactNeedle'),safeSignalLabel=document.getElementById('safeSignalLabel'),safeWheelPack=document.getElementById('safeWheelPack'),safeBoltBank=document.getElementById('safeBoltBank'),Engine=SafeCrackerEngine;
     Arcade.gameGuide({game:'safeCracker',surface:canvas,steps:[{icon:'↻',title:'1 · Turn',text:'Follow the large TURN LEFT or TURN RIGHT instruction'},{icon:'🎧',title:'2 · Find contact',text:'Slow down when the contact signal starts getting stronger'},{icon:'🔓',title:'3 · Set',text:'At Contact point, release the dial or press Set Tumbler'},{icon:'↺',title:'4 · Reverse',text:'Change direction for the next tumbler and repeat'}],overlayIcon:'🔐',overlayTitle:'Crack a Mechanical Safe',overlayText:'Turn in the shown direction. Slow down as contact grows, set at the contact point, then reverse direction. Set every tumbler to throw the handle. Three mistakes end the run.',replayTitle:'Crack Another Safe',tips:['Each tumbler reverses direction like a real combination lock.','The four-step bar always shows what to do next. Sound and vibration only reinforce the visible contact cue.','High-security doors use four tumblers. Precision effects never multiply Arcade Coins.'],reward:'5 locks earns 2 Coins · 100-Coin maximum at 200 locks.'});
     let score=0,lives=3,hitStreak=0,bestStreak=0,running=false,starting=false,animation=null,roundStartedAt=0,roundLimit=17000,lastAttemptAt=-Infinity,roundLocked=false;
     let roundConfig=null,completedLocks=0,tumblerStep=0,perfectPins=0,dialNumber=0,rotationDir=0,pendingStep=false,feedbackUntil=0,feedbackText='',feedbackKind='',holdUntil=0,particles=[],bestBefore=0,bestAnnounced=false;
-    let earnlyRunStartedAt=0,totalPausedMs=0,pauseStartedAt=0,dragging=false,dragPointerId=null,lastPointerAngle=0,dragTravel=0,lastContactStrength=0;
+    let earnlyRunStartedAt=0,totalPausedMs=0,pauseStartedAt=0,dragging=false,dragPointerId=null,lastPointerAngle=0,dragTravel=0,lastContactStrength=0,lastDetent=null,lastDetentAt=-Infinity;
     const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
     const calm=()=>Arcade.reducedMotionEnabled?.()||motionQuery.matches;
     function rewardFor(v){return Arcade.gameReward('safeCracker',v);}
@@ -98,6 +111,25 @@
     function setGuideStep(step,message){
       document.querySelectorAll('.safe-live-step').forEach(el=>el.classList.toggle('is-active',el.dataset.step===step));
       const command=document.getElementById('safeLiveCommand');if(command&&message)command.textContent=message;
+    }
+    function syncMechanics(strength=0,state='turn'){
+      const total=roundConfig?.tumblers||3,locked=Math.min(tumblerStep+(state==='set'?1:0),total);
+      if(safeWheelPack.children.length!==total){
+        safeWheelPack.replaceChildren(...Array.from({length:total},(_,index)=>{const wheel=document.createElement('i');wheel.dataset.wheel=String(index+1);wheel.setAttribute('aria-hidden','true');return wheel;}));
+      }
+      [...safeWheelPack.children].forEach((wheel,index)=>{
+        wheel.classList.toggle('is-set',index<locked||state==='open');
+        wheel.classList.toggle('is-current',index===tumblerStep&&state!=='open');
+        wheel.style.setProperty('--wheel-turn',(index===tumblerStep?dialNumber*3.6:index*28)+'deg');
+      });
+      const safeStrength=Math.max(0,Math.min(1,Number(strength)||0));
+      safeMechanics.style.setProperty('--contact-strength',safeStrength.toFixed(3));
+      safeContactNeedle.style.setProperty('--needle-angle',(-58+safeStrength*116).toFixed(1)+'deg');
+      safeMechanics.dataset.state=state;
+      safeSignalLabel.textContent=state==='open'?'BOLTS CLEAR':state==='error'?'RESET':safeStrength>=.93?'CONTACT':safeStrength>=.55?'SIGNAL RISING':'QUIET';
+      const setCount=state==='open'?total:locked;
+      safeWheelPack.setAttribute('aria-label',(total===3?'Three':'Four')+' tumbler wheels; '+(setCount===0?'none':setCount)+' set');
+      safeBoltBank.setAttribute('aria-label',state==='open'?'Vault bolts withdrawing':'Vault bolts engaged');
     }
     function updateStage(){
       const chapter=Engine.chapter(completedLocks),direction=roundConfig?.directions[tumblerStep]||1,total=roundConfig?.tumblers||3;
@@ -111,17 +143,18 @@
       updateContact();
     }
     function newTarget(now=performance.now()){
-      roundConfig=Engine.create(score,completedLocks);tumblerStep=0;dialNumber=0;rotationDir=0;pendingStep=false;roundStartedAt=now;roundLimit=roundConfig.limit;roundLocked=false;holdUntil=0;lastContactStrength=0;updateStage();
+      roundConfig=Engine.create(score,completedLocks);tumblerStep=0;dialNumber=0;rotationDir=0;pendingStep=false;roundStartedAt=now;roundLimit=roundConfig.limit;roundLocked=false;holdUntil=0;lastContactStrength=0;lastDetent=null;syncMechanics(0,'turn');updateStage();
     }
     function advanceTumbler(now){
-      tumblerStep++;rotationDir=0;roundStartedAt=now;roundLocked=false;pendingStep=false;lastContactStrength=0;updateStage();
+      tumblerStep++;rotationDir=0;roundStartedAt=now;roundLocked=false;pendingStep=false;lastContactStrength=0;lastDetent=null;syncMechanics(0,'turn');updateStage();
     }
     function reset(){
-      cancelAnimationFrame(animation);animation=null;score=0;lives=3;hitStreak=0;bestStreak=0;completedLocks=0;tumblerStep=0;perfectPins=0;dialNumber=0;rotationDir=0;lastAttemptAt=-Infinity;feedbackUntil=0;feedbackText='';feedbackKind='';holdUntil=0;pendingStep=false;particles=[];bestBefore=Arcade.best('safeCracker').value;bestAnnounced=false;dragging=false;
+      cancelAnimationFrame(animation);animation=null;score=0;lives=3;hitStreak=0;bestStreak=0;completedLocks=0;tumblerStep=0;perfectPins=0;dialNumber=0;rotationDir=0;lastAttemptAt=-Infinity;feedbackUntil=0;feedbackText='';feedbackKind='';holdUntil=0;pendingStep=false;particles=[];bestBefore=Arcade.best('safeCracker').value;bestAnnounced=false;dragging=false;lastDetent=null;lastDetentAt=-Infinity;
       safeRoundTimer.textContent='Ready';safeRoundTimer.classList.remove('urgent');safeTimerTrack.value=1;scoreEl.textContent='0';livesEl.textContent='3';newTarget(0);refreshReward();draw();
     }
     function feedback(text,kind){
       feedbackText=text;feedbackKind=kind;feedbackUntil=performance.now()+900;
+      syncMechanics(kind==='miss'?0:lastContactStrength,kind==='miss'?'error':kind==='open'?'open':'set');
       safeContactReadout.textContent=text;safeContactReadout.className='safe-contact-readout '+(kind==='miss'?'':'contact');
       if(calm())return;
       const at=performance.now();particles=particles.filter(p=>at-p.at<500).slice(-18);
@@ -130,16 +163,19 @@
     function updateContact(){
       if(!roundConfig||roundLocked)return;
       const expected=roundConfig.directions[tumblerStep],strength=Engine.proximity(roundConfig,tumblerStep,dialNumber);
-      if(rotationDir&&rotationDir!==expected){safeContactReadout.textContent='Turn '+Engine.directionLabel(expected).toLowerCase()+' to engage this tumbler';safeContactReadout.className='safe-contact-readout';setGuideStep('turn','Wrong direction — turn '+Engine.directionLabel(expected).toLowerCase()+'.');}
-      else if(strength>=.93){safeContactReadout.textContent='Contact point · release or set';safeContactReadout.className='safe-contact-readout contact';setGuideStep('set','Contact found — release the dial or press Set Tumbler.');}
-      else if(strength>=.55){safeContactReadout.textContent='Contact getting stronger';safeContactReadout.className='safe-contact-readout near';setGuideStep('contact','Contact is getting stronger — slow down.');}
-      else{safeContactReadout.textContent='Listen for the mechanical tick';safeContactReadout.className='safe-contact-readout';setGuideStep(rotationDir?'contact':'turn',rotationDir?'Keep turning until the contact signal grows.':'Follow the shown direction to engage this tumbler.');}
+      if(rotationDir&&rotationDir!==expected){safeContactReadout.textContent='Turn '+Engine.directionLabel(expected).toLowerCase()+' to engage this tumbler';safeContactReadout.className='safe-contact-readout';setGuideStep('turn','Wrong direction — turn '+Engine.directionLabel(expected).toLowerCase()+'.');syncMechanics(0,'error');}
+      else if(strength>=.93){safeContactReadout.textContent='Contact point · release or set';safeContactReadout.className='safe-contact-readout contact';setGuideStep('set','Contact found — release the dial or press Set Tumbler.');syncMechanics(strength,'contact');}
+      else if(strength>=.55){safeContactReadout.textContent='Contact getting stronger';safeContactReadout.className='safe-contact-readout near';setGuideStep('contact','Contact is getting stronger — slow down.');syncMechanics(strength,'listening');}
+      else{safeContactReadout.textContent='Listen for the mechanical tick';safeContactReadout.className='safe-contact-readout';setGuideStep(rotationDir?'contact':'turn',rotationDir?'Keep turning until the contact signal grows.':'Follow the shown direction to engage this tumbler.');syncMechanics(strength,rotationDir?'listening':'turn');}
       if(strength>=.93&&lastContactStrength<.93&&!calm())navigator.vibrate?.(8);
       lastContactStrength=strength;
     }
     function turnDial(delta){
       if(!running||roundLocked||document.body.classList.contains('earnly-game-paused')||!Number.isFinite(delta)||Math.abs(delta)<.001)return;
-      rotationDir=delta>0?1:-1;dialNumber=Engine.normalize(dialNumber+delta);dragTravel+=Math.abs(delta);updateContact();draw();
+      rotationDir=delta>0?1:-1;dialNumber=Engine.normalize(dialNumber+delta);dragTravel+=Math.abs(delta);
+      const detent=Math.floor(dialNumber/5),now=performance.now();
+      if(detent!==lastDetent&&now-lastDetentAt>=55){lastDetent=detent;lastDetentAt=now;Arcade.feedback('move');}
+      updateContact();draw();
     }
     function draw(){
       const now=performance.now(),quiet=calm(),chapter=Engine.chapter(completedLocks),doorOpened=feedbackKind==='open'&&feedbackUntil>now;
@@ -253,7 +289,7 @@
       else if(event.code==='Space'||event.key==='Enter'){event.preventDefault();attempt();}
     });
     Arcade.installPauseControl({isRunning:()=>running,pause:()=>{pauseStartedAt=performance.now();dragging=false;cancelAnimationFrame(animation);animation=null;},resume:()=>{if(!running||!pauseStartedAt)return;const pausedFor=Math.max(0,performance.now()-pauseStartedAt);totalPausedMs+=pausedFor;if(roundStartedAt)roundStartedAt+=pausedFor;if(holdUntil)holdUntil+=pausedFor;if(feedbackUntil)feedbackUntil+=pausedFor;for(const p of particles)p.at+=pausedFor;pauseStartedAt=0;cancelAnimationFrame(animation);animation=requestAnimationFrame(loop);}});
-    const dock=document.querySelector('.earnly-session-dock')||document.createElement('div');dock.classList.add('earnly-session-dock','safe-session-dock');document.querySelector('.safe-console').after(dock);dock.append(document.getElementById('earnlyPauseButton'),document.getElementById('safeCrackerExit'));
+    const dock=document.querySelector('.earnly-session-dock')||document.createElement('div');dock.classList.add('earnly-session-dock','safe-session-dock');document.querySelector('.safe-console').after(dock);dock.append(document.getElementById('earnlyPauseButton'),safeTapZone,document.getElementById('safeCrackerExit'));
     const stage=canvas.closest('.game-guide-surface-wrap');
     function fitSafeBoard(){const bounds=stage.getBoundingClientRect();if(bounds.width<=0||bounds.height<=0)return;const height=Math.max(1,Math.round(360*bounds.height/bounds.width));canvas.style.setProperty('--safe-width',bounds.width+'px');canvas.style.setProperty('--safe-height',bounds.height+'px');if(canvas.height!==height){canvas.height=height;draw();}}
     new ResizeObserver(fitSafeBoard).observe(stage);fitSafeBoard();
