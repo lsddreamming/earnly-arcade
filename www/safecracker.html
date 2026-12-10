@@ -128,7 +128,7 @@
       safeMechanics.dataset.state=state;
       safeSignalLabel.textContent=state==='open'?'BOLTS CLEAR':state==='error'?'RESET':safeStrength>=.93?'CONTACT':safeStrength>=.55?'SIGNAL RISING':'QUIET';
       const setCount=state==='open'?total:locked;
-      safeWheelPack.setAttribute('aria-label',total+' tumbler wheels; '+setCount+' set');
+      safeWheelPack.setAttribute('aria-label',(total===3?'Three':'Four')+' tumbler wheels; '+(setCount===0?'none':setCount)+' set');
       safeBoltBank.setAttribute('aria-label',state==='open'?'Vault bolts withdrawing':'Vault bolts engaged');
     }
     function updateStage(){
