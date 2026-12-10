@@ -1,0 +1,9 @@
+# Spuddy Turf Practice result loop stat — verified live
+
+- Repository/PR: `lsddreamming/earnly-arcade#623`, same-repository protected merge.
+- PR head: `74289ad223adba747437ff1f40e5b06b3ad7a66a`; merge/main SHA: `fc4b569883ac3277115a88814f464fdd93eb4bc4`.
+- Main QA: `Earnly automated tests` push run `48540917863` succeeded on the merge SHA; simulation and contracts, desktop Chromium, and all three mobile WebKit jobs succeeded. Six other exact-SHA push workflows, including Spuddy Turf QA `48540917837`, succeeded.
+- Pages: authoritative `Publish Earnly Pages after QA` workflow_run `48547502256` succeeded for `fc4b569883ac3277115a88814f464fdd93eb4bc4`. Its publish job `149155432917` and postpublish mobile WebKit catalog job `149155690110` both succeeded. The workflow checked out the passed commit, rechecked `main`, deployed the Pages artifact, verified root/`www/` catalog assets on both public hosts, and ran live mobile WebKit checks.
+- Live guest smoke (2026-12-10): `https://earnlyarcade.com/spuddy-turf.html` and `https://earnlyarcade.com/www/spuddy-turf.html` opened with game and Games navigation. Both loaded `spuddy-turf.js?v=5`; the published root and `www/` scripts were text-identical and contained both mode-specific result labels. On the live `www/` page, a guest Practice match opened, paused and ended; its result displayed `Loops closed`, count `0`, and Practice best. Focused PR and main QA covered a real capture-loop result and Turf battle behavior.
+- Completion notice: this record claims the one four-line verified-release update for PR #623.
+- Exact next action: inspect and play Perfect Drop as a fresh guest on a phone viewport, check current open PRs and changed paths, and select one bounded difficulty/presentation improvement under Justin's December 10 request. Create an atomic task claim and specific queue brief only after reconciling no newer active work. Keep Studio and Realms hidden.
