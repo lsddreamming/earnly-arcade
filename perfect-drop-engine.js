@@ -5,18 +5,23 @@
  const zones=[{name:'Sky Dock',color:'#75e8ef',dark:'#174363'},{name:'Starlight Foundry',color:'#baadff',dark:'#2f315e'},{name:'Solar Heights',color:'#ffd17e',dark:'#453955'},{name:'Aurora Forge',color:'#8df1c9',dark:'#164c56'}];
  function zone(hits){return zones[Math.floor(hits/10)%zones.length];}
  function round(hits,random=Math.random,recent=[]){
-  const speed=Math.min(325,200+hits*5);
-  // At peak pulse speed the orb still gets a full 200 ms catch window.
-  const w=Math.max(76,132-hits*2.4,2*RADIUS+speed*1.12*.2);
+  const speed=Math.min(390,230+hits*6.5);
+  // Overdrive is deliberately tighter, but every pattern keeps a complete
+  // 180 ms catch window at its fastest point.
+  const maxFactor=hits>=8?1.22:1.14;
+  const w=Math.max(68,112-hits*1.8,2*RADIUS+speed*maxFactor*.18);
   const lo=LEFT+w/2+8,hi=RIGHT-w/2-8;
   let center=180;
   if(hits||recent.length){for(let i=0;i<32;i++){center=lo+random()*(hi-lo);if(recent.every(x=>Math.abs(center-x)>22))break;}}
   const start=center>=180?LEFT:RIGHT,dir=start===LEFT?1:-1;
-  return {center,w,speed,start,dir,type:hits>=5&&random()<.55?'PULSE':'STEADY',limit:Math.max(3.2,6.4-hits*.045,2*(RIGHT-LEFT)/(speed*.88)+.85)};
+  const roll=random();
+  const type=hits>=8&&roll<.58?'OVERDRIVE':roll<(hits>=4?.68:.35)?'PULSE':'STEADY';
+  return {center,w,speed,start,dir,type,limit:Math.max(2.8,5.5-hits*.05,2*(RIGHT-LEFT)/(speed*.82)+.65)};
  }
  function position(r,time){
-  const omega=2*Math.PI/1.6;
-  const distance=r.speed*(time+(r.type==='PULSE'?.12*(1-Math.cos(time*omega))/omega:0));
+  const period=r.type==='OVERDRIVE'?1.05:1.45,omega=2*Math.PI/period;
+  const surge=r.type==='OVERDRIVE'?.22:r.type==='PULSE'?.14:0;
+  const distance=r.speed*(time+surge*(1-Math.cos(time*omega))/omega);
   const span=RIGHT-LEFT,cycle=((distance%(2*span))+2*span)%(2*span),x=cycle<span?LEFT+cycle:RIGHT-(cycle-span);
   return r.dir===1?x:LEFT+RIGHT-x;
  }

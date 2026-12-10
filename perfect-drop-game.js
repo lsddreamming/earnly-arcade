@@ -2,10 +2,10 @@
  'use strict';
  const goals=[5,10,20,30,40,60,80,100];
  function goal(hits,best=0){const n=goals.find(n=>n>hits)||Math.ceil((hits+1)/25)*25;return best>hits&&best<n?best+1:n;}
- function idle(){return '<div class="perfect-idle"><div class="perfect-idle-ring" aria-hidden="true"></div><div class="perfect-idle-orb" aria-hidden="true"></div><div class="perfect-idle-copy"><span>SKYFORGE</span><strong>Drop into your rhythm.</strong><p>Green catches the orb.<br>Gold makes it perfect.</p><small>One tap to release · Three lives to master it</small></div></div>';}
+ function idle(){return '<div class="perfect-idle"><div class="perfect-idle-ring" aria-hidden="true"></div><div class="perfect-idle-orb" aria-hidden="true"></div><div class="perfect-idle-copy"><span>SKYFORGE OVERDRIVE</span><strong>Survive the shifting rhythm.</strong><p>Green catches the orb.<br>Gold makes it perfect.</p><small>Patterns surge from the first drop · Three lives</small></div></div>';}
  function create({surface,ui,finish,isPaused}){
   const E=PerfectDropEngine,game=E.create(),s=game.state,reduced=Arcade.reducedMotionEnabled?.()||false,oldBest=Number(Arcade.best('perfectDrop')?.value)||0;
-  const canvas=document.createElement('canvas');canvas.className='mini-canvas perfect-canvas';canvas.setAttribute('aria-label','Perfect Drop launch rail and green landing pad');const ctx=canvas.getContext('2d');
+  const canvas=document.createElement('canvas');canvas.className='mini-canvas perfect-canvas';canvas.setAttribute('aria-label','Perfect Drop overdrive rail and green landing pad');const ctx=canvas.getContext('2d');
   const panel=document.createElement('div');panel.className='perfect-console';panel.innerHTML='<div><strong class="perfect-zone">Sky Dock</strong><span class="perfect-lives" aria-label="Lives remaining">♥ ♥ ♥</span></div><div><span class="perfect-cue" role="status">Line up with green</span><span class="perfect-pattern">STEADY</span></div><progress class="perfect-clock" aria-label="Time left to release" value="1" max="1"></progress><div><span class="perfect-time"></span><span class="perfect-goal"></span></div><div class="perfect-charge"><span>GOLD CENTER → PERFECT</span><strong>SKYFIRE ○ ○ ○</strong></div>';
   surface.replaceChildren(canvas,panel);
   const action=document.createElement('button');action.type='button';action.className='perfect-drop-action';action.textContent='↓ DROP';action.setAttribute('aria-label','Drop the orb');surface.after(action);
@@ -18,14 +18,14 @@
   function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);H=Math.max(1,360*r.height/Math.max(1,r.width));trail=[];particles=[];canvas.width=Math.round(360*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);draw();}
   const observer=new ResizeObserver(resize);observer.observe(canvas);
   function update(){
-   const hud=s.hits+':'+s.lives+':'+s.phase+':'+s.perfectChain;
+   const hud=s.hits+':'+s.lives+':'+s.phase+':'+s.perfectChain+':'+s.round.type;
    const hudChanged=hud!==lastHud;
-   if(hudChanged){lastHud=hud;ui(s.hits,Math.min(9,1+Math.floor(s.hits/5)));livesEl.textContent='♥ '.repeat(s.lives)+'♡ '.repeat(3-s.lives);livesEl.setAttribute('aria-label',s.lives+' lives remaining');patternEl.textContent=s.round.type;goalEl.textContent='GOAL · '+goal(s.hits,oldBest)+' HITS';charge.textContent='SKYFIRE '+Array.from({length:3},(_,i)=>i<s.perfectChain?'●':'○').join(' ');action.setAttribute('aria-disabled',String(s.phase!=='aim'));action.textContent=s.phase==='aim'?'↓ DROP':s.phase==='flight'?'DROPPING…':s.lastOutcome;}
+   if(hudChanged){lastHud=hud;ui(s.hits,Math.min(9,1+Math.floor(s.hits/5)));livesEl.textContent='♥ '.repeat(s.lives)+'♡ '.repeat(3-s.lives);livesEl.setAttribute('aria-label',s.lives+' lives remaining');patternEl.textContent=s.round.type==='OVERDRIVE'?'⚡ OVERDRIVE':s.round.type;panel.classList.toggle('perfect-overdrive',s.round.type==='OVERDRIVE');surface.classList.toggle('perfect-overdrive',s.round.type==='OVERDRIVE');goalEl.textContent='GOAL · '+goal(s.hits,oldBest)+' HITS';charge.textContent='SKYFIRE '+Array.from({length:3},(_,i)=>i<s.perfectChain?'●':'○').join(' ');action.setAttribute('aria-disabled',String(s.phase!=='aim'));action.textContent=s.phase==='aim'?'↓ DROP':s.phase==='flight'?'DROPPING…':s.lastOutcome;}
    const tick=Math.floor(s.time*10);
    if(hudChanged||tick!==lastTick){lastTick=tick;const remaining=Math.max(0,s.round.limit-s.aimTime);clock.value=s.phase==='aim'?remaining/s.round.limit:0;timeEl.textContent=s.phase==='aim'?'RELEASE IN '+remaining.toFixed(1)+'s':s.phase==='flight'?'POSITION LOCKED':'NEXT DROP IN A MOMENT';panel.classList.toggle('perfect-urgent',s.phase==='aim'&&remaining<1.2);}
    const z=E.zone(s.hits);if(z.name!==lastZone){lastZone=z.name;zoneEl.textContent=z.name;surface.style.setProperty('--perfect-color',z.color);}
    if(s.phase==='flight'||s.time>=cueUntil){
-    const text=s.phase==='flight'?'Watch it land':s.phase==='aim'?'Green catches · Gold is perfect':s.lastOutcome;
+    const text=s.phase==='flight'?'Watch it land':s.phase==='aim'?(s.round.type==='OVERDRIVE'?'Overdrive surges · Gold is perfect':s.round.type==='PULSE'?'Pulse speed · Read the rhythm':'Green catches · Gold is perfect'):s.lastOutcome;
     if(cueEl.textContent!==text)cueEl.textContent=text;
    }
   }
@@ -95,6 +95,12 @@
    if(!canvas.width)return;const r=s.round,z=E.zone(s.hits),y0=rail(),targetY=pad(),f=s.phase==='flight'?s.fall:s.phase==='feedback'?1:0,x=s.phase==='aim'?s.x:s.dropX,y=y0+(targetY-y0-12)*f;
    const bg=ctx.createLinearGradient(0,0,360,H);bg.addColorStop(0,z.dark);bg.addColorStop(.6,'#0a233e');bg.addColorStop(1,'#06172d');ctx.fillStyle=bg;ctx.fillRect(0,0,360,H);
    chamber(y0,targetY,z.color);
+   if(!reduced&&r.type!=='STEADY'){
+    ctx.save();ctx.lineWidth=r.type==='OVERDRIVE'?1.4:1;ctx.strokeStyle=r.type==='OVERDRIVE'?'#ffe29455':'#8feaff38';
+    const pace=r.type==='OVERDRIVE'?1.15:.72;
+    for(let i=0;i<9;i++){const sy=((s.time*r.speed*pace+i*67)%Math.max(1,H+80))-40;ctx.beginPath();ctx.moveTo(24,sy);ctx.lineTo(86,sy+18);ctx.moveTo(336,sy);ctx.lineTo(274,sy+18);ctx.stroke();}
+    ctx.restore();
+   }
    ctx.fillStyle='#b5edff66';for(let i=0;i<20;i++){const px=18+(i*83%320),py=15+(i*59%Math.max(20,H-35));ctx.fillRect(px,py,i%3===0?2:1,1);}
    block(18,336,y0+6,23,9,['#83bdcb','#264962','#143b58']);
    block(22,332,y0+5,10,3,['#c5e9eb','#557c96','#315c75']);
@@ -121,18 +127,18 @@
    for(const p of particles){const age=s.time-p.at;if(age>.65)continue;ctx.globalAlpha=1-age/.65;ctx.fillStyle=p.color;ctx.fillRect(p.x+p.dx*age,p.y+p.dy*age+120*age*age,3,3);}ctx.globalAlpha=1;
    if(!reduced&&s.time-lastImpact<.4){const age=(s.time-lastImpact)/.4;ctx.strokeStyle=s.lastOutcome==='PERFECT'?'#ffe3a0':s.lastOutcome==='CLEAN LANDING'?'#8bffcf':'#ff9d97';ctx.globalAlpha=1-age;ctx.beginPath();ctx.ellipse(s.dropX,targetY,12+age*25,4+age*8,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
    if(s.phase!=='feedback'&&s.phase!=='over')drawOrb(x,y,reduced?0:x/36+f*2,s.flareUntil>s.time);
-   ctx.textAlign='center';ctx.fillStyle='#c8e7ef';ctx.font='800 9px system-ui';ctx.fillText(s.phase==='flight'?'COMMITTED':s.phase==='feedback'?s.lastOutcome:'LINE UP · TAP TO RELEASE',180,Math.max(17,y0-38));
+   ctx.textAlign='center';ctx.fillStyle='#c8e7ef';ctx.font='800 9px system-ui';ctx.fillText(s.phase==='flight'?'COMMITTED':s.phase==='feedback'?s.lastOutcome:r.type==='OVERDRIVE'?'OVERDRIVE · TAP TO RELEASE':r.type==='PULSE'?'PULSE · READ THE SURGE':'LINE UP · TAP TO RELEASE',180,Math.max(17,y0-38));
   }
   function complete(){
    if(ended)return;ended=true;const medals=[10,20,40,60].filter(n=>s.hits>=n).map(n=>n+'-hit pilot');if(s.bestPerfectChain>=3)medals.push('Skyfire pilot');
    try{const old=JSON.parse(localStorage.getItem('perfectDropMedals')||'[]');localStorage.setItem('perfectDropMedals',JSON.stringify([...new Set([...(Array.isArray(old)?old:[]),...medals])]));}catch{}
-   finish(s.hits,Math.min(9,1+Math.floor(s.hits/5)),['✨ Perfect drops: '+s.perfects,'🔥 Best perfect chain: '+s.bestPerfectChain,'🎯 Accuracy: '+(s.attempts?Math.round(s.hits/s.attempts*100):0)+'%','💫 Best hit streak: '+s.bestStreak,'🌤️ Zone: '+E.zone(s.hits).name,...(medals.length?['🏅 Medals: '+medals.join(' · ')]:[])],'Perfect Drop',s.bestPerfectChain>=3?'SKYFIRE PILOT':s.hits>=10?Math.floor(s.hits/10)*10+'-HIT PILOT':'FLIGHT COMPLETE');
+   finish(s.hits,Math.min(9,1+Math.floor(s.hits/5)),['✨ Perfect drops: '+s.perfects,'🔥 Best perfect chain: '+s.bestPerfectChain,'🎯 Accuracy: '+(s.attempts?Math.round(s.hits/s.attempts*100):0)+'%','💫 Best hit streak: '+s.bestStreak,'🌤️ Zone: '+E.zone(s.hits).name,'⚡ Peak drive: '+(s.hits>=8?'Overdrive':s.hits>=4?'Pulse':'Steady'),...(medals.length?['🏅 Medals: '+medals.join(' · ')]:[])],'Perfect Drop',s.bestPerfectChain>=3?'SKYFIRE PILOT':s.hits>=10?Math.floor(s.hits/10)*10+'-HIT PILOT':'FLIGHT COMPLETE');
   }
   function loop(t){
    if(!alive)return;const dt=Math.max(0,Math.min(.05,(t-(last||t))/1000));last=t;
    if(!isPaused()){
     const events=game.advance(dt);
-    for(const e of events){if(e.type==='release'){trail=[];Arcade.feedback('move');}else if(e.type==='hit'||e.type==='miss'){lastImpact=e.timeout?-10:s.time;if(!e.timeout)burst(e.perfect,e.type==='miss');cue(e.type==='miss'?(e.timeout?'TOO LATE · ONE LIFE LOST':'MISS · LINE UP THE NEXT DROP'):e.chain>=3?'SKYFIRE ×'+e.chain:e.perfect?'PERFECT! · +1 HIT':'CLEAN LANDING · +1 HIT');Arcade.feedback(e.type==='miss'?'fail':e.perfect?'perfect':'score');if(e.type==='hit'&&s.hits>oldBest&&oldBest>0&&!pbShown){pbShown=true;cue('NEW PERSONAL BEST!',1.4);}else if(e.type==='hit'&&[10,20,40,60].includes(s.hits))cue(s.hits+'-HIT MEDAL!',1.4);}else if(e.type==='over'){complete();return;}}
+    for(const e of events){if(e.type==='release'){trail=[];Arcade.feedback('move');}else if(e.type==='hit'||e.type==='miss'){lastImpact=e.timeout?-10:s.time;if(!e.timeout)burst(e.perfect,e.type==='miss');cue(e.type==='miss'?(e.timeout?'TOO LATE · ONE LIFE LOST':'MISS · LINE UP THE NEXT DROP'):e.chain>=3?'SKYFIRE ×'+e.chain:e.perfect?'PERFECT! · +1 HIT':'CLEAN LANDING · +1 HIT');Arcade.feedback(e.type==='miss'?'fail':e.perfect?'perfect':'score');if(e.type==='hit'&&s.hits>oldBest&&oldBest>0&&!pbShown){pbShown=true;cue('NEW PERSONAL BEST!',1.4);}else if(e.type==='hit'&&s.hits===8)cue('OVERDRIVE UNLOCKED!',1.4);else if(e.type==='hit'&&[10,20,40,60].includes(s.hits))cue(s.hits+'-HIT MEDAL!',1.4);}else if(e.type==='over'){complete();return;}}
     if(!reduced){if(s.phase==='aim'||s.phase==='flight'){trail.push({x:s.phase==='aim'?s.x:s.dropX,y:rail()+(pad()-rail()-12)*(s.phase==='flight'?s.fall:0)});if(trail.length>12)trail.shift();}else trail=[];}
     particles=particles.filter(p=>s.time-p.at<.7);update();draw();
    }
