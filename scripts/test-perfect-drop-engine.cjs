@@ -11,7 +11,7 @@ test('1,000 generated rounds offer two complete 200ms catch windows and reaction
    if(!hit&&start!==null){windows.push(ms-start);start=null;}
   }
   assert.ok(first>=320,JSON.stringify({hits,r,first}));assert.ok(windows.length>=2,JSON.stringify({hits,r,windows}));assert.ok(windows.every(w=>w>=198),JSON.stringify({hits,r,windows}));
- }}assert.equal(modes.size,2);
+ }}assert.deepEqual(modes,new Set(['PULSE','STEADY','OVERDRIVE']));
 });
 test('the opening drop takes tighter timing and the rail speeds up through the run',()=>{
  const opening=E.round(0,rng(1)),mid=E.round(10,rng(1)),late=E.round(35,rng(1));
@@ -44,5 +44,5 @@ test('the same timing pilot clears 100 rounds at 30/60/120Hz without lives or sc
   while(s.hits<100&&s.phase!=='over'&&frames++<hz*400){if(s.phase==='aim'&&s.aimTime>.32&&E.landing(s.round,s.x).perfect)g.commit();g.advance(1/hz);}
   assert.equal(s.hits,100,JSON.stringify({hz,seed,s}));assert.equal(s.lives,3);assert.equal(s.attempts,100);
  }
- const values=[];for(const hz of [30,60,120]){const g=E.create();for(let i=0;i<hz;i++)g.advance(1/hz);values.push(g.state.x);assert.equal(g.state.ticks,120);}assert.ok(values.every(v=>Math.abs(v-values[0])<1e-8));
+ const values=[];for(const hz of [30,60,120]){const g=E.create({random:rng(1)});for(let i=0;i<hz;i++)g.advance(1/hz);values.push(g.state.x);assert.equal(g.state.ticks,120);}assert.ok(values.every(v=>Math.abs(v-values[0])<1e-8));
 });

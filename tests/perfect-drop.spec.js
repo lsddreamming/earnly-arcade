@@ -1,4 +1,32 @@
 const {test,expect}=require('@playwright/test');
+const PerfectDropEngine=require('../perfect-drop-engine.js');
+
+test('Perfect Drop Overdrive opens harder while every generated pattern stays fair',()=>{
+ const pulse=PerfectDropEngine.round(0,()=>0,[]);
+ const steady=PerfectDropEngine.round(0,()=>.99,[]);
+ const overdrive=PerfectDropEngine.round(8,()=>0,[]);
+ expect({speed:pulse.speed,width:pulse.w,type:pulse.type}).toEqual({speed:230,width:112,type:'PULSE'});
+ expect(steady.type).toBe('STEADY');
+ expect(overdrive.type).toBe('OVERDRIVE');
+ expect((steady.w-2*PerfectDropEngine.RADIUS)/steady.speed).toBeLessThanOrEqual(.4);
+ const factors={STEADY:1,PULSE:1.08,OVERDRIVE:1.10};
+ for(let hits=0;hits<=60;hits+=2){
+  for(let sample=0;sample<24;sample++){
+   let seed=(hits+1)*97+(sample+1)*53;
+   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   const round=PerfectDropEngine.round(hits,random,[]);
+   const fullWindow=(round.w-2*PerfectDropEngine.RADIUS)/(round.speed*factors[round.type]);
+   expect(fullWindow).toBeGreaterThanOrEqual(.2);
+   let openings=0,inside=false;
+   for(let time=0;time<=round.limit;time+=PerfectDropEngine.STEP){
+    const now=PerfectDropEngine.landing(round,PerfectDropEngine.position(round,time)).hit;
+    if(now&&!inside)openings++;
+    inside=now;
+   }
+   expect(openings).toBeGreaterThanOrEqual(2);
+  }
+ }
+});
 async function open(page,path='/mini.html?game=perfectDrop',countdown=false){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.clock.install({time:new Date('2026-11-01T12:00:00Z')});
@@ -9,7 +37,7 @@ async function open(page,path='/mini.html?game=perfectDrop',countdown=false){
  if(!countdown)await page.evaluate(()=>{Arcade.countdown=fn=>fn();});
  await page.screenshot({path:test.info().outputPath('perfect-drop-launch.png')});
  await page.locator('#startButton').click();await page.clock.runFor(countdown?2300:50);
- await expect(page.locator('#surface canvas')).toBeVisible();return errors;
+ await expect(page.locator('#surface canvas')).toBeVisible();await expect(page.locator('.perfect-pattern')).toHaveText(/STEADY|PULSE|OVERDRIVE/);return errors;
 }
 for(const path of ['/mini.html?game=perfectDrop','/www/mini.html?game=perfectDrop']){
  test('Perfect Drop one tap commits, double taps and held keys cannot queue extra drops '+path,async({page})=>{
