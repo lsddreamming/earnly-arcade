@@ -210,3 +210,16 @@ html body.safecracker-page.game-active .safe-tap-zone:active { transform:transla
   clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
  }
 }
+
+
+/* Justin-approved linked repair: keep Set in the persistent session dock. */
+html body.safecracker-page.game-active .safe-session-dock{align-items:stretch}
+html body.safecracker-page.game-active .safe-session-dock .safe-tap-zone{
+ display:flex;align-items:center;justify-content:center;flex:1.6 1 140px;width:auto;height:48px;min-height:48px;margin:0;
+}
+@media (max-width:360px) and (max-height:600px){
+ html body.safecracker-page.game-active .safe-session-dock{gap:5px}
+ html body.safecracker-page.game-active .safe-session-dock #earnlyPauseButton{flex:.7 1 70px}
+ html body.safecracker-page.game-active .safe-session-dock #safeCrackerExit{flex:0 0 58px;width:58px!important}
+ html body.safecracker-page.game-active .safe-session-dock :is(#earnlyPauseButton,#safeCrackerExit){padding:6px!important;font-size:12px!important}
+}

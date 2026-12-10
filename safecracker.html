@@ -289,7 +289,7 @@
       else if(event.code==='Space'||event.key==='Enter'){event.preventDefault();attempt();}
     });
     Arcade.installPauseControl({isRunning:()=>running,pause:()=>{pauseStartedAt=performance.now();dragging=false;cancelAnimationFrame(animation);animation=null;},resume:()=>{if(!running||!pauseStartedAt)return;const pausedFor=Math.max(0,performance.now()-pauseStartedAt);totalPausedMs+=pausedFor;if(roundStartedAt)roundStartedAt+=pausedFor;if(holdUntil)holdUntil+=pausedFor;if(feedbackUntil)feedbackUntil+=pausedFor;for(const p of particles)p.at+=pausedFor;pauseStartedAt=0;cancelAnimationFrame(animation);animation=requestAnimationFrame(loop);}});
-    const dock=document.querySelector('.earnly-session-dock')||document.createElement('div');dock.classList.add('earnly-session-dock','safe-session-dock');document.querySelector('.safe-console').after(dock);dock.append(document.getElementById('earnlyPauseButton'),document.getElementById('safeCrackerExit'));
+    const dock=document.querySelector('.earnly-session-dock')||document.createElement('div');dock.classList.add('earnly-session-dock','safe-session-dock');document.querySelector('.safe-console').after(dock);dock.append(document.getElementById('earnlyPauseButton'),safeTapZone,document.getElementById('safeCrackerExit'));
     const stage=canvas.closest('.game-guide-surface-wrap');
     function fitSafeBoard(){const bounds=stage.getBoundingClientRect();if(bounds.width<=0||bounds.height<=0)return;const height=Math.max(1,Math.round(360*bounds.height/bounds.width));canvas.style.setProperty('--safe-width',bounds.width+'px');canvas.style.setProperty('--safe-height',bounds.height+'px');if(canvas.height!==height){canvas.height=height;draw();}}
     new ResizeObserver(fitSafeBoard).observe(stage);fitSafeBoard();
