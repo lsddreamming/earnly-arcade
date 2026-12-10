@@ -1,0 +1,8 @@
+# Final exact-head check reconciliation — Safe Cracker PR #625
+
+- Recorded: 2026-12-10 17:41 UTC.
+- Owner: existing atomic claim `safe-cracker-tumbler-feedback`. PR #625 remains open at head `cf11bb5a36d89d9c6b9451045b672e358baa9526` against base `4380ef0be10a10c0af4b5580df92843b91aa04df`. Main control blob `e7a13a9eed3291a9d416929b9afb9645582109c8` is unchanged.
+- All eight applicable PR-head workflows are complete. Earnly automated tests run 48598012078 failed: simulation-and-contracts 149335986804 passed, mobile WebKit shards 1/3 and 3/3 passed, desktop Chromium 149335987657 and mobile WebKit shard 2/3 149335987959 failed the Safe Cracker Set-control viewport assertion. Spuddy Turf QA run 48598012166 failed Chromium dependency installation on Ubuntu 26.04. iOS native run 48598012648 failed with cancelled simulator-build job 149335986434 and no log. Memory, Neon Slice, Safari save clarity, Tower architecture, and Arcade trio QA passed.
+- Prior evidence and detailed failures: `blocked-20261210T1656Z.md` and `blocked-code-20261210T1719Z.md`.
+- Recovery budget: two corrections of two used; no transient rerun. A rerun does not resolve the reproducible Set-control layout failure.
+- Exact next action: keep PR #625 unmerged and claim active; await Justin's additional authorization for a narrowly scoped Safe Cracker viewport correction and CI runner repair beyond the exhausted budget. If authorized, register an atomic linked repair before code changes, preserve all gates, verify every applicable job on the new head, then normal expected-head merge and main QA, Pages, live and post-deployment WebKit. Do not start another game or duplicate the already reported blocker notification.
