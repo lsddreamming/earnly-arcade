@@ -112,9 +112,11 @@ for(const path of ['/safecracker.html','/www/safecracker.html']){
   });
   expect(contact.state).toBe('contact');expect(contact.signal).toBe('CONTACT');expect(contact.needle).not.toBe('-58deg');
   expect(contact.publicText).not.toContain(contact.target);
-  await page.evaluate(()=>{lastAttemptAt=-Infinity;attempt();holdUntil=performance.now();loop(performance.now());cancelAnimationFrame(animation);animation=null;});
+  await page.evaluate(()=>{lastAttemptAt=-Infinity;attempt();});
+  await expect(page.locator('#safeMechanics')).toHaveAttribute('data-state','set');
   await expect(page.locator('#safeWheelPack i').first()).toHaveClass(/is-set/);
   await expect(page.locator('#safeWheelPack')).toHaveAttribute('aria-label','Three tumbler wheels; 1 set');
+  await page.evaluate(()=>{holdUntil=performance.now();loop(performance.now());cancelAnimationFrame(animation);animation=null;});
 
   const opened=await page.evaluate(()=>{
    while(tumblerStep<roundConfig.tumblers-1){
