@@ -1,0 +1,27 @@
+# Safe Cracker tumbler feedback — checks queued
+
+- Recorded: 2026-12-10
+- PR: #625
+- Exact head: `5cbfc8e9bbb0b6f97d8a9fa3025e8b80a735fc2f`
+- Current main/base: `4380ef0be10a10c0af4b5580df92843b91aa04df` (unchanged)
+- Same-repository head: verified
+- PR mergeability: mergeable; blocked pending gates
+- Reviews: none; active main ruleset requires zero approvals and no code-owner/last-push approval.
+- Active ruleset: `Protect main` (#28564909), no bypass actors; strict expected-base policy.
+- Required exact-head contexts:
+  - `simulation-and-contracts`
+  - `smoke (desktop-chromium, shard 1/1)`
+  - `smoke (mobile-webkit, shard 1/3)`
+  - `smoke (mobile-webkit, shard 2/3)`
+  - `smoke (mobile-webkit, shard 3/3)`
+- Applicable exact-head workflow runs now queued:
+  - Earnly automated tests: 48585008846
+  - Earnly iOS native build: 48585008048
+  - Memory polish QA: 48585010716
+  - Neon Slice polish QA: 48585011954
+  - Safari save clarity QA: 48585009127
+  - Spuddy Turf QA: 48585008560
+  - Tower architecture QA: 48585008204
+  - Arcade trio polish QA: 48585008854
+- Recovery use: none.
+- Exact next action: wait for these exact-head workflow attempts to complete. Re-fetch PR/base/head, run jobs, check runs, ruleset and reviews. Do not merge while any applicable job is pending, absent, skipped, cancelled, stale or failing. If all pass, atomically claim `merge-5cbfc8e9bbb0b6f97d8a9fa3025e8b80a735fc2f.md` and merge normally with expected head SHA; then verify descendant main QA, authoritative Pages, live root/`www` assets/navigation and post-deploy mobile WebKit.
