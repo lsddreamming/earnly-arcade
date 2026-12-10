@@ -141,3 +141,35 @@ test('Safe Cracker detents use bounded shared feedback and errors reset the list
  });
  expect(state.calls).toEqual(['move','move']);expect(state.state).toBe('error');expect(state.signal).toBe('RESET');expect(state.bolts).toBe('Vault bolts engaged');
 });
+
+
+for(const path of ['/safecracker.html','/www/safecracker.html']){
+ test('Safe Cracker integrates the mechanism into the vault face without clipped canvas text'+ ' '+path,async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto(path);
+  const canvasCopy=await page.evaluate(()=>{
+   const labels=[];const original=CanvasRenderingContext2D.prototype.fillText;
+   CanvasRenderingContext2D.prototype.fillText=function(...args){labels.push(args);return original.apply(this,args);};
+   reset();running=true;newTarget(performance.now());setStatus('Running','running');draw();
+   CanvasRenderingContext2D.prototype.fillText=original;
+   return labels.map(([text,x,y,maxWidth])=>({text:String(text),x,y,maxWidth:maxWidth??null}));
+  });
+  expect(canvasCopy.some(item=>item.text==='INTERNAL MECHANISM')).toBe(true);
+  expect(canvasCopy.some(item=>item.text==='TUMBLERS')).toBe(true);
+  expect(canvasCopy.some(item=>item.text==='BOLT RACK')).toBe(true);
+  expect(canvasCopy.some(item=>item.text.includes('TURN ')&&item.text.includes(' · 1/'))).toBe(true);
+  expect(canvasCopy.some(item=>item.text==='DRAG THE DIAL · RELEASE AT CONTACT')).toBe(false);
+  const instruction=canvasCopy.find(item=>item.text==='DIAL TO CONTACT · SET THE TUMBLER');
+  expect(instruction).toBeTruthy();expect(instruction.maxWidth).toBeLessThanOrEqual(294);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await expect(page.locator('#game')).toBeInViewport();await expect(page.locator('#safeTapZone')).toBeInViewport();
+ });
+}
+test('Safe Cracker vault-face state remains clear with reduced motion',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/safecracker.html');
+ const state=await page.evaluate(()=>{
+  reset();running=true;newTarget(performance.now());setStatus('Running','running');
+  dialNumber=roundConfig.combination[0];rotationDir=roundConfig.directions[0];updateContact();draw();
+  return {calm:calm(),mechanics:safeMechanics.dataset.state,signal:safeSignalLabel.textContent};
+ });
+ expect(state).toEqual({calm:true,mechanics:'contact',signal:'CONTACT'});
+});
