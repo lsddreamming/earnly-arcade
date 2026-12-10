@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="public-info.css">
   <link rel="canonical" href="https://earnlyarcade.com/safecracker.html">
   <link rel="stylesheet" href="classic-game-ui.css?v=1">
-  <link rel="stylesheet" href="safecracker.css?v=4">
+  <link rel="stylesheet" href="safecracker.css?v=5">
 </head>
 <body class="classic-game-ui safecracker-page">
   <main class="container">
@@ -219,10 +219,18 @@
       ctx.fillStyle='#f7d47f';ctx.beginPath();ctx.moveTo(170,83);ctx.lineTo(162,68);ctx.lineTo(178,68);ctx.closePath();ctx.fill();ctx.shadowColor='#f5c35f';ctx.shadowBlur=quiet?0:12;ctx.fill();ctx.shadowBlur=0;
       ctx.save();ctx.translate(276,182);ctx.rotate(doorOpened?Math.PI/2:0);ctx.shadowColor='#000';ctx.shadowBlur=12;ctx.shadowOffsetY=6;ctx.fillStyle='#0a1117';ctx.beginPath();ctx.arc(0,0,29,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;const handleHub=ctx.createRadialGradient(-7,-8,2,0,0,26);handleHub.addColorStop(0,'#eef4f6');handleHub.addColorStop(.35,'#8499a5');handleHub.addColorStop(1,'#172631');ctx.fillStyle=handleHub;ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d8e4e9aa';ctx.lineWidth=3;ctx.stroke();const handleBar=ctx.createLinearGradient(-6,-50,7,50);handleBar.addColorStop(0,'#eef5f7');handleBar.addColorStop(.38,'#798e99');handleBar.addColorStop(.68,'#273943');handleBar.addColorStop(1,'#dbe6ea');ctx.fillStyle=handleBar;ctx.beginPath();ctx.roundRect(-7,-51,14,102,7);ctx.fill();for(const y of [-47,47]){ctx.fillStyle='#dce7eb';ctx.beginPath();ctx.arc(0,y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#50646f';ctx.stroke();}ctx.restore();
       ctx.fillStyle=chapter.color;ctx.font='900 10px system-ui';ctx.textAlign='center';ctx.fillText((roundConfig?.vault?'HIGH SECURITY SAFE ':'SAFE ')+String(completedLocks+1).padStart(2,'0'),180,60);
-      ctx.fillStyle='#e8f1f6';ctx.font='900 13px system-ui';ctx.fillText(roundConfig?'TURN '+Engine.directionLabel(roundConfig.directions[tumblerStep])+' · TUMBLER '+(tumblerStep+1)+'/'+roundConfig.tumblers:'MECHANICAL LOCK',180,302);
+      const mechanismTotal=roundConfig?.tumblers||3,mechanismState=safeMechanics?.dataset.state||'turn',mechanismSet=mechanismState==='open'?mechanismTotal:Math.min(mechanismTotal,tumblerStep+(mechanismState==='set'?1:0));
+      ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=9;ctx.shadowOffsetY=4;ctx.fillStyle='#03080d';ctx.beginPath();ctx.roundRect(74,266,212,46,10);ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+      const glass=ctx.createLinearGradient(74,266,286,312);glass.addColorStop(0,'#9bdfff20');glass.addColorStop(.4,'#102531dd');glass.addColorStop(1,'#02070be8');ctx.fillStyle=glass;ctx.beginPath();ctx.roundRect(76,268,208,42,8);ctx.fill();ctx.strokeStyle=mechanismState==='contact'||mechanismState==='set'?'#f2cb70':'#698493';ctx.lineWidth=1.2;ctx.stroke();
+      ctx.textAlign='left';ctx.fillStyle='#8ba4b3';ctx.font='900 6px system-ui';ctx.fillText('INTERNAL MECHANISM',84,277);
+      ctx.textAlign='right';ctx.fillStyle=mechanismState==='error'?'#ff9aac':mechanismState==='open'?'#8ce9cb':'#f7d47f';ctx.font='900 7px system-ui';ctx.fillText(mechanismState==='open'?'BOLTS WITHDRAWN':roundConfig?'TURN '+Engine.directionLabel(roundConfig.directions[tumblerStep])+' · '+(tumblerStep+1)+'/'+mechanismTotal:'LOCK READY',276,277,118);
+      for(let i=0;i<mechanismTotal;i++){const x=98+i*(mechanismTotal===4?23:27),y=295,set=i<mechanismSet,current=i===tumblerStep&&mechanismState!=='open';ctx.fillStyle=set?'#153c32':current?'#4b3a18':'#172630';ctx.strokeStyle=set?'#79e2bf':current?'#f1cb70':'#6b808d';ctx.lineWidth=current?2.4:1.5;ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeStyle=set?'#b1f3dc':current?'#ffe6a4':'#314550';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.stroke();ctx.save();ctx.translate(x,y);ctx.rotate((dialNumber/100*Math.PI*2)+(i*.72));ctx.fillStyle=set?'#8de8ca':'#d9b85f';ctx.fillRect(-1,-10,2,5);ctx.restore();}
+      ctx.fillStyle='#78909d';ctx.font='800 5px system-ui';ctx.textAlign='center';ctx.fillText('TUMBLERS',133,308);
+      const boltShift=mechanismState==='open'?-12:0;for(let i=0;i<3;i++){const y=287+i*7;const boltMetal=ctx.createLinearGradient(218+boltShift,y,273+boltShift,y);boltMetal.addColorStop(0,'#dce7eb');boltMetal.addColorStop(.45,'#758a95');boltMetal.addColorStop(1,'#283842');ctx.fillStyle=boltMetal;ctx.beginPath();ctx.roundRect(220+boltShift,y,52,4,2);ctx.fill();}ctx.fillStyle='#78909d';ctx.font='800 5px system-ui';ctx.fillText('BOLT RACK',246,308);ctx.restore();
       ctx.restore();
-      if(feedbackUntil>now){ctx.fillStyle=feedbackKind==='miss'?'#ffb5c1':'#ffe49e';ctx.font='900 17px system-ui';ctx.fillText(feedbackText,180,329,330);}
-      else{ctx.fillStyle='#a9bed0';ctx.font='800 10px system-ui';ctx.fillText('DRAG THE DIAL · RELEASE AT CONTACT',180,329);}
+      ctx.textAlign='center';
+      if(feedbackUntil>now){ctx.fillStyle=feedbackKind==='miss'?'#ffb5c1':'#ffe49e';ctx.font='900 15px system-ui';ctx.fillText(feedbackText,180,331,300);}
+      else{ctx.fillStyle='#b8cad7';ctx.font='800 9px system-ui';ctx.fillText('DIAL TO CONTACT · SET THE TUMBLER',180,331,294);}
       particles=particles.filter(p=>now-p.at<500);if(!quiet){ctx.save();for(const p of particles){const t=(now-p.at)/1000;ctx.globalAlpha=1-t/.5;ctx.fillStyle=p.color;ctx.fillRect(p.x+p.vx*t-2,p.y+p.vy*t+30*t*t-2,4,4);}ctx.restore();}
       ctx.restore();
     }
