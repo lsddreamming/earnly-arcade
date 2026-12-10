@@ -113,7 +113,7 @@
       const command=document.getElementById('safeLiveCommand');if(command&&message)command.textContent=message;
     }
     function syncMechanics(strength=0,state='turn'){
-      const total=roundConfig?.tumblers||3,locked=Math.min(tumblerStep,total);
+      const total=roundConfig?.tumblers||3,locked=Math.min(tumblerStep+(state==='set'?1:0),total);
       if(safeWheelPack.children.length!==total){
         safeWheelPack.replaceChildren(...Array.from({length:total},(_,index)=>{const wheel=document.createElement('i');wheel.dataset.wheel=String(index+1);wheel.setAttribute('aria-hidden','true');return wheel;}));
       }
