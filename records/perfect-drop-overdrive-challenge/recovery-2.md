@@ -1,0 +1,7 @@
+# Recovery slot 2 — Perfect Drop first-catch reaction time
+
+- Task `perfect-drop-overdrive-challenge`, PR #624, exact head `28c8336309574410162c9d365a1eb82b72972280`.
+- Exact PR run `48558138398`, job `149193183721` failed the existing 1,000-round reachability test in `scripts/test-perfect-drop-engine.cjs`. The generated hit-18 OVERDRIVE round first enters the safe pad at 310 ms, below the existing 320 ms reaction minimum. The prior 200 ms catch-window correction passed its window assertion; this failure is within the same Perfect Drop scope.
+- Claim correction slot 2 of 2. Add a bounded start hold derived from each round's far-rail approach distance and the maximum pattern speed factor, preserving at least 320 ms before the first possible catch. Keep the existing catch widths and every fairness assertion. Mirror root and `www/` engines. An in-memory 1,000-round exact-sample probe of this adjustment found minimum first catch 334 ms, minimum complete catch window 203 ms, and maximum start hold 72 ms.
+- No transient rerun used. No merge or deployment. The other exact-head jobs remain pending or in progress.
+- Exact next action: commit only this engine correction on the existing PR branch; run focused and applicable exact-head checks. If any check still fails after this correction, stop at the exhausted recovery gate and record the blocker. Otherwise require rules, reviews, normal expected-head merge, descendant main QA, Pages, live mirrors and post-deploy WebKit.
