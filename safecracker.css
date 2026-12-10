@@ -188,6 +188,12 @@ html body.safecracker-page.game-active .safe-tap-zone:active { transform:transla
  .safe-listener-gauge{width:56px;height:18px}.safe-listener-gauge::after{left:25px}
  #safeContactNeedle{left:27px;height:14px}.safe-wheel-pack i{width:20px;height:20px}
 }
+@media(min-width:600px) and (max-height:520px){
+ html body.safecracker-page.game-active .page-header{margin-bottom:2px!important}
+ html body.safecracker-page.game-active .safe-session-dock{margin-top:2px}
+ .safe-mechanics{margin:1px 0 0;padding:2px 4px}
+ .safe-wheel-pack{min-height:20px}
+}
 @media(prefers-reduced-motion:reduce){
  #safeContactNeedle,.safe-wheel-pack i,.safe-bolt-bank i{transition:none}
  .safe-mechanics[data-state="error"]{animation:none}
