@@ -92,3 +92,50 @@ test('Safe Cracker 3D door, contact feedback and controls fit phones, landscape 
  await page.evaluate(()=>{reset();running=true;completedLocks=9;score=23;newTarget(performance.now());dialNumber=roundConfig.combination[0];rotationDir=roundConfig.directions[0];scoreEl.textContent=score;refreshReward();updateContact();setStatus('Running','running');draw();});
  await page.screenshot({path:test.info().outputPath('safe-cracker-3d-vault.png')});
 });
+
+
+for(const path of ['/safecracker.html','/www/safecracker.html']){
+ test('Safe Cracker mechanical panel shows private contact, wheel gates and bolt withdrawal '+path,async({page})=>{
+  await page.goto(path);
+  await page.evaluate(()=>{
+   reset();running=true;newTarget(performance.now());setStatus('Running','running');
+  });
+  const panel=page.locator('#safeMechanics');
+  await expect(panel).toHaveAttribute('data-state','turn');
+  await expect(page.locator('#safeWheelPack i')).toHaveCount(3);
+  await expect(page.locator('#safeWheelPack')).toHaveAttribute('aria-label','Three tumbler wheels; none set');
+  await expect(page.locator('#safeSignalLabel')).toHaveText('QUIET');
+
+  const contact=await page.evaluate(()=>{
+   dialNumber=roundConfig.combination[0];rotationDir=roundConfig.directions[0];updateContact();
+   return {state:safeMechanics.dataset.state,signal:safeSignalLabel.textContent,needle:safeContactNeedle.style.getPropertyValue('--needle-angle'),publicText:safeMechanics.textContent};
+  });
+  expect(contact.state).toBe('contact');expect(contact.signal).toBe('CONTACT');expect(contact.needle).not.toBe('-58deg');
+  expect(contact.publicText).not.toContain(String(roundConfig?.combination?.[0]??'hidden'));
+  await page.evaluate(()=>{lastAttemptAt=-Infinity;attempt();holdUntil=performance.now();loop(performance.now());cancelAnimationFrame(animation);animation=null;});
+  await expect(page.locator('#safeWheelPack i').first()).toHaveClass(/is-set/);
+  await expect(page.locator('#safeWheelPack')).toHaveAttribute('aria-label','Three tumbler wheels; 1 set');
+
+  const opened=await page.evaluate(()=>{
+   while(tumblerStep<roundConfig.tumblers-1){
+    dialNumber=roundConfig.combination[tumblerStep];rotationDir=roundConfig.directions[tumblerStep];lastAttemptAt=-Infinity;attempt();
+    holdUntil=performance.now();loop(performance.now());cancelAnimationFrame(animation);animation=null;
+   }
+   dialNumber=roundConfig.combination[tumblerStep];rotationDir=roundConfig.directions[tumblerStep];lastAttemptAt=-Infinity;attempt();
+   return {state:safeMechanics.dataset.state,bolts:safeBoltBank.getAttribute('aria-label'),wheels:safeWheelPack.getAttribute('aria-label')};
+  });
+  expect(opened).toEqual({state:'open',bolts:'Vault bolts withdrawing',wheels:'3 tumbler wheels; 3 set'});
+ });
+}
+test('Safe Cracker detents use bounded shared feedback and errors reset the listener',async({page})=>{
+ await page.goto('/safecracker.html');
+ const state=await page.evaluate(()=>{
+  reset();running=true;newTarget(performance.now());setStatus('Running','running');
+  const calls=[];const original=Arcade.feedback;Arcade.feedback=kind=>calls.push(kind);
+  turnDial(5.2);turnDial(.1);lastDetentAt=-Infinity;turnDial(5.1);
+  rotationDir=-roundConfig.directions[tumblerStep];updateContact();
+  const result={calls,state:safeMechanics.dataset.state,signal:safeSignalLabel.textContent,bolts:safeBoltBank.getAttribute('aria-label')};
+  Arcade.feedback=original;return result;
+ });
+ expect(state.calls).toEqual(['move','move']);expect(state.state).toBe('error');expect(state.signal).toBe('RESET');expect(state.bolts).toBe('Vault bolts engaged');
+});
