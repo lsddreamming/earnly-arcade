@@ -8,8 +8,8 @@
   const speed=Math.min(390,230+hits*6.5);
   // Overdrive is deliberately tighter, but every pattern keeps a complete
   // 180 ms catch window at its fastest point.
-  const maxFactor=hits>=8?1.22:1.14;
-  const w=Math.max(68,112-hits*1.8,2*RADIUS+speed*maxFactor*.18);
+  const maxFactor=1.10;
+  const w=Math.max(68,112-hits*1.8,2*RADIUS+speed*maxFactor*.202);
   const lo=LEFT+w/2+8,hi=RIGHT-w/2-8;
   let center=180;
   if(hits||recent.length){for(let i=0;i<32;i++){center=lo+random()*(hi-lo);if(recent.every(x=>Math.abs(center-x)>22))break;}}
@@ -20,7 +20,7 @@
  }
  function position(r,time){
   const period=r.type==='OVERDRIVE'?1.05:1.45,omega=2*Math.PI/period;
-  const surge=r.type==='OVERDRIVE'?.22:r.type==='PULSE'?.14:0;
+  const surge=r.type==='OVERDRIVE'?.10:r.type==='PULSE'?.08:0;
   const distance=r.speed*(time+surge*(1-Math.cos(time*omega))/omega);
   const span=RIGHT-LEFT,cycle=((distance%(2*span))+2*span)%(2*span),x=cycle<span?LEFT+cycle:RIGHT-(cycle-span);
   return r.dir===1?x:LEFT+RIGHT-x;
