@@ -69,7 +69,7 @@ test('Safe Cracker countdown starts fresh and pause freezes the mechanical lock 
 test('Safe Cracker gives clear four-step instructions and advances the live guide',async({page})=>{
  await page.goto('/safecracker.html');await expect(page.locator('#safeHowTo')).toContainText('Crack it in four moves');
  await expect(page.locator('#safeHowTo')).toContainText('Turn');await expect(page.locator('#safeHowTo')).toContainText('Feel contact');await expect(page.locator('#safeHowTo')).toContainText('Set');await expect(page.locator('#safeHowTo')).toContainText('Reverse');
- await page.evaluate(()=>{reset();running=true;newTarget(performance.now());setStatus('Running','running');});
+ await page.evaluate(()=>{reset();running=true;newTarget(performance.now());roundConfig.combination[0]=50;updateContact();setStatus('Running','running');});
  await expect(page.locator('.safe-live-step.is-active')).toContainText('Turn');
  await page.evaluate(()=>{dialNumber=roundConfig.combination[tumblerStep];rotationDir=roundConfig.directions[tumblerStep];updateContact();});
  await expect(page.locator('.safe-live-step.is-active')).toContainText('Set');await expect(page.locator('#safeLiveCommand')).toContainText('Contact found');
@@ -126,7 +126,7 @@ for(const path of ['/safecracker.html','/www/safecracker.html']){
    dialNumber=roundConfig.combination[tumblerStep];rotationDir=roundConfig.directions[tumblerStep];lastAttemptAt=-Infinity;attempt();
    return {state:safeMechanics.dataset.state,bolts:safeBoltBank.getAttribute('aria-label'),wheels:safeWheelPack.getAttribute('aria-label')};
   });
-  expect(opened).toEqual({state:'open',bolts:'Vault bolts withdrawing',wheels:'3 tumbler wheels; 3 set'});
+  expect(opened).toEqual({state:'open',bolts:'Vault bolts withdrawing',wheels:'Three tumbler wheels; 3 set'});
  });
 }
 test('Safe Cracker detents use bounded shared feedback and errors reset the listener',async({page})=>{
