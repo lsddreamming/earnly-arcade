@@ -1,0 +1,6 @@
+# Perfect Drop Overdrive — merged, production verification pending
+
+- PR #624 merged normally through GitHub with expected tested head `b1dace7732633b0477bd6cd6d376c74150b0b162`. GitHub returned merge SHA `4380ef0be10a10c0af4b5580df92843b91aa04df`; PR and main both confirm it.
+- Every applicable PR workflow and job completed successfully on the tested head before merge. Main ruleset `28564909` and zero required reviews were respected. Correction slots 1 and 2 of 2 were used; no transient rerun.
+- Fresh main push workflows on the exact merge SHA have started: Earnly automated tests `48569984371`, Spuddy Turf `48569984327`, Tower `48569984173`, Safari clarity `48569984355`, Memory `48569984303`, Arcade trio `48569984310`, Neon Slice `48569984336`. They are pending or running. No Pages publish or live release is claimed.
+- Exact next action: verify every applicable main push job on `4380ef0be10a10c0af4b5580df92843b91aa04df`. Then correlate the authoritative Pages workflow/deployment to that same commit, check live homepage, catalog, Perfect Drop root and `www/` assets/navigation, and post-deployment WebKit. If main QA or Pages fails, keep this gate open and apply the linked recovery rules; do not start graphics polish or notify until verified live.
