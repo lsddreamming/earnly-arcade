@@ -1,0 +1,9 @@
+# Recovery 2 result — PR #625
+
+- Recorded: 2026-12-10 16:52 UTC.
+- Prior failed head: `57752c656cc9ab51a8d11bd1040fe7b3d55e0835`; Earnly automated tests run 48586565569 failed desktop Chromium 149295051442 and mobile WebKit shard 2 149295052046 on the 320×568 layout. The dial measured 126.140625px and 111px respectively, below the existing >130px requirement. A mobile screenshot confirmed repeated live guidance compressed the dial; mechanical-feedback tests passed.
+- Correction: in the shortest phone viewport, visually collapse the redundant live command and combo text while retaining both in the accessibility tree. Direction, four-step guide, contact gauge, wheel pack, bolts and Set control remain visible. No gameplay or test change.
+- New PR head: `cf11bb5a36d89d9c6b9451045b672e358baa9526`; base still `4380ef0be10a10c0af4b5580df92843b91aa04df`. Root/`www` CSS blob SHA matches `e8aad4873116acd23ffc171493f850b3a517a606`.
+- New-head runs observed: Earnly automated tests 48598012078, iOS native 48598012648, Memory 48598012084, Neon Slice 48598012123, Safari save clarity 48598012169, Spuddy Turf 48598012166, Tower architecture 48598012214, Arcade trio 48598012085. They are queued or in progress.
+- Budget: two corrective actions used of two; zero transient reruns. Previous iOS run 48586565405 ended failure with a cancelled job and missing log; the new head has its own iOS run, so do not rerun the old one.
+- Exact next action: wait for every applicable new-head workflow and job, especially Safe Cracker desktop and all mobile WebKit shards plus iOS simulator. If any code failure remains, corrective budget is exhausted: record the blocker and do not merge. Before a successful merge, re-read PR/base/head, reviews, checks and rules; then use only normal expected-head merge and verify main QA, Pages, live routes and post-deploy WebKit.
