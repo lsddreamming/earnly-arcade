@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {stripTypeScriptTypes} from 'node:module';
 import {test} from 'node:test';
 import {compileFunction} from 'node:vm';
+import {guestAccountLinkAvailable} from '../supabase/functions/earnly-studio-link/handler.mjs';
 
 test('Studio returns only the visible owner job state in the status response', async () => {
   const source = await readFile(new URL('../supabase/functions/earnly-studio/index.ts', import.meta.url), 'utf8');
@@ -29,7 +30,8 @@ test('Studio returns only the visible owner job state in the status response', a
     }
   };
   const runtime = {env:{get:() => ''}, serve:fn => { handler = fn; }};
-  compileFunction(stripTypeScriptTypes(source.replace(/^import .*;\r?\n/gm, '')), ['Deno','createClient'])(runtime, () => db);
+  compileFunction(stripTypeScriptTypes(source.replace(/^import .*;\r?\n/gm, '')),
+    ['Deno','createClient','guestAccountLinkAvailable'])(runtime, () => db, guestAccountLinkAvailable);
   const request = () => handler(new Request('https://fixture.invalid/studio', {
     method:'POST', headers:{authorization:'Bearer fixture'}, body:JSON.stringify({action:'job_status',id})
   }));
