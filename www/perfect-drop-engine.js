@@ -16,12 +16,18 @@
   const start=center>=180?LEFT:RIGHT,dir=start===LEFT?1:-1;
   const roll=random();
   const type=hits>=8&&roll<.58?'OVERDRIVE':roll<(hits>=4?.68:.35)?'PULSE':'STEADY';
-  return {center,w,speed,start,dir,type,limit:Math.max(2.8,5.5-hits*.05,2*(RIGHT-LEFT)/(speed*.82)+.65)};
+  const safe=w/2-RADIUS;
+  // Hold briefly at the rail when a fast pattern would reach the pad before
+  // the player's 320 ms reaction window.
+  const approach=(Math.abs(start-center)-safe)/(speed*maxFactor);
+  const delay=Math.max(0,.325-approach);
+  return {center,w,speed,start,dir,type,delay,limit:Math.max(2.8,5.5-hits*.05,2*(RIGHT-LEFT)/(speed*.82)+.65)};
  }
  function position(r,time){
   const period=r.type==='OVERDRIVE'?1.05:1.45,omega=2*Math.PI/period;
   const surge=r.type==='OVERDRIVE'?.10:r.type==='PULSE'?.08:0;
-  const distance=r.speed*(time+surge*(1-Math.cos(time*omega))/omega);
+  const t=Math.max(0,time-r.delay);
+  const distance=r.speed*(t+surge*(1-Math.cos(t*omega))/omega);
   const span=RIGHT-LEFT,cycle=((distance%(2*span))+2*span)%(2*span),x=cycle<span?LEFT+cycle:RIGHT-(cycle-span);
   return r.dir===1?x:LEFT+RIGHT-x;
  }
