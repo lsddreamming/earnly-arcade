@@ -325,3 +325,29 @@ test('service feedback follows score and misses and resets for replay',async({pa
  await expect(page.locator('#sliceServiceLabel')).toHaveText('Opening prep');
  await expect(page.locator('#sliceMisses')).not.toHaveClass('slice-last-chance');
 });
+
+
+test('first-swipe coach is readable, clears on food and resets for replay',async({page})=>{
+ await page.setViewportSize({width:320,height:568});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/neon-slice.html');
+ await page.evaluate(()=>{
+  const start=NeonSliceEngine.Game.prototype.start;
+  NeonSliceEngine.Game.prototype.start=function(){
+   start.call(this);this.nextWave=999;this.items=[{id:1,x:180,y:250,r:28,type:1,angle:0,spin:0,vx:0,vy:0}];window.__coachGame=this;
+  };
+  NeonSliceEngine.Game.prototype.step=function(){};
+ });
+ await page.locator('#sliceStart').click();
+ const coach=page.locator('#sliceCoach'),arena=page.locator('.slice-stage');
+ await expect(coach).toBeVisible();await expect(coach).toContainText('Swipe through the food');
+ await expect(coach.locator('.slice-coach-path i')).toHaveCSS('animation-name','none');
+ const [coachBox,arenaBox]=await Promise.all([coach.boundingBox(),arena.boundingBox()]);
+ expect(coachBox.x).toBeGreaterThanOrEqual(arenaBox.x);expect(coachBox.x+coachBox.width).toBeLessThanOrEqual(arenaBox.x+arenaBox.width);
+ expect(coachBox.y).toBeGreaterThanOrEqual(arenaBox.y);expect(coachBox.y+coachBox.height).toBeLessThanOrEqual(arenaBox.y+arenaBox.height);
+ const box=await page.locator('#sliceCanvas').boundingBox(),y=box.y+box.height*250/540;
+ await page.mouse.move(box.x+box.width*.2,y);await page.mouse.down();await page.mouse.move(box.x+box.width*.8,y,{steps:8});await page.mouse.up();
+ await expect(page.locator('#sliceScore')).toHaveText('10');await expect(coach).toBeHidden();
+ await expect(page.locator('#sliceComboHint')).toContainText(/sliced|chain 3 food/);
+ await page.evaluate(()=>window.__coachGame.end('Bomb hit'));await expect(page.locator('#sliceOverlay')).toBeVisible();
+ await page.locator('#sliceStart').click();await expect(page.locator('#sliceOverlay')).toBeHidden();await expect(coach).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
