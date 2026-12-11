@@ -246,3 +246,31 @@ html body.safecracker-page:has(#safeMechanics[data-state="open"]) .safe-board{
  html body.safecracker-page .safe-board,
  html body.safecracker-page:has(#safeMechanics[data-state]) .safe-board{transition:none}
 }
+
+
+/* Keep the required turn direction on the vault face where players are looking. */
+html body.safecracker-page .safe-console .game-guide-surface-wrap{position:relative}
+.safe-direction-beacon{
+ position:absolute;z-index:4;top:10px;left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:center;gap:9px;
+ min-width:196px;min-height:52px;padding:7px 15px;border:2px solid #f4d279;border-radius:16px;
+ background:linear-gradient(145deg,rgba(5,12,18,.96),rgba(27,43,56,.96));
+ color:#f8fbff;box-shadow:0 8px 20px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.18);
+ pointer-events:none;text-align:left;
+}
+.safe-direction-beacon-arrow{
+ display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:50%;
+ background:#f4d279;color:#071019;font-size:27px;font-weight:950;line-height:1;
+ box-shadow:inset 0 1px #fff8,0 0 14px rgba(244,210,121,.25);
+}
+.safe-direction-beacon-copy{display:flex;flex-direction:column;line-height:1}
+.safe-direction-beacon-copy small{margin-bottom:4px;color:#a9bdca;font-size:8px;font-weight:950;letter-spacing:.16em}
+.safe-direction-beacon-copy strong{color:#ffe29c;font-size:17px;font-weight:950;letter-spacing:.075em;white-space:nowrap}
+.safe-direction-beacon[data-direction="left"] .safe-direction-beacon-arrow{background:#9ee7ff}
+.safe-direction-beacon[data-direction="left"] .safe-direction-beacon-copy strong{color:#c5efff}
+@media(max-width:360px){
+ .safe-direction-beacon{top:8px;min-width:184px;min-height:48px;padding:6px 12px}
+ .safe-direction-beacon-arrow{flex-basis:33px;width:33px;height:33px;font-size:24px}
+ .safe-direction-beacon-copy strong{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.safe-direction-beacon,.safe-direction-beacon-arrow{transition:none}}
