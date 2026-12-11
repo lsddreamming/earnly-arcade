@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="public-info.css">
   <link rel="canonical" href="https://earnlyarcade.com/safecracker.html">
   <link rel="stylesheet" href="classic-game-ui.css?v=1">
-  <link rel="stylesheet" href="safecracker.css?v=5">
+  <link rel="stylesheet" href="safecracker.css?v=6">
 </head>
 <body class="classic-game-ui safecracker-page">
   <main class="container">
@@ -48,6 +48,10 @@
       <p>Three wrong directions, missed contacts, or timeouts lock you out.</p>
     </section>
     <section class="safe-console" aria-label="Mechanical safe cracking console">
+      <div class="safe-direction-beacon" id="safeDirectionBeacon" data-direction="right" role="status" aria-live="polite" aria-label="Turn right for tumbler 1">
+        <span class="safe-direction-beacon-arrow" id="safeDirectionBeaconArrow" aria-hidden="true">↻</span>
+        <span class="safe-direction-beacon-copy"><small>TURN THE DIAL</small><strong id="safeDirectionBeaconText">TURN RIGHT</strong></span>
+      </div>
       <canvas class="safe-board touch-surface" id="game" width="360" height="360" tabindex="0" role="application" aria-label="Mechanical safe dial. Drag around the dial or use Left and Right arrows, then release or press Enter to set a tumbler." aria-describedby="safeComboLine safeContactReadout"></canvas>
       <div class="safe-action-panel">
         <div class="safe-mission-bar"><strong id="safeStageTitle">Blue Steel · Safe 1</strong><span id="safePattern">Tumbler 1/3</span></div>
@@ -95,7 +99,7 @@
     function setStatus(text,mode){statusEl.textContent=text;statusEl.className='game-status'+(mode?' '+mode:'');document.body.classList.toggle('game-active',mode==='running');}
     function refreshChrome(){playsEl.textContent=Arcade.remaining('safeCracker');balanceEl.textContent=Arcade.number('points').toLocaleString();refreshReward();}
     function beginPlay(){if(!Arcade.consume('safeCracker')){Arcade.out('safeCracker',refreshChrome);return false;}refreshChrome();return true;}
-    const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),safeTapZone=document.getElementById('safeTapZone'),safeRoundTimer=document.getElementById('safeRoundTimer'),safeComboLine=document.getElementById('safeComboLine'),safeContactReadout=document.getElementById('safeContactReadout'),safeDirection=document.getElementById('safeDirection'),scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),rewardPreviewEl=document.getElementById('rewardPreview'),safeTimerTrack=document.getElementById('safeTimerTrack'),safeMechanics=document.getElementById('safeMechanics'),safeContactNeedle=document.getElementById('safeContactNeedle'),safeSignalLabel=document.getElementById('safeSignalLabel'),safeWheelPack=document.getElementById('safeWheelPack'),safeBoltBank=document.getElementById('safeBoltBank'),Engine=SafeCrackerEngine;
+    const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),safeTapZone=document.getElementById('safeTapZone'),safeRoundTimer=document.getElementById('safeRoundTimer'),safeComboLine=document.getElementById('safeComboLine'),safeContactReadout=document.getElementById('safeContactReadout'),safeDirection=document.getElementById('safeDirection'),safeDirectionBeacon=document.getElementById('safeDirectionBeacon'),safeDirectionBeaconArrow=document.getElementById('safeDirectionBeaconArrow'),safeDirectionBeaconText=document.getElementById('safeDirectionBeaconText'),scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),rewardPreviewEl=document.getElementById('rewardPreview'),safeTimerTrack=document.getElementById('safeTimerTrack'),safeMechanics=document.getElementById('safeMechanics'),safeContactNeedle=document.getElementById('safeContactNeedle'),safeSignalLabel=document.getElementById('safeSignalLabel'),safeWheelPack=document.getElementById('safeWheelPack'),safeBoltBank=document.getElementById('safeBoltBank'),Engine=SafeCrackerEngine;
     Arcade.gameGuide({game:'safeCracker',surface:canvas,steps:[{icon:'↻',title:'1 · Turn',text:'Follow the large TURN LEFT or TURN RIGHT instruction'},{icon:'🎧',title:'2 · Find contact',text:'Slow down when the contact signal starts getting stronger'},{icon:'🔓',title:'3 · Set',text:'At Contact point, release the dial or press Set Tumbler'},{icon:'↺',title:'4 · Reverse',text:'Change direction for the next tumbler and repeat'}],overlayIcon:'🔐',overlayTitle:'Crack a Mechanical Safe',overlayText:'Turn in the shown direction. Slow down as contact grows, set at the contact point, then reverse direction. Set every tumbler to throw the handle. Three mistakes end the run.',replayTitle:'Crack Another Safe',tips:['Each tumbler reverses direction like a real combination lock.','The four-step bar always shows what to do next. Sound and vibration only reinforce the visible contact cue.','High-security doors use four tumblers. Precision effects never multiply Arcade Coins.'],reward:'5 locks earns 2 Coins · 100-Coin maximum at 200 locks.'});
     let score=0,lives=3,hitStreak=0,bestStreak=0,running=false,starting=false,animation=null,roundStartedAt=0,roundLimit=17000,lastAttemptAt=-Infinity,roundLocked=false;
     let roundConfig=null,completedLocks=0,tumblerStep=0,perfectPins=0,dialNumber=0,rotationDir=0,pendingStep=false,feedbackUntil=0,feedbackText='',feedbackKind='',holdUntil=0,particles=[],bestBefore=0,bestAnnounced=false;
@@ -135,7 +139,12 @@
       const chapter=Engine.chapter(completedLocks),direction=roundConfig?.directions[tumblerStep]||1,total=roundConfig?.tumblers||3;
       document.getElementById('safeStageTitle').textContent=chapter.name+' · Safe '+(completedLocks+1);
       document.getElementById('safePattern').textContent=(roundConfig?.vault?'HIGH SECURITY · ':'')+'TUMBLER '+(tumblerStep+1)+'/'+total;
-      safeDirection.textContent='TURN '+Engine.directionLabel(direction);
+      const directionLabel=Engine.directionLabel(direction);
+      safeDirection.textContent='TURN '+directionLabel;
+      safeDirectionBeacon.dataset.direction=directionLabel.toLowerCase();
+      safeDirectionBeacon.setAttribute('aria-label','Turn '+directionLabel.toLowerCase()+' for tumbler '+(tumblerStep+1));
+      safeDirectionBeaconArrow.textContent=directionLabel==='LEFT'?'↺':'↻';
+      safeDirectionBeaconText.textContent='TURN '+directionLabel;
       safeTapZone.textContent='SET TUMBLER '+(tumblerStep+1)+' OF '+total;
       safeComboLine.className='safe-combo-line';
       safeComboLine.textContent='Turn '+Engine.directionLabel(direction).toLowerCase()+' · listen for contact · set the tumbler';
@@ -299,6 +308,7 @@
     Arcade.installPauseControl({isRunning:()=>running,pause:()=>{pauseStartedAt=performance.now();dragging=false;cancelAnimationFrame(animation);animation=null;},resume:()=>{if(!running||!pauseStartedAt)return;const pausedFor=Math.max(0,performance.now()-pauseStartedAt);totalPausedMs+=pausedFor;if(roundStartedAt)roundStartedAt+=pausedFor;if(holdUntil)holdUntil+=pausedFor;if(feedbackUntil)feedbackUntil+=pausedFor;for(const p of particles)p.at+=pausedFor;pauseStartedAt=0;cancelAnimationFrame(animation);animation=requestAnimationFrame(loop);}});
     const dock=document.querySelector('.earnly-session-dock')||document.createElement('div');dock.classList.add('earnly-session-dock','safe-session-dock');document.querySelector('.safe-console').after(dock);dock.append(document.getElementById('earnlyPauseButton'),safeTapZone,document.getElementById('safeCrackerExit'));
     const stage=canvas.closest('.game-guide-surface-wrap');
+    stage.prepend(safeDirectionBeacon);
     function fitSafeBoard(){const bounds=stage.getBoundingClientRect();if(bounds.width<=0||bounds.height<=0)return;const height=Math.max(1,Math.round(360*bounds.height/bounds.width));canvas.style.setProperty('--safe-width',bounds.width+'px');canvas.style.setProperty('--safe-height',bounds.height+'px');if(canvas.height!==height){canvas.height=height;draw();}}
     new ResizeObserver(fitSafeBoard).observe(stage);fitSafeBoard();
     startButton.addEventListener('click',startGame);reset();refreshChrome();

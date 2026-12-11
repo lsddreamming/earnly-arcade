@@ -173,3 +173,36 @@ test('Safe Cracker vault-face state remains clear with reduced motion',async({pa
  });
  expect(state).toEqual({calm:true,mechanics:'contact',signal:'CONTACT'});
 });
+
+
+for(const path of ['/safecracker.html','/www/safecracker.html']){
+ test('Safe Cracker keeps the required turn direction on the vault face '+path,async({page})=>{
+  await page.setViewportSize({width:320,height:568});await page.goto(path);
+  const state=await page.evaluate(()=>{
+   reset();running=true;newTarget(performance.now());setStatus('Running','running');
+   const first={direction:Engine.directionLabel(roundConfig.directions[0]),text:safeDirectionBeaconText.textContent,arrow:safeDirectionBeaconArrow.textContent,label:safeDirectionBeacon.getAttribute('aria-label')};
+   tumblerStep=1;updateStage();
+   const second={direction:Engine.directionLabel(roundConfig.directions[1]),text:safeDirectionBeaconText.textContent,arrow:safeDirectionBeaconArrow.textContent,label:safeDirectionBeacon.getAttribute('aria-label')};
+   return {first,second,pointer:getComputedStyle(safeDirectionBeacon).pointerEvents};
+  });
+  expect(state.first.text).toBe('TURN '+state.first.direction);
+  expect(state.first.arrow).toBe(state.first.direction==='LEFT'?'↺':'↻');
+  expect(state.first.label).toBe('Turn '+state.first.direction.toLowerCase()+' for tumbler 1');
+  expect(state.second.direction).not.toBe(state.first.direction);
+  expect(state.second.text).toBe('TURN '+state.second.direction);
+  expect(state.second.arrow).toBe(state.second.direction==='LEFT'?'↺':'↻');
+  expect(state.second.label).toBe('Turn '+state.second.direction.toLowerCase()+' for tumbler 2');
+  expect(state.pointer).toBe('none');
+  await expect(page.locator('#safeDirectionBeacon')).toBeInViewport();
+  const geometry=await page.evaluate(()=>{
+   const beacon=safeDirectionBeacon.getBoundingClientRect(),stage=document.querySelector('.game-guide-surface-wrap').getBoundingClientRect(),board=canvas.getBoundingClientRect(),setButton=safeTapZone.getBoundingClientRect();
+   return {
+    insideStage:beacon.left>=stage.left&&beacon.right<=stage.right&&beacon.top>=stage.top&&beacon.bottom<=stage.bottom,
+    aboveDial:beacon.bottom<=board.top+board.height*.28,
+    avoidsSet:beacon.bottom<=setButton.top||beacon.top>=setButton.bottom,
+    fits:document.documentElement.scrollWidth<=innerWidth+1
+   };
+  });
+  expect(geometry).toEqual({insideStage:true,aboveDial:true,avoidsSet:true,fits:true});
+ });
+}

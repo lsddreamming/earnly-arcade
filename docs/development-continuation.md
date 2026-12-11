@@ -125,3 +125,10 @@ Justin’s December 5 continuation prioritizes a full pass of the currently play
 | Task ID | Approved scope | Completion |
 | --- | --- | --- |
 | safe-cracker-vault-face-overhaul | Justin's December 10 direct phone-screenshot rejection of the released Safe Cracker presentation. On `automation/queue-safe-cracker-vault-face-overhaul`, integrate live tumbler and bolt state into the primary vault face, strengthen the dimensional physical-safe presentation, and remove clipped canvas text. Preserve mechanics, timing, play limits, lives, rewards, accounts, economy, ads, purchases, protections, native settings, and Studio/Realms exclusions. | Require phone visual evidence at 320–440px, root/`www` parity, focused cutaway/clipping/reduced-motion tests, every applicable exact-head check and protected expected-head merge, exact-merge main QA, authoritative Pages publication, live root/`www` phone smoke, and post-deploy mobile WebKit. |
+
+
+## Safe Cracker direction readability follow-up
+
+| Task ID | Approved scope | Completion |
+| --- | --- | --- |
+| safe-cracker-direction-beacon | Justin's December 11 direct request that Safe Cracker be easier to understand because the left/right cue at the bottom was aggravating and easy to miss. On `automation/queue-safe-cracker-direction-beacon`, add a prominent persistent arrow plus explicit `TURN LEFT`/`TURN RIGHT` instruction directly over the primary vault face and keep it synchronized with each tumbler. Preserve combination math, contact/tumbler mechanics, timing, lives, plays, rewards, settlement, accounts, economy, ads, purchases, security, native settings, reduced motion, root/`www/` parity, and Studio/Realms exclusions. | Verify the cue is visible before and during dial use at 320–440px, communicates with text plus shape rather than color alone, updates its accessible label for every tumbler, does not cover the dial or controls, and passes focused direction/layout coverage plus every applicable exact-head check and protected expected-head merge, exact main QA, authoritative Pages, live root/`www/`, and post-deploy mobile WebKit. |
