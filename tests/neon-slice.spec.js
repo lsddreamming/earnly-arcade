@@ -346,7 +346,7 @@ test('first-swipe coach is readable, clears on food and resets for replay',async
  const box=await page.locator('#sliceCanvas').boundingBox(),y=box.y+box.height*250/540;
  await page.mouse.move(box.x+box.width*.2,y);await page.mouse.down();await page.mouse.move(box.x+box.width*.8,y,{steps:8});await page.mouse.up();
  await expect(page.locator('#sliceScore')).toHaveText('10');await expect(coach).toBeHidden();
- await expect(page.locator('#sliceComboHint')).toContainText(/sliced|chain 3 food/);
+ await expect(page.locator('#sliceComboHint')).toHaveText('3 food · one swipe');
  await page.evaluate(()=>window.__coachGame.end('Bomb hit'));await expect(page.locator('#sliceOverlay')).toBeVisible();
  await page.locator('#sliceStart').click();await expect(page.locator('#sliceOverlay')).toBeHidden();await expect(coach).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
