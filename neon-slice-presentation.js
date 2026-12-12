@@ -50,7 +50,8 @@
     ctx.restore();}
   function shadow(ctx,o){
     const r=o.r||25,depth=Math.max(.45,Math.min(1,(o.y+80)/620));
-    ctx.save();ctx.translate(o.x+5,o.y+r*.82);ctx.scale(1,.28);ctx.globalAlpha=.18+.2*depth;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,0,r*.9,r*.9,0,0,7);ctx.fill();ctx.globalAlpha=.16;ctx.fillStyle='#5ae7ed';ctx.beginPath();ctx.ellipse(-r*.16,-2,r*.46,r*.38,0,0,7);ctx.fill();ctx.restore();
+    ctx.globalAlpha=.18+.2*depth;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(o.x+5,o.y+r*.82,r*.9,r*.25,0,0,7);ctx.fill();
+    ctx.globalAlpha=.16;ctx.fillStyle='#5ae7ed';ctx.beginPath();ctx.ellipse(o.x-r*.12,o.y+r*.8,r*.46,r*.1,0,0,7);ctx.fill();ctx.globalAlpha=1;
   }
   function fragment(ctx,e,calm,color){
     const x=calm?e.stillX:e.x,y=calm?e.stillY:e.y,size=e.size||3,angle=calm?0:Math.atan2(e.vy,e.vx);
