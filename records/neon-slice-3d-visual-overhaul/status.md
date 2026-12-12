@@ -1,17 +1,17 @@
 # Status — Neon Slice 3D visual overhaul
 
 - Updated: 2026-12-12
-- State: claimed and registered; product implementation has not started yet.
-- Branch: `automation/queue-neon-slice-3d-visual-overhaul`
-- Branch head: `6efbc712b5510adec73e254e8ea7e17261a1c147`
-- Base: `main@45484153352807e4a4947e6ce70edbc48204aa9a`
-- PR: none yet.
-- Approval: Justin explicitly requested a whole new 3D graphics upgrade.
-- Live evidence: PR #628 is fully published and verified; current Neon Slice still uses a flat brick arena, simple neon frame and mostly 2D code-rendered food. The live first-swipe coach works and must be preserved.
-- Scope record: `records/neon-slice-3d-visual-overhaul/start.md`.
-- Control registration: added on the deterministic branch at `6efbc712b5510adec73e254e8ea7e17261a1c147`.
-- Overlap: no open Neon Slice PR or competing 3D branch found.
+- State: implementation pushed; exact-head PR checks pending.
+- Product branch: `automation/queue-neon-slice-3d-visual-overhaul`
+- Exact head: `6b45dc2111af87dd665c535d7cf66722bb6386d8`
+- Base at PR open: `main@45484153352807e4a4947e6ce70edbc48204aa9a`
+- PR: [#629](https://github.com/lsddreamming/earnly-arcade/pull/629)
+- Scope: dimensional night-market cutting station, layered materials and lighting, dimensional item shadows/highlights, physical cleaver trail and stronger shaped fragments.
+- Preserved: first-swipe coach and all gameplay, scoring, timing, difficulty, reward, account, economy, ad, purchase, security and native-release behavior.
+- Mirror evidence: root and `www/` presentation, CSS, JS and HTML blobs match on the exact head.
+- Enrollment comment: `7653289585`.
+- Recovery used: none.
 
 ## Exact next action
 
-Inspect `neon-slice-presentation.js`, `neon-slice.js`, `neon-slice.css`, their `www/` mirrors, and focused tests. Implement the bounded dimensional night-market cutting station, richer shape-distinct food/bombs, physical blade trail and stronger fragments without changing mechanics. Add focused visual/reduced-motion/layout assertions, enforce root/`www/` parity, run focused tests, then open the scoped same-repository PR.
+Read the full workflow set and every applicable job for exact head `6b45dc2111af87dd665c535d7cf66722bb6386d8`. While pending, make no duplicate run or branch. On failure, diagnose the exact job and use only a checked-in unused recovery slot. When every required check and branch rule passes, re-read PR/base/head and merge normally with the expected head SHA, then verify descendant main QA, authoritative Pages publication, live root and `www/` phone play, and post-deploy mobile WebKit.
