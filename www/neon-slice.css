@@ -90,7 +90,7 @@ body.neon-slice-page #sliceCanvas{position:absolute;inset:0;width:100%;height:10
 .slice-stage{isolation:isolate;border:1px solid #7896ab;border-radius:0 0 22px 22px;background:#030914;box-shadow:0 24px 58px #0009,0 0 0 1px #59e9ee20,inset 0 0 40px #3be5ed12}
 .slice-stage::before{content:"";position:absolute;inset:5px;z-index:2;border:1px solid #b9f7ff26;border-radius:0 0 16px 16px;box-shadow:inset 7px 0 11px #0007,inset -7px 0 11px #0007,inset 0 -12px 20px #0009;pointer-events:none}
 .slice-stage::after{content:"";position:absolute;z-index:2;left:8%;right:8%;bottom:1.5%;height:3.5%;clip-path:polygon(4% 0,96% 0,100% 100%,0 100%);background:linear-gradient(180deg,#92f8f5aa,#173247 42%,#050b13);border-top:1px solid #c6ffffb8;box-shadow:0 -4px 14px #62edf22b;pointer-events:none}
-#sliceCanvas{z-index:1;filter:saturate(1.08) contrast(1.04)}
+#sliceCanvas{z-index:1}
 .slice-service,.slice-coach,#sliceWarning,#sliceCombo,.slice-notice,.slice-overlay{z-index:3}
 .slice-hud{position:relative;overflow:hidden;background:linear-gradient(145deg,#294760,#0c1b2e 68%);border-color:#6f91a8;box-shadow:inset 0 1px #d9ffff22,0 8px 18px #0005}
 .slice-hud::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,#ffffff13 0 18%,transparent 19% 72%,#62e8ee0d 73%)}
@@ -99,4 +99,4 @@ body.neon-slice-page #sliceCanvas{position:absolute;inset:0;width:100%;height:10
 .slice-controls button:active{transform:translateY(1px);box-shadow:inset 0 2px 7px #0008}
 .slice-coach{background:linear-gradient(150deg,#051322ee,#17334bea);border-color:#7cf3ef;box-shadow:0 8px 24px #000b,0 0 18px #48e9eb32}
 #sliceWarning{box-shadow:0 8px 22px #000b,0 0 16px #ffb05a35}
-@media(prefers-reduced-motion:reduce){#sliceCanvas{filter:saturate(1.04)}.slice-controls button:active{transform:none}}
+@media(prefers-reduced-motion:reduce){.slice-controls button:active{transform:none}}
