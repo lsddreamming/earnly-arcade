@@ -256,7 +256,17 @@ for (const width of [320, 390, 440]) {
       const order = await page.locator('#games > [data-game]').evaluateAll(cards => cards.map(card => card.dataset.game));
       expect(order.slice(-5)).toEqual(['crystalCommand', 'bubblePop', 'harborGetaway', 'spuddyEvolution', 'bigFishEnergy']);
       expect(order.slice(0, 2)).toEqual(['neonSlice', 'neonBreach']);
-      await page.screenshot({ path: testInfo.outputPath('catalog.png'), fullPage: true });
+      // Keep visual evidence bounded to the assertions this test protects. A full-page
+      // capture of all 33 cards can exceed WebKit's screenshot budget on the 440px
+      // matrix even after every behavior assertion has passed.
+      await page.locator('#games > .catalog-tile').first().screenshot({
+        path: testInfo.outputPath('catalog-first-card.png'),
+        animations: 'disabled'
+      });
+      await page.locator('[data-game="snake"]').screenshot({
+        path: testInfo.outputPath('catalog-snake-card.png'),
+        animations: 'disabled'
+      });
     });
   }
 }
