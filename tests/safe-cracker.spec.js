@@ -98,13 +98,21 @@ for(const path of ['/safecracker.html','/www/safecracker.html']){
  test('Safe Cracker mechanical panel shows private contact, wheel gates and bolt withdrawal '+path,async({page})=>{
   await page.goto(path);
   await page.evaluate(()=>{
-   reset();running=true;newTarget(performance.now());setStatus('Running','running');
+   reset();running=true;newTarget(performance.now());
+   // Start away from contact: the random first combination can otherwise put
+   // the zero-position dial inside the listening/contact range.
+   roundConfig.combination=[25,50,75];updateContact();setStatus('Running','running');
   });
   const panel=page.locator('#safeMechanics');
   await expect(panel).toHaveAttribute('data-state','turn');
   await expect(page.locator('#safeWheelPack i')).toHaveCount(3);
   await expect(page.locator('#safeWheelPack')).toHaveAttribute('aria-label','Three tumbler wheels; none set');
   await expect(page.locator('#safeSignalLabel')).toHaveText('QUIET');
+
+  // A near-contact dial is legitimately listening even before rotation.
+  await page.evaluate(()=>{dialNumber=roundConfig.combination[0]-5;updateContact();});
+  await expect(panel).toHaveAttribute('data-state','listening');
+  await expect(page.locator('#safeSignalLabel')).toHaveText('SIGNAL RISING');
 
   const contact=await page.evaluate(()=>{
    dialNumber=roundConfig.combination[0];rotationDir=roundConfig.directions[0];updateContact();
