@@ -351,3 +351,23 @@ test('first-swipe coach is readable, clears on food and resets for replay',async
  await page.locator('#sliceStart').click();await expect(page.locator('#sliceOverlay')).toBeHidden();await expect(coach).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+
+test('dimensional night-market graphics remain visual-only and phone readable',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/neon-slice.html');
+ expect(await page.evaluate(()=>NeonSlicePresentation.sceneVersion)).toBe('night-market-3d-v1');
+ expect(await page.evaluate(()=>['background','shadow','fragment','spatula'].every(name=>typeof NeonSlicePresentation[name]==='function'))).toBe(true);
+ const before=await page.evaluate(()=>({width:NeonSliceEngine.Game.WIDTH||360,height:NeonSliceEngine.Game.HEIGHT||540}));
+ await page.evaluate(()=>{const start=NeonSliceEngine.Game.prototype.start;NeonSliceEngine.Game.prototype.start=function(){start.call(this);this.nextWave=100;this.items=[{id:1,x:90,y:210,r:25,type:0,vx:0,vy:0,angle:.1,spin:0},{id:2,x:180,y:245,r:25,type:7,vx:0,vy:0,angle:-.1,spin:0},{id:3,x:270,y:215,r:25,bomb:true,vx:0,vy:0,angle:0,spin:0}];};NeonSliceEngine.Game.prototype.step=function(){};});
+ await page.locator('#sliceStart').click();
+ await expect(page.locator('#sliceCoach')).toBeVisible();
+ const stage=page.locator('.slice-stage'),box=await stage.boundingBox();
+ expect(box.width/box.height).toBeCloseTo(2/3,2);
+ expect(await stage.evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
+ expect(await stage.evaluate(el=>getComputedStyle(el,'::before').content)).not.toBe('none');
+ await expect(page.locator('#slicePause')).toBeInViewport();
+ await expect(page.locator('#sliceQuit')).toBeInViewport();
+ expect(before).toEqual({width:360,height:540});
+ await page.screenshot({path:test.info().outputPath('night-market-3d.png')});
+});
