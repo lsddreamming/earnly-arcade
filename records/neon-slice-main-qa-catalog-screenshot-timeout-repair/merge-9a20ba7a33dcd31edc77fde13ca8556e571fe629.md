@@ -1,0 +1,3 @@
+# Exact-head protected merge claim
+
+PR #630 head `9a20ba7a33dcd31edc77fde13ca8556e571fe629`, base/main `caf608316815770159db94ee9777c53c7ffbee69`. Seven applicable pull_request runs and 18 jobs/checks succeeded; Memory run 49015822279 attempt 2 succeeded after owner-authorized rerun. Core 49015822375 and all three mobile shards passed. Reviewed all main workflow path filters, two-file diff (diagnostic screenshots only and queue registration), clean mergeability, active strict ruleset 28564909 (five required checks, no bypass, no required reviews), no external statuses. No native workflow applicable to these paths. Next: normal merge with expected head, then exact descendant main QA and Pages/live/post-deploy verification; keep PR #629 release gate open.
