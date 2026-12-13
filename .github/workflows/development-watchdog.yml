@@ -1,0 +1,142 @@
+name: Earnly development watchdog
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/development-watchdog.yml
+
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  deployments: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: earnly-development-watchdog
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Audit live PR, CI and deployment state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import urllib.request
+          from datetime import datetime, timezone
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          api = "https://api.github.com/repos/" + repo
+          token = os.environ["GH_TOKEN"]
+          now = datetime.now(timezone.utc)
+          report = []
+
+          def request(path, data=None):
+              payload = json.dumps(data).encode() if data is not None else None
+              req = urllib.request.Request(
+                  api + ("/" + path if path else ""), data=payload,
+                  headers={"Authorization": "Bearer " + token,
+                           "Accept": "application/vnd.github+json",
+                           "X-GitHub-Api-Version": "2022-11-28"},
+              )
+              with urllib.request.urlopen(req, timeout=25) as response:
+                  return json.load(response)
+
+          def collection(path, field=None):
+              result = []
+              for page in range(1, 11):
+                  sep = "&" if "?" in path else "?"
+                  chunk = request(path + sep + "per_page=100&page=" + str(page))
+                  if field:
+                      chunk = chunk[field]
+                  result.extend(chunk)
+                  if len(chunk) < 100:
+                      return result
+              raise RuntimeError("Watchdog pagination exceeded 1000 records")
+
+          def status_of(check):
+              return check.get("conclusion") or check.get("status") or "unknown"
+
+          repository = request("")
+          if repository["full_name"] != repo:
+              raise RuntimeError("Repository identity mismatch")
+          main = request("branches/main")["commit"]["sha"]
+          # Fail visibly if the trusted queue or state branch disappears.
+          request("contents/docs/development-continuation.md?ref=main")
+          request("git/ref/heads/automation/development-state")
+          runs = collection("actions/runs?head_sha=" + main, "workflow_runs")
+          relevant = [r for r in runs if r.get("name") in
+                      ("Earnly automated tests", "Publish Earnly Pages after QA")
+                      and r.get("head_sha") == main]
+          qa = next((r for r in relevant if r["name"] == "Earnly automated tests"
+                     and r.get("event") == "push"), None)
+          pages = next((r for r in relevant if r["name"] == "Publish Earnly Pages after QA"
+                        and r.get("conclusion") == "success"), None) or next(
+              (r for r in relevant if r["name"] == "Publish Earnly Pages after QA"), None)
+          deployments = request("deployments?environment=github-pages&per_page=1")
+          deployment = deployments[0] if deployments else None
+          deployment_status = "absent"
+          if deployment:
+              recent = request("deployments/" + str(deployment["id"]) + "/statuses?per_page=1")
+              deployment_status = recent[0].get("state", "unknown") if recent else "unknown"
+          report.append("main " + main + " | QA " + (status_of(qa) if qa else "missing") +
+                        " | Pages " + (status_of(pages) if pages else "missing") +
+                        " | deployment " + deployment_status +
+                        " at " + (deployment.get("sha", "?") if deployment else "?"))
+
+          prs = collection("pulls?state=open&sort=updated&direction=desc")
+          for pr in prs:
+              number = pr["number"]
+              head = pr["head"]
+              if pr["base"]["ref"] != "main" or not head.get("repo") or head["repo"]["full_name"] != repo:
+                  report.append("PR #" + str(number) + " external or non-main; manual review")
+                  continue
+              sha = head["sha"]
+              checks = collection("commits/" + sha + "/check-runs", "check_runs")
+              states = sorted(set(status_of(c) for c in checks))
+              if not states:
+                  states = ["missing"]
+              failed = any(s in ("failure", "timed_out", "action_required", "cancelled") for s in states)
+              pending = any(s in ("queued", "in_progress", "pending", "waiting", "requested", "missing")
+                            for s in states)
+              age = (now - datetime.fromisoformat(pr["updated_at"].replace("Z", "+00:00"))).total_seconds()
+              state = "failed" if failed else ("stalled" if pending and age > 2700 else
+                      "pending" if pending else "checks-finished")
+              report.append("PR #" + str(number) + " " + sha[:12] + " | " + state +
+                            " | " + ",".join(states) + (" | draft" if pr["draft"] else ""))
+              # Only trusted queue PRs can wake the existing GitHub webhook worker.
+              # The worker refetches branch rules and exact-head checks before any merge.
+              if (os.environ["EVENT_NAME"] != "schedule" or pr["draft"] or
+                      not head["ref"].startswith("automation/queue-") or
+                      state not in ("failed", "stalled", "checks-finished")):
+                  continue
+              marker = "<!-- earnly-watchdog:" + hashlib.sha256(
+                  (str(number) + ":" + sha + ":" + state + ":" +
+                   ",".join(states)).encode()).hexdigest()[:20] + " -->"
+              comments = collection("issues/" + str(number) + "/comments")
+              if any(marker in c.get("body", "") for c in comments):
+                  continue
+              # This comment is a wake-up signal, never approval or a merge instruction.
+              body = marker + "\nScheduled development audit: " + state + \
+                     " on exact head `" + sha + "`. Reconcile trusted state and CI."
+              request("issues/" + str(number) + "/comments", {"body": body})
+              report.append("PR #" + str(number) + " event worker wake-up posted")
+          if not prs:
+              report.append("No open PR; the independent hourly Work backup owns new task selection.")
+          output = "# Earnly development watchdog\n\n" + "\n\n".join(report) + "\n"
+          print(output)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(output)
+          PY
