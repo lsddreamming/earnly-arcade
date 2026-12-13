@@ -35,3 +35,8 @@ Reserved and dispatched the one allowed failed-job rerun for Spuddy Turf push ru
 ## Exact-main QA passed — 2026-12-13
 
 For exact main `6447fdeedb591e2a10b9febb440fae043dc1a54b`, core push run 49147997166 completed successfully: simulation/contracts, desktop Chromium and all three mobile WebKit smoke shards passed. The six other applicable push QA workflows succeeded; Spuddy Turf run 49147997163 succeeded on its one bounded failed-job rerun after the external apt HTTP 403. Pages workflow_run 49151979976 started for the same merge SHA and remains in progress. Await its successful publish job, exact deployed SHA and post-deploy mobile WebKit, then verify public art and navigation/play before closing.
+
+## Authoritative Pages publish and live smoke — 2026-12-13
+
+Pages workflow 49151979976 publish job 151200721204 succeeded. Its log checked out exact merge `6447fdeedb591e2a10b9febb440fae043dc1a54b`, uploaded the single Pages artifact with that build version, created deployment for the same SHA and reported success at 19:25:10 UTC. Post-deploy `Verify published catalog on mobile WebKit` job 151204171593 is still running.
+Public `https://earnlyarcade.com/games.html` was reloaded after publish: both Snake and Neon Slice card images loaded at the new 800×500 dimensions and were visually inspected at catalog size. Home `index.html` loaded the new 800×500 Neon Slice preview. From the public cards, Neon Slice reached its guest round with the first-swipe cue; Snake reached a running round and result screen; navigation back to Games worked. This smoke run used one available Snake practice play and earned 0 Coins. No account or purchase controls were altered. Await post-deploy WebKit success before final completion.
