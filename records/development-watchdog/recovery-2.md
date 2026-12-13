@@ -1,0 +1,7 @@
+# Watchdog schedule recovery 2 — 2026-12-13 07:41 CST
+
+Owner: hourly backup, linked to `development-watchdog` PR #632 and production merge `b17c662f2f0922547e1b160aa0b8f66cf45e427e`.
+
+Evidence: `.github/workflows/development-watchdog.yml` is active; exact-main manual dispatch 49104881508 succeeded and audited QA, Pages, deployment and open PRs. No run with `event=schedule` for this workflow appears after multiple `*/15` boundaries. The separate existing `*/10` Studio worker also has sparse schedule history. GitHub's Actions troubleshooting guidance says scheduled events may be delayed/dropped under load, especially at the start of an hour, and recommends a different minute; changing cron also restarts a stopped schedule actor. This is a bounded scheduling hypothesis, not a proven cause.
+
+Authorized correction: create `automation/queue-development-watchdog-schedule-repair` from exact main. Change only the audit cron from `*/15 * * * *` to `7,22,37,52 * * * *` (still four checks/hour) and document the linked recovery in `docs/development-continuation.md`. Keep all audit code, permissions, concurrency, relay and worker unchanged. Test syntax and all applicable exact-head jobs, merge normally only after branch rules and current checks, then verify exact-main QA, Pages and an actual scheduled audit. No second manual dispatch, no speculative worker mutation, no game art while the gate remains open. If no scheduled event appears after this correction, record an external trigger blocker; do not spend or bypass protections.
