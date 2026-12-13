@@ -175,3 +175,12 @@ Justin's December 12 standing approval for ordinary narrowly scoped CI recovery 
 | Task ID | Approved scope | Completion |
 | --- | --- | --- |
 | neon-slice-main-qa-safe-cracker-fixture-repair | Justin's December 12 explicit additional correction approval; linked to Neon Slice #629 and repair #630 at main `2e4e6784313dcd1ada60d7c12edeb16a98664086`. On `automation/queue-neon-slice-main-qa-safe-cracker-fixture-repair` change only the Safe Cracker mechanical-panel test fixture to a deterministic valid combination that starts out of contact range. Assert quiet, rising, contact, privacy, wheel gates and bolt withdrawal on both root and www. Preserve every existing assertion and random production gameplay. No production or configuration changes. | Focused root/www Safe Cracker tests, all applicable exact-head checks and rules, normal expected-head merge, exact descendant main QA, authoritative Pages, live Neon Slice/navigation and post-deployment WebKit; close both prior linked gates only with evidence. |
+
+
+## Snake and Neon Slice promotional artwork — owner request December 13
+
+Justin directly requested that the Snake and Neon Slice game photos be updated now to match the dimensional artwork on other game cards. This specific request takes priority for this independent art task while the development-watchdog schedule-delivery blocker remains open; it does not close, reset, or duplicate that gate. Claim and evidence are under `records/snake-neon-slice-artwork/` on `automation/development-state`. The owner Work session is handling branch `automation/queue-snake-neon-slice-artwork`; webhook and hourly workers must not duplicate its PR, merge, deployment, or notification.
+
+| Task ID | Approved scope | Completion |
+| --- | --- | --- |
+| snake-neon-slice-artwork | Replace only the Snake and Neon Slice catalog preview images in root and `www/` with optimized dimensional WebP covers that visibly reflect each game's play. Preserve gameplay, accounts, coins, purchases, security, Studio/Realms visibility, spending and native-release gates. | Visually inspect desktop and 320–440px cards and home art; confirm root/`www/` parity and mobile image size; require all applicable exact-head checks and branch rules, normal expected-head merge, exact-main QA, authoritative Pages publication, live public card/navigation and guest play verification. |
