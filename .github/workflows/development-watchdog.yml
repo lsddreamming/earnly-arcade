@@ -83,11 +83,11 @@ jobs:
           qa = next((r for r in relevant if r["name"] == "Earnly automated tests"
                      and r.get("event") == "push"), None)
           pages = next((r for r in relevant if r["name"] == "Publish Earnly Pages after QA"), None)
-          deployments = collection("deployments?environment=github-pages")
+          deployments = request("deployments?environment=github-pages&per_page=1")
           deployment = deployments[0] if deployments else None
           deployment_status = "absent"
           if deployment:
-              recent = collection("deployments/" + str(deployment["id"]) + "/statuses")
+              recent = request("deployments/" + str(deployment["id"]) + "/statuses?per_page=1")
               deployment_status = recent[0].get("state", "unknown") if recent else "unknown"
           report.append("main " + main + " | QA " + (status_of(qa) if qa else "missing") +
                         " | Pages " + (status_of(pages) if pages else "missing") +
