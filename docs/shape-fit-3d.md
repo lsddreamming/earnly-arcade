@@ -12,7 +12,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | Horizontal and vertical swipe rotation; multiple axes | Implemented | Z/X/Y controls; browser gesture tests pending |
 | Accessible shape switching and lateral alignment | Implemented | Named buttons, A/D and arrows; input tests pending |
 | Geometric fits against the visible opening | Verified | `scripts/test-gameplay-depth.cjs` and 50,000 gate stress cases |
-| Guaranteed solvability and fair reaction window | Verified | Constructed solution, at least 4.1 seconds from spawn to contact; stress test pending browser execution |
+| Guaranteed solvability and fair reaction window | Verified | Constructed solution, at least 4.7 seconds on full gates and 3 seconds on one-move pairs; geometric stress checks |
 | Score/streak on passage; three collision lives | Implemented | Same one-point score unit; browser run pending |
 | Seamless next gate after success or collision | Implemented | 0.44-second transition; browser run pending |
 
@@ -21,7 +21,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | Requirement | Status | Evidence or next action |
 | --- | --- | --- |
 | Actual WebGL 3D shapes, visible thick gate walls, runway and tunnel depth | Implemented | Existing licensed Three.js bundle; screenshots pending |
-| Metallic/glass surfaces, lit edges, shadows and reflections | Pending | Metallic materials and line edges are implemented; glass, shadows and reflections need visual polish |
+| Metallic/glass surfaces, lit edges, shadows and reflections | Implemented | Clearcoat metal, transparent glass inlays, bright cutout rims and a floor shadow; inspect portrait capture and tune |
 | Neon lighting, background machinery and distinct stage environments | Implemented | Training pillars, city towers, factory pistons, station rings and energy hoops; screenshot review pending |
 | Cinematic camera transitions and wall destruction | Implemented | Brief passage zoom and outward gate fracture; visual review pending |
 | Particle effects and smooth shape transformation | Implemented | Reusable 16-particle burst and eased 3-axis transforms; visual review pending |
@@ -36,7 +36,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | Flow shape variety and off-center openings | Implemented | Begins at five cleared gates |
 | Rush moving openings, rotating walls and consecutive obstacles | Implemented | Moving and physically rotating openings begin at 13; later back-to-back gates retain the current shape and need one lane shift; browser review pending |
 | Overdrive complex three-dimensional shapes, multiple axes and fair speed | Implemented | 24+ gates; verify advanced play |
-| Endless Mastery procedural validated gates, capped challenge and best chasing | Implemented | 38+ gates, speed cap 12.5; extended play pending |
+| Endless Mastery procedural validated gates, capped challenge and best chasing | Implemented | 38+ gates, speed cap 5.8; extended play pending |
 | Gradual introduction of mechanics | Implemented | X/Y buttons appear by stage; validate tutorials |
 
 ## Phase 4 — feedback
@@ -87,7 +87,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | Root/`www` parity | Verified | Files copied and `scripts/test-gameplay-depth.cjs` equality check |
 | Studio/Realms hidden, other games/security/native release unaffected | Implemented | No shared security/economy/native config changes; full CI pending |
 | First guest, full play matrix, visual screenshots and physical iPhone | Pending | Browser tests and real hardware are separate evidence |
-| Exact-head CI, protected merge, Pages and live verification | Pending | PR not yet opened |
+| Exact-head CI, protected merge, Pages and live verification | Pending | Draft PR #635; latest exact-head checks and visual review pending |
 
 The single Shape Fit key and original reward formula remain authoritative. This branch must not be represented as fully released while any Pending item remains.
 
@@ -98,13 +98,13 @@ These rows split the combined phase rows into individual review decisions. An Im
 | Requirement | Status | Acceptance evidence needed |
 | --- | --- | --- |
 | Metal shape surfaces | Implemented | Inspect WebGL clearcoat under lighting |
-| Glass-like shape surfaces | Pending | Add a readable translucent variant |
+| Glass-like shape surfaces | Implemented | Inspect translucent voxel inlays at 320px |
 | Thick wall geometry | Implemented | Inspect depth at contact |
 | Physically visible openings | Implemented | Review cutout rim and 3D passage |
 | Futuristic tunnel | Implemented | Phone screenshot |
 | Elevated runway | Implemented | Phone screenshot |
 | Animated neon lighting | Implemented | View passage video and reduced-motion mode |
-| Reflections | Pending | Add controlled environment/specular reflections |
+| Reflections | Implemented | Specular clearcoat under two colored lights; inspect in motion |
 | Realistic-looking shadows | Implemented | Inspect floor shadow under player |
 | Glowing shape edges | Implemented | Compare to cutout rim at 320px |
 | Moving lights | Implemented | Confirm gentle animation at normal motion |

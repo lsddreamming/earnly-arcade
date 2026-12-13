@@ -129,7 +129,7 @@ test('Shape Fit 3D uses actual rotation and shape geometry rather than answer ch
   await page.keyboard.press('Space');
   await expect(page.locator('.gate-game')).not.toHaveAttribute('data-shape','Corner');
   // The tutorial Star has a forgiving opening: a centered Bar also fits.
-  // Its projection at the rightmost lane exceeds the cutout by one full cell.
+  // Its horizontal projection at the rightmost lane exceeds the star cutout.
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await page.clock.runFor(5600);
@@ -147,7 +147,12 @@ test('Shape Fit 3D renders Overdrive after repeated real fits in an accelerated 
   }});
   for(let score=0;score<25;score++){
     if(score>=5&&score%3===0){
-      await expect.poll(async()=>{await page.clock.runFor(50);return page.locator('.gate-game').getAttribute('data-shape');}).toBe('Star');
+      let current=await page.locator('.gate-game').getAttribute('data-shape');
+      for(let wait=0;current!=='Star'&&wait<20;wait++){
+        await page.clock.runFor(50);
+        current=await page.locator('.gate-game').getAttribute('data-shape');
+      }
+      expect(current,'the next gate is active before switching').toBe('Star');
       await page.getByRole('button',{name:/Switch shape/}).click();
       await expect(page.locator('.gate-game')).toHaveAttribute('data-shape','Bar');
     }

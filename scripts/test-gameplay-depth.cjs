@@ -29,6 +29,9 @@ test('Shape Fit 3D gates are geometric, solvable and bounded',()=>{
     assert.equal(rules.fits(rules.shapes[prior.shapeIndex],prior.rotation,pair.offset,pair.opening),true);
   }
   assert.equal(rules.fits(rules.shapes[0],[0,0,0],0,[]),false);
+  const star=rules.shapes.find(shape=>shape.name==='Star');
+  assert.deepEqual(star.cells.filter(([,y])=>y===-2).map(([x])=>x).sort((a,b)=>a-b),[-2,-1,1,2]);
+  assert.equal(rules.fits(rules.shapes[0],[0,0,0],2,rules.gate(2,()=>.5).opening),false);
   assert.deepEqual([0,5,13,24,38,100].map(rules.stage),[0,1,2,3,4,4]);
   assert.deepEqual([0,5,13,24,38].map(rules.nextGoal),[5,13,24,38,53]);
   assert.equal(JSON.stringify(rules.shapes),original);
