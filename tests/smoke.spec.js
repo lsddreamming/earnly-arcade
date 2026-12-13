@@ -1725,30 +1725,27 @@ test('Bounce Run keeps level-up feedback', async ({ request }) => {
 });
 
 
-test('Shape Fit always renders exactly one valid matching choice', async ({ page }) => {
+test('Shape Fit 3D presents the actual course with alternate controls', async ({ page }) => {
   await page.goto('/mini.html?game=shapeFit');
   await page.evaluate(() => localStorage.setItem('arcadeOnboardingSeen','1'));
   await page.reload();
   await startGame(page);
   await page.waitForTimeout(2500);
 
-  const targetBase = await page.locator('.fit-shape').getAttribute('data-base');
-  expect(targetBase).toBeTruthy();
-  await expect(page.locator('.fit-answer[data-base="' + targetBase + '"]')).toHaveCount(1);
+  await expect(page.locator('.gate-canvas')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Rotate clockwise'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Switch shape'})).toBeVisible();
+  await expect(page.locator('.gate-lives')).toHaveAttribute('aria-label','3 lives left');
+  await expect(page.locator('.fit-answer')).toHaveCount(0);
 });
 
-test('Shape Fit exposes urgency and stage feedback', async ({ page }) => {
-  const jsResponse = await page.request.get('/mini-games.js');
+test('Shape Fit 3D preserves existing score and reward semantics', async ({ page }) => {
+  const jsResponse = await page.request.get('/shape-fit-game.js');
   const source = await jsResponse.text();
-  expect(source).toContain("title.classList.toggle('urgent',timeLeft<=1800)");
-  expect(source).toContain("if(lastStage&&current.stage!==lastStage)Arcade.feedback('perfect')");
-  expect(source).toContain("wrap.classList.add('fit-success')");
-  expect(source).toContain("wrap.classList.add('fit-miss')");
-
-  const htmlResponse = await page.request.get('/mini.html');
-  const html = await htmlResponse.text();
-  expect(html).toContain('.fit-clock');
-  expect(html).toContain('.fit-title.urgent');
+  expect(source).toContain('score++;streak++');
+  expect(source).toContain('lives--;streak=0');
+  const arcade = await (await page.request.get('/arcade.js')).text();
+  expect(arcade).toContain("case 'shapeFit':return min(100,");
 });
 
 

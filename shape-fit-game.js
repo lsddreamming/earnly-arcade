@@ -1,0 +1,201 @@
+/* Shape Fit 3D — the renderer is cosmetic; ShapeFitRules owns all fits. */
+(function(root){
+  const R=root.ShapeFitRules;
+  function create({surface,ui,finish,isPaused}){
+    const host=document.createElement('div');host.className='gate-game';
+    host.innerHTML='<canvas class="gate-canvas" aria-label="Three dimensional gate course"></canvas><div class="gate-overlay"><div class="gate-top"><span class="gate-stage"></span><span class="gate-lives"></span><span class="gate-best"></span></div><div class="gate-callout" aria-live="polite"></div><div class="gate-instruction"></div><div class="gate-bottom"><button type="button" data-action="left" aria-label="Move left">◀</button><button type="button" data-action="z" aria-label="Rotate clockwise">⟳</button><button type="button" data-action="switch" aria-label="Switch shape">SHAPE</button><button type="button" data-action="x" aria-label="Tilt shape">⤴</button><button type="button" data-action="y" aria-label="Roll shape">⤹</button><button type="button" data-action="right" aria-label="Move right">▶</button></div></div>';
+    surface.replaceChildren(host);
+    const canvas=host.querySelector('canvas'),stageEl=host.querySelector('.gate-stage'),livesEl=host.querySelector('.gate-lives'),bestEl=host.querySelector('.gate-best');
+    const callout=host.querySelector('.gate-callout'),instruction=host.querySelector('.gate-instruction');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let alive=false,gate=null,score=0,streak=0,bestStreak=0,lives=3,shapeIndex=0,rotation=[0,0,0],offset=0;
+    let renderer=null,scene=null,camera=null,THREE=null,player=null,wall=null,road=null,lights=null,raf=0,previous=0,age=0,distance=0,lock=0,notice=0,particles=[],viewWidth=0,viewHeight=0,quality=1;
+    let audio=null,lastWarning=false,pointer=null,completionTimer=0,stopped=false,frameTime=0,frames=0;
+    function tone(kind){
+      if(localStorage.getItem('arcadeSound')==='off')return;
+      try{
+        audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+        if(audio.state==='suspended')audio.resume();
+        const osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+        const map={rotate:[320,410,.09],switch:[230,570,.14],warn:[440,340,.1],pass:[580,920,.22],perfect:[710,1250,.27],hit:[180,55,.26],stage:[530,850,.3]};
+        const [a,b,d]=map[kind]||map.rotate;
+        osc.type=kind==='hit'?'sawtooth':'sine';osc.frequency.setValueAtTime(a,now);osc.frequency.exponentialRampToValueAtTime(Math.max(40,b),now+d);
+        gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.035,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+d);
+        osc.connect(gain).connect(audio.destination);osc.start(now);osc.stop(now+d+.02);
+      }catch{}
+    }
+    function haptic(ms){if(navigator.vibrate&&!reduced.matches)navigator.vibrate(ms);}
+    function announce(text,seconds=1.2){callout.textContent=text;notice=seconds;}
+    function best(){try{return Number(localStorage.getItem('shapeFitBest')||0)||0;}catch{return 0;}}
+    function header(){
+      stageEl.textContent=gate.stage+' · Gate '+(score+1);
+      livesEl.textContent='♥'.repeat(lives)+'♡'.repeat(3-lives);
+      livesEl.setAttribute('aria-label',lives+' lives left');
+      bestEl.textContent='BEST '+Math.max(best(),score);
+      host.dataset.stage=String(gate.level);
+      host.dataset.round=String(score+1);
+      host.dataset.shape=R.shapes[shapeIndex].name;
+      instruction.textContent=gate.level===0&&score<2?'Swipe to rotate · use arrows to align · SHAPE changes form':gate.moving?'MOVING OPENING · watch its path':gate.level>=3?'Rotate on any axis · align before impact':'Rotate and align with the opening';
+      host.querySelector('[data-action="x"]').hidden=gate.level<2;
+      host.querySelector('[data-action="y"]').hidden=gate.level<3;
+      ui(score,streak);
+    }
+    function disposeGroup(group){
+      if(!group)return;group.traverse(node=>{if(node.geometry)node.geometry.dispose();if(node.material&&node.material.userData?.local)node.material.dispose();});group.parent?.remove(group);
+    }
+    function material(color,emissive=0x000000){const mat=new THREE.MeshStandardMaterial({color,metalness:.72,roughness:.24,emissive,emissiveIntensity:.33});mat.userData.local=true;return mat;}
+    function block(group,x,y,z,w,h,d,mat){
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);group.add(mesh);return mesh;
+    }
+    function makePlayer(){
+      if(!THREE)return;
+      disposeGroup(player);player=new THREE.Group();
+      const cells=R.orient(R.shapes[shapeIndex].cells,rotation),face=material(shapeIndex%2?0x62edc4:0x56cfff,0x125eaa);
+      const edge=new THREE.LineBasicMaterial({color:shapeIndex%2?0xc6ffe1:0xc5f8ff,transparent:true,opacity:.8});edge.userData.local=true;
+      for(const [x,y,z] of cells){
+        const mesh=block(player,x*.78,y*.78,z*.78, .72,.72,.72,face);
+        mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),edge));
+      }
+      player.position.set(offset*.78,0,2.4);scene.add(player);
+    }
+    function makeWall(){
+      if(!THREE)return;
+      disposeGroup(wall);wall=new THREE.Group();
+      const hole=new Set(R.shiftedOpening(gate,age));
+      const metal=material([0x167ac6,0x5147b8,0x126f79,0x803ba5,0x9e6a2c][gate.level],0x0d2456);
+      const border=material(0x041c37,0x0b4871);
+      const rim=new THREE.LineBasicMaterial({color:0x7eeaff,transparent:true,opacity:.78});rim.userData.local=true;
+      for(let y=-2;y<=2;y++)for(let x=-3;x<=3;x++){
+        if(hole.has(x+','+y))continue;
+        const mesh=block(wall,x*.78,y*.78,0,.79,.79,.62,metal);
+        if(Math.abs(x)<3&&Math.abs(y)<2)mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),rim));
+      }
+      block(wall,0,2.4,0,5.7,.75,.9,border);
+      block(wall,0,-2.4,0,5.7,.75,.9,border);
+      wall.position.z=-distance;scene.add(wall);
+    }
+    function render(){
+      if(!renderer)return;
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(w!==viewWidth||h!==viewHeight){
+        viewWidth=w;viewHeight=h;renderer.setSize(w,h,false);
+        camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();
+      }
+      if(w&&h)renderer.render(scene,camera);
+    }
+    function setup(three){
+      if(!alive)return;
+      THREE=three;
+      try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});}catch{host.classList.add('gate-no-webgl');announce('3D graphics unavailable on this device');return;}
+      quality=innerWidth<375?.85:1;renderer.setPixelRatio(Math.min(devicePixelRatio||1,quality===1?1.8:1.3));
+      renderer.setClearColor(0x060d24);renderer.toneMapping=THREE.ACESFilmicToneMapping;
+      scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x071833,.022);
+      camera=new THREE.PerspectiveCamera(63,1,.1,115);camera.position.set(0,3.6,10.8);camera.lookAt(0,.3,-8);
+      scene.add(new THREE.HemisphereLight(0x70d8ff,0x13213d,2.6));
+      lights=new THREE.PointLight(0x44cfff,32,24);lights.position.set(-3,3,2);scene.add(lights);
+      const fill=new THREE.PointLight(0x9c61f5,25,22);fill.position.set(4,-2,-6);scene.add(fill);
+      road=new THREE.Group();const track=material(0x13314d,0x052342),lane=material(0x30aede,0x1686bb);
+      block(road,0,-2.65,-24,6.6,.22,90,track);
+      for(let x of [-3.1,3.1])block(road,x,-2.4,-24,.13,.18,90,lane);
+      for(let z=3;z>-70;z-=5)for(const x of [-2,0,2])block(road,x,-2.52,z,.05,.015,1,lane);
+      for(let z=-6;z>-75;z-=8)for(const x of [-4.2,4.2]){
+        block(road,x,0,z,.34,5,.44,track);
+        block(road,x,2.6,z,.62,.12,.55,lane);
+      }
+      scene.add(road);makePlayer();makeWall();render();
+    }
+    function setGate(){
+      gate=R.gate(score);age=0;distance=gate.distance;lastWarning=false;rotation=[0,0,0];shapeIndex=score<2?gate.shapeIndex:0;offset=0;
+      header();makePlayer();makeWall();
+      if(scene){
+        const colors=[0x071833,0x15113b,0x062b33,0x25103a,0x301c12];
+        scene.fog.color.setHex(colors[gate.level]);renderer?.setClearColor(colors[gate.level]);
+        lights.color.setHex([0x44cfff,0x8365ff,0x49e8d3,0xbc61ff,0xffc367][gate.level]);
+      }
+    }
+    function move(action){
+      if(!alive||isPaused()||lock||!gate)return;
+      if(action==='left'||action==='right')offset=Math.max(-2,Math.min(2,offset+(action==='left'?-1:1)));
+      else if(action==='switch')shapeIndex=(shapeIndex+1)%R.shapes.length;
+      else if(action==='zback')rotation[2]=(rotation[2]+3)%4;
+      else rotation[['x','y','z'].indexOf(action)]=(rotation[['x','y','z'].indexOf(action)]+1)%4;
+      if(player){makePlayer();player.position.x=offset*.78;}
+      host.dataset.shape=R.shapes[shapeIndex].name;
+      tone(action==='switch'?'switch':'rotate');
+      if(score===0)instruction.textContent='Aim for the cutout · align all glowing blocks';
+    }
+    function resolve(){
+      const opening=R.shiftedOpening(gate,age);
+      const success=R.fits(R.shapes[shapeIndex],rotation,offset,opening);
+      lock=.44;
+      if(success){
+        const exact=R.projection(R.orient(R.shapes[shapeIndex].cells,rotation),offset).length===new Set(opening).size;
+        score++;streak++;bestStreak=Math.max(bestStreak,streak);
+        announce(exact?'PERFECT FIT!':streak>=3?streak+' FIT COMBO!':'NICE FIT!');
+        host.classList.remove('gate-hit');host.classList.add('gate-success');
+        tone(exact?'perfect':'pass');haptic(12);ui(score,streak);
+      }else{
+        lives--;streak=0;host.classList.remove('gate-success');host.classList.add('gate-hit');
+        announce('COLLISION · '+lives+' LIVES LEFT');tone('hit');haptic(35);ui(score,streak);
+      }
+      header();
+      if(!lives){
+        alive=false;
+        const complete=()=>{if(stopped)return;if(isPaused()){completionTimer=setTimeout(complete,100);return;}finish(score,bestStreak,['Gates cleared: '+score,'Best streak: '+bestStreak,'Stage reached: '+gate.stage],'Shape Fit 3D Run Over');};
+        completionTimer=setTimeout(complete,480);
+      }
+    }
+    function tick(t){
+      if(!alive&&lock<=0)return;
+      raf=requestAnimationFrame(tick);
+      const delta=Math.min(.05,Math.max(0,(t-previous)/1000||0));previous=t;
+      if(isPaused()){render();return;}
+      if(renderer&&alive){frameTime+=delta;frames++;if(frameTime>3){if(frames/frameTime<42&&quality>.7){quality=.7;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.1));viewWidth=0;}frameTime=0;frames=0;}}
+      if(lock>0){
+        lock=Math.max(0,lock-delta);
+        if(!lock&&alive){host.classList.remove('gate-hit','gate-success');const prior=gate.level;setGate();if(gate.level!==prior){announce(gate.stage.toUpperCase()+' UNLOCKED');tone('stage');}}
+      }else if(alive){
+        age+=delta;distance-=gate.speed*delta;
+        if(wall){wall.position.z=-distance;if(gate.moving&&Math.round(Math.sin(age*1.8)*.6)!==Math.round(Math.sin((age-delta)*1.8)*.6))makeWall();}
+        if(distance<11&&!lastWarning){lastWarning=true;tone('warn');host.classList.add('gate-approaching');}
+        if(distance<=2.4){host.classList.remove('gate-approaching');resolve();}
+      }
+      if(road&&!reduced.matches)road.position.z=(road.position.z+delta*gate.speed)%5;
+      if(player&&!reduced.matches)player.position.y=Math.sin(t*.003)*.06;
+      if(lights&&!reduced.matches)lights.intensity=29+Math.sin(t*.0018)*3;
+      if(notice>0){notice=Math.max(0,notice-delta);if(!notice)callout.textContent='';}
+      render();
+    }
+    function onPointerDown(e){if(e.isPrimary===false)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};}
+    function onPointerUp(e){
+      if(!pointer||e.pointerId!==pointer.id)return;
+      const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;
+      if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+      e.preventDefault();
+      if(Math.abs(dx)>Math.abs(dy))move(dx>0?'z':'zback');
+      else move(dy<0?'x':'y');
+    }
+    const keydown=e=>{
+      if(!alive||isPaused()||e.repeat||e.altKey||e.metaKey||e.ctrlKey||e.target?.closest?.('input,textarea,select,dialog,.modal-backdrop'))return;
+      const action={'ArrowLeft':'left','ArrowRight':'right','ArrowUp':'x','ArrowDown':'y',' ':'switch','z':'z','x':'x','y':'y','a':'left','d':'right'}[e.key];
+      if(action){e.preventDefault();move(action);}
+    };
+    const click=e=>{const action=e.target.closest('[data-action]')?.dataset.action;if(action)move(action);};
+    host.addEventListener('click',click);canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointerup',onPointerUp);
+    document.addEventListener('keydown',keydown);
+    return {
+      start(){
+        stopped=false;alive=true;score=0;streak=0;bestStreak=0;lives=3;lock=0;setGate();announce('ROTATE TO FIT THROUGH THE GATE',2.8);
+        import('./realms-three.js').then(setup).catch(()=>{host.classList.add('gate-no-webgl');announce('3D graphics could not load');});
+        previous=performance.now();raf=requestAnimationFrame(tick);
+      },
+      adjustPauseTime(){previous=performance.now();pointer=null;},
+      stop(){
+        stopped=true;alive=false;lock=0;clearTimeout(completionTimer);cancelAnimationFrame(raf);pointer=null;
+        host.removeEventListener('click',click);canvas.removeEventListener('pointerdown',onPointerDown);canvas.removeEventListener('pointerup',onPointerUp);document.removeEventListener('keydown',keydown);
+        if(THREE){disposeGroup(wall);disposeGroup(player);disposeGroup(road);renderer?.dispose();renderer?.forceContextLoss();}
+      }
+    };
+  }
+  root.ShapeFitGame={create};
+})(window);

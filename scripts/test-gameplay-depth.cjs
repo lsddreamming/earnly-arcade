@@ -4,32 +4,21 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const rules=require('../shape-fit-rules.js');
 
-// Independent geometric oracle: compare silhouettes under all quarter turns.
-function family(cells){
-  const views=[];let points=cells.map(p=>p.slice());
-  for(let n=0;n<4;n++){
-    const x=Math.min(...points.map(p=>p[0])),y=Math.min(...points.map(p=>p[1]));
-    views.push(points.map(p=>[p[0]-x,p[1]-y].join(',')).sort().join(';'));
-    points=points.map(([a,b])=>[-b,a]);
-  }
-  return views.sort()[0];
-}
-test('bounded Shape Fit generation stays unambiguous even with repeated randomness',()=>{
+test('Shape Fit 3D gates are geometric, solvable and bounded',()=>{
   const original=JSON.stringify(rules.shapes);
-  assert.equal(new Set(rules.shapes.map(s=>family(s.cells))).size,6);
-  for(const random of [()=>0,()=>.5,()=>.999999])for(const n of [1,3,4,7,8,13,14,16,500]){
-    const r=rules.round(n,random),f=family(r.target.cells);
-    assert.equal(r.choices.length,n<=3?3:n<=7?4:n<=13?6:8);
-    assert.equal(r.choices.filter(s=>family(s.cells)===f).length,1);
-    assert.equal(new Set(r.choices.map(s=>s.cells.map(p=>p.join(',')).sort().join(';'))).size,r.choices.length);
-    for(const s of [r.target,...r.choices])for(const [x,y] of s.cells){assert.ok(x>=0&&x<4&&y>=0&&y<4);}
+  for(const random of [()=>0,()=>.5,()=>.999999])for(const score of [0,1,4,5,12,13,23,24,37,38,500]){
+    const g=rules.gate(score,random),shape=rules.shapes[g.shapeIndex];
+    assert.equal(rules.fits(shape,g.rotation,g.offset,g.opening),true);
+    assert.equal(rules.fits(shape,g.rotation,g.offset, rules.shiftedOpening(g,0)),true);
+    assert.ok(g.distance/g.speed>=4.1);
+    assert.ok(g.speed<=12.5);
+    assert.ok(g.opening.every(key=>{const [x,y]=key.split(',').map(Number);return x>=-3&&x<=3&&y>=-2&&y<=2;}));
+    assert.ok(g.opening.length < 35);
   }
+  assert.equal(rules.fits(rules.shapes[0],[0,0,0],0,[]),false);
+  assert.deepEqual([0,5,13,24,38,100].map(rules.stage),[0,1,2,3,4,4]);
+  assert.deepEqual([0,5,13,24,38].map(rules.nextGoal),[5,13,24,38,53]);
   assert.equal(JSON.stringify(rules.shapes),original);
-});
-test('Shape Fit keeps its time budget, stage progression and next goals',()=>{
-  assert.deepEqual([1,3,4,8,9,14,16,100].map(n=>rules.round(n,()=>.5).duration),[7000,7000,6380,5500,5280,4180,3740,2800]);
-  assert.deepEqual([3,4,8,9,15,16].map(n=>rules.round(n).stage),['Warm-up','Rotation challenge','Rotation challenge','Quick Match','Quick Match','Expert Shapes']);
-  assert.deepEqual([0,5,10,20,35,50,75].map(rules.nextGoal),[5,10,20,35,50,75,100]);
 });
 
 const html=fs.readFileSync('lanerunner.html','utf8');
@@ -67,7 +56,7 @@ test('Lane Runner pause clears gestures and held keys do not skip lanes',()=>{
   fire('document','keydown',{key:'ArrowLeft'});assert.equal(s.lane,0);
 });
 test('web and native assets match and changed scripts parse',()=>{
-  for(const file of ['lanerunner.html','lane-runner.css','mini.html','mini-games.js','shape-fit.css','shape-fit-rules.js','game-guides.html'])assert.equal(fs.readFileSync(file,'utf8'),fs.readFileSync('www/'+file,'utf8'),file);
+  for(const file of ['lanerunner.html','lane-runner.css','mini.html','mini-games.js','shape-fit.css','shape-fit-rules.js','shape-fit-game.js','game-guides.html','games.html'])assert.equal(fs.readFileSync(file,'utf8'),fs.readFileSync('www/'+file,'utf8'),file);
   for(const [,script] of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(script);
   new vm.Script(fs.readFileSync('mini-games.js','utf8'));
 });
