@@ -1,0 +1,3 @@
+# Verified linked repair — 2026-12-13
+
+Original Neon Slice #629 and linked repairs #630/#631 are published in main `270b7892ff8b93b03937097a1c4ecef0a10bb062`. Exact-main automated tests run 49040490836 and Neon Slice QA 49040490987 succeeded; Pages publish 49044514171 succeeded and its post-deploy mobile WebKit checks passed. Direct guest browser opened the canonical `/neon-slice.html` from Home, scored 50 with a successful swipe, saw coach removal and visual fragments, and verified Quit reset and www redirect on 2026-12-13. See `records/neon-slice-3d-visual-overhaul/complete.md`. No further recovery or deploy action is pending. Physical iPhone and real-account checks remain unverified separately.
