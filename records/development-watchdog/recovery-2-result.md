@@ -7,3 +7,7 @@ At first inspection 19 exact-head checks were queued/in progress, including core
 ## 2026-12-13 07:44 CST check update
 
 The exact-head watchdog PR audit run 49116869720 completed successfully on `dc6443d4cd75b9c85710e1b6e0f4afb410c14cd6`. Seven other applicable PR workflows are queued or in progress; no failed exact-head job observed yet. The GitHub-event relay was enrolled once with the exact top-level marker `<!-- earnly-dev-enrolled -->` (comment 7673368461); the marker is only a wake-up subscription, never merge approval. Await all applicable jobs and recheck latest attempts and branch rules before merge.
+
+## 2026-12-13 09:38 CST correction result
+
+PR #633 merged normally at `7f1fe4bb270ce6e9d209ff09aa42958275bbee6e`; all exact-main QA, authoritative Pages publication and fresh guest play are verified in `deployment-7f1fe4bb270ce6e9d209ff09aa42958275bbee6e.md`. The cron offset correction has **not** produced a `schedule`-event run: GitHub's repository-wide schedule collection still contains zero `development-watchdog.yml` entries after the revised minute 37, 52, 07 and 22 opportunities. Manual dispatch and PR audit succeeded, so audit logic is not the observed failure. No further recovery slot or repeated cron edit is justified without new platform evidence. Keep the operational gate open, preserve the hourly backup, and distinguish the verified published repair from unverified 15-minute scheduling and failed webhook Work wakes.
