@@ -100,10 +100,12 @@ test('Shape Fit 3D fits phones and landscape, advances stages and exposes contro
     await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-'+size.width+'.png')});
   }
   await page.getByRole('button',{name:/Resume/}).click();
-  await page.clock.runFor(34000);
+  await page.clock.runFor(1800);
+  await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-active.png')});
+  await page.clock.runFor(32200);
   await expect(page.locator('.gate-game')).toHaveAttribute('data-stage','1');
-  await page.locator('#earnlyPauseButton').click();
   await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-flow.png')});
+  await page.locator('#earnlyPauseButton').click();
   expect(errors).toEqual([]);
 });
 test('Shape Fit 3D uses actual rotation and shape geometry rather than answer choices',async({page})=>{
@@ -123,6 +125,10 @@ test('Shape Fit 3D uses actual rotation and shape geometry rather than answer ch
   await page.evaluate(()=>document.activeElement?.blur());
   await page.keyboard.press('Space');
   await expect(page.locator('.gate-game')).not.toHaveAttribute('data-shape','Corner');
+  // The tutorial Star has a forgiving opening: a centered Bar also fits.
+  // Its projection at the rightmost lane exceeds the cutout by one full cell.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
   await page.clock.runFor(5600);
   await expect(page.locator('.gate-lives')).toHaveAttribute('aria-label','2 lives left');
   expect(errors).toEqual([]);
@@ -137,14 +143,18 @@ test('Shape Fit 3D renders Overdrive after repeated real fits in an accelerated 
     };
   }});
   for(let score=0;score<25;score++){
-    if(score>=5&&score%3===0)await page.getByRole('button',{name:'Switch shape'}).click();
-    await page.clock.runFor(1500);
-    await expect(page.locator('#score')).toHaveText(String(score+1));
+    if(score>=5&&score%3===0)await page.getByRole('button',{name:/Switch shape/}).click();
+    let observed=Number(await page.locator('#score').textContent());
+    for(let wait=0;observed===score&&wait<19;wait++){
+      await page.clock.runFor(wait===0?900:100);
+      observed=Number(await page.locator('#score').textContent());
+    }
+    expect(observed,'one real gate fit per obstacle, including stage milestones').toBe(score+1);
   }
   await expect(page.locator('.gate-game')).toHaveAttribute('data-stage','3');
-  await page.locator('#earnlyPauseButton').click();
   await page.setViewportSize({width:390,height:844});
   await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-overdrive.png')});
+  await page.locator('#earnlyPauseButton').click();
   expect(errors).toEqual([]);
 });
 test('Lane Runner perspective road and steering fit phones and landscape',async({page})=>{

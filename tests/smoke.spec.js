@@ -1734,7 +1734,7 @@ test('Shape Fit 3D presents the actual course with alternate controls', async ({
 
   await expect(page.locator('.gate-canvas')).toBeVisible();
   await expect(page.getByRole('button',{name:'Rotate clockwise'})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Switch shape'})).toBeVisible();
+  await expect(page.getByRole('button',{name:/Switch shape/})).toBeVisible();
   await expect(page.locator('.gate-lives')).toHaveAttribute('aria-label','3 lives left');
   await expect(page.locator('.fit-answer')).toHaveCount(0);
 });

@@ -7,6 +7,7 @@
     surface.replaceChildren(host);
     const canvas=host.querySelector('canvas'),stageEl=host.querySelector('.gate-stage'),livesEl=host.querySelector('.gate-lives'),bestEl=host.querySelector('.gate-best');
     const callout=host.querySelector('.gate-callout'),instruction=host.querySelector('.gate-instruction');
+    const switchButton=host.querySelector('[data-action="switch"]');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     let alive=false,gate=null,score=0,streak=0,bestStreak=0,lives=3,shapeIndex=0,rotation=[0,0,0],offset=0,celebratedBest=false,tutorialStep=0,tutorialDone=false;
     let renderer=null,scene=null,camera=null,THREE=null,player=null,wall=null,road=null,environment=null,lights=null,raf=0,previous=0,age=0,distance=0,lock=0,notice=0,particles=[],viewWidth=0,viewHeight=0,quality=1,visualRotation=[0,0,0];
@@ -52,16 +53,25 @@
       livesEl.textContent='♥'.repeat(lives)+'♡'.repeat(3-lives);
       livesEl.setAttribute('aria-label',lives+' lives left');
       bestEl.textContent='BEST '+Math.max(best(),score);
+      bestEl.setAttribute('aria-label','All-time Shape Fit best including earlier versions: '+Math.max(best(),score));
       host.dataset.stage=String(gate.level);
       host.dataset.round=String(score+1);
       host.dataset.shape=R.shapes[shapeIndex].name;
+      switchButton.textContent='SHAPE · '+R.shapes[shapeIndex].name.toUpperCase();
+      switchButton.setAttribute('aria-label','Switch shape, current '+R.shapes[shapeIndex].name);
       instruction.textContent=!tutorialDone&&score===0?(tutorialStep===0?'TRY IT: swipe sideways or tap ⟳ to turn':'GOOD MOVE! align every block with the cutout'):gate.pair?'BACK-TO-BACK GATE · SHIFT ONE LANE':gate.level===0&&score<2?'Swipe to rotate · use arrows to align · SHAPE changes form':gate.moving?'MOVING OPENING · watch its path':gate.level>=3?'Rotate on any axis · align before impact':'Rotate and align with the opening';
       host.querySelector('[data-action="x"]').hidden=gate.level<2;
       host.querySelector('[data-action="y"]').hidden=gate.level<3;
       ui(score,streak);
     }
     function disposeGroup(group){
-      if(!group)return;group.traverse(node=>{if(node.geometry)node.geometry.dispose();if(node.material&&node.material.userData?.local)node.material.dispose();});group.parent?.remove(group);
+      if(!group)return;
+      const seen=new Set();
+      group.traverse(node=>{
+        if(node.geometry&&!seen.has(node.geometry)){node.geometry.dispose();seen.add(node.geometry);}
+        if(node.material?.userData?.local&&!seen.has(node.material)){node.material.dispose();seen.add(node.material);}
+      });
+      group.parent?.remove(group);
     }
     function material(color,emissive=0x000000){const mat=new THREE.MeshStandardMaterial({color,metalness:.72,roughness:.24,emissive,emissiveIntensity:.33});mat.userData.local=true;return mat;}
     function block(group,x,y,z,w,h,d,mat){
@@ -92,10 +102,11 @@
       const border=material(0x041c37,0x0b4871);
       const rim=new THREE.LineBasicMaterial({color:0x7eeaff,transparent:true,opacity:.78});rim.userData.local=true;
       const neon=new THREE.MeshBasicMaterial({color:gate.level===4?0xffdf8b:0x78f7ff});neon.userData.local=true;
+      const tileGeometry=new THREE.BoxGeometry(.79,.79,.62),tileEdges=new THREE.EdgesGeometry(tileGeometry);
       for(let y=-2;y<=2;y++)for(let x=-3;x<=3;x++){
         if(hole.has(x+','+y))continue;
-        const mesh=block(wall,x*.78,y*.78,0,.79,.79,.62,metal);
-        if(Math.abs(x)<3&&Math.abs(y)<2)mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),rim));
+        const mesh=new THREE.Mesh(tileGeometry,metal);mesh.position.set(x*.78,y*.78,0);wall.add(mesh);
+        if(Math.abs(x)<3&&Math.abs(y)<2)mesh.add(new THREE.LineSegments(tileEdges,rim));
       }
       block(wall,0,2.4,0,5.7,.75,.9,border);
       block(wall,0,-2.4,0,5.7,.75,.9,border);
@@ -111,6 +122,7 @@
     function makeEnvironment(){
       if(!THREE)return;
       disposeGroup(environment);environment=new THREE.Group();
+      environment.userData.level=gate.level;
       const base=material([0x17618d,0x25448c,0x41547a,0x344a85,0x73548d][gate.level]);
       const accent=new THREE.MeshBasicMaterial({color:[0x42dfff,0xb07bff,0x48f2c7,0x9cd9ff,0xffcf61][gate.level]});accent.userData.local=true;
       for(let z=-6;z>-62;z-=10){
@@ -183,7 +195,7 @@
         const colors=[0x071833,0x15113b,0x062b33,0x25103a,0x301c12];
         scene.fog.color.setHex(colors[gate.level]);renderer?.setClearColor(colors[gate.level]);
         lights.color.setHex([0x44cfff,0x8365ff,0x49e8d3,0xbc61ff,0xffc367][gate.level]);
-        makeEnvironment();
+        if(!environment||environment.userData.level!==gate.level)makeEnvironment();
       }
     }
     function move(action){
@@ -195,6 +207,10 @@
       else {const axis=['x','y','z'].indexOf(action);rotation[axis]=(rotation[axis]+1)%4;visualRotation[axis]+=Math.PI/2;}
       if(player&&action==='switch')makePlayer();
       host.dataset.shape=R.shapes[shapeIndex].name;
+      if(action==='switch'){
+        switchButton.textContent='SHAPE · '+R.shapes[shapeIndex].name.toUpperCase();
+        switchButton.setAttribute('aria-label','Switch shape, current '+R.shapes[shapeIndex].name);
+      }
       tone(action==='switch'?'switch':'rotate');
       if(score===0&&!tutorialDone){tutorialStep=1;instruction.textContent='GOOD MOVE! align every block with the cutout';}
     }
@@ -236,7 +252,7 @@
     function tick(t){
       if(!alive&&lock<=0)return;
       raf=requestAnimationFrame(tick);
-      const delta=Math.min(.05,Math.max(0,(t-previous)/1000||0));previous=t;
+      const delta=Math.min(.25,Math.max(0,(t-previous)/1000||0));previous=t;
       if(isPaused()){if(!pauseRendered)render();pauseRendered=true;return;}
       pauseRendered=false;
       if(renderer&&alive){frameTime+=delta;frames++;if(frameTime>3){if(frames/frameTime<42&&quality>.7){quality=.7;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.1));viewWidth=0;}frameTime=0;frames=0;}}
@@ -293,7 +309,7 @@
     };
     const click=e=>{const action=e.target.closest('[data-action]')?.dataset.action;if(action)move(action);};
     host.addEventListener('click',click);canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointerup',onPointerUp);
-    document.addEventListener('keydown',keydown);
+    document.addEventListener('keydown',keydown);window.addEventListener('resize',render);
     return {
       start(){
         try{tutorialDone=localStorage.getItem('shapeFit3dTutorialSeen')==='1';}catch{tutorialDone=false;}
@@ -304,7 +320,7 @@
       adjustPauseTime(){previous=performance.now();pointer=null;},
       stop(){
         stopped=true;alive=false;lock=0;clearTimeout(completionTimer);clearInterval(musicTimer);musicTimer=0;cancelAnimationFrame(raf);pointer=null;
-        host.removeEventListener('click',click);canvas.removeEventListener('pointerdown',onPointerDown);canvas.removeEventListener('pointerup',onPointerUp);document.removeEventListener('keydown',keydown);
+        host.removeEventListener('click',click);canvas.removeEventListener('pointerdown',onPointerDown);canvas.removeEventListener('pointerup',onPointerUp);document.removeEventListener('keydown',keydown);window.removeEventListener('resize',render);
         if(THREE){disposeGroup(wall);disposeGroup(player);disposeGroup(road);disposeGroup(environment);if(particles.length){particles[0].mesh.geometry.dispose();particles[0].mesh.material.dispose();for(const p of particles)p.mesh.parent?.remove(p.mesh);}renderer?.dispose();renderer?.forceContextLoss();}
         try{hum?.stop();}catch{}hum=null;humGain=null;
         audio?.close().catch(()=>{});audio=null;

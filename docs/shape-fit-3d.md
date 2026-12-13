@@ -119,7 +119,7 @@ These rows split the combined phase rows into individual review decisions. An Im
 | Openings readable without color | Implemented | Confirm cutout geometry and outline at 320px |
 | Stage 1 large openings | Implemented | Test after mobile visual review |
 | Stage 1 simple shapes | Implemented | Bar and Corner, plus a cover-matching Star at Gate 3 |
-| Stage 1 slow approach | Implemented | 5.5-second minimum wall window |
+| Stage 1 slow approach | Implemented | Approximately 4.8 seconds from spawn to contact, with the gate visible immediately |
 | Stage 1 interactive tutorial | Implemented | Try gesture, first fit, then replay |
 | Stage 2 speed increase | Implemented | Compare 3.3 and 3.8 units/s |
 | Stage 2 shape variations | Implemented | Four candidates |
@@ -130,7 +130,7 @@ These rows split the combined phase rows into individual review decisions. An Im
 | Stage 3 consecutive gates | Implemented | Pair needs one lane shift within 3.6 seconds |
 | Stage 4 complex 3D shapes | Implemented | Star and depth-bearing Fork/Hook |
 | Stage 4 multiple axes | Implemented | X/Y/Z pose and matching cutout |
-| Stage 4 short fair windows | Implemented | Full gate 5.5 seconds, pair 3.6 seconds |
+| Stage 4 short fair windows | Implemented | Approximately 5 seconds to contact for a full gate, over 3 seconds for a one-move pair |
 | Stage 5 evolving procedural sequences | Implemented | Generator + rolling stage palette; extended play pending |
 | Stage 5 sensible cap | Verified | Speed cap 5.8, geometric stress checks |
 | PERFECT FIT announcement | Implemented | Exact projection match, cosmetic |
@@ -183,7 +183,7 @@ These rows split the combined phase rows into individual review decisions. An Im
 | Overdrive energy tunnel | Implemented | Gold energy hoops |
 | Environments unlocked within run, no purchase | Implemented | Driven solely by cleared gates |
 | Personal best compatibility | Implemented | One gate = one historical correct fit |
-| Leaderboard compatibility | Pending | Same key and score unit, live signed-in submission/read verification |
+| Leaderboard compatibility | Pending | Same `shapeFit` key and one-success score unit; server accepts integer correct scores up to 100,000,000. Old difficulty differs, disclosed in public guide and accessible best label. Live signed-in submission/read remains |
 | Preserve existing coins and reward amounts | Verified | `Arcade.gameReward('shapeFit',score)` unchanged |
 | Preserve daily play limits | Verified | `Arcade.consume` and `Arcade.remaining` unchanged |
 | Preserve auth and saved progress | Verified | No migration, key change or auth edit |
@@ -197,7 +197,7 @@ These rows split the combined phase rows into individual review decisions. An Im
 | No spending, paid services or Apple submission | Verified | No purchases or native submission triggered |
 | No avoidable collision | Verified | 50,000 geometric solutions and paired-gate checks |
 | GPU quality adaptation | Implemented | Pixel ratio lowers after measured slow frames |
-| Reuse geometry/object pooling | Pending | Particles pooled; wall and shape mesh sharing can improve |
+| Reuse geometry/object pooling | Implemented | Wall tile/edge and player voxel geometry shared within a gate; particles pooled and stage scenery retained until stage changes |
 | Optimized textures | Verified | Geometry and materials only; no new textures |
 | Battery/load performance | Pending | Physical iPhone profiling |
 | No unnecessary dependencies | Verified | Existing local Three.js bundle only |
