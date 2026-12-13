@@ -34,9 +34,6 @@ jobs:
           import hashlib
           import json
           import os
-          import time
-          import urllib.error
-          import urllib.parse
           import urllib.request
           from datetime import datetime, timezone
 
@@ -57,11 +54,13 @@ jobs:
               with urllib.request.urlopen(req, timeout=25) as response:
                   return json.load(response)
 
-          def collection(path):
+          def collection(path, field=None):
               result = []
               for page in range(1, 11):
                   sep = "&" if "?" in path else "?"
                   chunk = request(path + sep + "per_page=100&page=" + str(page))
+                  if field:
+                      chunk = chunk[field]
                   result.extend(chunk)
                   if len(chunk) < 100:
                       return result
@@ -77,7 +76,7 @@ jobs:
           # Fail visibly if the trusted queue or state branch disappears.
           request("contents/docs/development-continuation.md?ref=main")
           request("git/ref/heads/automation/development-state")
-          runs = collection("actions/runs?head_sha=" + main)
+          runs = collection("actions/runs?head_sha=" + main, "workflow_runs")
           relevant = [r for r in runs if r.get("name") in
                       ("Earnly automated tests", "Publish Earnly Pages after QA")
                       and r.get("head_sha") == main]
@@ -103,7 +102,7 @@ jobs:
                   report.append("PR #" + str(number) + " external or non-main; manual review")
                   continue
               sha = head["sha"]
-              checks = collection("commits/" + sha + "/check-runs")
+              checks = collection("commits/" + sha + "/check-runs", "check_runs")
               states = sorted(set(status_of(c) for c in checks))
               if not states:
                   states = ["missing"]
