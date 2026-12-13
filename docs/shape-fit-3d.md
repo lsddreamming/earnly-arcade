@@ -32,9 +32,9 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 
 | Requirement | Status | Evidence or next action |
 | --- | --- | --- |
-| Warm-Up slow, generous gates and first-run coaching | Implemented | 4.4 units/s; visible instructions; test comprehension |
+| Warm-Up slow, generous gates and first-run coaching | Implemented | 3.3 units/s, shaped aperture with extra clearance, short action-responsive first-run coach; test comprehension |
 | Flow shape variety and off-center openings | Implemented | Begins at five cleared gates |
-| Rush moving openings, rotating walls and consecutive obstacles | Pending | Moving and physically rotating openings begin at 13; close sequences remain |
+| Rush moving openings, rotating walls and consecutive obstacles | Implemented | Moving and physically rotating openings begin at 13; later back-to-back gates retain the current shape and need one lane shift; browser review pending |
 | Overdrive complex three-dimensional shapes, multiple axes and fair speed | Implemented | 24+ gates; verify advanced play |
 | Endless Mastery procedural validated gates, capped challenge and best chasing | Implemented | 38+ gates, speed cap 12.5; extended play pending |
 | Gradual introduction of mechanics | Implemented | X/Y buttons appear by stage; validate tutorials |
@@ -44,8 +44,8 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | Requirement | Status | Evidence or next action |
 | --- | --- | --- |
 | Perfect fit, combos, success flash and brief collision feedback | Implemented | Cosmetic announcements; visual review pending |
-| Particles, near miss, milestone slow motion, personal best celebration | Pending | Particles, near miss and one-time best announcement implemented; milestone slow motion remains |
-| Stage transition and more exciting streaks | Pending | Stage announcement exists; richer effects needed |
+| Particles, near miss, milestone slow motion, personal best celebration | Implemented | Pooled bursts, near-miss text, one-time best, and a 0.7-second milestone passage; browser/device review pending |
+| Stage transition and more exciting streaks | Implemented | Environment change, stage sound, streak callout and camera passage; tune after playtest |
 | Preserve cosmetic-only effects | Verified | Existing score/reward function receives gates cleared only |
 
 ## Phase 5 — audio
@@ -75,7 +75,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | Existing best, leaderboard and score compatibility | Implemented | One cleared gate = one prior correct match; verify live signed-in ranking |
 | Existing plays, Arcade Coins, auth, ads and server reward controls | Implemented | Reuses mini-game runner without changes to Earnly economy |
 | No fabricated ranking or reset progress | Verified | No migration or saved-score changes |
-| Cover resembles actual gate gameplay | Implemented | Existing cover shows raised piece fitting cutout; compare screen capture |
+| Cover resembles actual gate gameplay | Implemented | Gold Star enters as the third gate against a blue cutout, matching the cover's central visual; compare screen capture |
 
 ## Performance and release
 
@@ -90,3 +90,132 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | Exact-head CI, protected merge, Pages and live verification | Pending | PR not yet opened |
 
 The single Shape Fit key and original reward formula remain authoritative. This branch must not be represented as fully released while any Pending item remains.
+
+## Individual acceptance items
+
+These rows split the combined phase rows into individual review decisions. An Implemented row requires both browser evidence and visual approval before it can become Verified.
+
+| Requirement | Status | Acceptance evidence needed |
+| --- | --- | --- |
+| Metal shape surfaces | Implemented | Inspect WebGL clearcoat under lighting |
+| Glass-like shape surfaces | Pending | Add a readable translucent variant |
+| Thick wall geometry | Implemented | Inspect depth at contact |
+| Physically visible openings | Implemented | Review cutout rim and 3D passage |
+| Futuristic tunnel | Implemented | Phone screenshot |
+| Elevated runway | Implemented | Phone screenshot |
+| Animated neon lighting | Implemented | View passage video and reduced-motion mode |
+| Reflections | Pending | Add controlled environment/specular reflections |
+| Realistic-looking shadows | Implemented | Inspect floor shadow under player |
+| Glowing shape edges | Implemented | Compare to cutout rim at 320px |
+| Moving lights | Implemented | Confirm gentle animation at normal motion |
+| Background machinery | Implemented | Inspect factory pistons at Rush |
+| Cinematic camera transitions | Implemented | View brief passage zoom |
+| Dynamic particles | Implemented | Inspect pooled 16-piece burst |
+| Wall destruction | Implemented | Confirm tiles break outward on pass |
+| Collision animation | Implemented | Inspect color, haptic and burst without prolonged blocking |
+| Smooth shape rotation | Implemented | Compare visual Euler pose to collision lattice |
+| Shape transformation | Implemented | Inspect immediate form switch for clarity |
+| Electric blue, cyan, purple, emerald and gold palette | Implemented | Review all stage screenshots |
+| Openings readable without color | Implemented | Confirm cutout geometry and outline at 320px |
+| Stage 1 large openings | Implemented | Test after mobile visual review |
+| Stage 1 simple shapes | Implemented | Bar and Corner, plus a cover-matching Star at Gate 3 |
+| Stage 1 slow approach | Implemented | 5.5-second minimum wall window |
+| Stage 1 interactive tutorial | Implemented | Try gesture, first fit, then replay |
+| Stage 2 speed increase | Implemented | Compare 3.3 and 3.8 units/s |
+| Stage 2 shape variations | Implemented | Four candidates |
+| Stage 2 multiple orientations | Implemented | Enumerate Z turns |
+| Stage 2 off-center openings | Implemented | Confirm lane alignment |
+| Stage 3 moving openings | Implemented | Collision geometry tracks current aperture |
+| Stage 3 rotating walls | Implemented | Quarter-turn completion before impact |
+| Stage 3 consecutive gates | Implemented | Pair needs one lane shift within 3.6 seconds |
+| Stage 4 complex 3D shapes | Implemented | Star and depth-bearing Fork/Hook |
+| Stage 4 multiple axes | Implemented | X/Y/Z pose and matching cutout |
+| Stage 4 short fair windows | Implemented | Full gate 5.5 seconds, pair 3.6 seconds |
+| Stage 5 evolving procedural sequences | Implemented | Generator + rolling stage palette; extended play pending |
+| Stage 5 sensible cap | Verified | Speed cap 5.8, geometric stress checks |
+| PERFECT FIT announcement | Implemented | Exact projection match, cosmetic |
+| Smooth opening passage | Implemented | Review camera and fracture video |
+| Success flash | Implemented | CSS callout and particle burst; review brightness |
+| Milestone slow motion | Implemented | Cosmetic 0.7-second transition |
+| Streak animation | Implemented | Combo announcement; review at 5+ |
+| Combo indicator | Implemented | Text callout; inspect readability |
+| Near miss feedback | Implemented | Exactly one missed projected cell |
+| Personal-best celebration | Implemented | One-time per run above prior saved best |
+| Brief collision feedback | Implemented | 0.44-second transition |
+| Stage transition | Implemented | Stage name, light, scenery and sound |
+| Futuristic background music | Implemented | Quiet generated melody; listen on device |
+| Tunnel ambience | Implemented | Low-level procedural hum fades on pause/mute and ends on stop; listen on hardware |
+| Rotation sound | Implemented | WebAudio synthesized cue |
+| Transformation sound | Implemented | Shape switch cue |
+| Obstacle warning sound | Implemented | Once per gate near contact |
+| Successful-fit sound | Implemented | WebAudio synthesized cue |
+| Perfect-fit sound | Implemented | Distinct pitch sweep |
+| Combo sound | Implemented | Quiet distinct cue every third consecutive fit |
+| Collision/life-loss sound | Implemented | Distinct low cue |
+| Stage celebration sound | Implemented | Short pitch sweep |
+| Optional haptic feedback | Implemented | Vibration where supported; iPhone availability pending |
+| Existing sound preference | Implemented | Checks `arcadeSound` before playback |
+| Original/licensed assets, zero spending | Verified | Generated WebAudio and existing licensed Three.js bundle |
+| Compact HUD score | Implemented | Existing Gates metric |
+| Compact HUD best | Implemented | Saved `shapeFitBest` |
+| Compact HUD streak | Implemented | Existing secondary metric |
+| Compact HUD lives | Implemented | Three hearts with accessible count |
+| Compact HUD run reward | Implemented | Existing Earnly preview |
+| Compact HUD remaining plays | Implemented | Existing Earnly allowance |
+| Compact HUD stage | Implemented | Gate overlay stage and number |
+| Pause control | Implemented | Existing shared pause hook |
+| Quit control | Implemented | Existing shared safe exit |
+| Touch controls | Implemented | Named buttons |
+| Swipe controls | Implemented | One primary pointer gesture per action |
+| Desktop keyboard | Implemented | Z/X/Y, arrows/A/D, Space |
+| No accidental page scroll | Implemented | `touch-action:none` in course |
+| No accidental double input | Implemented | Primary-pointer and key repeat guards |
+| iPhone safe areas | Implemented | Existing dock uses safe-area inset |
+| Phone-size range | Pending | 320, 390, 440 and landscape captures awaiting exact-head CI |
+| Alternative controls | Implemented | Every gesture has a button/key |
+| Reduced motion | Implemented | Cosmetic bob, parallax and particles disabled; browser check pending |
+| Instructions without permanent obstruction | Implemented | Compact bottom coaching strip; inspect on 320px |
+| Immediate replay | Implemented | Existing result callback; browser check pending |
+| Neon training facility | Implemented | Cyan pillars |
+| Futuristic city tunnel | Implemented | Towers and windows |
+| Cybernetic factory | Implemented | Pistons and emerald light |
+| Space station | Implemented | Circular frames and violet/blue depth |
+| Overdrive energy tunnel | Implemented | Gold energy hoops |
+| Environments unlocked within run, no purchase | Implemented | Driven solely by cleared gates |
+| Personal best compatibility | Implemented | One gate = one historical correct fit |
+| Leaderboard compatibility | Pending | Same key and score unit, live signed-in submission/read verification |
+| Preserve existing coins and reward amounts | Verified | `Arcade.gameReward('shapeFit',score)` unchanged |
+| Preserve daily play limits | Verified | `Arcade.consume` and `Arcade.remaining` unchanged |
+| Preserve auth and saved progress | Verified | No migration, key change or auth edit |
+| Preserve purchases and subscriptions | Verified | No commerce edit |
+| Preserve rewarded advertisements | Verified | Existing shared play-unlock path untouched |
+| Preserve leaderboard security and anti-cheat | Verified | Existing submission path and server checks untouched |
+| Preserve server-side reward validation | Verified | No backend or reward contract edit |
+| Preserve native release configuration and other games | Pending | Exact-head full CI and native build |
+| Keep Studio and Realms hidden | Verified | No public navigation changes to either |
+| Root and `www` parity | Verified | Local equality check; latest CI pending |
+| No spending, paid services or Apple submission | Verified | No purchases or native submission triggered |
+| No avoidable collision | Verified | 50,000 geometric solutions and paired-gate checks |
+| GPU quality adaptation | Implemented | Pixel ratio lowers after measured slow frames |
+| Reuse geometry/object pooling | Pending | Particles pooled; wall and shape mesh sharing can improve |
+| Optimized textures | Verified | Geometry and materials only; no new textures |
+| Battery/load performance | Pending | Physical iPhone profiling |
+| No unnecessary dependencies | Verified | Existing local Three.js bundle only |
+| No long loading | Pending | Browser/network timing review |
+| No memory leaks | Pending | Renderer/audio/mesh cleanup implemented; extended run review |
+| Frame-rate independent gameplay | Implemented | Bounded delta time in movement and feedback |
+| Background pause and safe resume | Implemented | Shared visibility/pause hooks, exact-head browser QA pending |
+| First-time guest run | Pending | Exact-head browser test and visual review |
+| Every shape and rotation | Verified | Complete geometry × 4×4×4 Euler parity test |
+| Correct and incorrect fits | Pending | Browser input/three-life tests |
+| Generated obstacle solvability | Verified | 50,000 gate samples, rotated/moving arrival solutions |
+| Touch responsiveness | Pending | Mobile WebKit plus physical iPhone |
+| Keyboard controls | Pending | Browser input test |
+| Pause, quit and replay | Pending | Browser regression and real-device review |
+| Score, streak and reward settlement | Pending | Browser result contract and production signed-in check |
+| Mobile and reduced-motion visuals | Pending | Screenshot artifact review |
+| Extended-game performance | Pending | Browser and hardware timing |
+| Before-and-after captures | Pending | Existing `docs/previews/shape-fit-2-5d.png` is before; persist reviewed after captures |
+| Early and advanced gameplay captures | Pending | Browser fixture screenshots awaiting exact-head CI |
+| Automated browser vs physical iPhone distinction | Verified | Separate gates tracked here; no hardware claim |
+| Protected merge and exact live deployment | Pending | Remains draft until all gates pass |

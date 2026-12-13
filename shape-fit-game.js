@@ -8,25 +8,33 @@
     const canvas=host.querySelector('canvas'),stageEl=host.querySelector('.gate-stage'),livesEl=host.querySelector('.gate-lives'),bestEl=host.querySelector('.gate-best');
     const callout=host.querySelector('.gate-callout'),instruction=host.querySelector('.gate-instruction');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    let alive=false,gate=null,score=0,streak=0,bestStreak=0,lives=3,shapeIndex=0,rotation=[0,0,0],offset=0,celebratedBest=false;
+    let alive=false,gate=null,score=0,streak=0,bestStreak=0,lives=3,shapeIndex=0,rotation=[0,0,0],offset=0,celebratedBest=false,tutorialStep=0,tutorialDone=false;
     let renderer=null,scene=null,camera=null,THREE=null,player=null,wall=null,road=null,environment=null,lights=null,raf=0,previous=0,age=0,distance=0,lock=0,notice=0,particles=[],viewWidth=0,viewHeight=0,quality=1,visualRotation=[0,0,0];
-    let audio=null,lastWarning=false,pointer=null,completionTimer=0,stopped=false,frameTime=0,frames=0,musicTimer=0,beat=0,passing=false;
+    let audio=null,lastWarning=false,pointer=null,completionTimer=0,stopped=false,frameTime=0,frames=0,musicTimer=0,beat=0,passing=false,hum=null,humGain=null,pauseRendered=false;
     function tone(kind){
       if(localStorage.getItem('arcadeSound')==='off')return;
       try{
         audio=audio||new (window.AudioContext||window.webkitAudioContext)();
-        if(audio.state==='suspended')audio.resume();
+        if(audio.state==='suspended')audio.resume().catch(()=>{});
         const osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
-        const map={rotate:[320,410,.09],switch:[230,570,.14],warn:[440,340,.1],pass:[580,920,.22],perfect:[710,1250,.27],hit:[180,55,.26],stage:[530,850,.3]};
+        const map={rotate:[320,410,.09],switch:[230,570,.14],warn:[440,340,.1],pass:[580,920,.22],perfect:[710,1250,.27],combo:[660,1080,.24],hit:[180,55,.26],stage:[530,850,.3]};
         const [a,b,d]=map[kind]||map.rotate;
         osc.type=kind==='hit'?'sawtooth':'sine';osc.frequency.setValueAtTime(a,now);osc.frequency.exponentialRampToValueAtTime(Math.max(40,b),now+d);
         gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.035,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+d);
         osc.connect(gain).connect(audio.destination);osc.start(now);osc.stop(now+d+.02);
-        if(!musicTimer)musicTimer=setInterval(music,760);
+        if(!musicTimer){
+          hum=audio.createOscillator();humGain=audio.createGain();
+          hum.type='sine';hum.frequency.value=110;humGain.gain.value=.0001;
+          hum.connect(humGain).connect(audio.destination);hum.start();
+          musicTimer=setInterval(music,760);
+        }
       }catch{}
     }
     function music(){
-      if(!alive||isPaused()||!audio||audio.state!=='running'||localStorage.getItem('arcadeSound')==='off')return;
+      if(!audio||audio.state!=='running')return;
+      const audible=alive&&!isPaused()&&localStorage.getItem('arcadeSound')!=='off';
+      humGain?.gain.setTargetAtTime(audible ? 0.003 : 0.0001,audio.currentTime,.16);
+      if(!audible)return;
       const notes=[196,247,294,370,294,247,220,294];
       const n=notes[(beat++)%notes.length]*(gate.level>=3?1.5:1);
       try{
@@ -47,7 +55,7 @@
       host.dataset.stage=String(gate.level);
       host.dataset.round=String(score+1);
       host.dataset.shape=R.shapes[shapeIndex].name;
-      instruction.textContent=gate.level===0&&score<2?'Swipe to rotate · use arrows to align · SHAPE changes form':gate.moving?'MOVING OPENING · watch its path':gate.level>=3?'Rotate on any axis · align before impact':'Rotate and align with the opening';
+      instruction.textContent=!tutorialDone&&score===0?(tutorialStep===0?'TRY IT: swipe sideways or tap ⟳ to turn':'GOOD MOVE! align every block with the cutout'):gate.pair?'BACK-TO-BACK GATE · SHIFT ONE LANE':gate.level===0&&score<2?'Swipe to rotate · use arrows to align · SHAPE changes form':gate.moving?'MOVING OPENING · watch its path':gate.level>=3?'Rotate on any axis · align before impact':'Rotate and align with the opening';
       host.querySelector('[data-action="x"]').hidden=gate.level<2;
       host.querySelector('[data-action="y"]').hidden=gate.level<3;
       ui(score,streak);
@@ -165,7 +173,11 @@
       }
     }
     function setGate(){
-      gate=R.gate(score);age=0;distance=gate.distance;lastWarning=false;rotation=[0,0,0];visualRotation=[0,0,0];shapeIndex=gate.level===0?gate.shapeIndex:(gate.shapeIndex+R.shapes.length-(score%3===0?1:0))%R.shapes.length;offset=0;
+      const previous={shapeIndex,rotation:rotation.slice(),offset},oldVisual=visualRotation.slice();
+      gate=R.gate(score,Math.random,previous);age=0;distance=gate.distance;lastWarning=false;
+      rotation=gate.pair?previous.rotation:[0,0,0];visualRotation=gate.pair?oldVisual:[0,0,0];
+      shapeIndex=gate.pair?previous.shapeIndex:gate.level===0?gate.shapeIndex:(gate.shapeIndex+R.shapes.length-(score%3===0?1:0))%R.shapes.length;
+      offset=gate.pair?previous.offset:0;
       header();makePlayer();makeWall();
       if(scene){
         const colors=[0x071833,0x15113b,0x062b33,0x25103a,0x301c12];
@@ -184,7 +196,7 @@
       if(player&&action==='switch')makePlayer();
       host.dataset.shape=R.shapes[shapeIndex].name;
       tone(action==='switch'?'switch':'rotate');
-      if(score===0)instruction.textContent='Aim for the cutout · align all glowing blocks';
+      if(score===0&&!tutorialDone){tutorialStep=1;instruction.textContent='GOOD MOVE! align every block with the cutout';}
     }
     function resolve(){
       const opening=R.shiftedOpening(gate,age);
@@ -194,10 +206,12 @@
       if(success){
         const exact=points.length===new Set(opening).size;
         score++;streak++;bestStreak=Math.max(bestStreak,streak);
+        if(!tutorialDone){tutorialDone=true;try{localStorage.setItem('shapeFit3dTutorialSeen','1');}catch{}}
+        if([5,13,24,38].includes(score)||score>38&&score%15===0)lock=.7;
         const newBest=score>best()&&!celebratedBest;celebratedBest ||= newBest;
         announce(newBest?'NEW PERSONAL BEST!':exact?'PERFECT FIT!':streak>=3?streak+' FIT COMBO!':'NICE FIT!');
         host.classList.remove('gate-hit');host.classList.add('gate-success');
-        tone(exact?'perfect':'pass');haptic(12);ui(score,streak);burst(0x83f9e5);passing=true;
+        tone(streak>=3&&streak%3===0?'combo':exact?'perfect':'pass');haptic(12);ui(score,streak);burst(0x83f9e5);passing=true;
       }else{
         lives--;streak=0;host.classList.remove('gate-success');host.classList.add('gate-hit');
         const missing=points.filter(p=>!opening.includes(p)).length;
@@ -223,7 +237,8 @@
       if(!alive&&lock<=0)return;
       raf=requestAnimationFrame(tick);
       const delta=Math.min(.05,Math.max(0,(t-previous)/1000||0));previous=t;
-      if(isPaused()){render();return;}
+      if(isPaused()){if(!pauseRendered)render();pauseRendered=true;return;}
+      pauseRendered=false;
       if(renderer&&alive){frameTime+=delta;frames++;if(frameTime>3){if(frames/frameTime<42&&quality>.7){quality=.7;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.1));viewWidth=0;}frameTime=0;frames=0;}}
       if(lock>0){
         lock=Math.max(0,lock-delta);
@@ -281,7 +296,8 @@
     document.addEventListener('keydown',keydown);
     return {
       start(){
-        stopped=false;alive=true;score=0;streak=0;bestStreak=0;lives=3;lock=0;passing=false;celebratedBest=false;setGate();announce('ROTATE TO FIT THROUGH THE GATE',2.8);
+        try{tutorialDone=localStorage.getItem('shapeFit3dTutorialSeen')==='1';}catch{tutorialDone=false;}
+        tutorialStep=0;stopped=false;alive=true;score=0;streak=0;bestStreak=0;lives=3;lock=0;passing=false;celebratedBest=false;setGate();announce('ROTATE TO FIT THROUGH THE GATE',2.8);
         import('./realms-three.js').then(setup).catch(()=>{host.classList.add('gate-no-webgl');announce('3D graphics could not load');});
         previous=performance.now();raf=requestAnimationFrame(tick);
       },
@@ -290,6 +306,7 @@
         stopped=true;alive=false;lock=0;clearTimeout(completionTimer);clearInterval(musicTimer);musicTimer=0;cancelAnimationFrame(raf);pointer=null;
         host.removeEventListener('click',click);canvas.removeEventListener('pointerdown',onPointerDown);canvas.removeEventListener('pointerup',onPointerUp);document.removeEventListener('keydown',keydown);
         if(THREE){disposeGroup(wall);disposeGroup(player);disposeGroup(road);disposeGroup(environment);if(particles.length){particles[0].mesh.geometry.dispose();particles[0].mesh.material.dispose();for(const p of particles)p.mesh.parent?.remove(p.mesh);}renderer?.dispose();renderer?.forceContextLoss();}
+        try{hum?.stop();}catch{}hum=null;humGain=null;
         audio?.close().catch(()=>{});audio=null;
       }
     };

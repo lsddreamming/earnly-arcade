@@ -17,9 +17,15 @@
   function stage(score){return score<5?0:score<13?1:score<24?2:score<38?3:4;}
   const nextGoal=score=>[5,13,24,38].find(n=>n>score)||(Math.floor((score-38)/15)+1)*15+38;
   function randomInt(random,n){return Math.min(n-1,Math.max(0,Math.floor(random()*n)));}
-  function gate(score,random=Math.random){
+  function gate(score,random=Math.random,previous=null){
     const level=stage(score),pool=level===0?2:level===1?4:level===2?6:shapes.length;
-    const shapeIndex=randomInt(random,pool),shape=shapes[shapeIndex],rotation=[0,0,0];
+    const speed=Math.min(5.8,level===0?3.3:level===1?3.8:level===2?4.2:level===3?4.7:5.2+score*.004);
+    if(level>=2&&score%5===0&&previous&&shapes[previous.shapeIndex]&&Array.isArray(previous.rotation)){
+      const targetOffset=previous.offset>=1?previous.offset-1:previous.offset+1;
+      const opening=projection(orient(shapes[previous.shapeIndex].cells,previous.rotation),targetOffset);
+      return {shapeIndex:previous.shapeIndex,rotation:previous.rotation.slice(),offset:targetOffset,opening,speed,level,stage:stages[level],moving:false,rotating:false,pair:true,distance:speed*3.6,solution:{shapeIndex:previous.shapeIndex,rotation:previous.rotation.slice(),offset:targetOffset}};
+    }
+    const shapeIndex=score===2?6:randomInt(random,pool),shape=shapes[shapeIndex],rotation=[0,0,0];
     rotation[2]=randomInt(random,level===0?2:4);
     if(level>=2)rotation[0]=randomInt(random,2);
     if(level>=3)rotation[1]=randomInt(random,2);
@@ -27,7 +33,6 @@
     const opening=projection(orient(shape.cells,rotation),offset);
     // An extra cell in the opening permits a near miss without changing score.
     if(level===0)for(const key of opening.slice()){const [x,y]=key.split(',').map(Number);if(x<2)opening.push((x+1)+','+y);}
-    const speed=Math.min(5.8,level===0?3.3:level===1?3.8:level===2?4.2:level===3?4.7:5.2+score*.004);
     const moving=level>=2&&score%3===1,rotating=level>=2&&score%4===2&&offset===0&&!moving;
     return {shapeIndex,rotation,offset,opening:[...new Set(opening)].sort(),speed,level,stage:stages[level],moving,rotating,distance:Math.max(18,speed*5.5),solution:{shapeIndex,rotation:rotation.slice(),offset}};
   }

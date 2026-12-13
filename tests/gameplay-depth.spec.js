@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 
-async function open(page,path,{countdown=false}={}){
+async function open(page,path,{countdown=false,beforeStart=null}={}){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.clock.install({time:new Date('2026-11-13T12:00:00Z')});
   await page.route('https://**',r=>r.abort());
@@ -9,6 +9,7 @@ async function open(page,path,{countdown=false}={}){
   await page.goto(path);
   await page.clock.pauseAt(new Date('2026-11-13T12:02:00Z'));
   if(!countdown)await page.evaluate(()=>{Arcade.countdown=fn=>fn();});
+  if(beforeStart)await page.evaluate(beforeStart);
   // The phone entry screen starts from the visible board; desktop has a button.
   if(await page.locator('#startButton').isVisible())await page.locator('#startButton').click();
   else await page.locator('#surface, #game').first().click({position:{x:120,y:120}});
@@ -37,10 +38,12 @@ for(const prefix of ['/','/www/']){
     await page.evaluate(()=>document.dispatchEvent(new Event('pause')));
     await expect(page.locator('body')).toHaveClass(/earnly-game-paused/);
     await page.getByRole('button',{name:/Resume/}).click();
+    await page.evaluate(()=>{window.shapeAwards=[];Arcade.earn=(amount,label,evidence)=>shapeAwards.push({amount,evidence});});
     await page.clock.runFor(21500);
     await expect(page.locator('dialog.game-result-dialog')).toBeVisible();
     await expect(page.locator('#score')).toHaveText('0');
     await expect(page.locator('#plays')).toHaveText('2');
+    expect(await page.evaluate(()=>shapeAwards)).toEqual([{amount:0,evidence:{kind:'game',game:'shapeFit',metric:0}}]);
     await page.locator('dialog.game-result-dialog').getByRole('button',{name:/Play Again/}).click();
     await expect.poll(async()=>{await page.clock.runFor(50);return page.locator('.gate-lives').getAttribute('aria-label');}).toBe('3 lives left');
     expect(errors).toEqual([]);
@@ -94,13 +97,13 @@ test('Shape Fit 3D fits phones and landscape, advances stages and exposes contro
     await page.setViewportSize(size);await page.clock.runFor(50);
     const boxes=await checkFits(page,['.gate-canvas','.gate-bottom button:not([hidden])','#earnlyPauseButton','#earnlyQuitButton']);
     for(const b of boxes.filter(x=>x.q.includes('button'))){expect(b.w).toBeGreaterThanOrEqual(44);expect(b.h).toBeGreaterThanOrEqual(44);}
-    await page.screenshot({path:test.info().outputPath('shape-fit-3d-'+size.width+'.png')});
+    await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-'+size.width+'.png')});
   }
   await page.getByRole('button',{name:/Resume/}).click();
   await page.clock.runFor(34000);
   await expect(page.locator('.gate-game')).toHaveAttribute('data-stage','1');
   await page.locator('#earnlyPauseButton').click();
-  await page.screenshot({path:test.info().outputPath('shape-fit-3d-flow.png')});
+  await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-flow.png')});
   expect(errors).toEqual([]);
 });
 test('Shape Fit 3D uses actual rotation and shape geometry rather than answer choices',async({page})=>{
@@ -122,6 +125,26 @@ test('Shape Fit 3D uses actual rotation and shape geometry rather than answer ch
   await expect(page.locator('.gate-game')).not.toHaveAttribute('data-shape','Corner');
   await page.clock.runFor(5600);
   await expect(page.locator('.gate-lives')).toHaveAttribute('aria-label','2 lives left');
+  expect(errors).toEqual([]);
+});
+test('Shape Fit 3D renders Overdrive after repeated real fits in an accelerated visual fixture',async({page})=>{
+  test.setTimeout(180000);
+  const errors=await open(page,'/mini.html?game=shapeFit',{beforeStart:()=>{
+    const original=ShapeFitRules.gate;
+    ShapeFitRules.gate=(score,random,previous)=>{
+      const g=original(score,()=>0,previous);
+      return {...g,shapeIndex:0,rotation:[0,0,0],offset:0,opening:['-1,0','0,0','1,0'],moving:false,rotating:false,pair:false,distance:8,speed:5.8};
+    };
+  }});
+  for(let score=0;score<25;score++){
+    if(score>=5&&score%3===0)await page.getByRole('button',{name:'Switch shape'}).click();
+    await page.clock.runFor(1500);
+    await expect(page.locator('#score')).toHaveText(String(score+1));
+  }
+  await expect(page.locator('.gate-game')).toHaveAttribute('data-stage','3');
+  await page.locator('#earnlyPauseButton').click();
+  await page.setViewportSize({width:390,height:844});
+  await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-overdrive.png')});
   expect(errors).toEqual([]);
 });
 test('Lane Runner perspective road and steering fit phones and landscape',async({page})=>{
