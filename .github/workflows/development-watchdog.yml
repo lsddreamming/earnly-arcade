@@ -46,7 +46,7 @@ jobs:
           def request(path, data=None):
               payload = json.dumps(data).encode() if data is not None else None
               req = urllib.request.Request(
-                  api + "/" + path, data=payload,
+                  api + ("/" + path if path else ""), data=payload,
                   headers={"Authorization": "Bearer " + token,
                            "Accept": "application/vnd.github+json",
                            "X-GitHub-Api-Version": "2022-11-28"},
