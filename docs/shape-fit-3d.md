@@ -77,6 +77,10 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | No fabricated ranking or reset progress | Verified | No migration or saved-score changes |
 | Cover resembles actual gate gameplay | Implemented | Gold Star enters as the third gate against a blue cutout, matching the cover's central visual; compare screen capture |
 
+## Visual evidence
+
+The [previous 2.5D screen](previews/shape-fit-2-5d.png) and the [new active phone course](previews/shape-fit-3d-active.webp), [gold Star fit](previews/shape-fit-3d-star.webp), [Flow environment](previews/shape-fit-3d-flow.webp), and [Overdrive after 25 real gate fits](previews/shape-fit-3d-overdrive.webp) are captured from automated desktop Chromium at a 390 × 844 viewport on PR #635 head `344b73586d353f4359a881186703fd01e60ae186`. These are browser captures, not physical iPhone evidence. The 320 × 568, 440 × 956 and landscape layouts were also inspected in that browser run. Audio quality, battery use and sustained frame rate still require a real device.
+
 ## Performance and release
 
 | Requirement | Status | Evidence or next action |
@@ -171,7 +175,7 @@ These rows split the combined phase rows into individual review decisions. An Im
 | No accidental page scroll | Implemented | `touch-action:none` in course |
 | No accidental double input | Implemented | Primary-pointer and key repeat guards |
 | iPhone safe areas | Implemented | Existing dock uses safe-area inset |
-| Phone-size range | Pending | 320, 390, 440 and landscape captures awaiting exact-head CI |
+| Phone-size range | Verified | 320, 390, 440 and landscape Chromium captures; physical iPhone remains separate |
 | Alternative controls | Implemented | Every gesture has a button/key |
 | Reduced motion | Implemented | Cosmetic bob, parallax and particles disabled; browser check pending |
 | Instructions without permanent obstruction | Implemented | Compact bottom coaching strip; inspect on 320px |
@@ -207,15 +211,15 @@ These rows split the combined phase rows into individual review decisions. An Im
 | Background pause and safe resume | Implemented | Shared visibility/pause hooks, exact-head browser QA pending |
 | First-time guest run | Pending | Exact-head browser test and visual review |
 | Every shape and rotation | Verified | Complete geometry × 4×4×4 Euler parity test |
-| Correct and incorrect fits | Pending | Browser input/three-life tests |
+| Correct and incorrect fits | Verified | Chromium geometric rotation/switch/collision and three-life/replay tests on seventh head |
 | Generated obstacle solvability | Verified | 50,000 gate samples, rotated/moving arrival solutions |
 | Touch responsiveness | Pending | Mobile WebKit plus physical iPhone |
-| Keyboard controls | Pending | Browser input test |
+| Keyboard controls | Verified | Space, arrows and rotation in Chromium test |
 | Pause, quit and replay | Pending | Browser regression and real-device review |
 | Score, streak and reward settlement | Pending | Browser result contract and production signed-in check |
 | Mobile and reduced-motion visuals | Pending | Screenshot artifact review |
 | Extended-game performance | Pending | Browser and hardware timing |
-| Before-and-after captures | Pending | Existing `docs/previews/shape-fit-2-5d.png` is before; persist reviewed after captures |
-| Early and advanced gameplay captures | Pending | Browser fixture screenshots awaiting exact-head CI |
+| Before-and-after captures | Verified | Previous screen and active phone course above; captured from automated browser |
+| Early and advanced gameplay captures | Verified | Star, Flow and Overdrive at 25 cleared gates above |
 | Automated browser vs physical iPhone distinction | Verified | Separate gates tracked here; no hardware claim |
 | Protected merge and exact live deployment | Pending | Remains draft until all gates pass |
