@@ -15,3 +15,7 @@ Next: reconcile exact-head checks, merge eligibility, authoritative Pages, and p
 ## CI progress — same exact head
 
 Seven of eight applicable PR workflows completed successfully, including native simulator, Neon Slice polish, Spuddy Turf, Safari clarity, Arcade trio, Memory, and Tower architecture. Core `Earnly automated tests` run 49143998217 has successful `simulation-and-contracts`; desktop Chromium and mobile WebKit shards 1–3 are still in progress. No retry or repair used. Do not merge until all four smoke jobs pass on the exact head and current rules/reviews/base are rechecked.
+
+## Exact-head gate passed — 2026-12-13
+
+PR #634 remains non-draft, same repository, mergeable/clean at exact head `f304a1561dca46b8f69bff6f9269a066ea4ec6c7` and base/main `7f1fe4bb270ce6e9d209ff09aa42958275bbee6e`. All eight applicable PR workflows and all 19 check jobs succeeded on first attempt, including native simulator, Neon Slice QA, desktop Chromium, and all three mobile WebKit smoke shards. Active main ruleset 28564909 requires five core checks (all successful), zero approving reviews, no bypass actors; no review was requested or submitted. No retry or repair used. Next: immediately refetch PR/main and merge normally with expected head; then verify exact-main QA, authoritative Pages, and public art/play.
