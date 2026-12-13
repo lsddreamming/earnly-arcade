@@ -99,10 +99,13 @@ test('Shape Fit 3D fits phones and landscape, advances stages and exposes contro
     for(const b of boxes.filter(x=>x.q.includes('button'))){expect(b.w).toBeGreaterThanOrEqual(44);expect(b.h).toBeGreaterThanOrEqual(44);}
     await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-'+size.width+'.png')});
   }
+  await page.setViewportSize({width:390,height:844});
   await page.getByRole('button',{name:/Resume/}).click();
-  await page.clock.runFor(1800);
+  await page.clock.runFor(3200);
   await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-active.png')});
-  await page.clock.runFor(32200);
+  await page.clock.runFor(10200);
+  await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-star.png')});
+  await page.clock.runFor(20600);
   await expect(page.locator('.gate-game')).toHaveAttribute('data-stage','1');
   await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-flow.png')});
   await page.locator('#earnlyPauseButton').click();
@@ -143,7 +146,11 @@ test('Shape Fit 3D renders Overdrive after repeated real fits in an accelerated 
     };
   }});
   for(let score=0;score<25;score++){
-    if(score>=5&&score%3===0)await page.getByRole('button',{name:/Switch shape/}).click();
+    if(score>=5&&score%3===0){
+      await expect.poll(async()=>{await page.clock.runFor(50);return page.locator('.gate-game').getAttribute('data-shape');}).toBe('Star');
+      await page.getByRole('button',{name:/Switch shape/}).click();
+      await expect(page.locator('.gate-game')).toHaveAttribute('data-shape','Bar');
+    }
     let observed=Number(await page.locator('#score').textContent());
     for(let wait=0;observed===score&&wait<19;wait++){
       await page.clock.runFor(wait===0?900:100);
