@@ -1,0 +1,5 @@
+# Watchdog schedule repair post-merge gate — 2026-12-13 08:36 CST
+
+PR #633 merged normally with exact expected head `dc6443d4cd75b9c85710e1b6e0f4afb410c14cd6` into verified current `main` `7f1fe4bb270ce6e9d209ff09aa42958275bbee6e`. Exact-head watchdog audit and all eight applicable PR workflows / 19 jobs passed. No bypass. Exact-main push QA is now running (core 49122276319 and six applicable game/smoke workflows). No Pages publication, live check, real scheduled audit or event-worker recovery is claimed yet.
+
+Next: require every applicable exact-main job; correlate successful Pages publish to this exact merge SHA, then perform read-only public site/guest play checks. Observe a `schedule`-event watchdog audit on current main after the cron offset, and independently verify event-worker wake/recovery when a legitimate eligible PR exists. Do not manufacture an event, repeat manual dispatch, or close the watchdog operational gate based only on this merge. Preserve accounts, economy, hidden Studio/Realms, native release gates and all protection rules.
