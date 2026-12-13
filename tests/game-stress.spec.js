@@ -3,25 +3,17 @@ const { test, expect } = require('@playwright/test');
 function rng(seed){let s=seed>>>0;return()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296}}
 
 const shapeRules=require('../shape-fit-rules.js');
-function silhouette(cells){
- const views=[];let points=cells.map(p=>p.slice());
- for(let n=0;n<4;n++){
-  const x=Math.min(...points.map(p=>p[0])),y=Math.min(...points.map(p=>p[1]));
-  views.push(points.map(p=>[p[0]-x,p[1]-y].join(',')).sort().join(';'));
-  points=points.map(([a,b])=>[-b,a]);
- }
- return views.sort()[0];
-}
-test('Shape Fit: 50,000 production rounds always contain exactly one matching silhouette',()=>{
+test('Shape Fit: 50,000 generated gates remain solvable with a fair reaction window',()=>{
  const random=rng(203);let problem=null;
- for(let n=1;n<=50000;n++){
-  const round=shapeRules.round(n,random),target=silhouette(round.target.cells);
-  const count=n<=3?3:n<=7?4:n<=13?6:8;
-  const matches=round.choices.filter(s=>silhouette(s.cells)===target).length;
-  const unique=new Set(round.choices.map(s=>s.cells.map(p=>p.join(',')).sort().join(';'))).size;
-  if(!problem&&(round.choices.length!==count||matches!==1||unique!==count))problem={n,count,matches,unique};
+ for(let score=0;score<50000;score++){
+  const gate=shapeRules.gate(score,random),shape=shapeRules.shapes[gate.shapeIndex];
+  const arrival=(gate.distance-2.4)/gate.speed,solution=shapeRules.solutionAt(gate,arrival);
+  const valid=shapeRules.fits(shape,solution.rotation,solution.offset,shapeRules.shiftedOpening(gate,arrival));
+  const distinct=gate.opening.length<35;
+  const fair=(gate.distance-2.4)/gate.speed>=4.7;
+  if(!problem&&(!valid||!distinct||!fair))problem={score,valid,distinct,fair};
  }
- expect(problem,'first invalid Shape Fit round').toBeNull();
+ expect(problem,'first invalid Shape Fit gate').toBeNull();
 });
 
 const trafficEngine=require('../traffic-escape-engine.js');

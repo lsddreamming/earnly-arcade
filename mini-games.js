@@ -8,7 +8,7 @@
     mergeRush:{icon:'🔢',name:'Merge Rush',scoreLabel:'Score',secondaryLabel:'High Tile',help:'Make 64 in 48 swipes. Equal numbers merge. Clear targets to score.',reward:v=>Arcade.gameReward('mergeRush',v)},
     perfectDrop:{icon:'🎯',name:'Perfect Drop',scoreLabel:'Hits',secondaryLabel:'Level',help:'Tap to release the orb into green. Gold is a perfect landing. Three perfects charge Skyfire. Three misses end the run. Reach Level 5 at 20 hits.',reward:v=>Arcade.gameReward('perfectDrop',v)},
     spiralDrop:{icon:'🌀',name:'Spiral Drop',scoreLabel:'Rows',secondaryLabel:'Level',help:'Drag to steer the falling orb through each gap. Center three drops in a row for Flow. Use arrow keys on desktop.',reward:v=>Arcade.gameReward('spiralDrop',v)},
-    shapeFit:{icon:'🧠',name:'Shape Fit',scoreLabel:'Correct',secondaryLabel:'Streak',help:'The target can rotate. Find the same shape in a different direction before time runs out. Three mistakes ends the run.',reward:v=>Arcade.gameReward('shapeFit',v)},
+    shapeFit:{icon:'💠',name:'Shape Fit 3D: Gate Runner',scoreLabel:'Gates',secondaryLabel:'Streak',help:'Swipe to rotate your 3D shape. Move left or right to line up with the opening; switch shape when needed. Three collisions end the run.',reward:v=>Arcade.gameReward('shapeFit',v)},
     bounceRun:{icon:'⚪',name:'Bounce Run',scoreLabel:'Distance',secondaryLabel:'Cleared',help:'Tap anywhere to jump. Time each jump to clear the red obstacles.',reward:v=>Arcade.gameReward('bounceRun',v)},
     trafficEscape:{icon:'🚦',name:'Traffic Escape',scoreLabel:'Cars',secondaryLabel:'Level',help:'Tap only cars with a clear arrow path. Clear seven city districts before each timer runs out. Follow the arrows; three blocked taps end the run.',reward:v=>Arcade.gameReward('trafficEscape',v)}
   };
@@ -292,96 +292,7 @@
   }
 
   function makeShapeFit() {
-    let score=0, streak=0, lives=3, alive=false, locked=false, timer=null;
-    let timeLeft=0, roundNo=0, bestStreak=0, lastStage='', current=null, lastTick=0;
-    const wrap=document.createElement('div'); wrap.className='fit-wrap';
-    wrap.innerHTML='<div class="fit-title"><div class="fit-stage"><strong></strong><small></small></div><div class="fit-clock"><span></span><i><b></b></i></div></div><div class="fit-target-stage"><span class="fit-kicker">MATCH THIS SHAPE</span><div class="fit-shape" role="img"></div><span class="fit-next-goal"></span></div><div class="fit-hint" aria-live="polite"></div><div class="fit-answers" role="group" aria-label="Shape choices"></div>';
-    surface.replaceChildren(wrap);
-    const title=wrap.querySelector('.fit-title'),target=wrap.querySelector('.fit-shape');
-    const hint=wrap.querySelector('.fit-hint'),answers=wrap.querySelector('.fit-answers');
-    const goal=wrap.querySelector('.fit-next-goal');
-    function drawShape(shape, host, cellClass) {
-      host.replaceChildren();
-      for(let y=0;y<4;y++) for(let x=0;x<4;x++) {
-        const cell=document.createElement('span');
-        cell.className=cellClass+(shape.cells.some(([cx,cy])=>cx===x&&cy===y)?' on':'');
-        host.append(cell);
-      }
-    }
-    function stopTimer(){if(timer!==null){clearInterval(timer);timer=null;}}
-    function header() {
-      title.querySelector('strong').textContent=current.stage;
-      title.querySelector('small').textContent='Round '+roundNo+' · '+lives+' of 3 lives';
-      title.querySelector('.fit-clock span').textContent=(Math.max(0,timeLeft)/1000).toFixed(1)+'s';
-      title.querySelector('.fit-clock b').style.width=Math.max(0,Math.min(100,timeLeft/current.duration*100))+'%';
-      title.classList.toggle('urgent',timeLeft<=1800);
-      goal.textContent='Next goal: '+ShapeFitRules.nextGoal(score)+' matches';
-    }
-    function revealAnswer() {
-      for(const button of answers.children) {
-        button.disabled=true;
-        if(button.dataset.base===current.target.name) button.classList.add('correct');
-      }
-    }
-    function miss(message) {
-      if(locked||!alive)return;
-      locked=true;stopTimer();lives--;streak=0;revealAnswer();header();
-      wrap.classList.add('fit-miss');
-      hint.textContent=message+' · '+(lives ? lives+' '+(lives===1?'life':'lives')+' left' : 'Run complete');
-      Arcade.feedback('fail');ui(score,streak);
-      if(!lives) {
-        alive=false;
-        pauseAwareDelay(()=>finish(score,bestStreak,['🧠 Correct matches: '+score,'🔥 Best streak: '+bestStreak,'🎯 Round reached: '+roundNo,'Next goal: '+ShapeFitRules.nextGoal(score)+' matches.'],'Shape Fit Run Over'),650);
-      } else pauseAwareDelay(()=>{if(alive)round();},650);
-    }
-    function choose(shape, button) {
-      if(!alive||locked||miniPaused)return;
-      if(shape.name!==current.target.name) {button.classList.add('wrong');miss('Different shape');return;}
-      locked=true;stopTimer();score++;streak++;bestStreak=Math.max(bestStreak,streak);
-      revealAnswer();wrap.classList.add('fit-success');
-      hint.textContent=[5,10,20,35,50].includes(score)?score+' MATCHES!':streak>=5?streak+' in a row!':'Match!';
-      Arcade.feedback(streak>=5?'perfect':'match');ui(score,streak);header();
-      pauseAwareDelay(()=>{if(alive)round();},350);
-    }
-    function round() {
-      stopTimer();locked=false;roundNo++;current=ShapeFitRules.round(roundNo);
-      if(lastStage&&current.stage!==lastStage)Arcade.feedback('perfect');
-      lastStage=current.stage;wrap.classList.remove('fit-success','fit-miss');
-      wrap.classList.toggle('many-choices',current.choices.length>4);
-      wrap.dataset.round=String(roundNo);wrap.dataset.choices=String(current.choices.length);
-      target.dataset.base=current.target.name;
-      target.setAttribute('aria-label','Target: '+current.target.name+' shape. Match its silhouette at any rotation.');
-      drawShape(current.target,target,'fit-dot');answers.replaceChildren();
-      current.choices.forEach((shape,index)=>{
-        const button=document.createElement('button');button.type='button';button.className='fit-answer';
-        button.dataset.base=shape.name;button.setAttribute('aria-label','Choose shape '+(index+1)+': '+shape.name);
-        button.setAttribute('aria-keyshortcuts',String(index+1));
-        const preview=document.createElement('span');preview.className='fit-answer-preview';preview.setAttribute('aria-hidden','true');
-        drawShape(shape,preview,'fit-preview-dot');
-        const label=document.createElement('small');label.textContent=(index+1)+(roundNo<4?' · '+shape.name:'');
-        button.append(preview,label);button.addEventListener('click',()=>choose(shape,button));answers.append(button);
-      });
-      timeLeft=current.duration;lastTick=performance.now();header();
-      hint.textContent=roundNo<4?'Match the raised blocks · tap a choice':'Same shape, any rotation · tap a choice';
-      timer=setInterval(()=>{
-        const now=performance.now();
-        if(miniPaused){lastTick=now;return;}
-        timeLeft=Math.max(0,timeLeft-Math.max(0,now-lastTick));lastTick=now;header();
-        if(timeLeft<=0)miss('Time’s up');
-      },100);
-    }
-    const onKey=event=>{
-      if(!alive||locked||miniPaused||event.repeat||event.altKey||event.ctrlKey||event.metaKey)return;
-      if(event.target?.closest?.('input,textarea,select,dialog,.modal-backdrop'))return;
-      const index=Number(event.key)-1;
-      if(/^[1-8]$/.test(event.key)&&index<answers.children.length){event.preventDefault();answers.children[index].click();}
-    };
-    document.addEventListener('keydown',onKey);
-    return {
-      start(){score=0;streak=0;bestStreak=0;lives=3;roundNo=0;lastStage='';alive=true;locked=false;ui(0,0);round();},
-      adjustPauseTime(){lastTick=performance.now();},
-      stop(){alive=false;locked=true;stopTimer();document.removeEventListener('keydown',onKey);}
-    };
+    return ShapeFitGame.create({surface,ui,finish,isPaused:()=>miniPaused});
   }
 
   function makeBounceRun() {

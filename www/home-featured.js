@@ -143,10 +143,10 @@
   },
   {
     "key": "shapeFit",
-    "name": "Shape Fit",
+    "name": "Shape Fit 3D",
     "href": "mini.html?game=shapeFit",
-    "icon": "🧠",
-    "description": "Find the matching silhouette"
+    "icon": "💠",
+    "description": "Rotate and fit through 3D gates"
   },
   {
     "key": "bounceRun",
