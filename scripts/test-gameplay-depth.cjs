@@ -23,6 +23,15 @@ test('Shape Fit 3D gates are geometric, solvable and bounded',()=>{
   assert.deepEqual([0,5,13,24,38].map(rules.nextGoal),[5,13,24,38,53]);
   assert.equal(JSON.stringify(rules.shapes),original);
 });
+test('Shape Fit WebGL Euler rotation matches the collision lattice',async()=>{
+  const THREE=await import('../realms-three.js');
+  for(const shape of rules.shapes)for(let x=0;x<4;x++)for(let y=0;y<4;y++)for(let z=0;z<4;z++){
+    const euler=new THREE.Euler(x*Math.PI/2,y*Math.PI/2,z*Math.PI/2,'ZYX');
+    const rendered=shape.cells.map(cell=>new THREE.Vector3(...cell).applyEuler(euler).toArray().map(Math.round).join(',')).sort();
+    const collision=rules.orient(shape.cells,[x,y,z]).map(cell=>cell.join(',')).sort();
+    assert.deepEqual(rendered,collision,shape.name+' '+[x,y,z]);
+  }
+});
 
 const html=fs.readFileSync('lanerunner.html','utf8');
 function steering(){

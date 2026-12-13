@@ -103,6 +103,27 @@ test('Shape Fit 3D fits phones and landscape, advances stages and exposes contro
   await page.screenshot({path:test.info().outputPath('shape-fit-3d-flow.png')});
   expect(errors).toEqual([]);
 });
+test('Shape Fit 3D uses actual rotation and shape geometry rather than answer choices',async({page})=>{
+  test.setTimeout(90000);
+  await page.addInitScript(()=>{Math.random=()=>.5;});
+  const errors=await open(page,'/mini.html?game=shapeFit');
+  await expect(page.locator('.gate-game')).toHaveAttribute('data-shape','Corner');
+  await page.getByRole('button',{name:'Rotate clockwise'}).click();
+  await page.clock.runFor(5600);
+  await expect(page.locator('#score')).toHaveText('1');
+  await expect(page.locator('.gate-lives')).toHaveAttribute('aria-label','3 lives left');
+  const canvas=page.locator('.gate-canvas'),box=await canvas.boundingBox();
+  await page.mouse.move(box.x+box.width*.3,box.y+box.height*.55);
+  await page.mouse.down();await page.mouse.move(box.x+box.width*.65,box.y+box.height*.55,{steps:4});await page.mouse.up();
+  await page.clock.runFor(5600);
+  await expect(page.locator('#score')).toHaveText('2');
+  await page.evaluate(()=>document.activeElement?.blur());
+  await page.keyboard.press('Space');
+  await expect(page.locator('.gate-game')).not.toHaveAttribute('data-shape','Corner');
+  await page.clock.runFor(5600);
+  await expect(page.locator('.gate-lives')).toHaveAttribute('aria-label','2 lives left');
+  expect(errors).toEqual([]);
+});
 test('Lane Runner perspective road and steering fit phones and landscape',async({page})=>{
   const errors=await open(page,'/lanerunner.html');
   await page.evaluate(()=>{obstacles=[{lane:0,y:180,speed:4,variant:2},{lane:2,y:300,speed:4,variant:3}];draw();});

@@ -22,8 +22,8 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | --- | --- | --- |
 | Actual WebGL 3D shapes, visible thick gate walls, runway and tunnel depth | Implemented | Existing licensed Three.js bundle; screenshots pending |
 | Metallic/glass surfaces, lit edges, shadows and reflections | Pending | Metallic materials and line edges are implemented; glass, shadows and reflections need visual polish |
-| Neon lighting, background machinery and distinct stage environments | Pending | Two lights and stage palette exist; add machinery and environment identity |
-| Cinematic camera transitions and wall destruction | Pending | Need bounded effect after visual review |
+| Neon lighting, background machinery and distinct stage environments | Implemented | Training pillars, city towers, factory pistons, station rings and energy hoops; screenshot review pending |
+| Cinematic camera transitions and wall destruction | Implemented | Brief passage zoom and outward gate fracture; visual review pending |
 | Particle effects and smooth shape transformation | Implemented | Reusable 16-particle burst and eased 3-axis transforms; visual review pending |
 | Blue/cyan/purple/emerald/gold palette; non-color obstacle contrast | Implemented | Shape outline and cutout shape identify each gate; inspect contrast |
 | Preserve visibility and responsiveness | Pending | Browser screenshot, frame timing and real-device review |
@@ -34,7 +34,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | --- | --- | --- |
 | Warm-Up slow, generous gates and first-run coaching | Implemented | 4.4 units/s; visible instructions; test comprehension |
 | Flow shape variety and off-center openings | Implemented | Begins at five cleared gates |
-| Rush moving openings, rotating walls and consecutive obstacles | Pending | Moving openings begin at 13; rotating walls and close sequences remain |
+| Rush moving openings, rotating walls and consecutive obstacles | Pending | Moving and physically rotating openings begin at 13; close sequences remain |
 | Overdrive complex three-dimensional shapes, multiple axes and fair speed | Implemented | 24+ gates; verify advanced play |
 | Endless Mastery procedural validated gates, capped challenge and best chasing | Implemented | 38+ gates, speed cap 12.5; extended play pending |
 | Gradual introduction of mechanics | Implemented | X/Y buttons appear by stage; validate tutorials |
@@ -44,7 +44,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | Requirement | Status | Evidence or next action |
 | --- | --- | --- |
 | Perfect fit, combos, success flash and brief collision feedback | Implemented | Cosmetic announcements; visual review pending |
-| Particles, near miss, milestone slow motion, personal best celebration | Pending | Particles and near-miss callout implemented; slow motion and best-specific celebration remain |
+| Particles, near miss, milestone slow motion, personal best celebration | Pending | Particles, near miss and one-time best announcement implemented; milestone slow motion remains |
 | Stage transition and more exciting streaks | Pending | Stage announcement exists; richer effects needed |
 | Preserve cosmetic-only effects | Verified | Existing score/reward function receives gates cleared only |
 
@@ -71,7 +71,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 
 | Requirement | Status | Evidence or next action |
 | --- | --- | --- |
-| Five distinct environments unlocked within a run | Pending | Five gate, fog and light palettes plus tunnel pillars; add stronger environment identity without purchase |
+| Five distinct environments unlocked within a run | Implemented | Five stages change fog, lights, gate materials and code-built scenery without purchase; inspect all |
 | Existing best, leaderboard and score compatibility | Implemented | One cleared gate = one prior correct match; verify live signed-in ranking |
 | Existing plays, Arcade Coins, auth, ads and server reward controls | Implemented | Reuses mini-game runner without changes to Earnly economy |
 | No fabricated ranking or reset progress | Verified | No migration or saved-score changes |
