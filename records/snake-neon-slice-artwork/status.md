@@ -31,3 +31,7 @@ Exact-main `Spuddy Turf QA` run 49147997163 failed in job 151188083717 before te
 ## Bounded transient recovery — 2026-12-13
 
 Reserved and dispatched the one allowed failed-job rerun for Spuddy Turf push run 49147997163. GitHub accepted the request; run is now attempt 2 on exact main `6447fdeedb591e2a10b9febb440fae043dc1a54b`, with only the previously failed Ubuntu 24.04 desktop job in progress and the two previously successful jobs retained. See `transient-rerun-49147997163.md`. This consumes the transient rerun slot. Core exact-main QA continues. Await both results and Pages; do not re-dispatch.
+
+## Exact-main QA passed — 2026-12-13
+
+For exact main `6447fdeedb591e2a10b9febb440fae043dc1a54b`, core push run 49147997166 completed successfully: simulation/contracts, desktop Chromium and all three mobile WebKit smoke shards passed. The six other applicable push QA workflows succeeded; Spuddy Turf run 49147997163 succeeded on its one bounded failed-job rerun after the external apt HTTP 403. Pages workflow_run 49151979976 started for the same merge SHA and remains in progress. Await its successful publish job, exact deployed SHA and post-deploy mobile WebKit, then verify public art and navigation/play before closing.
