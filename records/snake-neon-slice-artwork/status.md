@@ -23,3 +23,7 @@ PR #634 remains non-draft, same repository, mergeable/clean at exact head `f304a
 ## Protected merge — 2026-12-13
 
 PR #634 merged normally with expected head `f304a1561dca46b8f69bff6f9269a066ea4ec6c7` after fresh main/PR reconciliation. GitHub returned merge SHA `6447fdeedb591e2a10b9febb440fae043dc1a54b`; a fresh read confirms PR merged/closed and main exactly that SHA. Exact-main QA, authoritative Pages and live public card/play verification are pending. Do not repeat merge or deployment.
+
+## Main-QA release gate — 2026-12-13
+
+Exact-main `Spuddy Turf QA` run 49147997163 failed in job 151188083717 before tests because the Ubuntu runner received HTTP 403 from Microsoft's apt repository while Playwright installed browser dependencies. The other two Spuddy Turf jobs passed. Diagnosis and untouched recovery budget are recorded in `main-qa-infra-failure.md`. Core main QA run 49147997166 is still in progress; Pages has not published the artwork merge. Await the full main outcome, then use only a justified bounded failed-job rerun if no conflicting attempt exists. Artwork is not verified live.
