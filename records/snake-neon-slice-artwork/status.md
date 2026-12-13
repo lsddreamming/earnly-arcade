@@ -11,3 +11,7 @@ Checks: pending; inspect every applicable exact-head workflow and current branch
 Merge: pending.
 Deployment/live: pending. The current published site still has the old photos until PR #634 merges and Pages publishes.
 Next: reconcile exact-head checks, merge eligibility, authoritative Pages, and public cards/navigation/guest play. Do not duplicate this claim or the separate watchdog gate.
+
+## CI progress — same exact head
+
+Seven of eight applicable PR workflows completed successfully, including native simulator, Neon Slice polish, Spuddy Turf, Safari clarity, Arcade trio, Memory, and Tower architecture. Core `Earnly automated tests` run 49143998217 has successful `simulation-and-contracts`; desktop Chromium and mobile WebKit shards 1–3 are still in progress. No retry or repair used. Do not merge until all four smoke jobs pass on the exact head and current rules/reviews/base are rechecked.
