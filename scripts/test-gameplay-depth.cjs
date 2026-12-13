@@ -10,8 +10,11 @@ test('Shape Fit 3D gates are geometric, solvable and bounded',()=>{
     const g=rules.gate(score,random),shape=rules.shapes[g.shapeIndex];
     assert.equal(rules.fits(shape,g.rotation,g.offset,g.opening),true);
     assert.equal(rules.fits(shape,g.rotation,g.offset, rules.shiftedOpening(g,0)),true);
-    assert.ok(g.distance/g.speed>=4.1);
-    assert.ok(g.speed<=12.5);
+    const arrival=(g.distance-2.4)/g.speed,solution=rules.solutionAt(g,arrival);
+    assert.equal(rules.fits(shape,solution.rotation,solution.offset,rules.shiftedOpening(g,arrival)),true);
+    assert.ok(Math.abs(solution.offset)<=2);
+    assert.ok(g.distance/g.speed>=5.4);
+    assert.ok(g.speed<=5.8);
     assert.ok(g.opening.every(key=>{const [x,y]=key.split(',').map(Number);return x>=-3&&x<=3&&y>=-2&&y<=2;}));
     assert.ok(g.opening.length < 35);
   }

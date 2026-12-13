@@ -24,7 +24,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | Metallic/glass surfaces, lit edges, shadows and reflections | Pending | Metallic materials and line edges are implemented; glass, shadows and reflections need visual polish |
 | Neon lighting, background machinery and distinct stage environments | Pending | Two lights and stage palette exist; add machinery and environment identity |
 | Cinematic camera transitions and wall destruction | Pending | Need bounded effect after visual review |
-| Particle effects and smooth shape transformation | Pending | Shapes rotate in quarter turns; interpolate and pool visual effects |
+| Particle effects and smooth shape transformation | Implemented | Reusable 16-particle burst and eased 3-axis transforms; visual review pending |
 | Blue/cyan/purple/emerald/gold palette; non-color obstacle contrast | Implemented | Shape outline and cutout shape identify each gate; inspect contrast |
 | Preserve visibility and responsiveness | Pending | Browser screenshot, frame timing and real-device review |
 
@@ -44,7 +44,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 | Requirement | Status | Evidence or next action |
 | --- | --- | --- |
 | Perfect fit, combos, success flash and brief collision feedback | Implemented | Cosmetic announcements; visual review pending |
-| Particles, near miss, milestone slow motion, personal best celebration | Pending | Add without changing reward math |
+| Particles, near miss, milestone slow motion, personal best celebration | Pending | Particles and near-miss callout implemented; slow motion and best-specific celebration remain |
 | Stage transition and more exciting streaks | Pending | Stage announcement exists; richer effects needed |
 | Preserve cosmetic-only effects | Verified | Existing score/reward function receives gates cleared only |
 
@@ -52,7 +52,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 
 | Requirement | Status | Evidence or next action |
 | --- | --- | --- |
-| Original ambience and background music | Pending | No third-party or paid assets |
+| Original ambience and background music | Implemented | Quiet procedural melody starts after sound unlock; tune on hardware |
 | Rotate, switch, warning, fit, perfect, combo, collision and stage sounds | Implemented | Quiet generated tones; listen and tune on hardware |
 | Respect sound setting and haptic preference | Implemented | Existing `arcadeSound` preference and optional vibration; test native bridge |
 
@@ -71,7 +71,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 
 | Requirement | Status | Evidence or next action |
 | --- | --- | --- |
-| Five distinct environments unlocked within a run | Pending | Five gate palettes only; add scenery without purchase |
+| Five distinct environments unlocked within a run | Pending | Five gate, fog and light palettes plus tunnel pillars; add stronger environment identity without purchase |
 | Existing best, leaderboard and score compatibility | Implemented | One cleared gate = one prior correct match; verify live signed-in ranking |
 | Existing plays, Arcade Coins, auth, ads and server reward controls | Implemented | Reuses mini-game runner without changes to Earnly economy |
 | No fabricated ranking or reset progress | Verified | No migration or saved-score changes |
@@ -81,7 +81,7 @@ Status terms: **Pending** has not been delivered, **Implemented** is in the bran
 
 | Requirement | Status | Evidence or next action |
 | --- | --- | --- |
-| 60 FPS modern iPhone target and adaptive quality | Pending | Pixel-ratio adjustment implemented; measure on device, pool geometry |
+| 60 FPS modern iPhone target and adaptive quality | Pending | Adaptive pixel ratio and particle pooling implemented; measure on device and pool wall geometry |
 | Long-run stability, low battery, no leaks/loading delays | Pending | Inspect extended run; dispose GPU resources on result/replay |
 | Pause on background and resume safely | Implemented | Existing mini-game pause hook; browser check pending |
 | Root/`www` parity | Verified | Files copied and `scripts/test-gameplay-depth.cjs` equality check |

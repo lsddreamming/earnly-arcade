@@ -7,9 +7,10 @@ test('Shape Fit: 50,000 generated gates remain solvable with a fair reaction win
  const random=rng(203);let problem=null;
  for(let score=0;score<50000;score++){
   const gate=shapeRules.gate(score,random),shape=shapeRules.shapes[gate.shapeIndex];
-  const valid=shapeRules.fits(shape,gate.rotation,gate.offset,gate.opening);
+  const arrival=(gate.distance-2.4)/gate.speed,solution=shapeRules.solutionAt(gate,arrival);
+  const valid=shapeRules.fits(shape,solution.rotation,solution.offset,shapeRules.shiftedOpening(gate,arrival));
   const distinct=gate.opening.length<35;
-  const fair=gate.distance/gate.speed>=4.1;
+  const fair=gate.distance/gate.speed>=5.4;
   if(!problem&&(!valid||!distinct||!fair))problem={score,valid,distinct,fair};
  }
  expect(problem,'first invalid Shape Fit gate').toBeNull();

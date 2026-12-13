@@ -57,7 +57,7 @@ const Arcade = (() => {
     mergeRush: 'Merge Rush',
     perfectDrop: 'Perfect Drop',
     spiralDrop: 'Spiral Drop',
-    shapeFit: 'Shape Fit',
+    shapeFit: 'Shape Fit 3D',
     bounceRun: 'Bounce Run',
     trafficEscape: 'Traffic Escape',
     starDefender: 'Star Defender',

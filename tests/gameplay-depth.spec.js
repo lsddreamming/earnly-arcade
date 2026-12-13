@@ -24,6 +24,7 @@ async function checkFits(page,selectors){
 
 for(const prefix of ['/','/www/']){
   test('Shape Fit 3D pauses on background, counts three collisions and replays '+prefix,async({page})=>{
+    test.setTimeout(90000);
     await page.addInitScript(()=>{Math.random=()=>.999999;});
     const errors=await open(page,prefix+'mini.html?game=shapeFit');
     await expect(page.locator('.gate-canvas')).toBeVisible();
@@ -36,7 +37,7 @@ for(const prefix of ['/','/www/']){
     await page.evaluate(()=>document.dispatchEvent(new Event('pause')));
     await expect(page.locator('body')).toHaveClass(/earnly-game-paused/);
     await page.getByRole('button',{name:/Resume/}).click();
-    await page.clock.runFor(18500);
+    await page.clock.runFor(21500);
     await expect(page.locator('dialog.game-result-dialog')).toBeVisible();
     await expect(page.locator('#score')).toHaveText('0');
     await expect(page.locator('#plays')).toHaveText('2');
@@ -83,6 +84,7 @@ for(const prefix of ['/','/www/']){
 }
 
 test('Shape Fit 3D fits phones and landscape, advances stages and exposes controls',async({page})=>{
+  test.setTimeout(90000);
   await page.addInitScript(()=>{Math.random=()=>0;});
   const errors=await open(page,'/mini.html?game=shapeFit');
   await expect(page.locator('.gate-game')).toHaveAttribute('data-stage','0');
@@ -95,7 +97,7 @@ test('Shape Fit 3D fits phones and landscape, advances stages and exposes contro
     await page.screenshot({path:test.info().outputPath('shape-fit-3d-'+size.width+'.png')});
   }
   await page.getByRole('button',{name:/Resume/}).click();
-  await page.clock.runFor(28600);
+  await page.clock.runFor(34000);
   await expect(page.locator('.gate-game')).toHaveAttribute('data-stage','1');
   await page.locator('#earnlyPauseButton').click();
   await page.screenshot({path:test.info().outputPath('shape-fit-3d-flow.png')});
