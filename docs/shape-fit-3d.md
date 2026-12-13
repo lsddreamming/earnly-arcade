@@ -86,6 +86,7 @@ The [previous 2.5D screen](previews/shape-fit-2-5d.png) and the [new active phon
 | Requirement | Status | Evidence or next action |
 | --- | --- | --- |
 | 60 FPS modern iPhone target and adaptive quality | Pending | Adaptive pixel ratio and particle pooling implemented; measure on device and pool wall geometry |
+| Playable low-graphics path if WebGL is unavailable | Implemented | Canvas 2D perspective keeps the same geometric fit rules, controls and settlement; mobile WebKit regression pending |
 | Long-run stability, low battery, no leaks/loading delays | Pending | Inspect extended run; dispose GPU resources on result/replay |
 | Pause on background and resume safely | Implemented | Existing mini-game pause hook; browser check pending |
 | Root/`www` parity | Verified | Files copied and `scripts/test-gameplay-depth.cjs` equality check |

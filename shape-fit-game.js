@@ -5,12 +5,12 @@
     const host=document.createElement('div');host.className='gate-game';
     host.innerHTML='<canvas class="gate-canvas" aria-label="Three dimensional gate course"></canvas><div class="gate-overlay"><div class="gate-top"><span class="gate-stage"></span><span class="gate-lives"></span><span class="gate-best"></span></div><div class="gate-callout" aria-live="polite"></div><div class="gate-instruction"></div><div class="gate-bottom"><button type="button" data-action="left" aria-label="Move left">◀</button><button type="button" data-action="z" aria-label="Rotate clockwise">⟳</button><button type="button" data-action="switch" aria-label="Switch shape">SHAPE</button><button type="button" data-action="x" aria-label="Tilt shape">⤴</button><button type="button" data-action="y" aria-label="Roll shape">⤹</button><button type="button" data-action="right" aria-label="Move right">▶</button></div></div>';
     surface.replaceChildren(host);
-    const canvas=host.querySelector('canvas'),stageEl=host.querySelector('.gate-stage'),livesEl=host.querySelector('.gate-lives'),bestEl=host.querySelector('.gate-best');
+    let canvas=host.querySelector('canvas');const stageEl=host.querySelector('.gate-stage'),livesEl=host.querySelector('.gate-lives'),bestEl=host.querySelector('.gate-best');
     const callout=host.querySelector('.gate-callout'),instruction=host.querySelector('.gate-instruction');
     const switchButton=host.querySelector('[data-action="switch"]');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     let alive=false,gate=null,score=0,streak=0,bestStreak=0,lives=3,shapeIndex=0,rotation=[0,0,0],offset=0,celebratedBest=false,tutorialStep=0,tutorialDone=false;
-    let renderer=null,scene=null,camera=null,THREE=null,player=null,wall=null,road=null,environment=null,lights=null,raf=0,previous=0,age=0,distance=0,lock=0,notice=0,particles=[],viewWidth=0,viewHeight=0,quality=1,visualRotation=[0,0,0];
+    let renderer=null,scene=null,camera=null,THREE=null,player=null,wall=null,road=null,environment=null,lights=null,fallback=null,raf=0,previous=0,age=0,distance=0,lock=0,notice=0,particles=[],viewWidth=0,viewHeight=0,quality=1,visualRotation=[0,0,0];
     let audio=null,lastWarning=false,pointer=null,completionTimer=0,stopped=false,frameTime=0,frames=0,musicTimer=0,beat=0,passing=false,hum=null,humGain=null,pauseRendered=false;
     function tone(kind){
       if(localStorage.getItem('arcadeSound')==='off')return;
@@ -78,7 +78,7 @@
       const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);group.add(mesh);return mesh;
     }
     function makePlayer(){
-      if(!THREE)return;
+      if(!THREE||!scene)return;
       disposeGroup(player);player=new THREE.Group();
       const cells=R.shapes[shapeIndex].cells;
       const face=new THREE.MeshPhysicalMaterial({color:shapeIndex===6?0xffca38:shapeIndex%2?0x62edc4:0x56cfff,metalness:shapeIndex===6?.22:.48,roughness:.16,clearcoat:1,clearcoatRoughness:.06,emissive:shapeIndex===6?0xc06b0b:0x1065a0,emissiveIntensity:shapeIndex===6?.5:.4});
@@ -98,7 +98,7 @@
       player.position.set(offset*.78,0,2.4);scene.add(player);
     }
     function makeWall(){
-      if(!THREE)return;
+      if(!THREE||!scene)return;
       disposeGroup(wall);wall=new THREE.Group();
       const hole=new Set(R.shiftedOpening({...gate,rotating:false},age));
       const metal=new THREE.MeshPhysicalMaterial({color:[0x248fff,0x835fff,0x28b9b6,0xc05edc,0xf1a951][gate.level],metalness:.48,roughness:.2,clearcoat:.9,emissive:[0x064d91,0x4320a1,0x087d79,0x5b268c,0x98601f][gate.level],emissiveIntensity:.45});metal.userData.local=true;
@@ -126,7 +126,7 @@
       wall.position.z=-distance;wall.rotation.z=gate.rotating?Math.min(1,Math.max(0,(age-1.4)/.55))*Math.PI/2:0;scene.add(wall);
     }
     function makeEnvironment(){
-      if(!THREE)return;
+      if(!THREE||!scene)return;
       disposeGroup(environment);environment=new THREE.Group();
       environment.userData.level=gate.level;
       const base=material([0x17618d,0x25448c,0x41547a,0x344a85,0x73548d][gate.level]);
@@ -160,8 +160,62 @@
       }
       scene.add(environment);
     }
+    function renderFallback(){
+      if(!fallback||!gate)return;
+      const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,1.5);
+      if(!w||!h)return;
+      if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+        canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+      }
+      const c=fallback;c.setTransform(dpr,0,0,dpr,0,0);
+      const palettes=[['#102a54','#16cbf5'],['#281b53','#a770ff'],['#104044','#52eacb'],['#361949','#da78ff'],['#4b311c','#ffd27b']];
+      const [back,accent]=palettes[gate.level];
+      const sky=c.createLinearGradient(0,0,0,h);sky.addColorStop(0,back);sky.addColorStop(1,'#040b20');c.fillStyle=sky;c.fillRect(0,0,w,h);
+      const horizon=h*.35;c.fillStyle='#0c2548';c.beginPath();c.moveTo(w*.44,horizon);c.lineTo(w*.56,horizon);c.lineTo(w*.98,h);c.lineTo(w*.02,h);c.fill();
+      c.strokeStyle=accent;c.lineWidth=2;for(const side of [-1,1]){c.beginPath();c.moveTo(w/2+side*w*.06,horizon);c.lineTo(w/2+side*w*.48,h);c.stroke();}
+      for(let n=0;n<5;n++){
+        const z=(n*11+age*gate.speed)%55,p=z/55,spread=w*(.07+p*.38),y=h*(.35+p*.6);
+        c.globalAlpha=.2+p*.35;c.strokeStyle=accent;c.lineWidth=1+p*2;c.strokeRect(w/2-spread,y-spread*.52,spread*2,spread*1.04);
+      }
+      c.globalAlpha=1;
+      const closeness=Math.max(0,Math.min(1,(gate.distance-distance)/Math.max(1,gate.distance-2.4)));
+      const tile=Math.min(w*.125,w*(.047+closeness*.067)),cx=w/2,cy=h*(.46+closeness*.12);
+      const hole=new Set(R.shiftedOpening(gate,age));
+      const face=c.createLinearGradient(0,cy-tile*2.5,0,cy+tile*2.5);face.addColorStop(0,accent);face.addColorStop(1,back);
+      for(let y=-2;y<=2;y++)for(let x=-3;x<=3;x++){
+        if(hole.has(x+','+y))continue;
+        const px=cx+(x-.5)*tile,py=cy+(-y-.5)*tile;
+        c.fillStyle='#061b3a';c.fillRect(px+tile*.14,py-tile*.14,tile,tile);
+        c.fillStyle=face;c.fillRect(px,py,tile*.94,tile*.94);c.strokeStyle='#c7f8ff';c.lineWidth=Math.max(1,tile*.025);c.strokeRect(px,py,tile*.94,tile*.94);
+      }
+      c.strokeStyle=accent;c.lineWidth=3;c.strokeRect(cx-tile*3.65,cy-tile*2.65,tile*7.3,tile*5.3);
+      const cells=R.orient(R.shapes[shapeIndex].cells,rotation),size=Math.min(w*.1,h*.065),baseY=h*.74;
+      for(const [x,y] of cells){
+        const px=cx+(x+offset-.5)*size,py=baseY+(-y-.5)*size;
+        c.fillStyle='#183b57';c.fillRect(px+size*.12,py-size*.14,size,size);
+        c.fillStyle=shapeIndex===6?'#ffd44a':shapeIndex%2?'#59e6ba':'#47cfff';c.fillRect(px,py,size*.94,size*.94);
+        c.fillStyle='#ffffff45';c.fillRect(px+size*.16,py+size*.14,size*.48,size*.4);
+        c.strokeStyle=shapeIndex===6?'#fff1a5':'#d2fcff';c.lineWidth=2;c.strokeRect(px,py,size*.94,size*.94);
+      }
+    }
+    function activateFallback(){
+      if(!alive||stopped||fallback)return;
+      pointer=null;
+      if(THREE&&scene){
+        disposeGroup(wall);disposeGroup(player);disposeGroup(road);disposeGroup(environment);
+        if(particles.length){particles[0].mesh.geometry.dispose();particles[0].mesh.material.dispose();for(const p of particles)p.mesh.parent?.remove(p.mesh);particles=[];}
+      }
+      try{renderer?.dispose();renderer?.forceContextLoss();}catch{}
+      THREE=null;renderer=null;scene=null;
+      const next=document.createElement('canvas');next.className='gate-canvas';next.setAttribute('aria-label','Low graphics gate course');
+      canvas.removeEventListener('pointerdown',onPointerDown);canvas.removeEventListener('pointerup',onPointerUp);
+      canvas.replaceWith(next);canvas=next;
+      canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointerup',onPointerUp);
+      fallback=canvas.getContext('2d');host.classList.add('gate-fallback');
+      announce('LOW GRAPHICS MODE · FIT THROUGH THE GATE',2.8);renderFallback();
+    }
     function render(){
-      if(!renderer)return;
+      if(!renderer){renderFallback();return;}
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(w!==viewWidth||h!==viewHeight){
         viewWidth=w;viewHeight=h;renderer.setSize(w,h,false);
@@ -172,7 +226,7 @@
     function setup(three){
       if(!alive)return;
       THREE=three;
-      try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});}catch{host.classList.add('gate-no-webgl');announce('3D graphics unavailable on this device');return;}
+      try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});}catch{activateFallback();return;}
       quality=innerWidth<375?.85:1;renderer.setPixelRatio(Math.min(devicePixelRatio||1,quality===1?1.8:1.3));
       renderer.setClearColor(0x102a54);renderer.toneMapping=THREE.ACESFilmicToneMapping;
       scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x071833,.022);
@@ -324,7 +378,7 @@
       start(){
         try{tutorialDone=localStorage.getItem('shapeFit3dTutorialSeen')==='1';}catch{tutorialDone=false;}
         tutorialStep=0;stopped=false;alive=true;score=0;streak=0;bestStreak=0;lives=3;lock=0;passing=false;celebratedBest=false;setGate();announce('ROTATE TO FIT THROUGH THE GATE',2.8);
-        import('./realms-three.js').then(setup).catch(()=>{host.classList.add('gate-no-webgl');announce('3D graphics could not load');});
+        import('./realms-three.js').then(setup).catch(activateFallback);
         previous=performance.now();raf=requestAnimationFrame(tick);
       },
       adjustPauseTime(){previous=performance.now();pointer=null;},

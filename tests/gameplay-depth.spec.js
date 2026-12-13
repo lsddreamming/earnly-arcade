@@ -136,6 +136,29 @@ test('Shape Fit 3D uses actual rotation and shape geometry rather than answer ch
   await expect(page.locator('.gate-lives')).toHaveAttribute('aria-label','2 lives left');
   expect(errors).toEqual([]);
 });
+test('Shape Fit remains playable and settles its run when WebGL creation fails',async({page})=>{
+  test.setTimeout(90000);
+  await page.addInitScript(()=>{
+    Math.random=()=>.999999;
+    const getContext=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(kind,...args){
+      if(kind==='webgl'||kind==='webgl2'||kind==='experimental-webgl')return null;
+      return getContext.call(this,kind,...args);
+    };
+  });
+  const errors=await open(page,'/www/mini.html?game=shapeFit');
+  await expect(page.locator('.gate-fallback')).toBeVisible();
+  await expect(page.locator('.gate-canvas')).toHaveAttribute('aria-label','Low graphics gate course');
+  const pixel=await page.locator('.gate-canvas').evaluate(el=>[...el.getContext('2d').getImageData(10,10,1,1).data]);
+  expect(pixel[3]).toBe(255);
+  await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-fallback.png')});
+  await page.clock.runFor(21500);
+  await expect(page.locator('dialog.game-result-dialog')).toBeVisible();
+  await expect(page.locator('#score')).toHaveText('0');
+  await page.locator('dialog.game-result-dialog').getByRole('button',{name:/Play Again/}).click();
+  await expect(page.locator('.gate-fallback')).toBeVisible();
+  expect(errors).toEqual([]);
+});
 test('Shape Fit 3D renders Overdrive after repeated real fits in an accelerated visual fixture',async({page})=>{
   test.setTimeout(180000);
   const errors=await open(page,'/mini.html?game=shapeFit',{beforeStart:()=>{
