@@ -82,7 +82,9 @@ jobs:
                       and r.get("head_sha") == main]
           qa = next((r for r in relevant if r["name"] == "Earnly automated tests"
                      and r.get("event") == "push"), None)
-          pages = next((r for r in relevant if r["name"] == "Publish Earnly Pages after QA"), None)
+          pages = next((r for r in relevant if r["name"] == "Publish Earnly Pages after QA"
+                        and r.get("conclusion") == "success"), None) or next(
+              (r for r in relevant if r["name"] == "Publish Earnly Pages after QA"), None)
           deployments = request("deployments?environment=github-pages&per_page=1")
           deployment = deployments[0] if deployments else None
           deployment_status = "absent"
