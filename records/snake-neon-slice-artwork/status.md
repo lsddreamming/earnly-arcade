@@ -27,3 +27,7 @@ PR #634 merged normally with expected head `f304a1561dca46b8f69bff6f9269a066ea4e
 ## Main-QA release gate — 2026-12-13
 
 Exact-main `Spuddy Turf QA` run 49147997163 failed in job 151188083717 before tests because the Ubuntu runner received HTTP 403 from Microsoft's apt repository while Playwright installed browser dependencies. The other two Spuddy Turf jobs passed. Diagnosis and untouched recovery budget are recorded in `main-qa-infra-failure.md`. Core main QA run 49147997166 is still in progress; Pages has not published the artwork merge. Await the full main outcome, then use only a justified bounded failed-job rerun if no conflicting attempt exists. Artwork is not verified live.
+
+## Bounded transient recovery — 2026-12-13
+
+Reserved and dispatched the one allowed failed-job rerun for Spuddy Turf push run 49147997163. GitHub accepted the request; run is now attempt 2 on exact main `6447fdeedb591e2a10b9febb440fae043dc1a54b`, with only the previously failed Ubuntu 24.04 desktop job in progress and the two previously successful jobs retained. See `transient-rerun-49147997163.md`. This consumes the transient rerun slot. Core exact-main QA continues. Await both results and Pages; do not re-dispatch.
