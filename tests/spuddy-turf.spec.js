@@ -210,3 +210,52 @@ test('result label distinguishes the player cut count on phone layouts', async (
     }
   }
 });
+
+
+test('battle standings anchor the player while preserving true live rank on phones', async ({page}, info) => {
+  await page.addInitScript(() => {
+    let engine;
+    Object.defineProperty(window, 'SpuddyTurfEngine', {
+      get: () => engine,
+      set(api) {
+        engine=api;
+        const rank=api.rank;
+        api.rank=state => {
+          const ranked=rank(state);
+          if (location.search!=='?rank-anchor'||state.mode==='practice') return ranked;
+          const areas=window.__rankFixture==='second'
+            ? {1:4,2:5,3:3,4:2}
+            : {1:1.6,2:5.5,3:4.5,4:4.4};
+          return ranked.map(entry=>({...entry,area:areas[entry.id]})).sort((a,b)=>b.area-a.area||a.id-b.id);
+        };
+      }
+    });
+  });
+  for (const route of ['/spuddy-turf.html?rank-anchor','/www/spuddy-turf.html?rank-anchor']) {
+    for (const width of [320,390,440]) {
+      await page.setViewportSize({width,height:844});
+      await page.goto(route);
+      const ranks=page.locator('#ranks .rank');
+      await expect(ranks).toHaveCount(4);
+      await expect(ranks.first()).toHaveClass(/player/);
+      await expect(ranks.first()).toContainText('#4 You');
+      await expect(ranks.first()).toHaveAttribute('aria-label','You, rank 4 of 4, 1.6 percent');
+      await expect(ranks.nth(1)).toContainText('Mochi');
+      await expect(ranks.nth(1)).toHaveAttribute('aria-label','Mochi, rank 1 of 4, 5.5 percent');
+      await expect(ranks.nth(2)).toContainText('Blitz');
+      await expect(ranks.nth(3)).toContainText('Zippy');
+      await page.locator('[data-mode="practice"]').click();
+      await expect(ranks).toHaveCount(1);
+      await expect(ranks.first()).toContainText('You');
+      await expect(ranks.first()).not.toContainText('#1');
+      await expect(ranks.first()).toHaveAttribute('aria-label','You, 1.6 percent');
+      await page.evaluate(()=>{window.__rankFixture='second';});
+      await page.locator('[data-mode="classic"]').click();
+      await expect(ranks.first()).toContainText('#2 You');
+      await expect(ranks.first()).toHaveAttribute('aria-label','You, rank 2 of 4, 4.0 percent');
+      await expect(ranks.nth(1)).toContainText('Mochi');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if(route.startsWith('/spuddy-turf')&&width===390) await page.screenshot({path:info.outputPath('spuddy-turf-player-rank-anchor.png')});
+    }
+  }
+});
