@@ -9,7 +9,7 @@ html body.mini-shapeFit .gate-lives{color:#ff9bac;font-size:16px;white-space:now
 html body.mini-shapeFit .gate-callout{margin-top:12px;font-size:clamp(18px,5vw,27px);font-weight:1000;text-align:center;color:#d4ffff;min-height:34px;text-shadow:0 0 16px #17ceff,0 2px 4px #021022;transition:transform .18s}
 html body.mini-shapeFit .gate-success .gate-callout{color:#f9dd8b;transform:scale(1.1);text-shadow:0 0 20px #eebc47}
 html body.mini-shapeFit .gate-hit .gate-callout{color:#ffc6cf;text-shadow:0 0 16px #ef3872}
-html body.mini-shapeFit .gate-instruction{margin-top:auto;margin-bottom:5px;text-align:center;max-width:92%;font-weight:800;font-size:12px;line-height:1.3;padding:6px 9px;background:#061225d9;border:1px solid #60d9ff60;border-radius:9px}
+html body.mini-shapeFit .gate-instruction{position:absolute;top:104px;text-align:center;max-width:92%;font-weight:800;font-size:12px;line-height:1.3;padding:6px 9px;background:#061225d9;border:1px solid #60d9ff60;border-radius:9px}
 html body.mini-shapeFit .gate-bottom{display:flex;justify-content:center;width:100%;box-sizing:border-box;gap:5px;padding:2px 8px 11px;pointer-events:auto}
 html body.mini-shapeFit .gate-bottom button{appearance:none;color:#e3faff;background:linear-gradient(150deg,#1e688a,#142c5b);border:1px solid #8de3ff;border-radius:10px;min-width:44px;min-height:48px;flex:1;max-width:74px;font-size:17px;font-weight:900;box-shadow:inset 0 1px #e4fdff55,0 4px 0 #061227;touch-action:manipulation}
 html body.mini-shapeFit .gate-bottom button[data-action="switch"]{font-size:10px;line-height:1.1;white-space:normal;letter-spacing:.02em;flex:1.35;background:linear-gradient(150deg,#226e65,#20547d)}
