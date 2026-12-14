@@ -95,9 +95,13 @@ test('Shape Fit 3D fits phones and landscape, advances stages and exposes contro
   const course=await page.locator('.gate-canvas').boundingBox();
   const controls=await page.locator('.gate-bottom').boundingBox();
   expect(controls.y).toBeGreaterThan(course.y+course.height*.7);
-  const swipe=async(x1,x2)=>page.locator('.gate-canvas').evaluate((canvas,[from,to])=>{
-    for(const [event,x] of [['pointerdown',from],['pointerup',to]])canvas.dispatchEvent(new PointerEvent(event,{pointerId:1,isPrimary:true,clientX:x,clientY:320,bubbles:true,cancelable:true}));
-  },[x1,x2]);
+  const swipe=async(x1,x2)=>{
+    await page.locator('.gate-canvas').evaluate((canvas,[from,to])=>{
+      for(const [event,x] of [['pointerdown',from],['pointerup',to]])canvas.dispatchEvent(new PointerEvent(event,{pointerId:1,isPrimary:true,clientX:x,clientY:320,bubbles:true,cancelable:true}));
+    },[x1,x2]);
+    // The canvas fallback publishes alignment on its next animation frame.
+    await page.clock.runFor(50);
+  };
   await swipe(40,260);
   await expect(page.locator('.gate-game')).toHaveAttribute('data-aligned','false');
   await swipe(260,40);
