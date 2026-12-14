@@ -50,14 +50,25 @@ export function falProvider(key, transport=fetch, billingKey=key) {
       // fal defaults to the last 24 hours even when request_id is specified.
       // Leave jobs unresolved for manual review once the 90-day API window expires.
       if(requestIds.length>50 || requestIds.some(id=>!(/^[a-zA-Z0-9-]{1,128}$/).test(id)) ||
-        !Number.isFinite(oldest) || oldest>Date.now() || Date.now()-oldest>89*86400000)
+        !Number.isFinite(oldest) || oldest>Date.now() || Date.now()-oldest>88*86400000)
         throw Error('Billing window requires review');
-      const start=new Date(oldest-3600000).toISOString();
+      // Use whole-second ISO8601, then a date-only fallback for provider 400s.
+      // The fallback drops the request filter, so validate completeness before
+      // returning only the receipts we actually reserved.
+      const start=new Date(oldest-3600000).toISOString().replace(/\.\d{3}Z$/,'Z');
+      const options={headers:{...headers,Authorization:'Key '+billingKey}};
       const params=new URLSearchParams({request_id:requestIds.join(','),start});
-      const data=await json('https://api.fal.ai/v1/models/billing-events?'+params,
-        {headers:{...headers,Authorization:'Key '+billingKey}});
+      let data;
+      try { data=await json('https://api.fal.ai/v1/models/billing-events?'+params,options); }
+      catch(error) {
+        if(error.message!=='Provider HTTP 400')throw error;
+        const day=new Date(oldest-3600000).toISOString().slice(0,10);
+        const broad=new URLSearchParams({start:day});
+        data=await json('https://api.fal.ai/v1/models/billing-events?'+broad,options);
+      }
       if(!Array.isArray(data.billing_events)||data.has_more!==false)throw Error('Incomplete billing report');
-      return data.billing_events;
+      const wanted=new Set(requestIds);
+      return data.billing_events.filter(event=>wanted.has(event.request_id));
     },
     async result(job) {
       if(!/^[a-zA-Z0-9-]{1,128}$/.test(job.provider_request)) throw Error('Invalid receipt');
