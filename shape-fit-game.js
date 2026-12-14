@@ -3,15 +3,27 @@
   const R=root.ShapeFitRules;
   function create({surface,ui,finish,isPaused}){
     const host=document.createElement('div');host.className='gate-game';
-    host.innerHTML='<canvas class="gate-canvas" aria-label="Endless flying course through shape portals"></canvas><div class="gate-overlay"><div class="gate-top"><span class="gate-stage"></span><span class="gate-lives"></span><span class="gate-best"></span></div><div class="gate-callout" aria-live="polite"></div><div class="gate-instruction"></div><div class="gate-bottom"><button type="button" data-action="left" aria-label="Fly left">◀<small>LEFT</small></button><button type="button" data-action="z" aria-label="Rotate clockwise">⟳<small>TURN</small></button><button type="button" data-action="switch" aria-label="Switch shape">SHAPE</button><button type="button" data-action="x" aria-label="Tilt shape">⤴<small>TILT</small></button><button type="button" data-action="y" aria-label="Roll shape">⤹<small>ROLL</small></button><button type="button" data-action="right" aria-label="Fly right">▶<small>RIGHT</small></button></div></div>';
+    host.innerHTML=`<canvas class="gate-canvas" aria-label="Endless flying course through shape portals"></canvas>
+      <div class="gate-speed-lines" aria-hidden="true"></div>
+      <div class="gate-overlay">
+        <div class="gate-top"><span class="gate-stage"></span><span class="gate-lives"></span><span class="gate-best"></span></div>
+        <div class="gate-side gate-side-left"><div class="gate-panel"><small>FIT STREAK</small><strong class="gate-combo">0</strong><span class="gate-combo-label">Keep flying</span></div><div class="gate-panel gate-goal-panel"><small>NEXT ZONE</small><strong class="gate-goal">5</strong><span class="gate-goal-label">gates away</span><span class="gate-meter"><i class="gate-goal-meter"></i></span></div></div>
+        <div class="gate-side gate-side-right"><div class="gate-panel gate-fit-panel"><small>PORTAL FIT</small><strong class="gate-fit">ADJUST</strong><span class="gate-fit-detail">Line it up</span></div><div class="gate-panel"><small>FLIGHT LANE</small><strong class="gate-lane">CENTER</strong><span class="gate-meter"><i class="gate-approach-meter"></i></span><span class="gate-goal-label">Gate approaching</span></div></div>
+        <div class="gate-celebration" aria-hidden="true"><div class="gate-celebration-ring"></div><div class="gate-celebration-title"></div><div class="gate-celebration-sub"></div><div class="gate-confetti">${Array.from({length:18},(_,i)=>`<i style="--piece:${i};--angle:${i*20}deg"></i>`).join('')}</div></div>
+        <div class="gate-callout" aria-live="polite"></div><div class="gate-instruction"></div>
+        <div class="gate-bottom"><button type="button" data-action="left" aria-label="Fly left">◀<small>LEFT</small></button><button type="button" data-action="z" aria-label="Rotate clockwise">⟳<small>TURN</small></button><button type="button" data-action="switch" aria-label="Switch shape">SHAPE</button><button type="button" data-action="x" aria-label="Tilt shape">⤴<small>TILT</small></button><button type="button" data-action="y" aria-label="Roll shape">⤹<small>ROLL</small></button><button type="button" data-action="right" aria-label="Fly right">▶<small>RIGHT</small></button></div>
+      </div>`;
     surface.replaceChildren(host);
     let canvas=host.querySelector('canvas');const stageEl=host.querySelector('.gate-stage'),livesEl=host.querySelector('.gate-lives'),bestEl=host.querySelector('.gate-best');
     const callout=host.querySelector('.gate-callout'),instruction=host.querySelector('.gate-instruction');
+    const comboEl=host.querySelector('.gate-combo'),comboLabel=host.querySelector('.gate-combo-label'),goalEl=host.querySelector('.gate-goal'),goalMeter=host.querySelector('.gate-goal-meter');
+    const fitEl=host.querySelector('.gate-fit'),fitDetail=host.querySelector('.gate-fit-detail'),laneEl=host.querySelector('.gate-lane'),approachMeter=host.querySelector('.gate-approach-meter');
+    const celebration=host.querySelector('.gate-celebration'),celebrationTitle=host.querySelector('.gate-celebration-title'),celebrationSub=host.querySelector('.gate-celebration-sub');
     const switchButton=host.querySelector('[data-action="switch"]');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     let alive=false,gate=null,score=0,streak=0,bestStreak=0,lives=3,shapeIndex=0,rotation=[0,0,0],offset=0,celebratedBest=false,tutorialStep=0,tutorialDone=false;
     let renderer=null,scene=null,camera=null,THREE=null,player=null,wall=null,aim=null,road=null,environment=null,lights=null,fallback=null,raf=0,previous=0,age=0,distance=0,lock=0,notice=0,particles=[],viewWidth=0,viewHeight=0,quality=1,visualRotation=[0,0,0];
-    let audio=null,lastWarning=false,pointer=null,completionTimer=0,stopped=false,frameTime=0,frames=0,musicTimer=0,beat=0,passing=false,passElapsed=0,passTotal=.44,hum=null,humGain=null,pauseRendered=false,courseClock=0;
+    let audio=null,lastWarning=false,pointer=null,completionTimer=0,stopped=false,frameTime=0,frames=0,musicTimer=0,beat=0,passing=false,passElapsed=0,passTotal=.44,hum=null,humGain=null,pauseRendered=false,courseClock=0,celebrationTime=0;
     function tone(kind){
       if(localStorage.getItem('arcadeSound')==='off')return;
       try{
@@ -23,6 +35,12 @@
         osc.type=kind==='hit'?'sawtooth':'sine';osc.frequency.setValueAtTime(a,now);osc.frequency.exponentialRampToValueAtTime(Math.max(40,b),now+d);
         gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.035,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+d);
         osc.connect(gain).connect(audio.destination);osc.start(now);osc.stop(now+d+.02);
+        if(['pass','perfect','combo','stage'].includes(kind)){
+          const high=audio.createOscillator(),highGain=audio.createGain();high.type='triangle';
+          high.frequency.setValueAtTime(b*1.25,now+.08);high.frequency.exponentialRampToValueAtTime(b*1.6,now+d+.18);
+          highGain.gain.setValueAtTime(.0001,now+.08);highGain.gain.exponentialRampToValueAtTime(.018,now+.13);highGain.gain.exponentialRampToValueAtTime(.0001,now+d+.2);
+          high.connect(highGain).connect(audio.destination);high.start(now+.08);high.stop(now+d+.22);
+        }
         if(!musicTimer){
           hum=audio.createOscillator();humGain=audio.createGain();
           hum.type='sine';hum.frequency.value=110;humGain.gain.value=.0001;
@@ -48,6 +66,27 @@
     function haptic(ms){if(navigator.vibrate&&!reduced.matches)navigator.vibrate(ms);}
     function announce(text,seconds=1.2){callout.textContent=text;notice=seconds;}
     function best(){try{return Number(localStorage.getItem('shapeFitBest')||0)||0;}catch{return 0;}}
+    function flightHud(){
+      if(!gate)return;
+      const goal=R.nextGoal(score),previousGoal=score<5?0:score<13?5:score<24?13:score<38?24:38+Math.floor((score-38)/15)*15;
+      const set=(element,value)=>{if(element.textContent!==value)element.textContent=value;};
+      set(comboEl,String(streak));set(comboLabel,streak>=3?'FLOW COMBO':streak?'Gates in a row':'Keep flying');
+      if(goalEl.textContent!==String(goal-score)){
+        set(goalEl,String(goal-score));goalMeter.style.width=(Math.max(0,Math.min(1,(score-previousGoal)/(goal-previousGoal)))*100)+'%';
+      }
+      set(laneEl,offset<0?'LEFT':offset>0?'RIGHT':'CENTER');
+      approachMeter.style.width=(Math.max(0,Math.min(1,1-distance/gate.distance))*100)+'%';
+      const aligned=R.fits(R.shapes[shapeIndex],rotation,offset,R.shiftedOpening(gate,age));
+      const fit=aligned?'READY':'ADJUST';if(host.dataset.aligned!==(aligned?'true':'false'))host.dataset.aligned=aligned?'true':'false';
+      set(fitEl,fit);set(fitDetail,aligned?'Fly through!':'Line it up');
+    }
+    function celebrate(exact,newBest){
+      celebrationTitle.textContent=newBest?'NEW BEST!':exact?'PERFECT FIT!':'GATE CLEARED!';
+      celebrationSub.textContent=streak>=2?streak+' IN A ROW · KEEP FLYING':'FLY ON · NEXT PORTAL AHEAD';
+      celebrationTime=reduced.matches?.65:1.15;
+      celebration.classList.remove('gate-celebrate');void celebration.offsetWidth;
+      celebration.classList.add('gate-celebrate');host.classList.add('gate-celebrating');
+    }
     function header(){
       stageEl.textContent=gate.stage+' · Gate '+(score+1);
       livesEl.textContent='♥'.repeat(lives)+'♡'.repeat(3-lives);
@@ -62,6 +101,7 @@
       instruction.textContent=!tutorialDone&&score===0?(tutorialStep===0?'SWIPE LEFT / RIGHT TO FLY · TAP TURN TO FIT':'GOOD MOVE! match your silhouette to the opening'):gate.pair?'NEXT PORTAL · SHIFT ONE LANE':gate.level===0&&score<2?'Swipe to fly · TURN to rotate · SHAPE to morph':gate.moving?'MOVING OPENING · follow its path':gate.level>=3?'Turn, tilt and fly into the opening':'Match the glowing silhouette';
       host.querySelector('[data-action="x"]').hidden=gate.level<2;
       host.querySelector('[data-action="y"]').hidden=gate.level<3;
+      flightHud();
       ui(score,streak);
     }
     function disposeGroup(group){
@@ -282,7 +322,7 @@
       pointer=null;
       if(THREE&&scene){
         disposeGroup(wall);disposeGroup(player);disposeGroup(road);disposeGroup(environment);
-        if(particles.length){particles[0].mesh.geometry.dispose();particles[0].mesh.material.dispose();for(const p of particles)p.mesh.parent?.remove(p.mesh);particles=[];}
+        if(particles.length){particles[0].mesh.geometry.dispose();for(const p of particles){p.mesh.material.dispose();p.mesh.parent?.remove(p.mesh);}particles=[];}
       }
       try{renderer?.dispose();renderer?.forceContextLoss();}catch{}
       THREE=null;renderer=null;scene=null;
@@ -327,7 +367,7 @@
       scene.add(road);makePlayer();makeWall();makeEnvironment();render();
       if(!reduced.matches){
         const geo=new THREE.IcosahedronGeometry(.08,0),mat=new THREE.MeshBasicMaterial({color:0x83eaff});
-        for(let i=0;i<16;i++){const mesh=new THREE.Mesh(geo,mat);mesh.visible=false;scene.add(mesh);particles.push({mesh,life:0,vx:0,vy:0,vz:0});}
+        for(let i=0;i<28;i++){const mesh=new THREE.Mesh(geo,mat.clone());mesh.visible=false;scene.add(mesh);particles.push({mesh,life:0,vx:0,vy:0,vz:0});}
       }
     }
     function setGate(){
@@ -358,6 +398,7 @@
         switchButton.textContent='SHAPE · '+R.shapes[shapeIndex].name.toUpperCase();
         switchButton.setAttribute('aria-label','Switch shape, current '+R.shapes[shapeIndex].name);
       }
+      flightHud();
       tone(action==='switch'?'switch':'rotate');
       if(score===0&&!tutorialDone){tutorialStep=1;instruction.textContent='GOOD MOVE! match your silhouette to the portal';}
     }
@@ -373,6 +414,7 @@
         if([5,13,24,38].includes(score)||score>38&&score%15===0){lock=.7;passTotal=.7;}
         const newBest=score>best()&&!celebratedBest;celebratedBest ||= newBest;
         announce(newBest?'NEW PERSONAL BEST!':exact?'PERFECT FIT!':streak>=3?streak+' FIT COMBO!':'NICE FIT!');
+        celebrate(exact,newBest);
         host.classList.remove('gate-hit');host.classList.add('gate-success');
         tone(streak>=3&&streak%3===0?'combo':exact?'perfect':'pass');haptic(12);ui(score,streak);burst(0x83f9e5);passing=true;
       }else{
@@ -390,10 +432,10 @@
     function burst(color){
       if(!THREE||reduced.matches)return;
       for(let i=0;i<particles.length;i++){
-        const p=particles[i];p.life=.36+(i%4)*.07;p.mesh.visible=true;p.mesh.material.color.setHex(color);
+        const p=particles[i];p.life=.55+(i%5)*.09;p.mesh.visible=true;p.mesh.material.color.setHex(i%4===0?0xffe68a:color);
         p.mesh.position.set(offset*.78,0,1.6);
         const theta=(i/particles.length)*Math.PI*2;
-        p.vx=Math.cos(theta)*4;p.vy=Math.sin(theta)*4;p.vz=-2-(i%3);
+        p.vx=Math.cos(theta)*6;p.vy=Math.sin(theta)*5;p.vz=-2-(i%3);
       }
     }
     function tick(t){
@@ -404,6 +446,7 @@
       pauseRendered=false;
       if(renderer&&alive){frameTime+=delta;frames++;if(frameTime>3){if(frames/frameTime<42&&quality>.7){quality=.7;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.1));viewWidth=0;}frameTime=0;frames=0;}}
       courseClock+=delta;
+      if(celebrationTime>0){celebrationTime=Math.max(0,celebrationTime-delta);if(!celebrationTime){celebration.classList.remove('gate-celebrate');host.classList.remove('gate-celebrating');}}
       if(lock>0){
         passElapsed+=delta;
         lock=Math.max(0,lock-delta);
@@ -443,6 +486,7 @@
       }
       if(lights&&!reduced.matches)lights.intensity=42+Math.sin(t*.0018)*5;
       if(notice>0){notice=Math.max(0,notice-delta);if(!notice)callout.textContent='';}
+      flightHud();
       render();
     }
     function onPointerDown(e){if(e.isPrimary===false)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};}
@@ -467,15 +511,15 @@
     return {
       start(){
         try{tutorialDone=localStorage.getItem('shapeFit3dTutorialSeen')==='1';}catch{tutorialDone=false;}
-        tutorialStep=0;stopped=false;alive=true;score=0;streak=0;bestStreak=0;lives=3;lock=0;passing=false;courseClock=0;celebratedBest=false;setGate();announce('FLY THROUGH THE NEXT PORTAL',2.8);
+        tutorialStep=0;stopped=false;alive=true;score=0;streak=0;bestStreak=0;lives=3;lock=0;passing=false;courseClock=0;celebrationTime=0;celebration.classList.remove('gate-celebrate');host.classList.remove('gate-celebrating');celebratedBest=false;setGate();announce('FLY THROUGH THE NEXT PORTAL',2.8);
         import('./realms-three.js').then(setup).catch(activateFallback);
         previous=performance.now();raf=requestAnimationFrame(tick);
       },
       adjustPauseTime(){previous=performance.now();pointer=null;},
       stop(){
-        stopped=true;alive=false;lock=0;clearTimeout(completionTimer);clearInterval(musicTimer);musicTimer=0;cancelAnimationFrame(raf);pointer=null;
+        stopped=true;alive=false;lock=0;celebrationTime=0;celebration.classList.remove('gate-celebrate');host.classList.remove('gate-celebrating');clearTimeout(completionTimer);clearInterval(musicTimer);musicTimer=0;cancelAnimationFrame(raf);pointer=null;
         host.removeEventListener('click',click);canvas.removeEventListener('pointerdown',onPointerDown);canvas.removeEventListener('pointerup',onPointerUp);document.removeEventListener('keydown',keydown);window.removeEventListener('resize',render);
-        if(THREE){disposeGroup(wall);disposeGroup(player);disposeGroup(road);disposeGroup(environment);if(particles.length){particles[0].mesh.geometry.dispose();particles[0].mesh.material.dispose();for(const p of particles)p.mesh.parent?.remove(p.mesh);}renderer?.dispose();renderer?.forceContextLoss();}
+        if(THREE){disposeGroup(wall);disposeGroup(player);disposeGroup(road);disposeGroup(environment);if(particles.length){particles[0].mesh.geometry.dispose();for(const p of particles){p.mesh.material.dispose();p.mesh.parent?.remove(p.mesh);}}renderer?.dispose();renderer?.forceContextLoss();}
         try{hum?.stop();}catch{}hum=null;humGain=null;
         audio?.close().catch(()=>{});audio=null;
       }
