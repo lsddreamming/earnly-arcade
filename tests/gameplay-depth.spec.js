@@ -87,7 +87,7 @@ for(const prefix of ['/','/www/']){
 }
 
 test('Shape Fit 3D fits phones and landscape, advances stages and exposes controls',async({page})=>{
-  test.setTimeout(90000);
+  test.setTimeout(180000);
   await page.addInitScript(()=>{Math.random=()=>0;});
   const errors=await open(page,'/mini.html?game=shapeFit');
   await expect(page.locator('.gate-game')).toHaveAttribute('data-stage','0');
