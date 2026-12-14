@@ -1,0 +1,5 @@
+# Shape Fit continuous track: exact-main QA failure
+
+Merged PR #636 into main `3d4b8f422e80205f55ace9cccd342f10b77efc6f`. Main QA run 49205408533, desktop Chromium job 151372438186, failed on `tests/gameplay-depth.spec.js:109` twice after its in-test retry. The 90-second test timeout expired waiting for `.gate-game[data-stage="1"]`; observed `data-stage=""`. Other Shape Fit tests in that job passed, including collision/replay, rotation, fallback, and accelerated Overdrive. Mobile WebKit shards 1–3 and the overall run were still in progress at this evidence check. The six other exact-main QA workflows had passed.
+
+This file records diagnosis, not a repair claim or retry. Do not rerun this deterministic failure blindly or weaken the stage assertion. Fetch the complete run and artifacts, inspect whether the stage test is slow due to new renderer work or a real progression failure, and use the existing linked bounded recovery process only after checking for coordinator ownership. Keep the release gate open; do not mark deployment or live verification complete.
