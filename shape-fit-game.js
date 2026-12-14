@@ -3,7 +3,7 @@
   const R=root.ShapeFitRules;
   function create({surface,ui,finish,isPaused}){
     const host=document.createElement('div');host.className='gate-game';
-    host.innerHTML='<canvas class="gate-canvas" aria-label="Three dimensional gate course"></canvas><div class="gate-overlay"><div class="gate-top"><span class="gate-stage"></span><span class="gate-lives"></span><span class="gate-best"></span></div><div class="gate-callout" aria-live="polite"></div><div class="gate-instruction"></div><div class="gate-bottom"><button type="button" data-action="left" aria-label="Move left">◀</button><button type="button" data-action="z" aria-label="Rotate clockwise">⟳</button><button type="button" data-action="switch" aria-label="Switch shape">SHAPE</button><button type="button" data-action="x" aria-label="Tilt shape">⤴</button><button type="button" data-action="y" aria-label="Roll shape">⤹</button><button type="button" data-action="right" aria-label="Move right">▶</button></div></div>';
+    host.innerHTML='<canvas class="gate-canvas" aria-label="Endless flying course through shape portals"></canvas><div class="gate-overlay"><div class="gate-top"><span class="gate-stage"></span><span class="gate-lives"></span><span class="gate-best"></span></div><div class="gate-callout" aria-live="polite"></div><div class="gate-instruction"></div><div class="gate-bottom"><button type="button" data-action="left" aria-label="Fly left">◀<small>LEFT</small></button><button type="button" data-action="z" aria-label="Rotate clockwise">⟳<small>TURN</small></button><button type="button" data-action="switch" aria-label="Switch shape">SHAPE</button><button type="button" data-action="x" aria-label="Tilt shape">⤴<small>TILT</small></button><button type="button" data-action="y" aria-label="Roll shape">⤹<small>ROLL</small></button><button type="button" data-action="right" aria-label="Fly right">▶<small>RIGHT</small></button></div></div>';
     surface.replaceChildren(host);
     let canvas=host.querySelector('canvas');const stageEl=host.querySelector('.gate-stage'),livesEl=host.querySelector('.gate-lives'),bestEl=host.querySelector('.gate-best');
     const callout=host.querySelector('.gate-callout'),instruction=host.querySelector('.gate-instruction');
@@ -11,7 +11,7 @@
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     let alive=false,gate=null,score=0,streak=0,bestStreak=0,lives=3,shapeIndex=0,rotation=[0,0,0],offset=0,celebratedBest=false,tutorialStep=0,tutorialDone=false;
     let renderer=null,scene=null,camera=null,THREE=null,player=null,wall=null,aim=null,road=null,environment=null,lights=null,fallback=null,raf=0,previous=0,age=0,distance=0,lock=0,notice=0,particles=[],viewWidth=0,viewHeight=0,quality=1,visualRotation=[0,0,0];
-    let audio=null,lastWarning=false,pointer=null,completionTimer=0,stopped=false,frameTime=0,frames=0,musicTimer=0,beat=0,passing=false,hum=null,humGain=null,pauseRendered=false,courseClock=0;
+    let audio=null,lastWarning=false,pointer=null,completionTimer=0,stopped=false,frameTime=0,frames=0,musicTimer=0,beat=0,passing=false,passElapsed=0,passTotal=.44,hum=null,humGain=null,pauseRendered=false,courseClock=0;
     function tone(kind){
       if(localStorage.getItem('arcadeSound')==='off')return;
       try{
@@ -59,7 +59,7 @@
       host.dataset.shape=R.shapes[shapeIndex].name;
       switchButton.textContent='SHAPE · '+R.shapes[shapeIndex].name.toUpperCase();
       switchButton.setAttribute('aria-label','Switch shape, current '+R.shapes[shapeIndex].name);
-      instruction.textContent=!tutorialDone&&score===0?(tutorialStep===0?'TRY IT: swipe sideways or tap ⟳ to turn':'GOOD MOVE! align every block with the cutout'):gate.pair?'BACK-TO-BACK GATE · SHIFT ONE LANE':gate.level===0&&score<2?'Swipe to rotate · use arrows to align · SHAPE changes form':gate.moving?'MOVING OPENING · watch its path':gate.level>=3?'Rotate on any axis · align before impact':'Rotate and align with the opening';
+      instruction.textContent=!tutorialDone&&score===0?(tutorialStep===0?'SWIPE LEFT / RIGHT TO FLY · TAP TURN TO FIT':'GOOD MOVE! match your silhouette to the opening'):gate.pair?'NEXT PORTAL · SHIFT ONE LANE':gate.level===0&&score<2?'Swipe to fly · TURN to rotate · SHAPE to morph':gate.moving?'MOVING OPENING · follow its path':gate.level>=3?'Turn, tilt and fly into the opening':'Match the glowing silhouette';
       host.querySelector('[data-action="x"]').hidden=gate.level<2;
       host.querySelector('[data-action="y"]').hidden=gate.level<3;
       ui(score,streak);
@@ -77,6 +77,31 @@
     function block(group,x,y,z,w,h,d,mat){
       const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);group.add(mesh);return mesh;
     }
+    // Trace the perimeter of adjoining cells. A continuous aperture and a single
+    // flying silhouette read as a portal instead of a grid of Tetris bricks.
+    function contours(keys){
+      const occupied=new Set(keys),edges=new Map();
+      const add=(a,b)=>edges.set(a.join(','),b);
+      for(const key of occupied){
+        const [x,y]=key.split(',').map(Number);
+        if(!occupied.has(x+','+(y-1)))add([x-.5,y-.5],[x+.5,y-.5]);
+        if(!occupied.has((x+1)+','+y))add([x+.5,y-.5],[x+.5,y+.5]);
+        if(!occupied.has(x+','+(y+1)))add([x+.5,y+.5],[x-.5,y+.5]);
+        if(!occupied.has((x-1)+','+y))add([x-.5,y+.5],[x-.5,y-.5]);
+      }
+      const loops=[];
+      while(edges.size){
+        const start=edges.keys().next().value,loop=[];let point=start;
+        do{loop.push(point.split(',').map(Number));const next=edges.get(point);edges.delete(point);point=next?.join(',');}while(point&&point!==start&&edges.size);
+        if(loop.length>=3)loops.push(loop);
+      }
+      return loops;
+    }
+    function pathFromLoop(path,loop,scale=1){
+      path.moveTo(loop[0][0]*scale,loop[0][1]*scale);
+      for(let i=1;i<loop.length;i++)path.lineTo(loop[i][0]*scale,loop[i][1]*scale);
+      path.closePath();
+    }
     function makePlayer(){
       if(!THREE||!scene)return;
       disposeGroup(player);player=new THREE.Group();
@@ -85,14 +110,15 @@
       face.userData.local=true;
       const edge=new THREE.LineBasicMaterial({color:shapeIndex===6?0xffef9e:shapeIndex%2?0xc6ffe1:0xc5f8ff,transparent:true,opacity:1});edge.userData.local=true;
       const glass=new THREE.MeshPhysicalMaterial({color:shapeIndex===6?0xffe19a:0xb6f3ff,metalness:.08,roughness:.08,transparent:true,opacity:.38,clearcoat:1,emissive:shapeIndex===6?0x8d4400:0x126caa,emissiveIntensity:.2,depthWrite:false});glass.userData.local=true;
-      const glassPane=new THREE.PlaneGeometry(.42,.42);
-      const section=new THREE.Shape();
-      section.moveTo(-.3,-.3);section.lineTo(.3,-.3);section.lineTo(.3,.3);section.lineTo(-.3,.3);section.closePath();
-      const voxel=new THREE.ExtrudeGeometry(section,{depth:.58,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.065,bevelThickness:.065});
-      for(const [x,y,z] of cells){
-        const mesh=new THREE.Mesh(voxel,face);mesh.position.set(x*.78,y*.78,z*.78-.29);player.add(mesh);
-        mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(voxel,38),edge));
-        const pane=new THREE.Mesh(glassPane,glass);pane.position.set(0,0,.327);mesh.add(pane);
+      for(const depth of [...new Set(cells.map(cell=>cell[2]))]){
+        const layer=cells.filter(cell=>cell[2]===depth),loops=contours(layer.map(([x,y])=>x+','+y));
+        for(const loop of loops){
+          const section=new THREE.Shape();pathFromLoop(section,loop,.72);
+          const geometry=new THREE.ExtrudeGeometry(section,{depth:.46,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.055,bevelThickness:.055});
+          const mesh=new THREE.Mesh(geometry,face);mesh.position.z=depth*.78-.23;player.add(mesh);
+          const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry,35),edge);mesh.add(edges);
+          const glassFace=new THREE.Mesh(new THREE.ShapeGeometry(section),glass);glassFace.position.z=.52;mesh.add(glassFace);
+        }
       }
       player.rotation.order='ZYX';player.rotation.set(...visualRotation);
       player.position.set(offset*.78,0,2.4);scene.add(player);
@@ -105,23 +131,22 @@
       const border=material(0x041c37,0x0b4871);
       const rim=new THREE.LineBasicMaterial({color:0xbefbff,transparent:true,opacity:1});rim.userData.local=true;
       const neon=new THREE.MeshBasicMaterial({color:gate.level===4?0xffdf8b:0x78f7ff});neon.userData.local=true;
-      const tileGeometry=new THREE.BoxGeometry(.79,.79,.62),tileEdges=new THREE.EdgesGeometry(tileGeometry);
-      for(let y=-2;y<=2;y++)for(let x=-3;x<=3;x++){
-        if(hole.has(x+','+y))continue;
-        const mesh=new THREE.Mesh(tileGeometry,metal);mesh.position.set(x*.78,y*.78,0);wall.add(mesh);
-        if(Math.abs(x)<3&&Math.abs(y)<2)mesh.add(new THREE.LineSegments(tileEdges,rim));
+      const portal=new THREE.Shape();
+      portal.moveTo(-2.75,-2.05);portal.lineTo(2.75,-2.05);portal.lineTo(2.75,2.05);portal.lineTo(-2.75,2.05);portal.closePath();
+      for(const loop of contours(hole)){
+        const aperture=new THREE.Path();pathFromLoop(aperture,loop.slice().reverse(),.78);portal.holes.push(aperture);
       }
+      const slab=new THREE.Mesh(new THREE.ExtrudeGeometry(portal,{depth:.72,bevelEnabled:true,bevelSize:.035,bevelThickness:.035,bevelSegments:1}),metal);
+      slab.position.z=-.36;wall.add(slab);
       block(wall,0,2.4,0,5.7,.75,.9,border);
       block(wall,0,-2.4,0,5.7,.75,.9,border);
       block(wall,0,2.78,.5,5.7,.1,.12,neon);
       block(wall,0,-2.78,.5,5.7,.1,.12,neon);
       for(const x of [-2.72,2.72])block(wall,x,0,.5,.09,4.7,.12,neon);
-      for(const key of hole){
-        const [x,y]=key.split(',').map(Number);
-        if(!hole.has(x+','+(y+1)))block(wall,x*.78,(y+.5)*.78,.4,.73,.055,.07,neon);
-        if(!hole.has(x+','+(y-1)))block(wall,x*.78,(y-.5)*.78,.4,.73,.055,.07,neon);
-        if(!hole.has((x+1)+','+y))block(wall,(x+.5)*.78,y*.78,.4,.055,.73,.07,neon);
-        if(!hole.has((x-1)+','+y))block(wall,(x-.5)*.78,y*.78,.4,.055,.73,.07,neon);
+      for(const loop of contours(hole)){
+        const points=loop.map(([x,y])=>new THREE.Vector3(x*.78,y*.78,.48));points.push(points[0].clone());
+        const glow=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),rim);wall.add(glow);
+        const strip=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map(p=>p.clone().setZ(.53))),neon);wall.add(strip);
       }
       wall.position.z=-distance;wall.rotation.z=gate.rotating?Math.min(1,Math.max(0,(age-1.4)/.55))*Math.PI/2:0;scene.add(wall);
       updateAim();
@@ -132,12 +157,14 @@
       const opening=R.shiftedOpening(gate,age);
       const aligned=R.fits(R.shapes[shapeIndex],rotation,offset,opening);
       host.dataset.aligned=aligned?'true':'false';
-      const guide=new THREE.MeshBasicMaterial({color:aligned?0x72ffc9:0xffcb76,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide});
+      const guide=new THREE.MeshBasicMaterial({color:aligned?0x72ffc9:0xffcb76,transparent:true,opacity:.19,depthWrite:false,side:THREE.DoubleSide});
       guide.userData.local=true;
-      const tile=new THREE.PlaneGeometry(.63,.63);
-      for(const key of R.projection(R.orient(R.shapes[shapeIndex].cells,rotation),offset)){
-        const [x,y]=key.split(',').map(Number);
-        const marker=new THREE.Mesh(tile,guide);marker.position.set(x*.78,y*.78,.55);aim.add(marker);
+      const stroke=new THREE.LineBasicMaterial({color:aligned?0x72ffc9:0xffcb76});stroke.userData.local=true;
+      for(const loop of contours(R.projection(R.orient(R.shapes[shapeIndex].cells,rotation),offset))){
+        const silhouette=new THREE.Shape();pathFromLoop(silhouette,loop,.78);
+        const marker=new THREE.Mesh(new THREE.ShapeGeometry(silhouette),guide);marker.position.z=.55;aim.add(marker);
+        const points=loop.map(([x,y])=>new THREE.Vector3(x*.78,y*.78,.57));points.push(points[0].clone());
+        aim.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),stroke));
       }
       wall.add(aim);
     }
@@ -189,7 +216,7 @@
       const sky=c.createLinearGradient(0,0,0,h);sky.addColorStop(0,back);sky.addColorStop(1,'#040b20');c.fillStyle=sky;c.fillRect(0,0,w,h);
       const horizon=h*.31,vanish=horizon+12;
       c.fillStyle='#0b2540';c.beginPath();c.moveTo(w*.48,vanish);c.lineTo(w*.52,vanish);c.lineTo(w*.99,h);c.lineTo(w*.01,h);c.fill();
-      const progress=(courseClock*gate.speed*.018)%1;
+      const progress=(courseClock*gate.speed*.22)%1;
       for(let n=0;n<15;n++){
         const p=((n+progress)/15)**1.8,y=vanish+(h-vanish)*p,half=w*(.025+.47*p);
         c.globalAlpha=.14+.62*p;c.strokeStyle=accent;c.lineWidth=1+2*p;
@@ -202,21 +229,27 @@
       }
       c.globalAlpha=1;
       const closeness=Math.max(0,Math.min(1,(gate.distance-distance)/Math.max(1,gate.distance-2.4)));
-      const flyPast=lock>0&&passing?(.44-lock)/.44:0;
-      const tile=Math.min(w*.145,w*(.043+closeness*.078))*(1+Math.max(0,flyPast)*.55),cx=w/2,cy=h*(.43+closeness*.12+Math.max(0,flyPast)*.12);
+      const flyPast=lock>0&&passing?Math.min(1,passElapsed/passTotal):0;
+      const tile=Math.min(w*.145,w*(.043+closeness*.078))*(1+flyPast*2.8),cx=w/2,cy=h*(.43+closeness*.12+flyPast*.13);
       const hole=new Set(R.shiftedOpening(gate,age));
       const face=c.createLinearGradient(0,cy-tile*2.5,0,cy+tile*2.5);face.addColorStop(0,accent);face.addColorStop(1,back);
-      c.globalAlpha=flyPast?Math.max(0,1-flyPast*1.9):1;
-      for(let y=-2;y<=2;y++)for(let x=-3;x<=3;x++){
-        if(hole.has(x+','+y))continue;
-        const px=cx+(x-.5)*tile,py=cy+(-y-.5)*tile;
-        const depth=tile*.16;
-        c.fillStyle='#061b3a';c.fillRect(px+depth,py-depth,tile,tile);
-        c.fillStyle='#83e7ff88';c.beginPath();c.moveTo(px,py);c.lineTo(px+depth,py-depth);c.lineTo(px+tile+depth,py-depth);c.lineTo(px+tile,py);c.fill();
-        c.fillStyle='#07223f';c.beginPath();c.moveTo(px+tile,py);c.lineTo(px+tile+depth,py-depth);c.lineTo(px+tile+depth,py+tile-depth);c.lineTo(px+tile,py+tile);c.fill();
-        c.fillStyle=face;c.fillRect(px,py,tile*.94,tile*.94);c.strokeStyle='#c7f8ff';c.lineWidth=Math.max(1,tile*.025);c.strokeRect(px,py,tile*.94,tile*.94);
+      c.globalAlpha=flyPast?Math.max(0,1-Math.max(0,flyPast-.6)*2.5):1;
+      function outline(loop,centerX,centerY,unit){
+        c.moveTo(centerX+loop[0][0]*unit,centerY-loop[0][1]*unit);
+        for(let i=1;i<loop.length;i++)c.lineTo(centerX+loop[i][0]*unit,centerY-loop[i][1]*unit);
+        c.closePath();
       }
-      c.strokeStyle=accent;c.lineWidth=3;c.strokeRect(cx-tile*3.65,cy-tile*2.65,tile*7.3,tile*5.3);
+      const outlines=contours(hole);
+      const wallPath=()=>{
+        c.beginPath();c.rect(cx-tile*3.5,cy-tile*2.5,tile*7,tile*5);
+        for(const loop of outlines)outline(loop,cx,cy,tile);
+      };
+      c.save();c.shadowColor=accent;c.shadowBlur=Math.min(24,tile*.4);
+      c.translate(tile*.11,-tile*.11);wallPath();c.fillStyle='#031326';c.fill('evenodd');c.restore();
+      wallPath();c.fillStyle=face;c.fill('evenodd');
+      c.strokeStyle='#b7f9ff';c.lineWidth=Math.max(2,tile*.045);c.strokeRect(cx-tile*3.5,cy-tile*2.5,tile*7,tile*5);
+      c.save();c.strokeStyle='#b5fff1';c.shadowColor=accent;c.shadowBlur=16;c.lineWidth=Math.max(2,tile*.07);
+      for(const loop of outlines){c.beginPath();outline(loop,cx,cy,tile);c.stroke();}c.restore();
       c.globalAlpha=1;
       const cells=R.orient(R.shapes[shapeIndex].cells,rotation),projection=R.projection(cells,offset);
       const linedUp=R.fits(R.shapes[shapeIndex],rotation,offset,[...hole]);
@@ -225,26 +258,24 @@
       if(!flyPast){
         c.save();c.setLineDash([Math.max(3,tile*.14),Math.max(2,tile*.08)]);
         c.strokeStyle=linedUp?'#6dffd2':'#ffe08a';c.lineWidth=Math.max(2,tile*.06);
-        for(const key of projection){
-          const [x,y]=key.split(',').map(Number),px=cx+(x-.5)*tile,py=cy+(-y-.5)*tile;
-          c.fillStyle=linedUp?'#4effa826':'#ffcf4a20';c.fillRect(px,py,tile*.94,tile*.94);
-          c.strokeRect(px,py,tile*.94,tile*.94);
-        }
+        for(const loop of contours(projection)){c.beginPath();outline(loop,cx,cy,tile);c.stroke();}
         c.restore();
       }
       const size=Math.min(w*.092,h*.057),baseY=h*.68;
-      for(const [x,y] of cells){
-        const px=cx+(x+offset-.5)*size,py=baseY+(-y-.5)*size;
-        const depth=size*.17;
-        c.fillStyle='#183b57';c.fillRect(px+depth,py-depth,size,size);
-        c.fillStyle=shapeIndex===6?'#fff0aa':'#b7f6ff';c.beginPath();c.moveTo(px,py);c.lineTo(px+depth,py-depth);c.lineTo(px+size+depth,py-depth);c.lineTo(px+size,py);c.fill();
-        c.fillStyle=shapeIndex===6?'#ffd44a':shapeIndex%2?'#59e6ba':'#47cfff';c.fillRect(px,py,size*.94,size*.94);
-        c.fillStyle='#ffffff45';c.fillRect(px+size*.16,py+size*.14,size*.48,size*.4);
-        c.strokeStyle=shapeIndex===6?'#fff1a5':'#d2fcff';c.lineWidth=2;c.strokeRect(px,py,size*.94,size*.94);
+      const playerFace=c.createLinearGradient(0,baseY-size*2,0,baseY+size*2);
+      playerFace.addColorStop(0,shapeIndex===6?'#fff0a1':'#dbffff');
+      playerFace.addColorStop(.35,shapeIndex===6?'#ffd451':'#5de5f6');
+      playerFace.addColorStop(1,shapeIndex===6?'#d68119':'#1579bb');
+      c.save();c.shadowColor=shapeIndex===6?'#ffae34':'#50dfff';c.shadowBlur=20;
+      for(const loop of contours(projection)){
+        c.beginPath();outline(loop,cx+size*.16,baseY-size*.16,size);c.fillStyle='#082747';c.fill();
+        c.beginPath();outline(loop,cx,baseY,size);c.fillStyle=playerFace;c.fill();
+        c.strokeStyle='#f3ffff';c.lineWidth=Math.max(2,size*.07);c.stroke();
       }
+      c.restore();
       c.textAlign='center';c.font='800 12px system-ui,sans-serif';
       c.fillStyle=linedUp?'#85ffcf':'#ffe0a0';
-      c.fillText(linedUp?'LINED UP · HOLD IT':'MATCH THE GLOWING OUTLINE',cx,h*.8);
+      c.fillText(linedUp?'READY TO FLY THROUGH':'MATCH THE PORTAL',cx,h*.81);
     }
     function activateFallback(){
       if(!alive||stopped||fallback)return;
@@ -260,7 +291,7 @@
       canvas.replaceWith(next);canvas=next;
       canvas.addEventListener('pointerdown',onPointerDown);canvas.addEventListener('pointerup',onPointerUp);
       fallback=canvas.getContext('2d');host.classList.add('gate-fallback');
-      announce('LOW GRAPHICS MODE · FIT THROUGH THE GATE',2.8);renderFallback();
+      announce('FLY THROUGH THE NEXT PORTAL',2.8);renderFallback();
     }
     function render(){
       if(!renderer){renderFallback();return;}
@@ -328,18 +359,18 @@
         switchButton.setAttribute('aria-label','Switch shape, current '+R.shapes[shapeIndex].name);
       }
       tone(action==='switch'?'switch':'rotate');
-      if(score===0&&!tutorialDone){tutorialStep=1;instruction.textContent='GOOD MOVE! align every block with the cutout';}
+      if(score===0&&!tutorialDone){tutorialStep=1;instruction.textContent='GOOD MOVE! match your silhouette to the portal';}
     }
     function resolve(){
       const opening=R.shiftedOpening(gate,age);
       const success=R.fits(R.shapes[shapeIndex],rotation,offset,opening);
       const points=R.projection(R.orient(R.shapes[shapeIndex].cells,rotation),offset);
-      lock=.44;
+      lock=.44;passTotal=.44;passElapsed=0;
       if(success){
         const exact=points.length===new Set(opening).size;
         score++;streak++;bestStreak=Math.max(bestStreak,streak);
         if(!tutorialDone){tutorialDone=true;try{localStorage.setItem('shapeFit3dTutorialSeen','1');}catch{}}
-        if([5,13,24,38].includes(score)||score>38&&score%15===0)lock=.7;
+        if([5,13,24,38].includes(score)||score>38&&score%15===0){lock=.7;passTotal=.7;}
         const newBest=score>best()&&!celebratedBest;celebratedBest ||= newBest;
         announce(newBest?'NEW PERSONAL BEST!':exact?'PERFECT FIT!':streak>=3?streak+' FIT COMBO!':'NICE FIT!');
         host.classList.remove('gate-hit');host.classList.add('gate-success');
@@ -374,8 +405,10 @@
       if(renderer&&alive){frameTime+=delta;frames++;if(frameTime>3){if(frames/frameTime<42&&quality>.7){quality=.7;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.1));viewWidth=0;}frameTime=0;frames=0;}}
       courseClock+=delta;
       if(lock>0){
+        passElapsed+=delta;
         lock=Math.max(0,lock-delta);
         distance-=gate.speed*delta;
+        if(wall&&passing)wall.position.z=-2.4+Math.min(1,passElapsed/passTotal)*15;
         if(wall&&passing&&!reduced.matches){
           for(const tile of wall.children){
             if(tile===aim)continue;
@@ -418,8 +451,10 @@
       const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;
       if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
       e.preventDefault();
-      if(Math.abs(dx)>Math.abs(dy))move(dx>0?'z':'zback');
-      else move(dy<0?'x':'y');
+      if(Math.abs(dx)>Math.abs(dy)){
+        const direction=dx>0?'right':'left';
+        for(let n=0;n<Math.min(2,Math.max(1,Math.floor(Math.abs(dx)/100)));n++)move(direction);
+      }else move(dy<0?'z':'zback');
     }
     const keydown=e=>{
       if(!alive||isPaused()||e.repeat||e.altKey||e.metaKey||e.ctrlKey||e.target?.closest?.('input,textarea,select,dialog,.modal-backdrop'))return;
@@ -432,7 +467,7 @@
     return {
       start(){
         try{tutorialDone=localStorage.getItem('shapeFit3dTutorialSeen')==='1';}catch{tutorialDone=false;}
-        tutorialStep=0;stopped=false;alive=true;score=0;streak=0;bestStreak=0;lives=3;lock=0;passing=false;courseClock=0;celebratedBest=false;setGate();announce('ROTATE TO FIT THROUGH THE GATE',2.8);
+        tutorialStep=0;stopped=false;alive=true;score=0;streak=0;bestStreak=0;lives=3;lock=0;passing=false;courseClock=0;celebratedBest=false;setGate();announce('FLY THROUGH THE NEXT PORTAL',2.8);
         import('./realms-three.js').then(setup).catch(activateFallback);
         previous=performance.now();raf=requestAnimationFrame(tick);
       },

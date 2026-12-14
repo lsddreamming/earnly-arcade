@@ -92,6 +92,20 @@ test('Shape Fit 3D fits phones and landscape, advances stages and exposes contro
   const errors=await open(page,'/mini.html?game=shapeFit');
   await expect(page.locator('.gate-game')).toHaveAttribute('data-stage','0');
   await expect(page.locator('.fit-answer')).toHaveCount(0);
+  const course=await page.locator('.gate-canvas').boundingBox();
+  const controls=await page.locator('.gate-bottom').boundingBox();
+  expect(controls.y).toBeGreaterThan(course.y+course.height*.7);
+  const swipe=async(x1,x2)=>{
+    await page.locator('.gate-canvas').evaluate((canvas,[from,to])=>{
+      for(const [event,x] of [['pointerdown',from],['pointerup',to]])canvas.dispatchEvent(new PointerEvent(event,{pointerId:1,isPrimary:true,clientX:x,clientY:320,bubbles:true,cancelable:true}));
+    },[x1,x2]);
+    // The canvas fallback publishes alignment on its next animation frame.
+    await page.clock.runFor(50);
+  };
+  await swipe(40,260);
+  await expect(page.locator('.gate-game')).toHaveAttribute('data-aligned','false');
+  await swipe(260,40);
+  await expect(page.locator('.gate-game')).toHaveAttribute('data-aligned','true');
   await page.locator('#earnlyPauseButton').click();
   for(const size of [{width:320,height:568},{width:390,height:844},{width:440,height:956},{width:844,height:390}]){
     await page.setViewportSize(size);await page.clock.runFor(50);
@@ -121,8 +135,8 @@ test('Shape Fit 3D uses actual rotation and shape geometry rather than answer ch
   await expect(page.locator('#score')).toHaveText('1');
   await expect(page.locator('.gate-lives')).toHaveAttribute('aria-label','3 lives left');
   const canvas=page.locator('.gate-canvas'),box=await canvas.boundingBox();
-  await page.mouse.move(box.x+box.width*.3,box.y+box.height*.55);
-  await page.mouse.down();await page.mouse.move(box.x+box.width*.65,box.y+box.height*.55,{steps:4});await page.mouse.up();
+  await page.mouse.move(box.x+box.width*.3,box.y+box.height*.65);
+  await page.mouse.down();await page.mouse.move(box.x+box.width*.3,box.y+box.height*.3,{steps:4});await page.mouse.up();
   await page.clock.runFor(5600);
   await expect(page.locator('#score')).toHaveText('2');
   await page.evaluate(()=>document.activeElement?.blur());
