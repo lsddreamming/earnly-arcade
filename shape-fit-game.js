@@ -11,7 +11,7 @@
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     let alive=false,gate=null,score=0,streak=0,bestStreak=0,lives=3,shapeIndex=0,rotation=[0,0,0],offset=0,celebratedBest=false,tutorialStep=0,tutorialDone=false;
     let renderer=null,scene=null,camera=null,THREE=null,player=null,wall=null,aim=null,road=null,environment=null,lights=null,fallback=null,raf=0,previous=0,age=0,distance=0,lock=0,notice=0,particles=[],viewWidth=0,viewHeight=0,quality=1,visualRotation=[0,0,0];
-    let audio=null,lastWarning=false,pointer=null,completionTimer=0,stopped=false,frameTime=0,frames=0,musicTimer=0,beat=0,passing=false,hum=null,humGain=null,pauseRendered=false,courseClock=0;
+    let audio=null,lastWarning=false,pointer=null,completionTimer=0,stopped=false,frameTime=0,frames=0,musicTimer=0,beat=0,passing=false,passElapsed=0,passTotal=.44,hum=null,humGain=null,pauseRendered=false,courseClock=0;
     function tone(kind){
       if(localStorage.getItem('arcadeSound')==='off')return;
       try{
@@ -229,11 +229,11 @@
       }
       c.globalAlpha=1;
       const closeness=Math.max(0,Math.min(1,(gate.distance-distance)/Math.max(1,gate.distance-2.4)));
-      const flyPast=lock>0&&passing?(.44-lock)/.44:0;
-      const tile=Math.min(w*.145,w*(.043+closeness*.078))*(1+Math.max(0,flyPast)*.55),cx=w/2,cy=h*(.43+closeness*.12+Math.max(0,flyPast)*.12);
+      const flyPast=lock>0&&passing?Math.min(1,passElapsed/passTotal):0;
+      const tile=Math.min(w*.145,w*(.043+closeness*.078))*(1+flyPast*2.8),cx=w/2,cy=h*(.43+closeness*.12+flyPast*.13);
       const hole=new Set(R.shiftedOpening(gate,age));
       const face=c.createLinearGradient(0,cy-tile*2.5,0,cy+tile*2.5);face.addColorStop(0,accent);face.addColorStop(1,back);
-      c.globalAlpha=flyPast?Math.max(0,1-flyPast*1.9):1;
+      c.globalAlpha=flyPast?Math.max(0,1-Math.max(0,flyPast-.6)*2.5):1;
       function outline(loop,centerX,centerY,unit){
         c.moveTo(centerX+loop[0][0]*unit,centerY-loop[0][1]*unit);
         for(let i=1;i<loop.length;i++)c.lineTo(centerX+loop[i][0]*unit,centerY-loop[i][1]*unit);
@@ -365,12 +365,12 @@
       const opening=R.shiftedOpening(gate,age);
       const success=R.fits(R.shapes[shapeIndex],rotation,offset,opening);
       const points=R.projection(R.orient(R.shapes[shapeIndex].cells,rotation),offset);
-      lock=.44;
+      lock=.44;passTotal=.44;passElapsed=0;
       if(success){
         const exact=points.length===new Set(opening).size;
         score++;streak++;bestStreak=Math.max(bestStreak,streak);
         if(!tutorialDone){tutorialDone=true;try{localStorage.setItem('shapeFit3dTutorialSeen','1');}catch{}}
-        if([5,13,24,38].includes(score)||score>38&&score%15===0)lock=.7;
+        if([5,13,24,38].includes(score)||score>38&&score%15===0){lock=.7;passTotal=.7;}
         const newBest=score>best()&&!celebratedBest;celebratedBest ||= newBest;
         announce(newBest?'NEW PERSONAL BEST!':exact?'PERFECT FIT!':streak>=3?streak+' FIT COMBO!':'NICE FIT!');
         host.classList.remove('gate-hit');host.classList.add('gate-success');
@@ -405,8 +405,10 @@
       if(renderer&&alive){frameTime+=delta;frames++;if(frameTime>3){if(frames/frameTime<42&&quality>.7){quality=.7;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.1));viewWidth=0;}frameTime=0;frames=0;}}
       courseClock+=delta;
       if(lock>0){
+        passElapsed+=delta;
         lock=Math.max(0,lock-delta);
         distance-=gate.speed*delta;
+        if(wall&&passing)wall.position.z=-2.4+Math.min(1,passElapsed/passTotal)*15;
         if(wall&&passing&&!reduced.matches){
           for(const tile of wall.children){
             if(tile===aim)continue;
