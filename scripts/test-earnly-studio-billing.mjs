@@ -95,3 +95,25 @@ test('an incomplete date-only report is never accepted as a zero bill',async()=>
     Response.json({billing_events:[],has_more:true,next_cursor:'more'}));
   await assert.rejects(provider.billing(['request-1'],oldDate()),/Incomplete billing report/);
 });
+
+test('an unfiltered 400 is reported without exposing provider records',async()=>{
+  const calls=[];
+  const provider=falProvider('key',async url=>{
+    calls.push(new URL(url));
+    return Response.json({error:{message:'private provider detail'}},{status:400});
+  });
+  await assert.rejects(provider.billing(['request-1'],oldDate()),/^Error: Billing endpoint rejected unfiltered request$/);
+  assert.equal(calls.length,3);
+  assert.equal(calls[2].search,'');
+});
+
+test('a date filter 400 is distinguished when an unfiltered lookup works',async()=>{
+  let calls=0;
+  const provider=falProvider('key',async()=>{
+    calls++;
+    return calls===3?Response.json({billing_events:[{request_id:'unrelated'}],has_more:false}):
+      Response.json({error:{type:'validation_error'}},{status:400});
+  });
+  await assert.rejects(provider.billing(['request-1'],oldDate()),/^Error: Billing date filter rejected$/);
+  assert.equal(calls,3);
+});
