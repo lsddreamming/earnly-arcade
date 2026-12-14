@@ -41,3 +41,10 @@ Exact PR head `d060f5742dc676fdfe56ff78097363bca4d954fe` completed all ten appli
 ## Main QA transient retry — 2026-12-14T00:42Z
 
 Main core run `49181476711` failed mobile WebKit shard 3/3 broad smoke on two Brick Breaker Continue navigation/reload timeouts (60 seconds) after 215 passed; four other tests passed on retry. Focused Shape Fit/fallback checks and other main core jobs passed. Exact PR head tree equals main merge tree, and PR mobile shard 3/3 was green. Atomic retry claim `records/shape-fit-3d/main-qa-transient-rerun.md` recorded the one proven transient rerun. Targeted job `151295150284` rerun once; new attempt job `151311621118` queued. No code change or further retry allowed. Pages/live verification remain blocked until this exact main attempt passes.
+
+
+## Main QA passed; Pages pending — 2026-12-14T01:23Z
+
+Exact-main core run `49181476711` completed success at merge `6c867902426a88899c7643c2eabeb2efd2f7700b`. The one claimed transient retry, mobile WebKit shard 3/3 job `151311621118`, passed; simulation, desktop Chromium and mobile WebKit shards 1/3 and 2/3 were already green. Authoritative Pages workflow_run `49190358523` is in progress for the same merge SHA. No further retry, correction or duplicate deployment is authorized or needed.
+
+Exact next action: await Pages run `49190358523`; if it succeeds for `6c867902426a88899c7643c2eabeb2efd2f7700b`, verify the public homepage/catalog, Shape Fit root and `www` launch/assets/navigation as a fresh guest, and post-deployment mobile WebKit play including forced no-WebGL fallback where applicable. Then write deployment and completion records, deduplicate the four-line live notice, and resume inspection of the next established playable game. Physical iPhone FPS/audio/battery and signed-in reward/leaderboard remain separately unverified.
