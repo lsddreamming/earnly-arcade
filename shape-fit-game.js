@@ -359,7 +359,7 @@
         switchButton.setAttribute('aria-label','Switch shape, current '+R.shapes[shapeIndex].name);
       }
       tone(action==='switch'?'switch':'rotate');
-      if(score===0&&!tutorialDone){tutorialStep=1;instruction.textContent='GOOD MOVE! align every block with the cutout';}
+      if(score===0&&!tutorialDone){tutorialStep=1;instruction.textContent='GOOD MOVE! match your silhouette to the portal';}
     }
     function resolve(){
       const opening=R.shiftedOpening(gate,age);
