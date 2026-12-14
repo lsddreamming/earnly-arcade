@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   tick:
-    if: vars.STUDIO_PRIVATE_WORKER == 'enabled' && github.ref == 'refs/heads/main'
+    if: vars.STUDIO_PRIVATE_WORKER == 'enabled' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/diagnostic/studio-billing-400-20261214')
     runs-on: ubuntu-latest
     environment: studio-private
     timeout-minutes: 4
