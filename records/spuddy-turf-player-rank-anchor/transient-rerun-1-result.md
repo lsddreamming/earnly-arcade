@@ -1,0 +1,3 @@
+# Transient rerun accepted and pending
+
+GitHub accepted the single job retry for Spuddy Turf QA run 49244434116, exact PR #638 head `077c724a765337562ac3c68531ff5115e0979433`. Workflow attempt 2 is in progress. New desktop Chromium job 151506834385 is running; the two mobile WebKit jobs are successful. This consumes the task's one transient rerun slot. Earnly automated tests run 49244434129 is separately still in progress on the same exact head. Do not retry this job again or merge while any applicable checks are pending or failed. Next action: fetch both workflow results, inspect logs if either fails, check rules/reviews and main freshness, then merge only if every gate passes. The primary owner may continue this same PR without duplicating the retry.
