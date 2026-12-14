@@ -84,7 +84,7 @@ test('HTTP 400 falls back to bounded date-only reporting and filters unrelated e
   assert.match(calls[0].get('start'),/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   assert.equal(calls[1].get('request_id'),null);
   assert.match(calls[1].get('start'),/^\d{4}-\d\d-\d\d$/);
-  assert.equal(calls[1].get('limit'),'10000');
+  assert.equal(calls[1].get('limit'),null);
   assert.deepEqual(events,[{request_id:'request-1',endpoint_id:'fal-ai/flux/schnell',cost_total:0.003}]);
 });
 

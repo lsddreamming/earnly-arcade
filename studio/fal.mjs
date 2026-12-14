@@ -63,7 +63,7 @@ export function falProvider(key, transport=fetch, billingKey=key) {
       catch(error) {
         if(error.message!=='Provider HTTP 400')throw error;
         const day=new Date(oldest-3600000).toISOString().slice(0,10);
-        const broad=new URLSearchParams({start:day,limit:'10000'});
+        const broad=new URLSearchParams({start:day});
         data=await json('https://api.fal.ai/v1/models/billing-events?'+broad,options);
       }
       if(!Array.isArray(data.billing_events)||data.has_more!==false)throw Error('Incomplete billing report');
