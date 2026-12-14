@@ -92,6 +92,16 @@ test('Shape Fit 3D fits phones and landscape, advances stages and exposes contro
   const errors=await open(page,'/mini.html?game=shapeFit');
   await expect(page.locator('.gate-game')).toHaveAttribute('data-stage','0');
   await expect(page.locator('.fit-answer')).toHaveCount(0);
+  const course=await page.locator('.gate-canvas').boundingBox();
+  const controls=await page.locator('.gate-bottom').boundingBox();
+  expect(controls.y).toBeGreaterThan(course.y+course.height*.7);
+  const swipe=async(x1,x2)=>page.locator('.gate-canvas').evaluate((canvas,[from,to])=>{
+    for(const [event,x] of [['pointerdown',from],['pointerup',to]])canvas.dispatchEvent(new PointerEvent(event,{pointerId:1,isPrimary:true,clientX:x,clientY:320,bubbles:true,cancelable:true}));
+  },[x1,x2]);
+  await swipe(40,260);
+  await expect(page.locator('.gate-game')).toHaveAttribute('data-aligned','false');
+  await swipe(260,40);
+  await expect(page.locator('.gate-game')).toHaveAttribute('data-aligned','true');
   await page.locator('#earnlyPauseButton').click();
   for(const size of [{width:320,height:568},{width:390,height:844},{width:440,height:956},{width:844,height:390}]){
     await page.setViewportSize(size);await page.clock.runFor(50);
