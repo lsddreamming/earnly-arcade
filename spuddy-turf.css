@@ -80,3 +80,9 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#32a6bb,#93f0c
  color:#fff8d6;background:linear-gradient(#5aa191,#34766e);border-color:#e7fdff;
 }
 @media(prefers-reduced-motion:reduce){.dpad button.homeward{transition:none!important}}
+
+
+/* Keep the local player easy to track while the live standings reorder. */
+.rank.player{background:#0d3d48;box-shadow:inset 0 0 0 1px #6bd3ff70;border-bottom-color:var(--blue);color:#f2fbff;white-space:nowrap}
+.rank.player span{font-weight:850}
+.rank.player b{color:#fff}
