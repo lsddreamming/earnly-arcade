@@ -24,6 +24,7 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
       - run: npm ci
       - run: node scripts/test-earnly-studio.mjs
+      - run: node --test scripts/test-earnly-studio-billing.mjs
       - run: node scripts/test-earnly-studio-guest-gate.mjs
       - run: node --test tests/studio-ready-notice.test.mjs
       - run: node --test tests/studio-job-status.test.mjs

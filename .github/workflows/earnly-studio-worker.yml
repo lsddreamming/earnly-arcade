@@ -28,5 +28,6 @@ jobs:
       - run: node studio/worker.mjs
         env:
           FAL_KEY: ${{ secrets.STUDIO_FAL_KEY }}
+          FAL_BILLING_KEY: ${{ secrets.STUDIO_FAL_BILLING_KEY }}
           SUPABASE_URL: ${{ vars.STUDIO_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STUDIO_SUPABASE_SERVICE_ROLE_KEY }}

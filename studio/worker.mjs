@@ -33,10 +33,11 @@ export async function runRetention(db) {
 }
 export async function tick(db,provider) {
   await runRetention(db);
-  const outstanding=unpack(await db.from('studio_jobs').select('id,kind,ratio,provider_request,reserved_usd_micro').not('provider_request','is',null).is('billed_usd_micro',null).limit(20));
+  const outstanding=unpack(await db.from('studio_jobs').select('id,kind,ratio,created_at,provider_request,reserved_usd_micro').not('provider_request','is',null).is('billed_usd_micro',null).limit(20));
   if(outstanding.length){
     try{
-      const events=await provider.billing(outstanding.map(row=>row.provider_request));
+      const oldest=outstanding.reduce((date,row)=>Date.parse(row.created_at)<Date.parse(date)?row.created_at:date,outstanding[0].created_at);
+      const events=await provider.billing(outstanding.map(row=>row.provider_request),oldest);
       for(const row of outstanding){
         const items=events.filter(e=>e.request_id===row.provider_request);
         if(!items.length)continue;
@@ -46,10 +47,15 @@ export async function tick(db,provider) {
         unpack(await db.from('studio_jobs').update({billed_usd_micro:amount}).eq('id',row.id));
         if(amount>row.reserved_usd_micro)unpack(await db.from('studio_control').update({enabled:false}).eq('singleton',true));
       }
-    }catch{
+    }catch(error){
       // Preserve access to previously purchased results while new spend is paused.
       unpack(await db.from('studio_control').update({enabled:false}).eq('singleton',true));
-      console.warn('Studio billing reconciliation needs review');
+      // Only fixed diagnostic categories go to Actions logs; no provider body, IDs or prompts.
+      const message=error instanceof Error?error.message:'';
+      const http=message.match(/^Provider HTTP (\d{3})$/);
+      const reason=http?`provider HTTP ${http[1]}`:
+        ['Billing window requires review','Incomplete billing report','Unrecognized provider billing event'].includes(message)?message:'unexpected error';
+      console.warn('Studio billing reconciliation needs review:',reason);
     }
   }
   const [job]=unpack(await db.rpc('studio_claim'));
@@ -113,5 +119,5 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     throw Error('Missing Studio worker secrets');
   const db=createClient(SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY);
   if(retentionOnly) await runRetention(db);
-  else await tick(db,falProvider(falKey));
+  else await tick(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY || falKey));
 }

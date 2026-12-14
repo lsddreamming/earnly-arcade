@@ -15,7 +15,7 @@ export function specification(job) {
       enable_safety_checker:true,enable_output_safety_checker:true,enable_prompt_expansion:false}};
 }
 export class ProviderRejected extends Error {}
-export function falProvider(key, transport=fetch) {
+export function falProvider(key, transport=fetch, billingKey=key) {
   const headers = {Authorization:'Key '+key,'Content-Type':'application/json'};
   async function json(url,options={}) {
     const response=await transport(url,{headers,redirect:'error',signal:AbortSignal.timeout(20000),...options});
@@ -44,11 +44,19 @@ export function falProvider(key, transport=fetch) {
       if(!/^[a-zA-Z0-9-]{1,128}$/.test(res.request_id||'')) throw Error('Missing receipt');
       return res.request_id;
     },
-    async billing(requestIds) {
+    async billing(requestIds, oldestCreatedAt) {
       if(!requestIds.length)return [];
-      const params=new URLSearchParams({request_id:requestIds.join(',')});
-      const data=await json('https://api.fal.ai/v1/models/billing-events?'+params);
-      if(!Array.isArray(data.billing_events)||data.has_more)throw Error('Incomplete billing report');
+      const oldest=Date.parse(oldestCreatedAt);
+      // fal defaults to the last 24 hours even when request_id is specified.
+      // Leave jobs unresolved for manual review once the 90-day API window expires.
+      if(requestIds.length>50 || requestIds.some(id=>!(/^[a-zA-Z0-9-]{1,128}$/).test(id)) ||
+        !Number.isFinite(oldest) || oldest>Date.now() || Date.now()-oldest>89*86400000)
+        throw Error('Billing window requires review');
+      const start=new Date(oldest-3600000).toISOString();
+      const params=new URLSearchParams({request_id:requestIds.join(','),start});
+      const data=await json('https://api.fal.ai/v1/models/billing-events?'+params,
+        {headers:{...headers,Authorization:'Key '+billingKey}});
+      if(!Array.isArray(data.billing_events)||data.has_more!==false)throw Error('Incomplete billing report');
       return data.billing_events;
     },
     async result(job) {
