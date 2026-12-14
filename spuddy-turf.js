@@ -15,7 +15,9 @@ $('arena').classList.toggle('trail-exposed',phase==='running'&&risk.exposed);doc
 $('trailGuide').textContent=phase==='running'&&risk.exposed?
  (risk.nearbyRival?'Protect your trail · return home':risk.home?'Blue land '+risk.homeDistance+' tiles '+risk.homeDirection:'Find your blue patch'):
  'Leave blue land, then loop back to claim it.';
-$('trailGuide').classList.toggle('urgent',phase==='running'&&(edge||risk.nearbyRival));$('ranks').replaceChildren(...E.rank(state).map(r=>{const el=document.createElement('div');el.className='rank'+(!r.alive?' dead':'');el.style.setProperty('--c',SpuddyTurfRenderer.COLORS[r.id]);const dot=document.createElement('i'),name=document.createElement('span'),value=document.createElement('b');name.textContent=r.name;value.textContent=r.area.toFixed(1)+'%';el.append(dot,name,value);return el;}));}
+$('trailGuide').classList.toggle('urgent',phase==='running'&&(edge||risk.nearbyRival));
+const ranking=E.rank(state),playerRank=ranking.findIndex(r=>r.id===1)+1,ordered=mode==='practice'?ranking:[ranking.find(r=>r.id===1),...ranking.filter(r=>r.id!==1)];
+$('ranks').replaceChildren(...ordered.filter(Boolean).map(r=>{const player=r.id===1,ordinal=ranking.findIndex(item=>item.id===r.id)+1,area=r.area.toFixed(1),el=document.createElement('div');el.className='rank'+(player?' player':'')+(!r.alive?' dead':'');el.style.setProperty('--c',SpuddyTurfRenderer.COLORS[r.id]);const dot=document.createElement('i'),name=document.createElement('span'),value=document.createElement('b');name.textContent=player&&mode!=='practice'?'#'+playerRank+' '+r.name:r.name;value.textContent=area+'%';el.setAttribute('aria-label',mode==='practice'?'You, '+area+' percent':r.name+', rank '+ordinal+' of '+ranking.length+', '+area+' percent');el.append(dot,name,value);return el;}));}
 function toast(text, kind=''){const message=$('toast');message.textContent=text;message.dataset.kind=kind;message.classList.add('show');toastUntil=performance.now()+(kind?2200:1500);}
 function matchFeedback(events){
  const messages=[];
