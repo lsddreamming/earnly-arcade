@@ -130,7 +130,7 @@ test('Shape Fit 3D uses actual rotation and shape geometry rather than answer ch
   await page.addInitScript(()=>{Math.random=()=>.5;});
   const errors=await open(page,'/mini.html?game=shapeFit');
   await expect(page.locator('.gate-game')).toHaveAttribute('data-shape','Corner');
-  await page.getByRole('button',{name:'Turn shape'}).click();
+  await page.getByRole('button',{name:'Rotate clockwise'}).click();
   await page.clock.runFor(5600);
   await expect(page.locator('#score')).toHaveText('1');
   await expect(page.locator('.gate-lives')).toHaveAttribute('aria-label','3 lives left');
