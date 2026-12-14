@@ -184,3 +184,9 @@ Justin directly requested that the Snake and Neon Slice game photos be updated n
 | Task ID | Approved scope | Completion |
 | --- | --- | --- |
 | snake-neon-slice-artwork | Replace only the Snake and Neon Slice catalog preview images in root and `www/` with optimized dimensional WebP covers that visibly reflect each game's play. Preserve gameplay, accounts, coins, purchases, security, Studio/Realms visibility, spending and native-release gates. | Visually inspect desktop and 320–440px cards and home art; confirm root/`www/` parity and mobile image size; require all applicable exact-head checks and branch rules, normal expected-head merge, exact-main QA, authoritative Pages publication, live public card/navigation and guest play verification. |
+
+## Shape Fit continuous-track main QA correction — December 13
+
+| Task ID | Approved scope | Completion |
+| --- | --- | --- |
+| shape-fit-main-qa-clock-budget-repair | Linked correction 1 of 2 for owner-requested Shape Fit continuous track PR #636. The exact-head desktop test passed in 55 seconds; the merged main run and its one allowed failed-job retry exhausted a 90-second wall timeout during the same simulated gate progression. Change only that test's wall timeout to 180 seconds. Keep its stage, phone and landscape, controls, and screenshot assertions intact. The atomic claim and failure evidence are under `records/shape-fit-continuous-track/` on `automation/development-state`. | Require every applicable exact-head workflow and rule on the repair PR, normal expected-head merge, descendant exact-main QA, authoritative Pages for the descendant, live root/`www/` fresh-guest Shape Fit play including continuous track and alignment guide, and post-deployment WebKit. Close neither the repair nor original release before that evidence. |
