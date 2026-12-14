@@ -104,8 +104,13 @@ test('Shape Fit 3D fits phones and landscape, advances stages and exposes contro
   };
   await swipe(40,260);
   await expect(page.locator('.gate-game')).toHaveAttribute('data-aligned','false');
+  await expect(page.locator('.gate-fit')).toHaveText('ADJUST');
+  await expect(page.locator('.gate-lane')).toHaveText('RIGHT');
   await swipe(260,40);
   await expect(page.locator('.gate-game')).toHaveAttribute('data-aligned','true');
+  await expect(page.locator('.gate-fit')).toHaveText('READY');
+  await expect(page.locator('.gate-lane')).toHaveText('CENTER');
+  await expect(page.locator('.gate-goal')).toHaveText('5');
   await page.locator('#earnlyPauseButton').click();
   for(const size of [{width:320,height:568},{width:390,height:844},{width:440,height:956},{width:844,height:390}]){
     await page.setViewportSize(size);await page.clock.runFor(50);
@@ -131,8 +136,13 @@ test('Shape Fit 3D uses actual rotation and shape geometry rather than answer ch
   const errors=await open(page,'/mini.html?game=shapeFit');
   await expect(page.locator('.gate-game')).toHaveAttribute('data-shape','Corner');
   await page.getByRole('button',{name:'Rotate clockwise'}).click();
-  await page.clock.runFor(5600);
+  await page.clock.runFor(5250);
+  await expect(page.locator('.gate-celebration')).toHaveClass(/gate-celebrate/);
+  await expect(page.locator('.gate-celebration-title')).toContainText(/FIT|BEST/);
+  await page.clock.runFor(350);
   await expect(page.locator('#score')).toHaveText('1');
+  await expect(page.locator('.gate-combo')).toHaveText('1');
+  await expect(page.locator('.gate-goal')).toHaveText('4');
   await expect(page.locator('.gate-lives')).toHaveAttribute('aria-label','3 lives left');
   const canvas=page.locator('.gate-canvas'),box=await canvas.boundingBox();
   await page.mouse.move(box.x+box.width*.3,box.y+box.height*.65);
