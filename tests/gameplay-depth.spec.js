@@ -116,6 +116,9 @@ test('Shape Fit 3D fits phones and landscape, advances stages and exposes contro
     await page.setViewportSize(size);await page.clock.runFor(50);
     const boxes=await checkFits(page,['.gate-canvas','.gate-bottom button:not([hidden])','#earnlyPauseButton','#earnlyQuitButton']);
     for(const b of boxes.filter(x=>x.q.includes('button'))){expect(b.w).toBeGreaterThanOrEqual(44);expect(b.h).toBeGreaterThanOrEqual(44);}
+    const callout=await page.locator('.gate-callout').boundingBox(),screen=await page.locator('.gate-canvas').boundingBox();
+    expect(callout.x).toBeGreaterThanOrEqual(screen.x);
+    expect(callout.x+callout.width).toBeLessThanOrEqual(screen.x+screen.width);
     await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-'+size.width+'.png')});
   }
   await page.setViewportSize({width:390,height:844});
