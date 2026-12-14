@@ -66,3 +66,32 @@ test('receipts beyond the provider reporting window require manual review',async
   const provider=falProvider('key',async()=>{throw Error('should not make a request');});
   await assert.rejects(provider.billing(['request-1'],new Date(Date.now()-90*86400000).toISOString()),/Billing window requires review/);
 });
+
+test('HTTP 400 falls back to bounded date-only reporting and filters unrelated events',async()=>{
+  const calls=[];
+  const provider=falProvider('key',async url=>{
+    const query=new URL(url).searchParams;
+    calls.push(query);
+    if(calls.length===1)return Response.json({error:{type:'validation_error'}},{status:400});
+    return Response.json({billing_events:[
+      {request_id:'unrelated',cost_total:99},
+      {request_id:'request-1',endpoint_id:'fal-ai/flux/schnell',cost_total:0.003}
+    ],has_more:false});
+  });
+  const events=await provider.billing(['request-1'],oldDate());
+  assert.equal(calls.length,2);
+  assert.equal(calls[0].get('request_id'),'request-1');
+  assert.match(calls[0].get('start'),/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+  assert.equal(calls[1].get('request_id'),null);
+  assert.match(calls[1].get('start'),/^\d{4}-\d\d-\d\d$/);
+  assert.equal(calls[1].get('limit'),'10000');
+  assert.deepEqual(events,[{request_id:'request-1',endpoint_id:'fal-ai/flux/schnell',cost_total:0.003}]);
+});
+
+test('an incomplete date-only report is never accepted as a zero bill',async()=>{
+  let requests=0;
+  const provider=falProvider('key',async()=>++requests===1?
+    Response.json({error:{type:'validation_error'}},{status:400}):
+    Response.json({billing_events:[],has_more:true,next_cursor:'more'}));
+  await assert.rejects(provider.billing(['request-1'],oldDate()),/Incomplete billing report/);
+});
