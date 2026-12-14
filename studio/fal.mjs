@@ -64,7 +64,18 @@ export function falProvider(key, transport=fetch, billingKey=key) {
         if(error.message!=='Provider HTTP 400')throw error;
         const day=new Date(oldest-3600000).toISOString().slice(0,10);
         const broad=new URLSearchParams({start:day});
-        data=await json('https://api.fal.ai/v1/models/billing-events?'+broad,options);
+        try { data=await json('https://api.fal.ai/v1/models/billing-events?'+broad,options); }
+        catch(fallbackError) {
+          if(fallbackError.message!=='Provider HTTP 400')throw fallbackError;
+          // Diagnostic read only: distinguish a rejected date filter from
+          // endpoint/key failure without exposing any billing records.
+          try { await json('https://api.fal.ai/v1/models/billing-events',options); }
+          catch(probeError) {
+            if(probeError.message==='Provider HTTP 400')throw Error('Billing endpoint rejected unfiltered request');
+            throw probeError;
+          }
+          throw Error('Billing date filter rejected');
+        }
       }
       if(!Array.isArray(data.billing_events)||data.has_more!==false)throw Error('Incomplete billing report');
       const wanted=new Set(requestIds);
