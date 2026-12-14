@@ -37,3 +37,7 @@ Justin approved one additional scoped repair after the coordinator's two-action 
 ## Owner merge — 2026-12-13T23:54Z
 
 Exact PR head `d060f5742dc676fdfe56ff78097363bca4d954fe` completed all ten applicable pull-request workflows successfully, including core run `49176350290` with simulation, desktop Chromium, and all three mobile WebKit shards, plus native simulator `49176350886`. `records/shape-fit-3d/merge-d060f5742dc676fdfe56ff78097363bca4d954fe.md` claimed the merge. PR #635 was marked ready and merged normally at main `6c867902426a88899c7643c2eabeb2efd2f7700b`; no bypass. Main push QA run `49181476711` and applicable jobs are pending; Pages publication and live guest play remain pending. Keep this session as owner and do not duplicate deploy/recovery. Physical iPhone FPS/audio/battery and live signed-in reward/leaderboard remain unverified.
+
+## Main QA transient retry — 2026-12-14T00:42Z
+
+Main core run `49181476711` failed mobile WebKit shard 3/3 broad smoke on two Brick Breaker Continue navigation/reload timeouts (60 seconds) after 215 passed; four other tests passed on retry. Focused Shape Fit/fallback checks and other main core jobs passed. Exact PR head tree equals main merge tree, and PR mobile shard 3/3 was green. Atomic retry claim `records/shape-fit-3d/main-qa-transient-rerun.md` recorded the one proven transient rerun. Targeted job `151295150284` rerun once; new attempt job `151311621118` queued. No code change or further retry allowed. Pages/live verification remain blocked until this exact main attempt passes.
