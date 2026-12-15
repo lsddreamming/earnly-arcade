@@ -176,8 +176,10 @@ Deno.serve(async (req: Request) => {
     if (!token) return json({ error:"Sign in required" }, 401);
 
     const { data:userData, error:userError } = await admin.auth.getUser(token);
-    if (userError || !userData.user) return json({ error:"Invalid session" }, 401);
-    const userId = userData.user.id;
+    const user = userData?.user;
+    if (userError || !user) return json({ error:"Invalid session" }, 401);
+    if (user.is_anonymous !== false) return json({ error:"Sign in with your Earnly account to submit a score." }, 403);
+    const userId = user.id;
 
     const { data:bannedAccount } = await admin
       .from("leaderboard_bans")

@@ -42,6 +42,7 @@ Deno.serve(async req=>{
     if(!token)return reply({error:'Sign in required'},401);
     const {data:{user},error}=await appleOptions.db.auth.getUser(token);
     if(error||!user)return reply({error:'Sign in required'},401);
+    if(user.is_anonymous!==false)return reply({error:'Use an Earnly Arcade account for sandbox purchases'},403);
     const input=await req.json();
     if(path.endsWith('/allowances')){
       const {data,error}=await appleOptions.db.rpc('studio_test_allowances',{p_user:user.id});
