@@ -135,9 +135,33 @@ for(const ratio of ['9:16','1:1','16:9']){
 }
 const job={kind:'video',ratio:'9:16',prompt:'A dancing potato'};
 const spec=specification(job);
+assert.equal(spec.endpoint,'fal-ai/longcat-video/distilled/text-to-video/480p');
+assert.equal(spec.input.num_frames,78);
+assert.equal(spec.input.fps,15);
+assert.equal(spec.input.enable_safety_checker,true);
+assert.equal(spec.input.enable_prompt_expansion,false);
+assert.equal(spec.input.video_output_type,'X264 (.mp4)');
+assert.equal(spec.input.sync_mode,false);
+assert.equal(Math.round(Math.ceil(spec.input.num_frames/spec.input.fps)*spec.maximum*1e6),30000);
 const verify=price=>falProvider('unit-test',async()=>Response.json({prices:[{endpoint_id:spec.endpoint,...price}]})).verifyPrice(job);
-await verify({currency:'USD',unit:'video',unit_price:.025});
-for(const price of [{currency:'USD',unit:'second',unit_price:.025},{currency:'USD',unit:'video',unit_price:.026},{currency:'EUR',unit:'video',unit_price:.01}])await assert.rejects(verify(price),/Price/);
+await verify({currency:'USD',unit:'second',unit_price:.005});
+await verify({currency:'USD',unit:'seconds',unit_price:.005});
+for(const price of [{currency:'USD',unit:'second',unit_price:.005001},{currency:'USD',unit:'video',unit_price:.005},{currency:'EUR',unit:'second',unit_price:.005}])await assert.rejects(verify(price),/Price/);
+{
+ const requests=[];
+ const provider=falProvider('test',async(url,options)=>{
+   requests.push({url,options});
+   if(url.endsWith('/status'))return Response.json({status:'COMPLETED'});
+   if(options.method==='POST')return Response.json({request_id:'longcat-fixture'});
+   return Response.json({video:{url:'https://v3b.fal.media/files/demo.mp4'}});
+ });
+ const receipt=await provider.submit(job);
+ assert.equal(requests[0].url,'https://queue.fal.run/'+spec.endpoint);
+ assert.deepEqual(JSON.parse(requests[0].options.body),spec.input);
+ assert.equal(requests[0].options.headers['X-Fal-No-Retry'],'1');
+ assert.equal(await provider.result({...job,provider_request:receipt}),'https://v3b.fal.media/files/demo.mp4');
+ assert.equal(requests[1].url,'https://queue.fal.run/fal-ai/longcat-video/requests/longcat-fixture/status');
+}
 const imageJob = { ...job, kind: 'image' };
 const fluxPrice = { endpoint_id: 'fal-ai/flux/schnell', currency: 'USD', unit: 'megapixels', unit_price: 0.003 };
 const checkFlux = (overrides = {}, request = imageJob) => falProvider('test', async () =>
