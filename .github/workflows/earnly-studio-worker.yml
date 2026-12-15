@@ -3,6 +3,14 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Private worker operation
+        type: choice
+        options:
+          - tick
+          - preflight
+        default: tick
 permissions:
   contents: read
 concurrency:
@@ -25,7 +33,7 @@ jobs:
       - name: Install Studio media processor
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
       - run: npm ci --omit=dev --ignore-scripts
-      - run: node studio/worker.mjs
+      - run: node studio/worker.mjs ${{ inputs.mode == 'preflight' && '--preflight' || '' }}
         env:
           FAL_KEY: ${{ secrets.STUDIO_FAL_KEY }}
           FAL_BILLING_KEY: ${{ secrets.STUDIO_FAL_BILLING_KEY }}
