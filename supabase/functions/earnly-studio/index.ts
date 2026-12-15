@@ -1,9 +1,15 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.57.4';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import {googleKeys,verifyReceipt} from '../ad-bonus/verify.ts';
-const adUnit=Deno.env.get('STUDIO_ADMOB_UNIT')||'';
+// The dedicated ad unit is a public identifier, not a credential. Default only
+// on the exact Earnly production project; deployments elsewhere need their own
+// explicit setting. An explicit empty/invalid override disables the integration.
+const studioUrl=Deno.env.get('SUPABASE_URL')!;
+const productionStudioUnit='ca-app-pub-8864401806510610/6810318794';
+const adUnit=Deno.env.get('STUDIO_ADMOB_UNIT')??
+  (studioUrl==='https://zdwziebtbpuolusztede.supabase.co' ? productionStudioUnit : '');
 const adConfigured=/^ca-app-pub-8864401806510610\/\d{10}$/.test(adUnit)&&!['8249888009','1831908609'].includes(adUnit.split('/')[1]);
-const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
+const db=createClient(studioUrl,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false}});
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Cache-Control':'no-store'};
 const response=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
 function checked<T>({data,error}:{data:T,error:unknown}):T {if(error)throw error; return data;}
