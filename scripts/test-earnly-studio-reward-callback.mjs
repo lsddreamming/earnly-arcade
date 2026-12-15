@@ -27,10 +27,11 @@ try {
   for (const file of [
     '20261127170000_earnly_studio',
     '20261127170200_earnly_studio_rewards',
-    '20261128190000_earnly_studio_finance'
+    '20261128190000_earnly_studio_finance',
+    '20261215150000_earnly_studio_public_gate'
   ]) await db.exec(await readFile('supabase/migrations/'+file+'.sql','utf8'));
   await db.query('insert into studio_accounts(user_id,pilot) values($1,true),($2,true)',[owner,other]);
-  await db.exec('update studio_ad_pool set enabled=true,remaining=4,reward=2; set role service_role');
+  await db.exec("update studio_control set enabled=true,quote_expires=now()+interval '1 day'; update studio_ad_pool set enabled=true,remaining=4,reward=2; set role service_role");
   const wallet = async () => (await db.query('select credits from studio_accounts order by user_id')).rows.map(row=>row.credits);
   const receiptCount = async () => Number((await db.query('select count(*) as n from studio_receipts')).rows[0].n);
 

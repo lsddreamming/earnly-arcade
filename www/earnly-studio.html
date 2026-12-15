@@ -49,7 +49,7 @@
         <p id="availability" class="note">Public generation is paused until funded creations are available. You can save this idea on your device.</p>
         <div class="actions"><button type="submit" class="primary" id="generate" aria-describedby="availability" disabled>Generate</button><button type="button" id="save">Save draft</button></div>
         <p id="requestHelp" role="status" hidden>Studio couldn’t confirm this request. <a href="#library">Check My Library</a> before trying again.</p>
-        <a id="creditOfferLink" href="#premium" hidden>View optional ad reward</a>
+        <a id="creditOfferLink" href="#premium" hidden>Earn Studio Credits with ads</a>
       </form>
     </section>
     <section id="library" hidden>
@@ -74,13 +74,14 @@
       <p class="eyebrow">Studio memberships</p><h1>Premium</h1>
       <p class="intro">Planned memberships use Studio Credits. Arcade Coins and the VIP Arcade Pass are separate.</p>
       <div class="plans">
-        <article><span>Free Creator</span><h2>$0</h2><p>Explore prompt starters and save drafts. Optional ad rewards are under evaluation.</p></article>
+        <article><span>Free Creator</span><h2>$0</h2><p>Explore prompt starters and save drafts. When available, watch optional rewarded ads to earn Studio Credits toward an image or video.</p></article>
         <article><span>Studio Premium</span><h2>$9.99<small> / mo</small></h2><p>Planned monthly generation allowance and watermark-free creations.</p></article>
         <article><span>Studio Pro</span><h2>$19.99<small> / mo</small></h2><p>Planned higher allowances, priority generation and advanced settings.</p></article>
       </div>
       <p class="note">Proposed pricing. Purchases and credit packs will open after billing verification.</p><p id="balance"></p><div id="sandboxStore"></div>
       <div id="reward" hidden>
-        <button type="button" id="offer">View optional ad reward</button>
+        <p id="rewardProgress" class="note"></p>
+        <button type="button" id="offer">Earn Studio Credits</button>
         <div id="rewardTerms" hidden><p id="rewardDescription"></p><div class="actions"><button type="button" id="watch">Watch ad</button><button type="button" id="cancelAd">Cancel</button></div></div>
         <p class="note" role="status" id="rewardStatus"></p>
       </div><a id="admin" href="earnly-studio-admin.html" hidden>Studio administration ↗</a>

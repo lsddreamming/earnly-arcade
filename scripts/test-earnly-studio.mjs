@@ -13,12 +13,14 @@ assert.equal(canFundPilotJob(NaN, 3_000), false);
 assert.equal(canFundPilotJob(100_000_000, 0), false);
 {
   const updates=[];
-  const db={from:()=>({select:()=>({eq:()=>({single:async()=>({data:{enabled:false,community_enabled:false}})})}),
+  const db={from:()=>({select:()=>({eq:()=>({single:async()=>({data:{enabled:false,community_enabled:false,public_enabled:false}})})}),
     update:values=>({eq:()=>({eq:async()=>{updates.push(values); return {data:null};}})})})};
+  const checkedKinds=[];
   const provider={balance:async()=>100_000_000,verifyPrice:async job=>{
-    assert.deepEqual({kind:job.kind,ratio:job.ratio},{kind:'image',ratio:'9:16'});
+    assert.equal(job.ratio,'9:16'); checkedKinds.push(job.kind);
   }};
   await preflight(db,provider);
+  assert.deepEqual(checkedKinds,['image','video']);
   assert.equal(updates.length,1);
   assert.deepEqual(Object.keys(updates[0]).sort(),['balance_checked_at','balance_micro']);
 }
@@ -147,16 +149,40 @@ for (const invalid of [{ unit_price: 0.003001 }, { currency: 'EUR' }, { unit: 's
   await assert.rejects(checkFlux(invalid), /Price/);
 }
 await assert.rejects(checkFlux({ endpoint_id: spec.endpoint }, job), /Price/);
+await db.exec(await readFile('supabase/migrations/20261127170200_earnly_studio_rewards.sql','utf8'));
+await db.exec(await readFile('supabase/migrations/20261215150000_earnly_studio_public_gate.sql','utf8'));
+const publicUser='00000000-0000-4000-8000-000000000002';
+assert.equal(await val('select public_enabled from studio_control'),false);
+assert.equal(await val('select studio_open_account($1)',[publicUser]),false);
+await db.exec("update studio_jobs set reserved_usd_micro=0 where state='failed'; update studio_control set enabled=true,quote_expires=now()+interval '1 day',fal_limit=25000000");
+assert.equal(await val('select studio_open_account($1)',[publicUser]),false);
+await db.exec('update studio_control set public_enabled=true');
+assert.equal(await val('select studio_open_account($1)',[publicUser]),true);
+assert.equal(await val('select pilot from studio_accounts where user_id=$1',[publicUser]),false);
+await db.query("select studio_grant($1,'pilot','public-fixture',1)",[publicUser]);
+const publicJob=await val("select studio_reserve($1,$2,'image','A paper rocket','9:16',null,1)",[publicUser,randomUUID()]);
+assert.ok(publicJob);
+await db.query("update studio_jobs set state='queued' where id=$1",[publicJob]);
+await db.exec('update studio_control set public_enabled=false');
+assert.equal(await val('select count(*) from studio_claim()'),0);
+await assert.rejects(val("select studio_reserve($1,$2,'image','Another rocket','9:16',null,1)",[publicUser,randomUUID()]),/PILOT_OR_CREDITS_REQUIRED/);
+await db.exec('update studio_control set public_enabled=true');
+assert.equal(await val('select id from studio_claim()'),publicJob);
+await db.exec('update studio_control set public_enabled=false');
+for(const role of ['anon','authenticated']){
+ await db.exec('set role '+role);await assert.rejects(val('select studio_open_account($1)',[publicUser]),/permission denied/);await db.exec('reset role');
+}
 await db.close();
 console.log('PASS: pilot access, atomic reservation and retry, independent limits, hard lifetime ceiling, dispatch once, review gates, refunds, receipt replay, database permissions, model pricing and Arcade Coin isolation.');
 const settlement=new PGlite();
 await settlement.exec(await readFile('tests/commerce-fixture.sql','utf8'));
 await settlement.exec('create role service_role');
-for(const file of ['20261127170000_earnly_studio','20261127170200_earnly_studio_rewards','20261127170300_earnly_studio_commerce'])
+for(const file of ['20261127170000_earnly_studio','20261127170200_earnly_studio_rewards','20261127170300_earnly_studio_commerce','20261215150000_earnly_studio_public_gate'])
  await settlement.exec(await readFile('supabase/migrations/'+file+'.sql','utf8'));
 await settlement.query('insert into studio_accounts(user_id,pilot) values($1,true)',[uid]);
 const ad=()=>settlement.query("select studio_ad_ticket($1,'dedicated-unit') as ad",[uid]);
 await assert.rejects(ad(),/ADS_PAUSED/);
+await settlement.exec("update studio_control set enabled=true,quote_expires=now()+interval '1 day'");
 await settlement.exec('update studio_ad_pool set enabled=true,remaining=3,reward=3');
 const ticket=(await ad()).rows[0].ad.ticket;
 assert.equal((await ad()).rows[0].ad.ticket,ticket);

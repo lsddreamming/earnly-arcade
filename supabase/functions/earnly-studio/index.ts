@@ -42,8 +42,9 @@ Deno.serve(async req=>{
       return response({state:job.state==='ready' || job.state==='failed' ? job.state : 'pending'});
     }
     if(b.action==='library'){
+      const cfg=checked(await db.from('studio_control').select('enabled,public_enabled,quote_expires,community_enabled').single());
+      if(cfg.public_enabled)checked(await db.rpc('studio_open_account',{p_user:user.id}));
       const acct=checked(await db.from('studio_accounts').select('credits,pilot,community_eligible').eq('user_id',user.id).maybeSingle());
-      const cfg=checked(await db.from('studio_control').select('enabled,quote_expires,community_enabled').single());
       const jobs=checked(await db.from('studio_jobs').select('id,title,prompt,kind,ratio,state,created_at,private_path,studio_posts(state)').eq('user_id',user.id).eq('hidden',false).order('created_at',{ascending:false}).limit(100));
       const rows=await Promise.all(jobs.map(async({private_path,studio_posts,...row})=>{
         let url:string|null=null;
@@ -57,9 +58,11 @@ Deno.serve(async req=>{
         const publication=(Array.isArray(studio_posts)?studio_posts[0]:studio_posts)?.state||null;
         return {...row,publication,url};
       }));
-      const pool=adConfigured&&acct?.pilot?checked(await db.from('studio_ad_pool').select('enabled,remaining,reward').single()):null;
+      const eligible=!!(acct&&(acct.pilot||cfg.public_enabled));
+      const pool=adConfigured&&eligible?checked(await db.from('studio_ad_pool').select('enabled,remaining,reward').single()):null;
       const models=checked(await db.from('studio_models').select('kind,credits').eq('enabled',true));
-      return response({community:!!(cfg.community_enabled&&acct?.community_eligible&&acct?.pilot),adOffer:!!(pool?.enabled&&pool.remaining>=pool.reward&&cfg.enabled&&Date.parse(cfg.quote_expires)>Date.now()),prices:Object.fromEntries(models.map(m=>[m.kind,m.credits])),credits:acct?.credits||0,enabled:!!(acct?.pilot&&cfg.enabled&&Date.parse(cfg.quote_expires)>Date.now()),admin,jobs:rows});
+      const open=!!(cfg.enabled&&Date.parse(cfg.quote_expires)>Date.now());
+      return response({community:!!(cfg.community_enabled&&acct?.community_eligible&&acct?.pilot),adOffer:!!(eligible&&pool?.enabled&&pool.remaining>=pool.reward&&open),prices:Object.fromEntries(models.map(m=>[m.kind,m.credits])),credits:acct?.credits||0,enabled:!!(eligible&&open),admin,jobs:rows});
     }
     if(b.action==='ad_ticket' && adConfigured)return response(checked(await db.rpc('studio_ad_ticket',{p_user:user.id,p_unit:adUnit})));
     if(b.action==='generate'){
