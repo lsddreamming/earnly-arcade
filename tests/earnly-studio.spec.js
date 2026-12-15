@@ -267,17 +267,19 @@ test('Studio explains an early ad dismissal and waits for the server after compl
     };
     window.EarnlyCloud = {user:async()=>({id:'fixture-owner'}),client:{functions:{
       invoke:async (_name,{body})=>{
-        if (body.action === 'library') return {data:{credits:0,jobs:[],adOffer:true}};
+        if (body.action === 'library') return {data:{credits:0,jobs:[],adOffer:true,prices:{image:1,video:10},enabled:true}};
         if (body.action === 'ad_ticket') return {data:{ticket:'fixture-ticket',credits:1}};
         throw Error('Unexpected fixture request');
       }
     }}};
   });
   await page.goto('https://earnlyarcade.com/earnly-studio.html#premium');
-  const offer = page.getByRole('button',{name:'View optional ad reward'});
+  const offer = page.getByRole('button',{name:'Earn Studio Credits'});
   const watch = page.getByRole('button',{name:'Watch ad'});
   const status = page.locator('#rewardStatus');
+  await expect(page.locator('#rewardProgress')).toContainText('Image: 1 · Video: 10');
   await offer.click();
+  await expect(page.locator('#rewardDescription')).toContainText('Save credits toward an image or video');
   await watch.click();
   await expect(status).toHaveText('Ad closed early. No reward was earned.');
   await offer.click();
