@@ -22,6 +22,17 @@ export function canFundPilotJob(balance, reservation) {
   return Number.isSafeInteger(balance) && Number.isSafeInteger(reservation) &&
     reservation > 0 && balance - reservation >= protectedFalBalanceMicro;
 }
+export async function preflight(db,provider) {
+  // A private read-only check. It never changes the generation switch or quote window.
+  const control=unpack(await db.from('studio_control').select('enabled,community_enabled').eq('singleton',true).single());
+  if(control.enabled || control.community_enabled) throw Error('Studio access must remain paused');
+  const balance=await provider.balance();
+  if(!canFundPilotJob(balance,4_000)) throw Error('Protected fal balance would be used');
+  await provider.verifyPrice({kind:'image',ratio:'9:16',prompt:''});
+  unpack(await db.from('studio_control').update({balance_micro:balance,
+    balance_checked_at:new Date().toISOString()}).eq('singleton',true).eq('enabled',false));
+  console.log('Studio private image preflight passed; generation remains paused.');
+}
 export async function runRetention(db) {
   unpack(await db.rpc('studio_expire'));
   const purge=unpack(await db.from('studio_purge_queue').select('path').order('created_at').limit(40));
@@ -110,7 +121,7 @@ export async function tick(db,provider) {
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const mode = process.argv[2];
-  if (process.argv.length > 3 || (mode !== undefined && mode !== '--retention-only'))
+  if (process.argv.length > 3 || (mode !== undefined && mode !== '--retention-only' && mode !== '--preflight'))
     throw Error('Unknown Studio worker mode');
   const retentionOnly = mode === '--retention-only';
   const {SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY}=process.env;
@@ -119,5 +130,8 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     throw Error('Missing Studio worker secrets');
   const db=createClient(SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY);
   if(retentionOnly) await runRetention(db);
-  else await tick(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY || falKey));
+  else if(mode==='--preflight') {
+    try { await preflight(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY || falKey)); }
+    catch { console.warn('Studio private image preflight needs review; generation remains paused.'); process.exitCode=1; }
+  } else await tick(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY || falKey));
 }

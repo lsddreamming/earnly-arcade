@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {falProvider,specification} from '../studio/fal.mjs';
-import {canFundPilotJob,runRetention} from '../studio/worker.mjs';
+import {canFundPilotJob,preflight,runRetention} from '../studio/worker.mjs';
 import './test-earnly-studio-reward-callback.mjs';
 assert.equal(canFundPilotJob(100_000_000, 3_000), true);
 assert.equal(canFundPilotJob(75_003_000, 3_000), true);
@@ -11,6 +11,17 @@ assert.equal(canFundPilotJob(75_002_999, 3_000), false);
 assert.equal(canFundPilotJob(75_000_000, 3_000), false);
 assert.equal(canFundPilotJob(NaN, 3_000), false);
 assert.equal(canFundPilotJob(100_000_000, 0), false);
+{
+  const updates=[];
+  const db={from:()=>({select:()=>({eq:()=>({single:async()=>({data:{enabled:false,community_enabled:false}})})}),
+    update:values=>({eq:()=>({eq:async()=>{updates.push(values); return {data:null};}})})})};
+  const provider={balance:async()=>100_000_000,verifyPrice:async job=>{
+    assert.deepEqual({kind:job.kind,ratio:job.ratio},{kind:'image',ratio:'9:16'});
+  }};
+  await preflight(db,provider);
+  assert.equal(updates.length,1);
+  assert.deepEqual(Object.keys(updates[0]).sort(),['balance_checked_at','balance_micro']);
+}
 
 {
   const operations = [];
