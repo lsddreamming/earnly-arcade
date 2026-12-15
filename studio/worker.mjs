@@ -24,14 +24,15 @@ export function canFundPilotJob(balance, reservation) {
 }
 export async function preflight(db,provider) {
   // A private read-only check. It never changes the generation switch or quote window.
-  const control=unpack(await db.from('studio_control').select('enabled,community_enabled').eq('singleton',true).single());
-  if(control.enabled || control.community_enabled) throw Error('Studio access must remain paused');
+  const control=unpack(await db.from('studio_control').select('enabled,community_enabled,public_enabled').eq('singleton',true).single());
+  if(control.enabled || control.community_enabled || control.public_enabled) throw Error('Studio access must remain paused');
   const balance=await provider.balance();
-  if(!canFundPilotJob(balance,4_000)) throw Error('Protected fal balance would be used');
+  if(!canFundPilotJob(balance,30_000)) throw Error('Protected fal balance would be used');
   await provider.verifyPrice({kind:'image',ratio:'9:16',prompt:''});
+  await provider.verifyPrice({kind:'video',ratio:'9:16',prompt:''});
   unpack(await db.from('studio_control').update({balance_micro:balance,
     balance_checked_at:new Date().toISOString()}).eq('singleton',true).eq('enabled',false));
-  console.log('Studio private image preflight passed; generation remains paused.');
+  console.log('Studio private image and video price preflight passed; generation remains paused.');
 }
 export async function runRetention(db) {
   unpack(await db.rpc('studio_expire'));
@@ -132,6 +133,6 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   if(retentionOnly) await runRetention(db);
   else if(mode==='--preflight') {
     try { await preflight(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY || falKey)); }
-    catch { console.warn('Studio private image preflight needs review; generation remains paused.'); process.exitCode=1; }
+    catch { console.warn('Studio private image and video preflight needs review; generation remains paused.'); process.exitCode=1; }
   } else await tick(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY || falKey));
 }
