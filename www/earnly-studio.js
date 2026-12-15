@@ -381,17 +381,20 @@
     byId('generate').textContent = submitting ? 'Requesting…' : 'Generate';
     byId('consentRow').hidden = !eligible;
     byId('save').textContent = draftId ? 'Save changes' : 'Save draft';
-    byId('availability').textContent = eligible ? (credits < cost ? 'You need more Studio credits to send this request. You can still save a draft.' : 'Generate sends your prompt for review. Track it in My Library. You can leave while you wait.') :
+    byId('availability').textContent = eligible ? (credits < cost ? 'You need ' + (cost - credits) + ' more Studio Credit' + (cost - credits === 1 ? '' : 's') + ' for this ' + kind + '. Earn credits with verified ads when offered, or save a draft.' : 'Generate sends your prompt for review. Track it in My Library. You can leave while you wait.') :
       accountMessage || 'Public generation is paused until funded creations are available. You can save this idea on your device.';
     const wallet = byId('pilotWallet');
     if (wallet) wallet.textContent = online
-      ? credits + ' Studio Credit' + (credits === 1 ? '' : 's') + (available ? ' · Private pilot' : ' · Image and video generation paused')
+      ? credits + ' Studio Credit' + (credits === 1 ? '' : 's') + (available ? '' : ' · Image and video generation paused')
       : userId ? 'Signed in · Studio balance unavailable' : 'Sign in with your Earnly testing account';
     byId('balance').textContent = online ? 'Studio balance · ' + credits + ' credits' : '';
     byId('refresh').hidden = !userId;
     byId('studioAccountOptions').hidden = testingPilot || !!userId;
     byId('admin').hidden = !online || !admin;
     byId('reward').hidden = !(online && adOffer && window.EarnlyNativeAds?.isNative && !window.EarnlyNativeAds.testMode);
+    byId('rewardProgress').textContent = Number.isSafeInteger(prices.image) && Number.isSafeInteger(prices.video)
+      ? 'Your ' + credits + ' credits count toward any creation. Image: ' + prices.image + ' · Video: ' + prices.video + '. Each completed ad earns the displayed credit reward after verification.'
+      : 'Earn credits with verified rewarded ads. Creation prices appear when Studio is available.';
     byId('creditOfferLink').hidden = !eligible || credits >= cost || byId('reward').hidden;
     byId('offer').hidden = !!adTicket;
     byId('offer').disabled = adBusy;
@@ -457,8 +460,9 @@
       if (error || !data?.ticket || !Number.isInteger(data.credits) || data.credits < 1) throw Error();
       if (owner !== userId) return;
       adTicket = {...data,owner};
-      byId('rewardDescription').textContent = 'Finish one rewarded ad for ' + data.credits +
-        (data.credits === 1 ? ' nontransferable Studio Credit.' : ' nontransferable Studio Credits.');
+      byId('rewardDescription').textContent = 'Finish this optional rewarded ad to earn ' + data.credits +
+        (data.credits === 1 ? ' nontransferable Studio Credit' : ' nontransferable Studio Credits') +
+        ' after verification. Save credits toward an image or video, or cancel without watching.';
       byId('rewardStatus').textContent = '';
     } catch { byId('rewardStatus').textContent = 'A reward is unavailable right now.'; }
     finally { adBusy = false; refreshControls(); }
