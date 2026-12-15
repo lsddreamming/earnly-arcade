@@ -1,6 +1,9 @@
 // Fixed input dimensions ensure each FLUX image stays below one megapixel.
 const sizes = {'9:16':[576,1024],'16:9':[1024,576],'1:1':[960,960]};
-const video = 'fal-ai/wan/v2.2-5b/text-to-video/fast-wan';
+// LongCat Distilled is commercially permitted and billed by output second.
+// The 78 frames at 15 fps stay within six billed seconds even if rounded up.
+// The previous Fast Wan endpoint is being retired; never submit a fallback.
+const video = 'fal-ai/longcat-video/distilled/text-to-video/480p';
 export function specification(job) {
   if (!Object.hasOwn(sizes, job.ratio)) throw Error('Unsupported ratio');
   if (job.kind === 'image') {
@@ -8,9 +11,15 @@ export function specification(job) {
     return {endpoint:'fal-ai/flux/schnell', units:['megapixel','megapixels'], maximum:0.003,
       input:{prompt:job.prompt,image_size:{width,height},num_images:1,enable_safety_checker:true,output_format:'jpeg'}};
   }
+  if (job.kind === 'video') {
+    return {endpoint:video, units:['second','seconds'], maximum:0.005,
+      input:{prompt:job.prompt,aspect_ratio:job.ratio,num_frames:78,fps:15,num_inference_steps:12,
+        enable_safety_checker:true,enable_prompt_expansion:false,video_output_type:'X264 (.mp4)',
+        video_quality:'high',video_write_mode:'balanced',sync_mode:false}};
+  }
   const animation=job.kind==='animation';
-  if (!animation && job.kind !== 'video') throw Error('Unsupported model');
-  return {endpoint:animation?'fal-ai/wan/v2.2-5b/image-to-video':video, units:['video'], maximum:animation?0.15:0.025,
+  if (!animation) throw Error('Unsupported model');
+  return {endpoint:'fal-ai/wan/v2.2-5b/image-to-video', units:['video'], maximum:0.15,
     input:{prompt:job.prompt,...(animation?{image_url:job.reference_url}:{}),resolution:'720p',aspect_ratio:job.ratio,num_frames:121,frames_per_second:24,
       enable_safety_checker:true,enable_output_safety_checker:true,enable_prompt_expansion:false}};
 }

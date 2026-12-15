@@ -4,6 +4,8 @@
 
 ## Model shortlist
 
+**December 15 update:** Wan Fast 5B is scheduled for retirement on January 4, 2027. Qualify [LongCat Video Distilled 480p](https://fal.ai/models/fal-ai/longcat-video/distilled/text-to-video/480p) in its place. fal lists commercial use and $0.005 per generated second. Use 78 frames at 15 fps (about 5 seconds), $0.026 at list price and a $0.03 reservation that accommodates rounding up to six seconds. Require the provider price API to return USD per second at or below $0.005 before dispatch. The earlier Wan 720p figures below are historical planning scenarios; refresh the full economics from the new model's actual billed output, storage and review costs before issuing public credits. Keep the animation model disabled and keep all public switches closed during private qualification.
+
 | Host and endpoint | Published generation cost | What to test |
 | --- | --- | --- |
 | fal • FLUX.1 Schnell | $0.003 per rounded-up megapixel | Fast image drafts, portraits of fictional characters, and single subjects. Keep exact output width × height under 1,000,000 pixels for this estimate. At 1024 × 1024, budget for two units unless the provider confirms its billing denominator. [Model, commercial-use terms and pricing](https://fal.ai/models/fal-ai/flux/schnell) |
