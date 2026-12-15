@@ -65,8 +65,9 @@ export function falProvider(key, transport=fetch, billingKey=key) {
       // The fallback drops the request filter, so validate completeness before
       // returning only the receipts we actually reserved.
       const start=new Date(oldest-3600000).toISOString().replace(/\.\d{3}Z$/,'Z');
-      // Clipboard copies can include a trailing newline; normalize that at the secret boundary.
-      const billingCredential=String(billingKey??'').trim();
+      // Mobile clipboard copies can include wrapping whitespace or invisible formatting marks.
+      // Valid fal credentials contain neither, so normalize only those copy artifacts.
+      const billingCredential=String(billingKey??'').replace(/[\s\u200B-\u200D\u2060\uFEFF]+/gu,'');
       if(!/^[!-~]+$/.test(billingCredential)) throw Error('Billing key format requires review');
       const options={headers:{...headers,Authorization:'Key '+billingCredential}};
       const params=new URLSearchParams({request_id:requestIds.join(','),start});
