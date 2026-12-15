@@ -55,6 +55,12 @@ Use AdMob's signed SSV query and current Google verification keys. Bind an expir
 
 ## Evidence required before enabling a release surface
 
+### Public ad-credit launch sequence
+
+The public switch introduced on December 15 defaults to `false` and is independent of the private pilot. A signed-in permanent Earnly account can open a zero-credit Studio account only after `studio_control.enabled`, `public_enabled`, and the current provider quote are all active. The worker and ad ticket functions enforce the same server-side gate. Install the migration before deploying the updated Edge Function. The app/web release must be built separately: the production native and Pages bundles currently exclude Studio assets.
+
+For an ad-funded launch, first measure the **settled Studio placement revenue per verified rewarded completion** and compare it with the full variable cost for every redeemable image and video quote, including failed outputs. Choose the credits per signed ad and model prices from those observations, keep a finite pre-funded pool, and test a real device SSV callback. The current `1` image / `10` video credit quotes and three tickets per account per 24 hours are pilot settings, not a public revenue claim. A video can require rewards accumulated over several days. If there is no verified revenue or the offer cannot be funded, leave the ad pool and public switch off. Confirm the content moderation and private output review capacity, production Supabase schema/function, storage, shared login, App Store/native availability, and end-to-end image and video completion before exposing the Studio link. Keep `community_enabled=false` until its separate moderation gate is cleared.
+
 | Surface | Release evidence |
 | --- | --- |
 | Private paid inference | Dedicated prepaid key with auto-refill off, reconciled starting balance and cumulative $25 ceiling across all days and provider accounts. Lock per-job maximum exposure before submission. Verify price units against the allowlist and reject changes or stale prices. Keep uncertain dispatches reserved for reconciliation. Exercise the emergency switch during queued and in-flight work. |
