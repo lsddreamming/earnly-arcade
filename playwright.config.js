@@ -5,6 +5,9 @@ module.exports = defineConfig({
   timeout: 30000,
   expect: { timeout: 5000 },
   fullyParallel: true,
+  // Avoid starving WebKit on the smaller Intel hosted Mac pool while keeping
+  // Linux Chromium throughput unchanged.
+  workers: process.env.CI && process.platform === 'darwin' ? 2 : undefined,
   retries: 1,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
