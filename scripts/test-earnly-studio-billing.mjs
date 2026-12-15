@@ -119,14 +119,14 @@ test('a date filter 400 is distinguished when an unfiltered lookup works',async(
 });
 
 
-test('billing key tolerates clipboard whitespace but rejects embedded control characters',async()=>{
-  let authorization;
+test('billing key normalizes mobile clipboard whitespace and hidden formatting marks',async()=>{
+  const authorizations=[];
   const provider=falProvider('inference-key',async(_url,options)=>{
-    authorization=options.headers.Authorization;
+    authorizations.push(options.headers.Authorization);
     return Response.json({billing_events:[],has_more:false});
-  },'\n billing-key \n');
+  },'\n bill\u200Bing-\nkey \uFEFF');
   await provider.billing(['request-1'],oldDate());
-  assert.equal(authorization,'Key billing-key');
-  const invalid=falProvider('inference-key',async()=>{throw Error('transport must not run');},'bill\ning-key');
+  assert.deepEqual(authorizations,['Key billing-key']);
+  const invalid=falProvider('inference-key',async()=>{throw Error('transport must not run');},'billing-\u0000key');
   await assert.rejects(invalid.billing(['request-1'],oldDate()),/Billing key format requires review/);
 });
