@@ -117,3 +117,16 @@ test('a date filter 400 is distinguished when an unfiltered lookup works',async(
   await assert.rejects(provider.billing(['request-1'],oldDate()),/^Error: Billing date filter rejected$/);
   assert.equal(calls,3);
 });
+
+
+test('billing key tolerates clipboard whitespace but rejects embedded control characters',async()=>{
+  let authorization;
+  const provider=falProvider('inference-key',async(_url,options)=>{
+    authorization=options.headers.Authorization;
+    return Response.json({billing_events:[],has_more:false});
+  },'\n billing-key \n');
+  await provider.billing(['request-1'],oldDate());
+  assert.equal(authorization,'Key billing-key');
+  const invalid=falProvider('inference-key',async()=>{throw Error('transport must not run');},'bill\ning-key');
+  await assert.rejects(invalid.billing(['request-1'],oldDate()),/Billing key format requires review/);
+});

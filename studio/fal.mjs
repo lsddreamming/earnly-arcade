@@ -20,7 +20,13 @@ export function falProvider(key, transport=fetch, billingKey=key) {
   async function json(url,options={}) {
     let response;
     try { response=await transport(url,{headers,redirect:'error',signal:AbortSignal.timeout(20000),...options}); }
-    catch { throw Error('Provider transport failed'); }
+    catch(error) {
+      // Keep diagnostic categories fixed; never log response bodies or credentials.
+      if(error?.name==='TimeoutError') throw Error('Provider timeout');
+      if(error?.cause?.message==='unexpected redirect') throw Error('Provider redirect blocked');
+      if(error?.cause?.code==='ERR_INVALID_CHAR') throw Error('Provider header rejected');
+      throw Error('Provider transport failed');
+    }
     if(!response.ok) throw Error('Provider HTTP '+response.status);
     try { return await response.json(); }
     catch { throw Error('Provider invalid JSON'); }
@@ -59,7 +65,10 @@ export function falProvider(key, transport=fetch, billingKey=key) {
       // The fallback drops the request filter, so validate completeness before
       // returning only the receipts we actually reserved.
       const start=new Date(oldest-3600000).toISOString().replace(/\.\d{3}Z$/,'Z');
-      const options={headers:{...headers,Authorization:'Key '+billingKey}};
+      // Clipboard copies can include a trailing newline; normalize that at the secret boundary.
+      const billingCredential=String(billingKey??'').trim();
+      if(!/^[!-~]+$/.test(billingCredential)) throw Error('Billing key format requires review');
+      const options={headers:{...headers,Authorization:'Key '+billingCredential}};
       const params=new URLSearchParams({request_id:requestIds.join(','),start});
       let data;
       try { data=await json('https://api.fal.ai/v1/models/billing-events?'+params,options); }
