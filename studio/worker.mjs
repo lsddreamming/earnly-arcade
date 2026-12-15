@@ -54,7 +54,7 @@ export async function tick(db,provider) {
       const message=error instanceof Error?error.message:'';
       const http=message.match(/^Provider HTTP (\d{3})$/);
       const reason=http?`provider HTTP ${http[1]}`:
-        ['Billing window requires review','Incomplete billing report','Unrecognized provider billing event','Billing endpoint rejected unfiltered request','Billing date filter rejected'].includes(message)?message:'unexpected error';
+        ['Billing window requires review','Incomplete billing report','Unrecognized provider billing event','Billing endpoint rejected unfiltered request','Billing date filter rejected','Provider transport failed','Provider invalid JSON'].includes(message)?message:'unexpected error';
       console.warn('Studio billing reconciliation needs review:',reason);
     }
   }
