@@ -18,9 +18,12 @@ export class ProviderRejected extends Error {}
 export function falProvider(key, transport=fetch, billingKey=key) {
   const headers = {Authorization:'Key '+key,'Content-Type':'application/json'};
   async function json(url,options={}) {
-    const response=await transport(url,{headers,redirect:'error',signal:AbortSignal.timeout(20000),...options});
+    let response;
+    try { response=await transport(url,{headers,redirect:'error',signal:AbortSignal.timeout(20000),...options}); }
+    catch { throw Error('Provider transport failed'); }
     if(!response.ok) throw Error('Provider HTTP '+response.status);
-    return response.json();
+    try { return await response.json(); }
+    catch { throw Error('Provider invalid JSON'); }
   }
   return {
     async balance() {
@@ -77,7 +80,7 @@ export function falProvider(key, transport=fetch, billingKey=key) {
           throw Error('Billing date filter rejected');
         }
       }
-      if(!Array.isArray(data.billing_events)||data.has_more!==false)throw Error('Incomplete billing report');
+      if(!data || !Array.isArray(data.billing_events)||data.has_more!==false)throw Error('Incomplete billing report');
       const wanted=new Set(requestIds);
       return data.billing_events.filter(event=>wanted.has(event.request_id));
     },
