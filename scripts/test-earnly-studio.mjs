@@ -13,7 +13,10 @@ assert.equal(canFundPilotJob(NaN, 3_000), false);
 assert.equal(canFundPilotJob(100_000_000, 0), false);
 {
   const updates=[];
-  const db={from:()=>({select:()=>({eq:()=>({single:async()=>({data:{enabled:false,community_enabled:false,public_enabled:false}})})}),
+  const unresolved=[];
+  const db={from:table=>table==='studio_jobs'?{select:column=>{assert.equal(column,'created_at');return {
+      eq:()=>({eq:()=>({is:()=>({limit:async()=>({data:unresolved})})})})
+    };}}:({select:()=>({eq:()=>({single:async()=>({data:{enabled:false,community_enabled:false,public_enabled:false}})})}),
     update:values=>({eq:()=>({eq:async()=>{updates.push(values); return {data:null};}})})})};
   const checkedKinds=[];
   const provider={balance:async()=>100_000_000,verifyPrice:async job=>{
@@ -29,6 +32,14 @@ assert.equal(canFundPilotJob(100_000_000, 0), false);
   }}),/^Error: Video price: Unexpected error$/);
   assert.equal(updates.length,1);
   assert.equal(preflightFailureReason(Error('sensitive body fixture')),'Unexpected error');
+  unresolved.push({created_at:'2026-12-16T14:36:00Z'});
+  let audited=0;
+  await preflight(db,{...provider,auditVideoWindow:async date=>{
+    assert.equal(date,unresolved[0].created_at);audited++;return {billingEvents:0,requests:0};
+  }});
+  assert.equal(audited,1);
+  unresolved.push({created_at:'2026-12-16T14:36:00Z'});
+  await assert.rejects(preflight(db,provider),/^Error: Video receipt audit: Multiple unresolved video submissions$/);
 }
 {
   let calls=0;
@@ -40,6 +51,41 @@ assert.equal(canFundPilotJob(100_000_000, 0), false);
   assert.equal(await provider.balance(),100_000_000);
   assert.equal(calls,1);
   assert.throws(()=>falProvider('\u200B\n'),/Provider key format requires review/);
+}
+{
+  const checked=[];
+  const endpoint=specification({kind:'video',ratio:'9:16'}).endpoint;
+  const date=new Date(Date.now()-3600000).toISOString();
+  const provider=falProvider('generation-fixture',async(url,options)=>{
+    const u=new URL(url);
+    const billing=u.pathname==='/v1/account/billing'||u.pathname==='/v1/models/billing-events';
+    assert.equal(options.headers.Authorization,'Key '+(billing?'billing-fixture':'generation-fixture'));
+    assert.equal(options.method??'GET','GET');
+    checked.push(u.pathname);
+    if(u.pathname==='/v1/account/billing')return Response.json({credits:{currency:'USD',current_balance:100}});
+    if(u.pathname==='/v1/models/pricing')return Response.json({prices:[{endpoint_id:endpoint,currency:'USD',unit:'second',unit_price:0.005}]});
+    assert.equal(u.searchParams.get('endpoint_id'),endpoint);
+    assert.ok(Date.parse(u.searchParams.get('start'))<Date.parse(date));
+    assert.equal(u.searchParams.has('expand'),false);
+    assert.equal(u.searchParams.has('status'),false);
+    if(billing)return Response.json({billing_events:[],has_more:false,next_cursor:null});
+    return Response.json({items:[],has_more:false,next_cursor:null});
+  },' \u200Bbilling-fixture\n');
+  assert.equal(await provider.balance(),100_000_000);
+  await provider.verifyPrice({kind:'video',ratio:'9:16'});
+  assert.deepEqual(await provider.auditVideoWindow(date),{billingEvents:0,requests:0});
+  assert.deepEqual(checked,['/v1/account/billing','/v1/models/pricing','/v1/models/billing-events','/v1/models/requests/by-endpoint']);
+  const incomplete=falProvider('generation-fixture',async()=>Response.json({billing_events:[],has_more:true,next_cursor:'more'}),'billing-fixture');
+  await assert.rejects(incomplete.auditVideoWindow(date),/Incomplete billing report/);
+  const incompleteHistory=falProvider('generation-fixture',async url=>Response.json(url.includes('billing-events')?
+    {billing_events:[],has_more:false,next_cursor:null}:{items:[],has_more:true,next_cursor:'more'}),'billing-fixture');
+  await assert.rejects(incompleteHistory.auditVideoWindow(date),/Incomplete request history/);
+  const nonempty=falProvider('generation-fixture',async url=>Response.json(url.includes('billing-events')?
+    {billing_events:[{endpoint_id:endpoint,cost_total:0.025}],has_more:false,next_cursor:null}:
+    {items:[{endpoint_id:endpoint}],has_more:false,next_cursor:null}),'billing-fixture');
+  assert.deepEqual(await nonempty.auditVideoWindow(date),{billingEvents:1,requests:1});
+  const missing=falProvider('generation-fixture',async()=>{throw Error('must not call transport');},'');
+  await assert.rejects(missing.balance(),/Billing key format requires review/);
 }
 
 {
