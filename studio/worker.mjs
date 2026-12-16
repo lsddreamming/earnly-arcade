@@ -27,7 +27,9 @@ export function preflightFailureReason(error) {
   if(/^Provider HTTP \d{3}$/.test(message)) return message;
   return ['Provider key format requires review','Provider timeout','Provider redirect blocked',
     'Provider header rejected','Provider transport failed','Provider invalid JSON','Provider balance unavailable',
-    'Price or unit requires review','Studio access must remain paused','Protected fal balance would be used'].includes(message)
+    'Price or unit requires review','Studio access must remain paused','Protected fal balance would be used',
+    'Billing key format requires review','Billing window requires review','Incomplete billing report',
+    'Incomplete request history','Multiple unresolved video submissions'].includes(message)
     ? message : 'Unexpected error';
 }
 async function preflightStep(stage,operation) {
@@ -50,6 +52,17 @@ export async function preflight(db,provider) {
   await preflightStep('Balance record',async()=>unpack(await db.from('studio_control').update({balance_micro:balance,
     balance_checked_at:new Date().toISOString()}).eq('singleton',true).eq('enabled',false)));
   console.log('Studio private image and video price preflight passed; generation remains paused.');
+  // Inspect only receipt-less uncertain video jobs, without reading user
+  // identity, prompts, provider receipts or output. Never modify reservations.
+  await preflightStep('Video receipt audit',async()=>{
+    const jobs=unpack(await db.from('studio_jobs').select('created_at').eq('kind','video')
+      .eq('state','uncertain').is('provider_request',null).limit(2));
+    if(jobs.length>1) throw Error('Multiple unresolved video submissions');
+    if(!jobs.length) return;
+    const audit=await provider.auditVideoWindow(jobs[0].created_at);
+    console.log('Studio private video receipt audit (review only): billing events='+audit.billingEvents+
+      ', requests='+audit.requests+'. Reservation unchanged.');
+  });
 }
 export async function runRetention(db) {
   unpack(await db.rpc('studio_expire'));
@@ -149,13 +162,13 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const db=createClient(SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY);
   if(retentionOnly) await runRetention(db);
   else if(mode==='--preflight') {
-    try { await preflight(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY || falKey)); }
+    try { await preflight(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY ?? '')); }
     catch(error) {
       // Only allow fixed stage names and fixed error categories; never emit DB or provider messages.
-      const match=(error instanceof Error?error.message:'').match(/^(Access gates|Balance|Image price|Video price|Balance record): (.+)$/);
+      const match=(error instanceof Error?error.message:'').match(/^(Access gates|Balance|Image price|Video price|Balance record|Video receipt audit): (.+)$/);
       const reason=match?match[1]+': '+preflightFailureReason(Error(match[2])):preflightFailureReason(error);
       console.warn('Studio private image and video preflight needs review; generation remains paused.',reason);
       process.exitCode=1;
     }
-  } else await tick(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY || falKey));
+  } else await tick(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY ?? ''));
 }
