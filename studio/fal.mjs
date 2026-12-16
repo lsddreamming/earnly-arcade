@@ -30,6 +30,13 @@ export function falProvider(key, transport=fetch, billingKey=key) {
   const credential=String(key??'').replace(/[\s\u200B-\u200D\u2060\uFEFF]+/gu,'');
   if(!/^[!-~]+$/.test(credential)) throw Error('Provider key format requires review');
   const headers = {Authorization:'Key '+credential,'Content-Type':'application/json'};
+  // Account-level reads require billing permissions, not the restricted generation key.
+  // Resolve lazily so a missing billing credential cannot fall back to model submission access.
+  function billingOptions() {
+    const billingCredential=String(billingKey??'').replace(/[\s\u200B-\u200D\u2060\uFEFF]+/gu,'');
+    if(!/^[!-~]+$/.test(billingCredential)) throw Error('Billing key format requires review');
+    return {headers:{...headers,Authorization:'Key '+billingCredential}};
+  }
   async function json(url,options={}) {
     let response;
     try { response=await transport(url,{headers,redirect:'error',signal:AbortSignal.timeout(20000),...options}); }
@@ -46,7 +53,7 @@ export function falProvider(key, transport=fetch, billingKey=key) {
   }
   return {
     async balance() {
-      const {credits}=await json('https://api.fal.ai/v1/account/billing?expand=credits');
+      const {credits}=await json('https://api.fal.ai/v1/account/billing?expand=credits',billingOptions());
       if(credits?.currency!=='USD'||!Number.isFinite(credits.current_balance)||credits.current_balance<0)
         throw Error('Provider balance unavailable');
       return Math.floor(credits.current_balance*1000000);
@@ -78,11 +85,7 @@ export function falProvider(key, transport=fetch, billingKey=key) {
       // The fallback drops the request filter, so validate completeness before
       // returning only the receipts we actually reserved.
       const start=new Date(oldest-3600000).toISOString().replace(/\.\d{3}Z$/,'Z');
-      // Mobile clipboard copies can include wrapping whitespace or invisible formatting marks.
-      // Valid fal credentials contain neither, so normalize only those copy artifacts.
-      const billingCredential=String(billingKey??'').replace(/[\s\u200B-\u200D\u2060\uFEFF]+/gu,'');
-      if(!/^[!-~]+$/.test(billingCredential)) throw Error('Billing key format requires review');
-      const options={headers:{...headers,Authorization:'Key '+billingCredential}};
+      const options=billingOptions();
       const params=new URLSearchParams({request_id:requestIds.join(','),start});
       let data;
       try { data=await json('https://api.fal.ai/v1/models/billing-events?'+params,options); }
@@ -106,6 +109,26 @@ export function falProvider(key, transport=fetch, billingKey=key) {
       if(!data || !Array.isArray(data.billing_events)||data.has_more!==false)throw Error('Incomplete billing report');
       const wanted=new Set(requestIds);
       return data.billing_events.filter(event=>wanted.has(event.request_id));
+    },
+    // Read-only audit of a receipt-less LongCat submission. A UTC date-only
+    // lower bound covers the entire job creation day, including dispatch.
+    // Use no status/payload filters and reject incomplete pages. This is
+    // evidence for an operator, never permission to retry or refund a job.
+    async auditVideoWindow(oldestCreatedAt) {
+      const oldest=Date.parse(oldestCreatedAt);
+      if(!Number.isFinite(oldest) || oldest>Date.now() || Date.now()-oldest>88*86400000)
+        throw Error('Billing window requires review');
+      const start=new Date(oldest-3600000).toISOString().slice(0,10);
+      const params=new URLSearchParams({endpoint_id:video,start,limit:'100'});
+      const events=await json('https://api.fal.ai/v1/models/billing-events?'+params,billingOptions());
+      if(!Array.isArray(events?.billing_events) || events.has_more!==false || events.next_cursor!==null ||
+        events.billing_events.some(e=>e?.endpoint_id!==video || !Number.isFinite(e.cost_total) || e.cost_total<0))
+        throw Error('Incomplete billing report');
+      const requests=await json('https://api.fal.ai/v1/models/requests/by-endpoint?'+params);
+      if(!Array.isArray(requests?.items) || requests.has_more!==false || requests.next_cursor!==null ||
+        requests.items.some(r=>r?.endpoint_id!==video))
+        throw Error('Incomplete request history');
+      return {billingEvents:events.billing_events.length,requests:requests.items.length};
     },
     async result(job) {
       if(!/^[a-zA-Z0-9-]{1,128}$/.test(job.provider_request)) throw Error('Invalid receipt');
