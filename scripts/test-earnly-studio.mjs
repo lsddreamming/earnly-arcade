@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {falProvider,specification} from '../studio/fal.mjs';
-import {canFundPilotJob,preflight,runRetention} from '../studio/worker.mjs';
+import {canFundPilotJob,preflight,preflightFailureReason,runRetention} from '../studio/worker.mjs';
 import './test-earnly-studio-reward-callback.mjs';
 assert.equal(canFundPilotJob(100_000_000, 3_000), true);
 assert.equal(canFundPilotJob(75_003_000, 3_000), true);
@@ -23,6 +23,23 @@ assert.equal(canFundPilotJob(100_000_000, 0), false);
   assert.deepEqual(checkedKinds,['image','video']);
   assert.equal(updates.length,1);
   assert.deepEqual(Object.keys(updates[0]).sort(),['balance_checked_at','balance_micro']);
+  await assert.rejects(preflight(db,{...provider,balance:async()=>{throw Error('Provider HTTP 403');}}),/^Error: Balance: Provider HTTP 403$/);
+  await assert.rejects(preflight(db,{...provider,verifyPrice:async job=>{
+    if(job.kind==='video')throw Error('sensitive provider body fixture');
+  }}),/^Error: Video price: Unexpected error$/);
+  assert.equal(updates.length,1);
+  assert.equal(preflightFailureReason(Error('sensitive body fixture')),'Unexpected error');
+}
+{
+  let calls=0;
+  const provider=falProvider(' \u200Bfixture-key\n',async(url,options)=>{
+    calls++;
+    assert.equal(options.headers.Authorization,'Key fixture-key');
+    return Response.json({credits:{currency:'USD',current_balance:100}});
+  });
+  assert.equal(await provider.balance(),100_000_000);
+  assert.equal(calls,1);
+  assert.throws(()=>falProvider('\u200B\n'),/Provider key format requires review/);
 }
 
 {

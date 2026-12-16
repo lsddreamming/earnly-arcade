@@ -22,16 +22,33 @@ export function canFundPilotJob(balance, reservation) {
   return Number.isSafeInteger(balance) && Number.isSafeInteger(reservation) &&
     reservation > 0 && balance - reservation >= protectedFalBalanceMicro;
 }
+export function preflightFailureReason(error) {
+  const message=error instanceof Error?error.message:'';
+  if(/^Provider HTTP \d{3}$/.test(message)) return message;
+  return ['Provider key format requires review','Provider timeout','Provider redirect blocked',
+    'Provider header rejected','Provider transport failed','Provider invalid JSON','Provider balance unavailable',
+    'Price or unit requires review','Studio access must remain paused','Protected fal balance would be used'].includes(message)
+    ? message : 'Unexpected error';
+}
+async function preflightStep(stage,operation) {
+  try { return await operation(); }
+  catch(error) { throw Error(stage+': '+preflightFailureReason(error)); }
+}
 export async function preflight(db,provider) {
   // A private read-only check. It never changes the generation switch or quote window.
-  const control=unpack(await db.from('studio_control').select('enabled,community_enabled,public_enabled').eq('singleton',true).single());
-  if(control.enabled || control.community_enabled || control.public_enabled) throw Error('Studio access must remain paused');
-  const balance=await provider.balance();
-  if(!canFundPilotJob(balance,30_000)) throw Error('Protected fal balance would be used');
-  await provider.verifyPrice({kind:'image',ratio:'9:16',prompt:''});
-  await provider.verifyPrice({kind:'video',ratio:'9:16',prompt:''});
-  unpack(await db.from('studio_control').update({balance_micro:balance,
-    balance_checked_at:new Date().toISOString()}).eq('singleton',true).eq('enabled',false));
+  await preflightStep('Access gates',async()=>{
+    const control=unpack(await db.from('studio_control').select('enabled,community_enabled,public_enabled').eq('singleton',true).single());
+    if(control.enabled || control.community_enabled || control.public_enabled) throw Error('Studio access must remain paused');
+  });
+  const balance=await preflightStep('Balance',async()=>{
+    const value=await provider.balance();
+    if(!canFundPilotJob(value,30_000)) throw Error('Protected fal balance would be used');
+    return value;
+  });
+  await preflightStep('Image price',()=>provider.verifyPrice({kind:'image',ratio:'9:16',prompt:''}));
+  await preflightStep('Video price',()=>provider.verifyPrice({kind:'video',ratio:'9:16',prompt:''}));
+  await preflightStep('Balance record',async()=>unpack(await db.from('studio_control').update({balance_micro:balance,
+    balance_checked_at:new Date().toISOString()}).eq('singleton',true).eq('enabled',false)));
   console.log('Studio private image and video price preflight passed; generation remains paused.');
 }
 export async function runRetention(db) {
@@ -133,6 +150,12 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   if(retentionOnly) await runRetention(db);
   else if(mode==='--preflight') {
     try { await preflight(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY || falKey)); }
-    catch { console.warn('Studio private image and video preflight needs review; generation remains paused.'); process.exitCode=1; }
+    catch(error) {
+      // Only allow fixed stage names and fixed error categories; never emit DB or provider messages.
+      const match=(error instanceof Error?error.message:'').match(/^(Access gates|Balance|Image price|Video price|Balance record): (.+)$/);
+      const reason=match?match[1]+': '+preflightFailureReason(Error(match[2])):preflightFailureReason(error);
+      console.warn('Studio private image and video preflight needs review; generation remains paused.',reason);
+      process.exitCode=1;
+    }
   } else await tick(db,falProvider(falKey,fetch,process.env.FAL_BILLING_KEY || falKey));
 }
