@@ -3,8 +3,10 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import {configureNativeEnvironment, nativeEnvironment} from './native-environment.mjs';
 import {isPrivatePreviewAsset} from './private-preview-assets.mjs';
+import {studioNativePreviewRequested,installStudioNativePreview} from './native-studio-preview.mjs';
 
 const environment = nativeEnvironment(process.env.EARNLY_BACKEND_ENVIRONMENT);
+const studioPreview = studioNativePreviewRequested(process.env.EARNLY_STUDIO_PREVIEW,environment.name,process.env.EARNLY_ADMOB_TEST_MODE !== '0');
 
 const root = process.cwd();
 const outDir = path.join(root, 'www');
@@ -59,6 +61,7 @@ console.log('Prepared Earnly native web bundle in www/');
 await build({entryPoints:['native-purchases-entry.js'],outfile:'www/native-purchases.js',bundle:true,format:'iife',platform:'browser',target:['safari15']});
 await build({entryPoints:['native-share-entry.js'],outfile:'www/native-share.js',bundle:true,format:'iife',platform:'browser',target:['safari15'],minify:true});
 await configureNativeEnvironment(outDir, environment.name);
+if (studioPreview) await installStudioNativePreview(outDir);
 console.log('Native backend: '+environment.name+' ('+environment.project+')');
 
 if (process.env.EARNLY_ALIEN_AR_PREVIEW === '1') {
