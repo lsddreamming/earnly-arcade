@@ -25,7 +25,11 @@ export function specification(job) {
 }
 export class ProviderRejected extends Error {}
 export function falProvider(key, transport=fetch, billingKey=key) {
-  const headers = {Authorization:'Key '+key,'Content-Type':'application/json'};
+  // Normalize only mobile clipboard whitespace and invisible formatting.
+  // Never include credential material in errors or diagnostics.
+  const credential=String(key??'').replace(/[\s\u200B-\u200D\u2060\uFEFF]+/gu,'');
+  if(!/^[!-~]+$/.test(credential)) throw Error('Provider key format requires review');
+  const headers = {Authorization:'Key '+credential,'Content-Type':'application/json'};
   async function json(url,options={}) {
     let response;
     try { response=await transport(url,{headers,redirect:'error',signal:AbortSignal.timeout(20000),...options}); }
