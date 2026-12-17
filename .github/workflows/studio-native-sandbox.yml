@@ -43,7 +43,7 @@ concurrency:
 
 jobs:
   sandbox-device-compile:
-    # Separate host pool for the fallback; still compile and verify an arm64 iPhone app.
+    # Intel host still compiles and verifies an arm64 iPhone app.
     runs-on: macos-26-intel
     timeout-minutes: 25
     env:
@@ -111,7 +111,8 @@ jobs:
           retention-days: 7
 
   internal-same-app-device-compile:
-    runs-on: macos-26
+    # Avoid repeated hosted ARM runner acquisition failures; target remains iPhoneOS arm64.
+    runs-on: macos-26-intel
     timeout-minutes: 25
     env:
       EARNLY_BACKEND_ENVIRONMENT: sandbox
@@ -143,6 +144,8 @@ jobs:
           node scripts/studio-ios-internal-build.mjs verify
       - name: Compile unsigned device app
         run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
           xcodebuild \
             -project ios/App/App.xcodeproj \
             -scheme App \
@@ -150,6 +153,8 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/studio-internal-device" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build
@@ -158,6 +163,9 @@ jobs:
           app="$RUNNER_TEMP/studio-internal-device/Build/Products/Debug-iphoneos/App.app"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = 'com.earnly.arcade'
           test "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$app/Info.plist")" = 'ca-app-pub-3940256099942544~1458002511'
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+          test -n "$executable"
+          test "$(xcrun lipo -archs "$app/$executable")" = arm64
           test -f "$app/public/earnly-studio.html"
           cmp www/native-ads.js "$app/public/native-ads.js"
           cmp www/native-purchases.js "$app/public/native-purchases.js"
