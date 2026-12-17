@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile,writeFile,readdir} from 'node:fs/promises';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {nativeEnvironment} from './native-environment.mjs';
 
 const ID = 'com.earnly.arcade.studiopreview';
@@ -19,7 +20,7 @@ export function previewConfig(config) {
   assert.equal(config.webDir,'www','Unexpected web directory');
   return {...config,appId:ID,appName:NAME};
 }
-async function verifyBundle(directory) {
+export async function verifyBundle(directory) {
   const manifest = JSON.parse(await readFile(path.join(directory,'native-build-environment.json'),'utf8'));
   assert.equal(manifest.environment,'sandbox');
   assert.equal(manifest.project,sandbox.project);
@@ -56,7 +57,7 @@ async function verify() {
   }
   console.log('PASS: isolated sandbox iOS preview identity, demo ad and exact native copies verified.');
 }
-const command = process.argv[2];
+const command = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) ? process.argv[2] : undefined;
 if (command === 'prepare' || command === 'verify') {
   assertPreviewEnv(process.env);
   if (command === 'prepare') {
