@@ -7,6 +7,9 @@ on:
   pull_request:
     paths:
       - '.github/workflows/studio-native-sandbox.yml'
+      - '.github/workflows/studio-ios-internal-archive.yml'
+      - 'scripts/studio-ios-archive*'
+      - 'scripts/test-studio-ios-archive*'
       - 'scripts/studio-ios-private-qa.mjs'
       - 'scripts/test-studio-ios-private-qa.mjs'
       - 'scripts/studio-ios-internal-build.mjs'
@@ -22,6 +25,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/studio-native-sandbox.yml'
+      - '.github/workflows/studio-ios-internal-archive.yml'
+      - 'scripts/studio-ios-archive*'
+      - 'scripts/test-studio-ios-archive*'
       - 'scripts/studio-ios-private-qa.mjs'
       - 'scripts/test-studio-ios-private-qa.mjs'
       - 'scripts/studio-ios-internal-build.mjs'
@@ -133,6 +139,8 @@ jobs:
           node scripts/test-native-studio-preview.mjs
           node scripts/test-studio-ios-private-qa.mjs
           node scripts/test-studio-ios-internal-build.mjs
+          node scripts/test-studio-ios-archive-gate.mjs
+          python3 scripts/test-studio-ios-archive.py
       - name: Prepare and validate private same-app device project
         run: |
           node scripts/studio-ios-internal-build.mjs prepare
