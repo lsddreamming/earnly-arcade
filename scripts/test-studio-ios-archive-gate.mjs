@@ -27,12 +27,15 @@ const wrongCurve=generateKeyPairSync('ec',{namedCurve:'secp384r1'}).privateKey.e
 assert.throws(()=>ascToken({ASC_KEY_ID:'fixture',ASC_ISSUER:'fixture',ASC_PRIVATE_KEY:wrongCurve}),/key type invalid/);
 
 const item=(id,attributes)=>({id,attributes});
+const group=(id,name,attrs={})=>item(id,{name,isInternalGroup:true,hasAccessToAllBuilds:false,publicLinkEnabled:false,...attrs});
+const preview=group('g','Earnly Studio Owner Preview');
+const ordinary=group('ordinary','Early Internal Testers - Manual');
 const fixture={
   '/v1/apps':[item('app',{bundleId:'com.earnly.arcade'})],
   '/v1/apps/app/builds':[item('b',{version:'1230'})],
   '/v1/apps/app/buildUploads':[item('u',{cfBundleVersion:'1231'})],
   '/v1/users':[item('owner',{roles:['ACCOUNT_HOLDER'],username:'test@example.invalid'})],
-  '/v1/apps/app/betaGroups':[item('g',{isInternalGroup:true,hasAccessToAllBuilds:false,publicLinkEnabled:false})],
+  '/v1/apps/app/betaGroups':[preview],
   '/v1/betaGroups/g/betaTesters':[item('tester',{email:'test@example.invalid'})],
 };
 const apple=(changes={})=>async route=>{
@@ -53,6 +56,25 @@ await assert.rejects(checkApple(apple(),'1231'),/Build number/);
 await assert.rejects(checkApple(apple(),'1232','other@example.invalid'),/owner identity/);
 await assert.rejects(checkApple(apple({'/v1/apps/app/betaGroups':[item('g',{isInternalGroup:true,hasAccessToAllBuilds:true})]}),'1232'),/automatic distribution/);
 await assert.rejects(checkApple(apple({'/v1/betaGroups/g/betaTesters':[item('x',{email:'other@example.invalid'})]}),'1232'),/owner-only/);
+const betaGroups='/v1/apps/app/betaGroups';
+const ordinaryTesters='/v1/betaGroups/ordinary/betaTesters';
+const ownerTester=[item('ordinary-owner',{email:'test@example.invalid'})];
+const both={ [betaGroups]:[preview,ordinary], [ordinaryTesters]:ownerTester };
+assert.deepEqual(await checkApple(apple(both),'1232','TEST@example.invalid'),{buildNumber:1232});
+for(const [groups,error] of [
+  [[ordinary],/designated Studio preview/],
+  [[preview,group('duplicate','Earnly Studio Owner Preview')],/designated Studio preview/],
+  [[preview,ordinary,group('duplicate','Early Internal Testers - Manual')],/Unexpected or duplicate/],
+  [[preview,group('unexpected','Unapproved internal group')],/Unexpected or duplicate/],
+  [[preview,group('nameless',undefined)],/Incomplete internal group names/],
+  [[preview,group('ordinary','Early Internal Testers - Manual',{hasAccessToAllBuilds:true})],/automatic distribution/],
+  [[group('g','Earnly Studio Owner Preview',{publicLinkEnabled:true}),ordinary],/public link/],
+  [[preview,group('ordinary','Early Internal Testers - Manual',{publicLinkEnabled:undefined})],/public link/],
+]) await assert.rejects(checkApple(apple({...both,[betaGroups]:groups}),'1232'),error);
+for(const testers of [[],[item('other',{email:'other@example.invalid'})],[...ownerTester,item('other',{email:'other@example.invalid'})]]) {
+  await assert.rejects(checkApple(apple({...both,[ordinaryTesters]:testers}),'1232'),/owner-only/);
+}
+assert.deepEqual(await checkApple(apple({...both,[betaGroups]:[preview,ordinary,item('external',{name:'External',isInternalGroup:false,publicLinkEnabled:true})]}),'1232'),{buildNumber:1232});
 await assert.rejects(checkApple(apple({'/v1/apps/app/buildUploads':[item('u',{})]}),'1232'),/Unrecognized/);
 await assert.rejects(allPages(async route=>({data:[],links:{self:route,next:route}}),'/same'),/Repeated/);
 await assert.rejects(allPages(async()=>({data:[item('x',{})]}),'/incomplete'),/Incomplete/);
