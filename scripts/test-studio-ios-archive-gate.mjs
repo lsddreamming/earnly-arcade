@@ -11,6 +11,20 @@ const [h,p,s]=token.split('.');
 assert.equal(JSON.parse(Buffer.from(p,'base64url')).exp,1300);
 assert.ok(verify('sha256',Buffer.from(h+'.'+p),{key:publicKey,dsaEncoding:'ieee-p1363'},Buffer.from(s,'base64url')));
 assert.throws(()=>ascToken({}));
+const cleanPem=privateKey.export({format:'pem',type:'pkcs8'});
+const mobilePem=' \ufeff'+cleanPem.replace(/\n/g,' \r\n\t')+' ';
+const mobileToken=ascToken({ASC_KEY_ID:' fixture ',ASC_ISSUER:' fixture ',ASC_PRIVATE_KEY:mobilePem},1000);
+const [mh,mp,ms]=mobileToken.split('.');
+assert.deepEqual([mh,mp],[h,p]);
+assert.ok(verify('sha256',Buffer.from(mh+'.'+mp),{key:publicKey,dsaEncoding:'ieee-p1363'},Buffer.from(ms,'base64url')));
+for(const [pem,error] of [
+  ['fixture',/complete PKCS#8 PEM/],
+  [cleanPem.replace('-----END PRIVATE KEY-----',''),/complete PKCS#8 PEM/],
+  ['-----BEGIN PRIVATE KEY-----\nAAAA=\n-----END PRIVATE KEY-----',/PEM body invalid/],
+  ['-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----',/could not be parsed/],
+]) assert.throws(()=>ascToken({ASC_KEY_ID:'fixture',ASC_ISSUER:'fixture',ASC_PRIVATE_KEY:pem}),error);
+const wrongCurve=generateKeyPairSync('ec',{namedCurve:'secp384r1'}).privateKey.export({format:'pem',type:'pkcs8'});
+assert.throws(()=>ascToken({ASC_KEY_ID:'fixture',ASC_ISSUER:'fixture',ASC_PRIVATE_KEY:wrongCurve}),/key type invalid/);
 
 const item=(id,attributes)=>({id,attributes});
 const fixture={
@@ -26,7 +40,15 @@ const apple=(changes={})=>async route=>{
   assert.ok(data);
   return {data,links:{self:route,next:null}};
 };
-assert.deepEqual(await checkApple(apple(),'1232','TEST@example.invalid'),{buildNumber:1232});
+const phases=[];
+assert.deepEqual(await checkApple(apple(),'1232','TEST@example.invalid',p=>phases.push(p)),{buildNumber:1232});
+assert.deepEqual(phases,['Apple build number','Apple app lookup','Apple build history','Apple upload history','Apple build collision','Apple account holder','Apple group distribution','Apple internal tester membership']);
+let blockedPhase;
+await assert.rejects(checkApple(async route=>{
+  if(route.startsWith('/v1/users')) throw new Error('test failure');
+  return apple()(route);
+},'1232','TEST@example.invalid',p=>{blockedPhase=p;}),/test failure/);
+assert.equal(blockedPhase,'Apple account holder');
 await assert.rejects(checkApple(apple(),'1231'),/Build number/);
 await assert.rejects(checkApple(apple(),'1232','other@example.invalid'),/owner identity/);
 await assert.rejects(checkApple(apple({'/v1/apps/app/betaGroups':[item('g',{isInternalGroup:true,hasAccessToAllBuilds:true})]}),'1232'),/automatic distribution/);
@@ -41,6 +63,10 @@ const get=client('https://api.appstoreconnect.apple.com','fixture',transport);
 await assert.rejects(get('https://example.invalid'),/Unexpected/);
 assert.equal(requestCount,0);
 await get('/v1/apps'); assert.equal(requestCount,1);
+const origin='https://api.appstoreconnect.apple.com';
+await assert.rejects(client(origin,'fixture',async()=>{throw new Error('DO NOT LOG');})('/v1/apps'),/Read-only API connection failed/);
+await assert.rejects(client(origin,'fixture',async()=>({ok:false,status:403}))('/v1/apps'),/HTTP 403/);
+await assert.rejects(client(origin,'fixture',async()=>({ok:true,json:async()=>{throw new Error('DO NOT LOG');}}))('/v1/apps'),/Read-only API response was not valid JSON/);
 
 const sha='a'.repeat(40);
 const gh=(change={})=>async route=>{

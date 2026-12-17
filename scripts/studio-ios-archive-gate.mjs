@@ -21,23 +21,35 @@ export function buildNumber(value) {
   return Number(value);
 }
 export function ascToken(env, now = Math.floor(Date.now()/1000)) {
-  requireGate(env.ASC_KEY_ID && env.ASC_ISSUER && env.ASC_PRIVATE_KEY, 'Existing ASC API key unavailable');
-  const key = createPrivateKey(env.ASC_PRIVATE_KEY);
+  const keyId=env.ASC_KEY_ID?.trim(), issuer=env.ASC_ISSUER?.trim(), pem=env.ASC_PRIVATE_KEY?.trim();
+  requireGate(keyId && issuer && pem, 'Existing ASC API key unavailable');
+  // Accept only the original PKCS#8 PEM with harmless clipboard whitespace normalized.
+  const match=pem.match(/^-----BEGIN PRIVATE KEY-----([A-Za-z0-9+/=\s]+)-----END PRIVATE KEY-----$/);
+  requireGate(match, 'ASC private key must be complete PKCS#8 PEM');
+  const body=match[1].replace(/\s/g,'');
+  requireGate(/^[A-Za-z0-9+/]+={0,2}$/.test(body)&&body.length%4===0, 'ASC private key PEM body invalid');
+  let key;
+  try { key=createPrivateKey('-----BEGIN PRIVATE KEY-----\n'+body.match(/.{1,64}/g).join('\n')+'\n-----END PRIVATE KEY-----\n'); }
+  catch { throw new GateError('ASC private key could not be parsed'); }
   requireGate(key.asymmetricKeyType === 'ec' && key.asymmetricKeyDetails?.namedCurve === 'prime256v1', 'ASC key type invalid');
-  const data = raw64({alg:'ES256',kid:env.ASC_KEY_ID,typ:'JWT'}) + '.' +
-    raw64({iss:env.ASC_ISSUER,iat:now,exp:now+300,aud:'appstoreconnect-v1'});
-  return data + '.' + sign('sha256',Buffer.from(data),{key,dsaEncoding:'ieee-p1363'}).toString('base64url');
+  const data = raw64({alg:'ES256',kid:keyId,typ:'JWT'}) + '.' +
+    raw64({iss:issuer,iat:now,exp:now+300,aud:'appstoreconnect-v1'});
+  try { return data + '.' + sign('sha256',Buffer.from(data),{key,dsaEncoding:'ieee-p1363'}).toString('base64url'); }
+  catch { throw new GateError('ASC JWT signing failed'); }
 }
 export function client(origin, token, transport = fetch) {
   return async (route) => {
     const url = new URL(route, origin);
     requireGate(url.origin === origin && !url.username && !url.password && !url.hash, 'Unexpected API URL');
-    const res = await transport(url,{method:'GET',redirect:'error',headers:{
+    let res;
+    try { res = await transport(url,{method:'GET',redirect:'error',headers:{
       Authorization:'Bearer '+token,Accept:'application/json',
       'User-Agent':'Earnly-Studio-Internal-QA',
-    },signal:AbortSignal.timeout(25000)});
+    },signal:AbortSignal.timeout(25000)}); }
+    catch { throw new GateError('Read-only API connection failed'); }
     requireGate(res.ok, 'Read-only API refused request (HTTP '+res.status+')');
-    return res.json();
+    try { return await res.json(); }
+    catch { throw new GateError('Read-only API response was not valid JSON'); }
   };
 }
 export async function allPages(get, route) {
@@ -65,27 +77,35 @@ export async function allPages(get, route) {
   requireGate(total===undefined||total===results.length,'Incomplete API page total');
   return results;
 }
-export async function checkApple(get, number, ownerEmail) {
+export async function checkApple(get, number, ownerEmail, setPhase=()=>{}) {
+  setPhase('Apple build number');
   const n=buildNumber(number);
   const list=(route,query={})=>allPages(get,route+'?'+fields({limit:'200',...query}));
+  setPhase('Apple app lookup');
   const apps=await list('/v1/apps',{'filter[bundleId]':bundle,'fields[apps]':'bundleId'});
   requireGate(apps.length===1&&apps[0].attributes?.bundleId===bundle,'Existing Arcade app not uniquely verified');
   const app='/v1/apps/'+encodeURIComponent(apps[0].id);
+  setPhase('Apple build history');
   const builds=await list(app+'/builds',{'fields[builds]':'version'});
+  setPhase('Apple upload history');
   const uploads=await list(app+'/buildUploads',{'fields[buildUploads]':'cfBundleVersion'});
+  setPhase('Apple build collision');
   for(const version of [...builds.map(x=>x.attributes?.version),...uploads.map(x=>x.attributes?.cfBundleVersion)]) {
     requireGate(typeof version==='string'&&/^\d+(\.\d+){0,2}$/.test(version),'Unrecognized existing build version');
     requireGate(n>Number(version.split('.')[0]),'Build number is not above all existing builds and upload records');
   }
+  setPhase('Apple account holder');
   const owners=await list('/v1/users',{'filter[roles]':'ACCOUNT_HOLDER','fields[users]':'username,roles'});
   const email=(value)=>typeof value==='string'?value.trim().toLowerCase():'';
   requireGate(owners.length===1&&owners[0].attributes?.roles?.includes('ACCOUNT_HOLDER'),'Apple account holder not uniquely verified');
   const owner=email(owners[0].attributes.username);
   requireGate(owner&&(!ownerEmail||owner===email(ownerEmail)),'Account holder does not match existing owner identity');
+  setPhase('Apple group distribution');
   const groups=await list(app+'/betaGroups',{'fields[betaGroups]':'isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled'});
   requireGate(groups.every(g=>typeof g.attributes?.isInternalGroup==='boolean'),'Incomplete group visibility');
   const internal=groups.filter(g=>g.attributes.isInternalGroup);
   requireGate(internal.length>0&&internal.every(g=>g.attributes.hasAccessToAllBuilds===false),'Internal group automatic distribution not verified off');
+  setPhase('Apple internal tester membership');
   let ownerGroups=0;
   for(const group of internal) {
     const testers=await list('/v1/betaGroups/'+encodeURIComponent(group.id)+'/betaTesters',{'fields[betaTesters]':'email'});
@@ -128,9 +148,9 @@ async function run() {
   try {
     await checkGitHub(client(ghOrigin,process.env.GITHUB_TOKEN),process.env.GITHUB_SHA);
     console.log('PASS: exact main QA and inactive normal release workflow.');
-    phase='Apple read-only checks';
+    phase='Apple JWT preparation';
     const token=ascToken(process.env);
-    await checkApple(client(ascOrigin,token),process.env.STUDIO_BUILD_NUMBER,process.env.ASC_OWNER_EMAIL);
+    await checkApple(client(ascOrigin,token),process.env.STUDIO_BUILD_NUMBER,process.env.ASC_OWNER_EMAIL,step=>{phase=step;});
     console.log('PASS: existing bundle, fresh collision check, account-holder-only internal group and automatic distribution flags.');
   } catch (error) {
     // Do not print API bodies, IDs, email, tokens, exception objects, or raw diagnostics.
