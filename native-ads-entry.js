@@ -8,6 +8,7 @@ const PRODUCTION_REWARDED = {
 };
 
 const TEST_MODE = __EARNLY_ADMOB_TEST_MODE__;
+const STUDIO_PREVIEW = TEST_MODE && typeof __EARNLY_STUDIO_PREVIEW__ !== 'undefined' && __EARNLY_STUDIO_PREVIEW__ === true;
 const isNative = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
 let initializationPromise = null;
 let sdkInitialized = false;
@@ -151,9 +152,20 @@ window.EarnlyNativeAds = Object.freeze({
   isNative,
   testMode:TEST_MODE,
   supportsDailyBonus:!TEST_MODE,
+  studioPreview:STUDIO_PREVIEW,
   ensureReady:ensureAdMobReady,
   showPrivacyOptions,
   showRewarded,
+  // Only an explicitly opted-in native sandbox build may show the Google demo.
+  // There is no server ticket, SSV custom data, wallet change or live ad unit.
+  async showStudioTestReward(){
+    if(!isNative||!STUDIO_PREVIEW)return {presented:false};
+    const readiness=await ensureAdMobReady();
+    if(!readiness.ready)return {presented:false};
+    const loaded=await adStep('EARNLY_AD_LOAD',()=>AdMob.prepareRewardVideoAd({adId:TEST_REWARDED_IOS,npa:true,isTesting:true}));
+    const reward=await adStep('EARNLY_AD_SHOW',()=>presentRewarded(loaded?.adUnitId?{adId:loaded.adUnitId}:undefined));
+    return {presented:true,completed:!!reward,testMode:true};
+  },
   // The server issues the ticket and displayed credit amount before an opt-in tap.
   // Studio balances update only from Google's signed callback.
   async showStudioReward(ticket){

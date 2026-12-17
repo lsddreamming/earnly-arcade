@@ -288,6 +288,49 @@ test('Studio explains an early ad dismissal and waits for the server after compl
   await expect(page.locator('#balance')).toHaveText('Studio balance · 0 credits');
 });
 
+
+test('Studio sandbox demo ad never requests a credit ticket or updates the wallet', async ({page}) => {
+  const path = require('node:path');
+  const {readFile} = require('node:fs/promises');
+  const types = {html:'text/html',js:'text/javascript',css:'text/css'};
+  await page.route('**/*',async route=>{
+    const url = new URL(route.request().url());
+    const file = path.basename(url.pathname);
+    if (url.origin !== 'https://earnlyarcade.com' || !/^(earnly-studio\.(html|js|css)|studio-layout\.css)$/.test(file)) return route.abort();
+    return route.fulfill({contentType:types[file.split('.').at(-1)],body:await readFile(path.join(__dirname,'..',file))});
+  });
+  await page.addInitScript(()=>{
+    let presentations = 0;
+    window.fixtureStudioActions = [];
+    window.EarnlyNativeAds = {
+      isNative:true,testMode:true,studioPreview:true,
+      showStudioTestReward:async()=>({presented:true,testMode:true,completed:presentations++ > 0}),
+      showStudioReward:async()=>{window.fixtureStudioActions.push('live_ad');throw Error('Live ads are forbidden');}
+    };
+    window.EarnlyCloud = {user:async()=>({id:'fixture-owner'}),client:{functions:{
+      invoke:async (_name,{body})=>{
+        window.fixtureStudioActions.push(body.action);
+        if(body.action === 'library') return {data:{credits:0,jobs:[],adOffer:false,prices:{image:1,video:10},enabled:false}};
+        throw Error('Unexpected fixture request');
+      }
+    }}};
+  });
+  await page.goto('https://earnlyarcade.com/earnly-studio.html#premium');
+  const watch = page.getByRole('button',{name:'Watch test ad'});
+  await expect(watch).toBeVisible();
+  await expect(page.locator('#reward')).toBeHidden();
+  await watch.click();
+  await expect(page.locator('#studioTestStatus')).toHaveText('Test ad closed early. No Studio Credits were issued.');
+  await watch.click();
+  await expect(page.locator('#studioTestStatus')).toHaveText('Test ad completed. No Studio Credits were issued.');
+  await expect(page.locator('#balance')).toHaveText('Studio balance · 0 credits');
+  expect(await page.evaluate(()=>window.fixtureStudioActions.every(action=>action==='library'))).toBe(true);
+  await page.evaluate(()=>{window.EarnlyNativeAds.studioPreview=false;});
+  await page.locator('nav a[href="#library"]').click();
+  await page.locator('nav a[href="#premium"]').click();
+  await expect(watch).toBeHidden();
+});
+
 test('Arcade opens the specific completed creation only for its owner', async ({page}) => {
   const fs = require('node:fs/promises');
   const job = '10000000-0000-4000-8000-000000000001';

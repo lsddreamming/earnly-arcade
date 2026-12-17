@@ -52,7 +52,8 @@ await build({
   minify:false,
   sourcemap:false,
   define:{
-    __EARNLY_ADMOB_TEST_MODE__: JSON.stringify(process.env.EARNLY_ADMOB_TEST_MODE !== '0')
+    __EARNLY_ADMOB_TEST_MODE__: JSON.stringify(process.env.EARNLY_ADMOB_TEST_MODE !== '0'),
+    __EARNLY_STUDIO_PREVIEW__: JSON.stringify(studioPreview)
   }
 });
 
