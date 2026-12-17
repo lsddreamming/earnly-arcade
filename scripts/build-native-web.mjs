@@ -4,6 +4,9 @@ import { build } from 'esbuild';
 import {configureNativeEnvironment, nativeEnvironment} from './native-environment.mjs';
 import {isPrivatePreviewAsset} from './private-preview-assets.mjs';
 import {studioNativePreviewRequested,installStudioNativePreview} from './native-studio-preview.mjs';
+import {internalStudioRequested,purchaseStub} from './studio-ios-internal-build.mjs';
+
+const internalStudio = internalStudioRequested(process.env);
 
 const environment = nativeEnvironment(process.env.EARNLY_BACKEND_ENVIRONMENT);
 const studioPreview = studioNativePreviewRequested(process.env.EARNLY_STUDIO_PREVIEW,environment.name,process.env.EARNLY_ADMOB_TEST_MODE !== '0');
@@ -59,7 +62,8 @@ await build({
 
 console.log('Prepared Earnly native web bundle in www/');
 
-await build({entryPoints:['native-purchases-entry.js'],outfile:'www/native-purchases.js',bundle:true,format:'iife',platform:'browser',target:['safari15']});
+if (internalStudio) await writeFile('www/native-purchases.js',purchaseStub);
+else await build({entryPoints:['native-purchases-entry.js'],outfile:'www/native-purchases.js',bundle:true,format:'iife',platform:'browser',target:['safari15']});
 await build({entryPoints:['native-share-entry.js'],outfile:'www/native-share.js',bundle:true,format:'iife',platform:'browser',target:['safari15'],minify:true});
 await configureNativeEnvironment(outDir, environment.name);
 if (studioPreview) await installStudioNativePreview(outDir);

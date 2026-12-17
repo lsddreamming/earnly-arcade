@@ -9,6 +9,8 @@ on:
       - '.github/workflows/studio-native-sandbox.yml'
       - 'scripts/studio-ios-private-qa.mjs'
       - 'scripts/test-studio-ios-private-qa.mjs'
+      - 'scripts/studio-ios-internal-build.mjs'
+      - 'scripts/test-studio-ios-internal-build.mjs'
       - 'scripts/native-studio-preview.mjs'
       - 'scripts/native-environment.mjs'
       - 'scripts/build-native-web.mjs'
@@ -22,6 +24,8 @@ on:
       - '.github/workflows/studio-native-sandbox.yml'
       - 'scripts/studio-ios-private-qa.mjs'
       - 'scripts/test-studio-ios-private-qa.mjs'
+      - 'scripts/studio-ios-internal-build.mjs'
+      - 'scripts/test-studio-ios-internal-build.mjs'
       - 'scripts/native-studio-preview.mjs'
       - 'scripts/native-environment.mjs'
       - 'scripts/build-native-web.mjs'
@@ -97,3 +101,57 @@ jobs:
           name: earnly-studio-sandbox-unsigned-project
           path: ios/
           retention-days: 7
+
+  internal-same-app-device-compile:
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      EARNLY_BACKEND_ENVIRONMENT: sandbox
+      EARNLY_ADMOB_TEST_MODE: '1'
+      EARNLY_STUDIO_PREVIEW: '1'
+      EARNLY_STUDIO_INTERNAL_TESTFLIGHT: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify closed-mode contracts
+        run: |
+          node scripts/test-native-studio-preview.mjs
+          node scripts/test-studio-ios-private-qa.mjs
+          node scripts/test-studio-ios-internal-build.mjs
+      - name: Prepare and validate private same-app device project
+        run: |
+          node scripts/studio-ios-internal-build.mjs prepare
+          npm run native:web
+          rm -rf ios
+          npx cap add ios
+          npx cap sync ios
+          node scripts/configure-ios.mjs
+          node scripts/studio-ios-internal-build.mjs verify
+      - name: Compile unsigned device app
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/studio-internal-device" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Verify compiled app identity and isolated assets
+        run: |
+          app="$RUNNER_TEMP/studio-internal-device/Build/Products/Debug-iphoneos/App.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = 'com.earnly.arcade'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$app/Info.plist")" = 'ca-app-pub-3940256099942544~1458002511'
+          test -f "$app/public/earnly-studio.html"
+          cmp www/native-ads.js "$app/public/native-ads.js"
+          cmp www/native-purchases.js "$app/public/native-purchases.js"
+          cmp www/cloud.js "$app/public/cloud.js"
+          echo 'Same-app internal preview compiled; unsigned, not installable, not uploaded.'

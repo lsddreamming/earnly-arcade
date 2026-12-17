@@ -1,5 +1,7 @@
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import {internalStudioRequested,internalBridge} from './studio-ios-internal-build.mjs';
+const internalStudio = internalStudioRequested(process.env);
 
 const plistPath = path.join(process.cwd(), 'ios', 'App', 'App', 'Info.plist');
 const projectPath = path.join(process.cwd(), 'ios', 'App', 'App.xcodeproj', 'project.pbxproj');
@@ -134,9 +136,16 @@ console.log(
 const delegatePath = 'ios/App/App/AppDelegate.swift';
 let delegate = await readFile(delegatePath, 'utf8');
 delegate = delegate.split('// EARNLY STOREKIT BRIDGE')[0].trimEnd();
-await writeFile(delegatePath, delegate + '\n\n// EARNLY STOREKIT BRIDGE\n' + (await readFile('native/ArcadePurchases.swift', 'utf8')).replace('bridge?.registerPluginInstance(ArcadePurchasesPlugin())', 'bridge?.registerPluginInstance(ArcadePurchasesPlugin()); bridge?.registerPluginInstance(EarnlyRealmsPlugin())') + '\n' + await readFile('native/EarnlyRealms.swift', 'utf8'));
 const scenePath = 'ios/App/App/SceneDelegate.swift';
-await writeFile(scenePath, (await readFile(scenePath, 'utf8')).replace('= CAPBridgeViewController()', '= EarnlyBridgeViewController()'));
+const scene = await readFile(scenePath, 'utf8');
+if (internalStudio) {
+  if (!scene.includes('= CAPBridgeViewController()')) throw new Error('Cannot install isolated Studio internal controller');
+  await writeFile(delegatePath, delegate + '\n\n// EARNLY STOREKIT BRIDGE\n' + internalBridge);
+  await writeFile(scenePath, scene.replace('= CAPBridgeViewController()', '= EarnlyStudioInternalViewController()'));
+} else {
+  await writeFile(delegatePath, delegate + '\n\n// EARNLY STOREKIT BRIDGE\n' + (await readFile('native/ArcadePurchases.swift', 'utf8')).replace('bridge?.registerPluginInstance(ArcadePurchasesPlugin())', 'bridge?.registerPluginInstance(ArcadePurchasesPlugin()); bridge?.registerPluginInstance(EarnlyRealmsPlugin())') + '\n' + await readFile('native/EarnlyRealms.swift', 'utf8'));
+  await writeFile(scenePath, scene.replace('= CAPBridgeViewController()', '= EarnlyBridgeViewController()'));
+}
 
 if (process.env.EARNLY_ALIEN_AR_PREVIEW === '1') {
   const {installAlienARPreview}=await import('./install-alien-ar-preview.mjs');
