@@ -400,6 +400,13 @@
     byId('offer').disabled = adBusy;
     byId('rewardTerms').hidden = !adTicket;
     byId('watch').disabled = byId('cancelAd').disabled = adBusy;
+    const demo = byId('studioTestReward');
+    if (demo) {
+      const ads = window.EarnlyNativeAds;
+      demo.hidden = !(online && userId && ads?.isNative === true && ads.testMode === true &&
+        ads.studioPreview === true && typeof ads.showStudioTestReward === 'function');
+      byId('studioTestWatch').disabled = adBusy;
+    }
   }
   function empty(text) { const node = element('p', text); node.className = 'empty'; return node; }
   async function saveMedia(job, url) {
@@ -482,6 +489,23 @@
       await refreshLibrary();
     } catch { byId('rewardStatus').textContent = 'Ad unavailable. Check your Studio balance before trying again.'; }
     finally { adTicket = null; adBusy = false; refreshControls(); }
+  });
+  byId('studioTestWatch')?.addEventListener('click',async () => {
+    const ads = window.EarnlyNativeAds;
+    if (byId('studioTestReward').hidden || adBusy || !online || !userId ||
+        ads?.isNative !== true || ads.testMode !== true || ads.studioPreview !== true) return;
+    const owner = userId;
+    const sequence = accountSequence;
+    const sameOwner = () => owner === userId && sequence === accountSequence;
+    adBusy = true; byId('studioTestStatus').textContent = ''; refreshControls();
+    try {
+      const result = await ads.showStudioTestReward();
+      if (!sameOwner()) return;
+      byId('studioTestStatus').textContent = result?.presented && result.testMode === true
+        ? (result.completed === true ? 'Test ad completed. No Studio Credits were issued.' : 'Test ad closed early. No Studio Credits were issued.')
+        : 'Test ad unavailable.';
+    } catch { if(sameOwner()) byId('studioTestStatus').textContent = 'Test ad unavailable.'; }
+    finally { adBusy = false; refreshControls(); }
   });
   function renderLibrary() {
     const drafts = byId('drafts');
@@ -636,6 +660,7 @@
     previous.replaceWith(container);
     if(!testingPilot && current?.app_metadata?.studio_billing_tester)import('./earnly-studio-billing.js').then(m=>m.openSandboxStore(container,current)).catch(()=>{container.textContent='Sandbox storefront unavailable.';});
     clearSource(); userId = current?.id || ''; draftId = ''; adOffer = false; adTicket = null; byId('rewardStatus').textContent = ''; pendingRequest = null; jobs = []; credits = null;
+    if (byId('studioTestStatus')) byId('studioTestStatus').textContent = '';
     byId('requestHelp').hidden = true;
     byId('refreshStatus').hidden = true;
     byId('refreshStatus').textContent = '';
