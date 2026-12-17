@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,verify} from 'node:crypto';
+import {ascToken,buildNumber,checkApple,checkGitHub,allPages,client,qaNames} from './studio-ios-archive-gate.mjs';
+
+assert.equal(buildNumber('1234'),1234);
+for(const v of ['', '0', '01', '1.2', '10000', '1;touch x', undefined]) assert.throws(()=>buildNumber(v));
+const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+const token=ascToken({ASC_KEY_ID:'fixture',ASC_ISSUER:'fixture',
+  ASC_PRIVATE_KEY:privateKey.export({format:'pem',type:'pkcs8'})},1000);
+const [h,p,s]=token.split('.');
+assert.equal(JSON.parse(Buffer.from(p,'base64url')).exp,1300);
+assert.ok(verify('sha256',Buffer.from(h+'.'+p),{key:publicKey,dsaEncoding:'ieee-p1363'},Buffer.from(s,'base64url')));
+assert.throws(()=>ascToken({}));
+
+const item=(id,attributes)=>({id,attributes});
+const fixture={
+  '/v1/apps':[item('app',{bundleId:'com.earnly.arcade'})],
+  '/v1/apps/app/builds':[item('b',{version:'1230'})],
+  '/v1/apps/app/buildUploads':[item('u',{cfBundleVersion:'1231'})],
+  '/v1/users':[item('owner',{roles:['ACCOUNT_HOLDER'],username:'test@example.invalid'})],
+  '/v1/apps/app/betaGroups':[item('g',{isInternalGroup:true,hasAccessToAllBuilds:false,publicLinkEnabled:false})],
+  '/v1/betaGroups/g/betaTesters':[item('tester',{email:'test@example.invalid'})],
+};
+const apple=(changes={})=>async route=>{
+  const data={...fixture,...changes}[new URL(route,'https://api.appstoreconnect.apple.com').pathname];
+  assert.ok(data);
+  return {data,links:{self:route,next:null}};
+};
+assert.deepEqual(await checkApple(apple(),'1232','TEST@example.invalid'),{buildNumber:1232});
+await assert.rejects(checkApple(apple(),'1231'),/Build number/);
+await assert.rejects(checkApple(apple(),'1232','other@example.invalid'),/owner identity/);
+await assert.rejects(checkApple(apple({'/v1/apps/app/betaGroups':[item('g',{isInternalGroup:true,hasAccessToAllBuilds:true})]}),'1232'),/automatic distribution/);
+await assert.rejects(checkApple(apple({'/v1/betaGroups/g/betaTesters':[item('x',{email:'other@example.invalid'})]}),'1232'),/owner-only/);
+await assert.rejects(checkApple(apple({'/v1/apps/app/buildUploads':[item('u',{})]}),'1232'),/Unrecognized/);
+await assert.rejects(allPages(async route=>({data:[],links:{self:route,next:route}}),'/same'),/Repeated/);
+await assert.rejects(allPages(async()=>({data:[item('x',{})]}),'/incomplete'),/Incomplete/);
+await assert.rejects(allPages(async route=>({data:[item('x',{})],links:{self:route,next:null},meta:{paging:{total:2}}}),'/truncated'),/Incomplete/);
+let requestCount=0;
+const transport=async()=>{requestCount++;return {ok:true,json:async()=>({})}};
+const get=client('https://api.appstoreconnect.apple.com','fixture',transport);
+await assert.rejects(get('https://example.invalid'),/Unexpected/);
+assert.equal(requestCount,0);
+await get('/v1/apps'); assert.equal(requestCount,1);
+
+const sha='a'.repeat(40);
+const gh=(change={})=>async route=>{
+  if(route.endsWith('/branches/main')) return {commit:{sha:change.branch??sha}};
+  if(route.includes('/actions/runs?')) {
+    const workflow_runs=qaNames.map((name,index)=>({id:index+1,name,head_sha:sha,head_branch:'main',event:'push',status:'completed',conclusion:change.bad===name?'failure':'success'}));
+    return {total_count:workflow_runs.length,workflow_runs};
+  }
+  if(/\/actions\/runs\/\d+\/jobs\?/.test(route)) {
+    const index=Number(route.match(/\/runs\/(\d+)\/jobs/)[1])-1;
+    const jobs=Array.from({length:[5,2,3,2,2,2,2,2][index]},(_,j)=>({name:index===1?['sandbox-device-compile','internal-same-app-device-compile'][j]:'fixture',status:'completed',conclusion:change.skipped?'skipped':'success'}));
+    return {jobs,total_count:jobs.length};
+  }
+  if(route.includes('/ios-v1-14-testflight.yml/runs?')) return {total_count:change.active??0};
+  throw new Error('unexpected route');
+};
+await checkGitHub(gh(),sha);
+await assert.rejects(checkGitHub(gh({branch:'b'.repeat(40)}),sha),/exact main/);
+await assert.rejects(checkGitHub(gh({bad:qaNames[0]}),sha),/QA incomplete/);
+await assert.rejects(checkGitHub(gh({active:1}),sha),/release workflow active/);
+await assert.rejects(checkGitHub(gh({skipped:true}),sha),/jobs incomplete/);
+console.log('PASS: read-only exact-main, ASC identity, pagination, collision, group and failure gates.');
