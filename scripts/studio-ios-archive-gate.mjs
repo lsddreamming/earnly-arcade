@@ -101,17 +101,22 @@ export async function checkApple(get, number, ownerEmail, setPhase=()=>{}) {
   const owner=email(owners[0].attributes.username);
   requireGate(owner&&(!ownerEmail||owner===email(ownerEmail)),'Account holder does not match existing owner identity');
   setPhase('Apple group distribution');
-  const groups=await list(app+'/betaGroups',{'fields[betaGroups]':'isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled'});
+  const groups=await list(app+'/betaGroups',{'fields[betaGroups]':'name,isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled'});
   requireGate(groups.every(g=>typeof g.attributes?.isInternalGroup==='boolean'),'Incomplete group visibility');
   const internal=groups.filter(g=>g.attributes.isInternalGroup);
   requireGate(internal.length>0&&internal.every(g=>g.attributes.hasAccessToAllBuilds===false),'Internal group automatic distribution not verified off');
   setPhase('Apple internal tester membership');
-  let ownerGroups=0;
+  const previewName='Earnly Studio Owner Preview';
+  const ordinaryName='Early Internal Testers - Manual';
+  requireGate(internal.every(g=>typeof g.attributes.name==='string'&&g.attributes.name.length>0),'Incomplete internal group names');
+  requireGate(internal.filter(g=>g.attributes.name===previewName).length===1,'Exactly one designated Studio preview group required');
+  requireGate(internal.every(g=>[previewName,ordinaryName].includes(g.attributes.name))&&
+    internal.filter(g=>g.attributes.name===ordinaryName).length<=1,'Unexpected or duplicate internal tester group');
   for(const group of internal) {
+    requireGate(group.attributes.publicLinkEnabled===false,'Internal group public link not verified off');
     const testers=await list('/v1/betaGroups/'+encodeURIComponent(group.id)+'/betaTesters',{'fields[betaTesters]':'email'});
-    if(group.attributes.publicLinkEnabled===false&&testers.length===1&&email(testers[0].attributes?.email)===owner) ownerGroups++;
+    requireGate(testers.length===1&&email(testers[0].attributes?.email)===owner,'Internal group is not owner-only');
   }
-  requireGate(ownerGroups===1,'Exactly one manually distributed owner-only internal tester group required');
   return {buildNumber:n};
 }
 export async function checkGitHub(get, sha) {
@@ -151,7 +156,7 @@ async function run() {
     phase='Apple JWT preparation';
     const token=ascToken(process.env);
     await checkApple(client(ascOrigin,token),process.env.STUDIO_BUILD_NUMBER,process.env.ASC_OWNER_EMAIL,step=>{phase=step;});
-    console.log('PASS: existing bundle, fresh collision check, account-holder-only internal group and automatic distribution flags.');
+    console.log('PASS: existing bundle, fresh collision check, designated owner-only Studio preview, allowed manual group isolation and automatic distribution flags.');
   } catch (error) {
     // Do not print API bodies, IDs, email, tokens, exception objects, or raw diagnostics.
     console.error('BLOCKED: '+phase+'; '+(error instanceof GateError?error.message:'unavailable or malformed evidence'));
