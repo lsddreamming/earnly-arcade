@@ -1,0 +1,99 @@
+name: Earnly Studio private iOS QA
+
+# Build an isolated DEV preview for owner QA. No signing, archive, IPA, upload to
+# Apple, external/public testing, or production backend configuration.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/studio-native-sandbox.yml'
+      - 'scripts/studio-ios-private-qa.mjs'
+      - 'scripts/test-studio-ios-private-qa.mjs'
+      - 'scripts/native-studio-preview.mjs'
+      - 'scripts/native-environment.mjs'
+      - 'scripts/build-native-web.mjs'
+      - 'scripts/configure-ios.mjs'
+      - 'native-ads-entry.js'
+      - 'earnly-studio*'
+      - 'capacitor.config.json'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/studio-native-sandbox.yml'
+      - 'scripts/studio-ios-private-qa.mjs'
+      - 'scripts/test-studio-ios-private-qa.mjs'
+      - 'scripts/native-studio-preview.mjs'
+      - 'scripts/native-environment.mjs'
+      - 'scripts/build-native-web.mjs'
+      - 'scripts/configure-ios.mjs'
+      - 'native-ads-entry.js'
+      - 'earnly-studio*'
+      - 'capacitor.config.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: earnly-studio-private-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sandbox-device-compile:
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      EARNLY_BACKEND_ENVIRONMENT: sandbox
+      EARNLY_ADMOB_TEST_MODE: '1'
+      EARNLY_STUDIO_PREVIEW: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify sandbox and ad contracts
+        run: |
+          node scripts/test-native-studio-preview.mjs
+          node scripts/test-studio-ios-private-qa.mjs
+      - name: Set isolated preview identity in CI checkout
+        run: node scripts/studio-ios-private-qa.mjs prepare
+      - name: Build sandbox web bundle and iOS project
+        run: |
+          npm run native:web
+          rm -rf ios
+          npx cap add ios
+          npx cap sync ios
+          node scripts/configure-ios.mjs
+      - name: Verify copied bundle and test-only identity
+        run: |
+          node scripts/studio-ios-private-qa.mjs verify
+          test "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' ios/App/App/Info.plist)" = 'ca-app-pub-3940256099942544~1458002511'
+      - name: Compile unsigned physical-device target
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/studio-device-qa" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Verify compiled test app identity
+        run: |
+          app="$RUNNER_TEMP/studio-device-qa/Build/Products/Debug-iphoneos/App.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = 'com.earnly.arcade.studiopreview'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$app/Info.plist")" = 'ca-app-pub-3940256099942544~1458002511'
+          test -f "$app/public/earnly-studio.html"
+          cmp www/native-ads.js "$app/public/native-ads.js"
+          echo 'Unsigned sandbox device compile passed; not installable or uploaded.'
+      - name: Retain unsigned preview project for QA only
+        uses: actions/upload-artifact@v4
+        with:
+          name: earnly-studio-sandbox-unsigned-project
+          path: ios/
+          retention-days: 7
