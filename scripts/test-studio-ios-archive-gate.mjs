@@ -69,8 +69,26 @@ for(const [groups,error] of [
   [[preview,group('nameless',undefined)],/Incomplete internal group names/],
   [[preview,group('ordinary','Early Internal Testers - Manual',{hasAccessToAllBuilds:true})],/automatic distribution/],
   [[group('g','Earnly Studio Owner Preview',{publicLinkEnabled:true}),ordinary],/public link/],
-  [[preview,group('ordinary','Early Internal Testers - Manual',{publicLinkEnabled:undefined})],/public link/],
+  [[preview,group('ordinary','Early Internal Testers - Manual',{publicLinkEnabled:'false'})],/public link/],
+  [[preview,group('ordinary','Early Internal Testers - Manual',{publicLinkEnabled:0})],/public link/],
+  [[preview,group('ordinary','Early Internal Testers - Manual',{publicLinkEnabled:undefined,publicLink:'https://example.invalid'})],/public link/],
+  [[preview,group('ordinary','Early Internal Testers - Manual',{publicLinkEnabled:null,publicLinkId:'unexpected'})],/public link/],
+  [[preview,group('ordinary','Early Internal Testers - Manual',{publicLinkEnabled:false,publicLink:'https://example.invalid'})],/public link/],
+  [[preview,group('ordinary','Early Internal Testers - Manual',{publicLinkEnabled:false,publicLinkId:'unexpected'})],/public link/],
+  [[preview,group('ordinary','Early Internal Testers - Manual',{isInternalGroup:undefined,publicLinkEnabled:undefined})],/Incomplete group visibility/],
 ]) await assert.rejects(checkApple(apple({...both,[betaGroups]:groups}),'1232'),error);
+for(const attrs of [{publicLinkEnabled:undefined},{publicLinkEnabled:null,publicLink:null,publicLinkId:null}]) {
+  const noLink={...both,[betaGroups]:[group('g','Earnly Studio Owner Preview',attrs),group('ordinary','Early Internal Testers - Manual',attrs)]};
+  assert.deepEqual(await checkApple(async route=>{
+    const url=new URL(route,'https://api.appstoreconnect.apple.com');
+    if(url.pathname===betaGroups) {
+      const requested=url.searchParams.get('fields[betaGroups]').split(',');
+      for(const field of ['isInternalGroup','publicLinkEnabled','publicLink','publicLinkId']) assert.ok(requested.includes(field));
+    }
+    return apple(noLink)(route);
+  },'1232','TEST@example.invalid'),{buildNumber:1232});
+  await assert.rejects(checkApple(apple({...noLink,[ordinaryTesters]:[]}),'1232'),/owner-only/);
+}
 for(const testers of [[],[item('other',{email:'other@example.invalid'})],[...ownerTester,item('other',{email:'other@example.invalid'})]]) {
   await assert.rejects(checkApple(apple({...both,[ordinaryTesters]:testers}),'1232'),/owner-only/);
 }

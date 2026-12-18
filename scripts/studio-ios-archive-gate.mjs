@@ -101,7 +101,7 @@ export async function checkApple(get, number, ownerEmail, setPhase=()=>{}) {
   const owner=email(owners[0].attributes.username);
   requireGate(owner&&(!ownerEmail||owner===email(ownerEmail)),'Account holder does not match existing owner identity');
   setPhase('Apple group distribution');
-  const groups=await list(app+'/betaGroups',{'fields[betaGroups]':'name,isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled'});
+  const groups=await list(app+'/betaGroups',{'fields[betaGroups]':'name,isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled,publicLink,publicLinkId'});
   requireGate(groups.every(g=>typeof g.attributes?.isInternalGroup==='boolean'),'Incomplete group visibility');
   const internal=groups.filter(g=>g.attributes.isInternalGroup);
   requireGate(internal.length>0&&internal.every(g=>g.attributes.hasAccessToAllBuilds===false),'Internal group automatic distribution not verified off');
@@ -113,7 +113,16 @@ export async function checkApple(get, number, ownerEmail, setPhase=()=>{}) {
   requireGate(internal.every(g=>[previewName,ordinaryName].includes(g.attributes.name))&&
     internal.filter(g=>g.attributes.name===ordinaryName).length<=1,'Unexpected or duplicate internal tester group');
   for(const group of internal) {
-    requireGate(group.attributes.publicLinkEnabled===false,'Internal group public link not verified off');
+    // Apple documents public links as applicable only to external groups:
+    // https://developer.apple.com/documentation/appstoreconnectapi/betagroupupdaterequest/data-data.dictionary/attributes-data.dictionary
+    // The internal type was explicitly verified above. Accept only false or the
+    // inapplicable null/omitted flag, and require both requested link fields absent.
+    // A true/malformed flag or any link URL/ID remains a hard block.
+    const {isInternalGroup,publicLinkEnabled,publicLink,publicLinkId}=group.attributes;
+    requireGate(isInternalGroup===true&&
+      (publicLinkEnabled===false||publicLinkEnabled===null||publicLinkEnabled===undefined)&&
+      (publicLink===null||publicLink===undefined)&&(publicLinkId===null||publicLinkId===undefined),
+      'Internal group public link not verified off');
     const testers=await list('/v1/betaGroups/'+encodeURIComponent(group.id)+'/betaTesters',{'fields[betaTesters]':'email'});
     requireGate(testers.length===1&&email(testers[0].attributes?.email)===owner,'Internal group is not owner-only');
   }
