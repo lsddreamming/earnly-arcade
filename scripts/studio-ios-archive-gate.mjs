@@ -6,6 +6,8 @@ const bundle = 'com.earnly.arcade';
 const repo = 'lsddreamming/earnly-arcade';
 const ascOrigin = 'https://api.appstoreconnect.apple.com';
 const ghOrigin = 'https://api.github.com';
+export const deliveryVersion = '1.14.1';
+export const deliveryBuild = '1300';
 export const qaNames = [
   'Earnly automated tests', 'Earnly Studio private iOS QA', 'Spuddy Turf QA',
   'Safari save clarity QA', 'Tower architecture QA', 'Memory polish QA',
@@ -77,9 +79,10 @@ export async function allPages(get, route) {
   requireGate(total===undefined||total===results.length,'Incomplete API page total');
   return results;
 }
-export async function checkApple(get, number, ownerEmail, setPhase=()=>{}) {
+export async function checkApple(get, number, ownerEmail, setPhase=()=>{}, delivery=false) {
   setPhase('Apple build number');
   const n=buildNumber(number);
+  if(delivery) requireGate(number===deliveryBuild && typeof ownerEmail==='string' && ownerEmail.trim(), 'Fixed delivery candidate and owner identity required');
   const list=(route,query={})=>allPages(get,route+'?'+fields({limit:'200',...query}));
   setPhase('Apple app lookup');
   const apps=await list('/v1/apps',{'filter[bundleId]':bundle,'fields[apps]':'bundleId'});
@@ -88,11 +91,28 @@ export async function checkApple(get, number, ownerEmail, setPhase=()=>{}) {
   setPhase('Apple build history');
   const builds=await list(app+'/builds',{'fields[builds]':'version'});
   setPhase('Apple upload history');
-  const uploads=await list(app+'/buildUploads',{'fields[buildUploads]':'cfBundleVersion'});
+  const uploads=await list(app+'/buildUploads',{'fields[buildUploads]':delivery?'cfBundleVersion,cfBundleShortVersionString,platform':'cfBundleVersion'});
   setPhase('Apple build collision');
   for(const version of [...builds.map(x=>x.attributes?.version),...uploads.map(x=>x.attributes?.cfBundleVersion)]) {
     requireGate(typeof version==='string'&&/^\d+(\.\d+){0,2}$/.test(version),'Unrecognized existing build version');
     requireGate(n>Number(version.split('.')[0]),'Build number is not above all existing builds and upload records');
+  }
+  if(delivery) {
+    // Keep the real 1.14 release's 1200+run_number namespace and planned 1.15
+    // separate. Apple identifies iOS builds by the version/build pair.
+    // This first owner-only delivery must use an entirely unused version train.
+    setPhase('Apple isolated delivery version');
+    const validVersion=value=>typeof value==='string'&&/^\d+(\.\d+){0,2}$/.test(value);
+    const sameVersion=value=>validVersion(value)&&[0,1,2].every(i=>Number(value.split('.')[i]??0)===Number(deliveryVersion.split('.')[i]??0));
+    const trains=await list(app+'/preReleaseVersions',{'fields[preReleaseVersions]':'version,platform'});
+    const storeVersions=await list(app+'/appStoreVersions',{'fields[appStoreVersions]':'versionString,platform'});
+    requireGate(trains.every(x=>validVersion(x.attributes?.version)&&typeof x.attributes?.platform==='string')&&
+      storeVersions.every(x=>validVersion(x.attributes?.versionString)&&typeof x.attributes?.platform==='string')&&
+      uploads.every(x=>validVersion(x.attributes?.cfBundleShortVersionString)&&typeof x.attributes?.platform==='string'),
+      'Complete marketing-version history not verified');
+    requireGate(!trains.some(x=>sameVersion(x.attributes.version))&&
+      !storeVersions.some(x=>sameVersion(x.attributes.versionString))&&
+      !uploads.some(x=>sameVersion(x.attributes.cfBundleShortVersionString)), 'Delivery version already exists; do not reuse or retry');
   }
   setPhase('Apple account holder');
   const owners=await list('/v1/users',{'filter[roles]':'ACCOUNT_HOLDER','fields[users]':'username,roles'});
@@ -128,7 +148,7 @@ export async function checkApple(get, number, ownerEmail, setPhase=()=>{}) {
   }
   return {buildNumber:n};
 }
-export async function checkGitHub(get, sha) {
+export async function checkGitHub(get, sha, deliveryRunId=null) {
   requireGate(/^[a-f0-9]{40}$/.test(sha),'Invalid exact source SHA');
   const base='/repos/'+repo;
   const branch=await get(base+'/branches/main');
@@ -153,19 +173,61 @@ export async function checkGitHub(get, sha) {
   for(const status of ['queued','in_progress','requested','waiting','pending']) {
     const release=await get(base+'/actions/workflows/ios-v1-14-testflight.yml/runs?'+fields({status,per_page:'1'}));
     requireGate(release.total_count===0,'Normal release workflow active or unknown');
+    if(deliveryRunId!==null) {
+      requireGate(/^[1-9]\d*$/.test(deliveryRunId),'Invalid delivery run ID');
+      const active=await get(base+'/actions/runs?'+fields({status,per_page:'100'}));
+      requireGate(Array.isArray(active.workflow_runs)&&active.total_count===active.workflow_runs.length,'Incomplete concurrent workflow evidence');
+      for(const r of active.workflow_runs) {
+        requireGate(typeof r.name==='string'&&typeof r.path==='string'&&Number.isSafeInteger(r.id),'Incomplete active workflow identity');
+        if(String(r.id)!==deliveryRunId) requireGate(!/testflight|archive|app.store|apple.upload|release/i.test(r.name+' '+r.path),'Competing archive or release workflow active');
+      }
+    }
   }
+}
+export async function checkDeliveryPreflight(get, sha, id, currentRun, currentAttempt) {
+  requireGate(currentAttempt==='1'&&/^[1-9]\d*$/.test(id??'')&&id!==currentRun,
+    'One fresh delivery requires a distinct completed read-only preflight run');
+  const base='/repos/'+repo+'/actions/runs/'+id;
+  const run=await get(base);
+  requireGate(String(run.id)===id&&run.head_sha===sha&&run.head_branch==='main'&&
+    run.event==='workflow_dispatch'&&run.path==='.github/workflows/studio-ios-internal-delivery.yml'&&
+    run.status==='completed'&&run.conclusion==='success','Exact delivery preflight not successful');
+  const result=await get(base+'/jobs?filter=latest&per_page=100');
+  requireGate(result.total_count===1&&Array.isArray(result.jobs)&&result.jobs.length===1,
+    'Delivery preflight job evidence incomplete');
+  const job=result.jobs[0];
+  requireGate(job.name==='verify'&&job.status==='completed'&&job.conclusion==='success'&&
+    Array.isArray(job.steps),'Delivery preflight job not successful');
+  for(const [name,conclusion] of [
+    ['Verify exact main and read-only Apple prerequisites','success'],
+    ['Prepare sandbox-only project without signing resources','success'],
+    ['Recheck exact main and Apple immediately before profile validation','success'],
+    ['Validate delivery readiness without signing or upload','success'],
+    ['Deliver one owner-only build','skipped'],
+  ]) requireGate(job.steps.filter(s=>s.name===name&&s.status==='completed'&&s.conclusion===conclusion).length===1,
+    'Delivery preflight did not prove read-only readiness');
 }
 async function run() {
   requireGate(process.env.GITHUB_REPOSITORY===repo&&process.env.GITHUB_REF==='refs/heads/main','Manual exact-main only');
   requireGate(process.env.GITHUB_TOKEN,'GitHub read token missing');
   let phase='GitHub QA';
   try {
-    await checkGitHub(client(ghOrigin,process.env.GITHUB_TOKEN),process.env.GITHUB_SHA);
+    const delivery=process.env.STUDIO_DELIVERY_MODE==='1';
+    if(delivery) requireGate(process.env.GITHUB_RUN_ID,'Delivery run identity missing');
+    const github=client(ghOrigin,process.env.GITHUB_TOKEN);
+    await checkGitHub(github,process.env.GITHUB_SHA,delivery?process.env.GITHUB_RUN_ID:null);
+    if(delivery&&process.env.STUDIO_CONFIRM_UPLOAD==='true') {
+      phase='GitHub delivery preflight';
+      await checkDeliveryPreflight(github,process.env.GITHUB_SHA,process.env.STUDIO_DELIVERY_PREFLIGHT_RUN,process.env.GITHUB_RUN_ID,process.env.GITHUB_RUN_ATTEMPT);
+      console.log('PASS: exact-source read-only delivery preflight and first attempt verified.');
+    }
     console.log('PASS: exact main QA and inactive normal release workflow.');
     phase='Apple JWT preparation';
     const token=ascToken(process.env);
-    await checkApple(client(ascOrigin,token),process.env.STUDIO_BUILD_NUMBER,process.env.ASC_OWNER_EMAIL,step=>{phase=step;});
+    if(delivery) requireGate(process.env.GITHUB_WORKFLOW==='Earnly Studio owner-only TestFlight delivery'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&process.env.EARNLY_IOS_MARKETING_VERSION===deliveryVersion,'Invalid delivery workflow or version');
+    await checkApple(client(ascOrigin,token),process.env.STUDIO_BUILD_NUMBER,process.env.ASC_OWNER_EMAIL,step=>{phase=step;},delivery);
     console.log('PASS: existing bundle, fresh collision check, designated owner-only Studio preview, allowed manual group isolation and automatic distribution flags.');
+    if(delivery) console.log('PASS: isolated 1.14.1 (1300) delivery version unused and above all existing build/upload records.');
   } catch (error) {
     // Do not print API bodies, IDs, email, tokens, exception objects, or raw diagnostics.
     console.error('BLOCKED: '+phase+'; '+(error instanceof GateError?error.message:'unavailable or malformed evidence'));
