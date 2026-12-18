@@ -148,6 +148,34 @@ export async function checkApple(get, number, ownerEmail, setPhase=()=>{}, deliv
   }
   return {buildNumber:n};
 }
+// GitHub's filtered repository runs endpoint is capped at 1,000 results.
+// Never assume its first page is the entire set; a changing, truncated,
+// malformed or capped snapshot is not evidence that a competing run is absent.
+async function checkConcurrentWorkflowPages(get, base, status, deliveryRunId) {
+  const ids=new Set();
+  let total;
+  for(let page=1;page<=10;page++) {
+    const report=await get(base+'/actions/runs?'+fields({status,per_page:'100',page:String(page)}));
+    const count=report?.total_count, runs=report?.workflow_runs;
+    // Only fixed status names, validated numbers and page lengths are diagnostic.
+    const detail=' ('+status+', page '+page+', total '+(Number.isSafeInteger(count)&&count>=0?count:'invalid')+
+      ', returned '+(Array.isArray(runs)?runs.length:'invalid')+')';
+    requireGate(Number.isSafeInteger(count)&&count>=0&&count<1000&&Array.isArray(runs),
+      'Incomplete concurrent workflow evidence'+detail);
+    if(total===undefined) total=count;
+    requireGate(count===total&&runs.length===Math.min(100,Math.max(0,total-(page-1)*100)),
+      'Incomplete concurrent workflow evidence'+detail);
+    for(const r of runs) {
+      requireGate(r&&typeof r.name==='string'&&r.name.trim()&&typeof r.path==='string'&&r.path.trim()&&
+        Number.isSafeInteger(r.id)&&r.id>0&&!ids.has(r.id),'Incomplete or repeated active workflow identity'+detail);
+      ids.add(r.id);
+      if(String(r.id)!==deliveryRunId) requireGate(!/testflight|archive|app.store|apple.upload|release/i.test(r.name+' '+r.path),
+        'Competing archive or release workflow active ('+status+')');
+    }
+    if(ids.size===total) return;
+  }
+  requireGate(false,'Incomplete concurrent workflow evidence (page limit)');
+}
 export async function checkGitHub(get, sha, deliveryRunId=null) {
   requireGate(/^[a-f0-9]{40}$/.test(sha),'Invalid exact source SHA');
   const base='/repos/'+repo;
@@ -175,12 +203,7 @@ export async function checkGitHub(get, sha, deliveryRunId=null) {
     requireGate(release.total_count===0,'Normal release workflow active or unknown');
     if(deliveryRunId!==null) {
       requireGate(/^[1-9]\d*$/.test(deliveryRunId),'Invalid delivery run ID');
-      const active=await get(base+'/actions/runs?'+fields({status,per_page:'100'}));
-      requireGate(Array.isArray(active.workflow_runs)&&active.total_count===active.workflow_runs.length,'Incomplete concurrent workflow evidence');
-      for(const r of active.workflow_runs) {
-        requireGate(typeof r.name==='string'&&typeof r.path==='string'&&Number.isSafeInteger(r.id),'Incomplete active workflow identity');
-        if(String(r.id)!==deliveryRunId) requireGate(!/testflight|archive|app.store|apple.upload|release/i.test(r.name+' '+r.path),'Competing archive or release workflow active');
-      }
+      await checkConcurrentWorkflowPages(get,base,status,deliveryRunId);
     }
   }
 }
