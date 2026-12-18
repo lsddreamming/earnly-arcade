@@ -36,4 +36,61 @@ for key,value in [("destination","upload"),("testFlightInternalTestingOnly",Fals
                   ("method","development")]:
     bad={**options,key:value}
     rejected(lambda:m.validate_export_options(bad))
-print("PASS: exact App Store profile, team, cert binding, distribution type, expiry and internal-only export fixtures.")
+# The archive test's approval cannot trigger delivery. The real version and
+# build are fixed, separate from regular release numbers.
+env={"STUDIO_DELIVERY_MODE":"1","GITHUB_WORKFLOW":m.DELIVERY_WORKFLOW,
+     "STUDIO_BUILD_NUMBER":"1300","STUDIO_CONFIRM_UPLOAD":"true",
+     "GITHUB_RUN_ATTEMPT":"1","STUDIO_DELIVERY_PREFLIGHT_RUN":"98"}
+assert m.delivery_mode("delivery",env)
+assert m.delivery_mode("delivery-preflight",{**env,"STUDIO_CONFIRM_UPLOAD":"false"})
+assert not m.delivery_mode("export",{})
+for mode,override in [
+    ("delivery",{"STUDIO_CONFIRM_UPLOAD":"false"}),
+    ("delivery",{"STUDIO_BUILD_NUMBER":"1205"}),
+    ("delivery",{"GITHUB_WORKFLOW":"wrong"}),
+    ("delivery",{"STUDIO_CONFIRM_EXPORT":"true"}),
+    ("delivery",{"STUDIO_DELIVERY_MODE":"0"}),
+    ("export",{}),
+]:
+    rejected(lambda:m.delivery_mode(mode,{**env,**override}))
+help_fixture=b"testFlightInternalTestingOnly destination upload -authenticationKeyPath -authenticationKeyID -authenticationKeyIssuerID"
+m.validate_xcode_help(help_fixture,True)
+rejected(lambda:m.validate_xcode_help(b"testFlightInternalTestingOnly",True))
+m.validate_export_options({**options,"destination":"upload"},"upload")
+rejected(lambda:m.validate_export_options({**options,"destination":"upload","testFlightInternalTestingOnly":False},"upload"))
+
+# Test only a mocked upload command. Never invoke Apple or access real secrets.
+import tempfile
+from unittest.mock import patch
+from contextlib import redirect_stdout
+from io import StringIO
+auth={"GITHUB_TOKEN":"fixture","ASC_KEY_ID":"ABCD123456","ASC_ISSUER":"12345678-1234-1234-1234-123456789ABC",
+      "ASC_PRIVATE_KEY":"-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----",
+      "ASC_OWNER_EMAIL":"fixture@example.invalid"}
+with tempfile.TemporaryDirectory() as folder:
+    dest=Path(folder)
+    calls=[]
+    def fake_run(*args,**kwargs):
+        calls.append(args)
+        if args[0]=="node":
+            assert kwargs["env"]["ASC_PRIVATE_KEY"]==auth["ASC_PRIVATE_KEY"]
+            return b""
+        assert args[0]=="xcodebuild" and "-allowProvisioningUpdates" not in args
+        assert "-allowProvisioningDeviceRegistration" not in args and "env" not in kwargs
+        key=Path(args[args.index("-authenticationKeyPath")+1])
+        assert key.read_text().endswith("-----END PRIVATE KEY-----\n")
+        opts=m.plistlib.loads(Path(args[args.index("-exportOptionsPlist")+1]).read_bytes())
+        m.validate_export_options(opts,"upload")
+        assert opts["signingStyle"]=="manual" and opts["teamID"]==m.TEAM
+        return b""
+    with patch.dict(m.os.environ,{"STUDIO_CONFIRM_UPLOAD":"true"}),patch.object(m,"run",side_effect=fake_run):
+        with redirect_stdout(StringIO()):
+            m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1300")
+        assert len(calls)==2 and not (dest/"delivery-auth.p8").exists()
+    with patch.dict(m.os.environ,{"STUDIO_CONFIRM_UPLOAD":"false"}),patch.object(m,"run") as blocked:
+        rejected(lambda:m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1300"))
+        blocked.assert_not_called()
+    with patch.dict(m.os.environ,{"STUDIO_CONFIRM_UPLOAD":"true"}),patch.object(m,"run",side_effect=m.GateError("blocked")) as blocked:
+        rejected(lambda:m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1300"))
+        assert blocked.call_count==1 and not (dest/"delivery-auth.p8").exists()
+print("PASS: exact App Store profile, team, cert binding, expiry and mocked internal-only delivery guards.")

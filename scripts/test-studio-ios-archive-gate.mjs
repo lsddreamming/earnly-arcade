@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,verify} from 'node:crypto';
-import {ascToken,buildNumber,checkApple,checkGitHub,allPages,client,qaNames} from './studio-ios-archive-gate.mjs';
+import {ascToken,buildNumber,checkApple,checkGitHub,checkDeliveryPreflight,allPages,client,qaNames} from './studio-ios-archive-gate.mjs';
 
 assert.equal(buildNumber('1234'),1234);
 for(const v of ['', '0', '01', '1.2', '10000', '1;touch x', undefined]) assert.throws(()=>buildNumber(v));
@@ -128,4 +128,46 @@ await assert.rejects(checkGitHub(gh({branch:'b'.repeat(40)}),sha),/exact main/);
 await assert.rejects(checkGitHub(gh({bad:qaNames[0]}),sha),/QA incomplete/);
 await assert.rejects(checkGitHub(gh({active:1}),sha),/release workflow active/);
 await assert.rejects(checkGitHub(gh({skipped:true}),sha),/jobs incomplete/);
-console.log('PASS: read-only exact-main, ASC identity, pagination, collision, group and failure gates.');
+// Distinct fixed version/build, complete historical version evidence, and
+// final concurrent workflow check for first owner-only delivery.
+const trainRoute='/v1/apps/app/preReleaseVersions',storeRoute='/v1/apps/app/appStoreVersions';
+const uploadRoute='/v1/apps/app/buildUploads';
+const deliveryFixture={...both,[trainRoute]:[item('train',{version:'1.14',platform:'IOS'})],
+  [storeRoute]:[item('store',{versionString:'1.13',platform:'IOS'})],
+  [uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1231',platform:'IOS'})]};
+const owner='test@example.invalid';
+assert.deepEqual(await checkApple(apple(deliveryFixture),'1300',owner,()=>{},true),{buildNumber:1300});
+for(const [number,mail,changes,err] of [
+  ['1205',owner,{},/Fixed delivery/],
+  ['1300','',{},/Fixed delivery/],
+  ['1300',owner,{[trainRoute]:[item('t',{version:'1.14.1',platform:'IOS'})]},/already exists/],
+  ['1300',owner,{[storeRoute]:[item('s',{versionString:'1.14.01',platform:'IOS'})]},/already exists/],
+  ['1300',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14.1',cfBundleVersion:'1231',platform:'IOS'})]},/already exists/],
+  ['1300',owner,{[uploadRoute]:[item('u',{cfBundleVersion:'1231',platform:'IOS'})]},/Complete marketing-version/],
+  ['1300',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1300',platform:'IOS'})]},/Build number/],
+]) await assert.rejects(checkApple(apple({...deliveryFixture,...changes}),number,mail,()=>{},true),err);
+const ownRun={id:99,name:'Earnly Studio owner-only TestFlight delivery',path:'.github/workflows/studio-ios-internal-delivery.yml'};
+const activeGitHub=(runs,total=runs.length)=>async route=>{
+  if(route.includes('/actions/runs?')&&route.includes('status=')) return {total_count:total,workflow_runs:runs};
+  return gh()(route);
+};
+await checkGitHub(activeGitHub([ownRun]),sha,'99');
+await assert.rejects(checkGitHub(activeGitHub([ownRun,{id:100,name:'Earnly 1.15 archive prep',path:'.github/workflows/ios-v1-15.yml'}]),sha,'99'),/Competing archive/);
+await assert.rejects(checkGitHub(activeGitHub([ownRun],2),sha,'99'),/Incomplete concurrent/);
+const preflight=async route=>{
+  if(route.includes('/jobs?')) return {total_count:1,jobs:[{name:'verify',status:'completed',conclusion:'success',steps:[
+    ...['Verify exact main and read-only Apple prerequisites','Prepare sandbox-only project without signing resources','Recheck exact main and Apple immediately before profile validation','Validate delivery readiness without signing or upload'].map(name=>({name,status:'completed',conclusion:'success'})),
+    {name:'Deliver one owner-only build',status:'completed',conclusion:'skipped'},
+  ]}]};
+  return {id:98,head_sha:sha,head_branch:'main',event:'workflow_dispatch',path:'.github/workflows/studio-ios-internal-delivery.yml',status:'completed',conclusion:'success'};
+};
+await checkDeliveryPreflight(preflight,sha,'98','99','1');
+await assert.rejects(checkDeliveryPreflight(preflight,sha,'98','99','2'),/fresh delivery/);
+await assert.rejects(checkDeliveryPreflight(preflight,sha,'99','99','1'),/fresh delivery/);
+await assert.rejects(checkDeliveryPreflight(preflight,'b'.repeat(40),'98','99','1'),/not successful/);
+await assert.rejects(checkDeliveryPreflight(async route=>{
+  const data=await preflight(route);
+  if(data.jobs) data.jobs[0].steps.at(-1).conclusion='success';
+  return data;
+},sha,'98','99','1'),/did not prove/);
+console.log('PASS: read-only exact-main, ASC identity, pagination, collision, group and delivery-version gates.');
