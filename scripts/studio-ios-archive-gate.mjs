@@ -6,8 +6,8 @@ const bundle = 'com.earnly.arcade';
 const repo = 'lsddreamming/earnly-arcade';
 const ascOrigin = 'https://api.appstoreconnect.apple.com';
 const ghOrigin = 'https://api.github.com';
-export const deliveryVersion = '1.14.1';
-export const deliveryBuild = '1300';
+export const deliveryVersion = '1.14.2';
+export const deliveryBuild = '1301';
 export const qaNames = [
   'Earnly automated tests', 'Earnly Studio private iOS QA', 'Spuddy Turf QA',
   'Safari save clarity QA', 'Tower architecture QA', 'Memory polish QA',
@@ -100,7 +100,7 @@ export async function checkApple(get, number, ownerEmail, setPhase=()=>{}, deliv
   if(delivery) {
     // Keep the real 1.14 release's 1200+run_number namespace and planned 1.15
     // separate. Apple identifies iOS builds by the version/build pair.
-    // This first owner-only delivery must use an entirely unused version train.
+    // Each owner-only delivery must use an entirely unused version train.
     setPhase('Apple isolated delivery version');
     const validVersion=value=>typeof value==='string'&&/^\d+(\.\d+){0,2}$/.test(value);
     const sameVersion=value=>validVersion(value)&&[0,1,2].every(i=>Number(value.split('.')[i]??0)===Number(deliveryVersion.split('.')[i]??0));
@@ -331,7 +331,7 @@ async function run() {
     if(delivery) requireGate(process.env.GITHUB_WORKFLOW==='Earnly Studio owner-only TestFlight delivery'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&process.env.EARNLY_IOS_MARKETING_VERSION===deliveryVersion,'Invalid delivery workflow or version');
     await checkApple(client(ascOrigin,token),process.env.STUDIO_BUILD_NUMBER,process.env.ASC_OWNER_EMAIL,step=>{phase=step;},delivery);
     console.log('PASS: existing bundle, fresh collision check, designated owner-only Studio preview, allowed manual group isolation and automatic distribution flags.');
-    if(delivery) console.log('PASS: isolated 1.14.1 (1300) delivery version unused and above all existing build/upload records.');
+    if(delivery) console.log('PASS: isolated 1.14.2 (1301) delivery version unused and above all existing build/upload records.');
   } catch (error) {
     // Do not print API bodies, IDs, email, tokens, exception objects, or raw diagnostics.
     console.error('BLOCKED: '+phase+'; '+(error instanceof GateError?error.message:'unavailable or malformed evidence'));

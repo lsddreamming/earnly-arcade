@@ -129,22 +129,23 @@ await assert.rejects(checkGitHub(gh({bad:qaNames[0]}),sha),/QA incomplete/);
 await assert.rejects(checkGitHub(gh({active:1}),sha),/release workflow active/);
 await assert.rejects(checkGitHub(gh({skipped:true}),sha),/jobs incomplete/);
 // Distinct fixed version/build, complete historical version evidence, and
-// final concurrent workflow check for first owner-only delivery.
+// final concurrent workflow check for replacement owner-only delivery.
 const trainRoute='/v1/apps/app/preReleaseVersions',storeRoute='/v1/apps/app/appStoreVersions';
 const uploadRoute='/v1/apps/app/buildUploads';
-const deliveryFixture={...both,[trainRoute]:[item('train',{version:'1.14',platform:'IOS'})],
+const deliveryFixture={...both,[trainRoute]:[item('train',{version:'1.14',platform:'IOS'}),item('studioTrain',{version:'1.14.1',platform:'IOS'})],
   [storeRoute]:[item('store',{versionString:'1.13',platform:'IOS'})],
-  [uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1231',platform:'IOS'})]};
+  [uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1231',platform:'IOS'}),item('studioUpload',{cfBundleShortVersionString:'1.14.1',cfBundleVersion:'1300',platform:'IOS'})]};
 const owner='test@example.invalid';
-assert.deepEqual(await checkApple(apple(deliveryFixture),'1300',owner,()=>{},true),{buildNumber:1300});
+assert.deepEqual(await checkApple(apple(deliveryFixture),'1301',owner,()=>{},true),{buildNumber:1301});
 for(const [number,mail,changes,err] of [
   ['1205',owner,{},/Fixed delivery/],
-  ['1300','',{},/Fixed delivery/],
-  ['1300',owner,{[trainRoute]:[item('t',{version:'1.14.1',platform:'IOS'})]},/already exists/],
-  ['1300',owner,{[storeRoute]:[item('s',{versionString:'1.14.01',platform:'IOS'})]},/already exists/],
-  ['1300',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14.1',cfBundleVersion:'1231',platform:'IOS'})]},/already exists/],
-  ['1300',owner,{[uploadRoute]:[item('u',{cfBundleVersion:'1231',platform:'IOS'})]},/Complete marketing-version/],
-  ['1300',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1300',platform:'IOS'})]},/Build number/],
+  ['1300',owner,{},/Fixed delivery/],
+  ['1301','',{},/Fixed delivery/],
+  ['1301',owner,{[trainRoute]:[item('t',{version:'1.14.2',platform:'IOS'})]},/already exists/],
+  ['1301',owner,{[storeRoute]:[item('s',{versionString:'1.14.02',platform:'IOS'})]},/already exists/],
+  ['1301',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14.2',cfBundleVersion:'1231',platform:'IOS'})]},/already exists/],
+  ['1301',owner,{[uploadRoute]:[item('u',{cfBundleVersion:'1231',platform:'IOS'})]},/Complete marketing-version/],
+  ['1301',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1301',platform:'IOS'})]},/Build number/],
 ]) await assert.rejects(checkApple(apple({...deliveryFixture,...changes}),number,mail,()=>{},true),err);
 const ownRun={id:99,name:'Earnly Studio owner-only TestFlight delivery',path:'.github/workflows/studio-ios-internal-delivery.yml'};
 const competingRun={id:100,name:'Earnly 1.15 archive prep',path:'.github/workflows/ios-v1-15.yml'};

@@ -1,13 +1,13 @@
 name: Earnly Studio owner-only TestFlight delivery
 
-# Separate first owner preview: 1.14.1 (1300), not ordinary 1.14 or 1.15.
+# Separate corrected owner preview: 1.14.2 (1301), not ordinary 1.14 or 1.15.
 # Default preflight does not sign or upload. Explicit owner approval is required
 # for delivery; never assign a group automatically or publish an artifact.
 on:
   workflow_dispatch:
     inputs:
       confirm_upload:
-        description: 'Only with explicit owner approval: deliver 1.14.1 (1300) as TestFlight Internal Only; no tester assignment'
+        description: 'Only with explicit owner approval: deliver 1.14.2 (1301) as TestFlight Internal Only; no tester assignment'
         required: true
         type: boolean
         default: false
@@ -35,9 +35,9 @@ jobs:
       EARNLY_ADMOB_TEST_MODE: '1'
       EARNLY_STUDIO_PREVIEW: '1'
       EARNLY_STUDIO_INTERNAL_TESTFLIGHT: '1'
-      EARNLY_IOS_MARKETING_VERSION: '1.14.1'
-      EARNLY_IOS_BUILD_NUMBER: '1300'
-      STUDIO_BUILD_NUMBER: '1300'
+      EARNLY_IOS_MARKETING_VERSION: '1.14.2'
+      EARNLY_IOS_BUILD_NUMBER: '1301'
+      STUDIO_BUILD_NUMBER: '1301'
       STUDIO_DELIVERY_MODE: '1'
       STUDIO_CONFIRM_UPLOAD: ${{ inputs.confirm_upload }}
       STUDIO_DELIVERY_PREFLIGHT_RUN: ${{ inputs.preflight_run_id }}

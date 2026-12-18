@@ -21,8 +21,8 @@ import zipfile
 BUNDLE = "com.earnly.arcade"
 TEAM = "27R798NCMZ"
 VERSION = "1.14"
-DELIVERY_VERSION = "1.14.1"
-DELIVERY_NUMBER = "1300"
+DELIVERY_VERSION = "1.14.2"
+DELIVERY_NUMBER = "1301"
 DELIVERY_WORKFLOW = "Earnly Studio owner-only TestFlight delivery"
 DEMO = "ca-app-pub-3940256099942544~1458002511"
 ASSETS = ("index.html", "native-build-environment.json", "earnly-studio.html",
