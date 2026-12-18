@@ -4,7 +4,7 @@ import os from 'node:os';
 import {runInNewContext} from 'node:vm';
 import path from 'node:path';
 import {studioNativePreviewRequested,installStudioNativePreview} from './native-studio-preview.mjs';
-import {nativeEnvironment} from './native-environment.mjs';
+import {nativeEnvironment,configureNativeEnvironment} from './native-environment.mjs';
 import {isPrivatePreviewAsset} from './private-preview-assets.mjs';
 
 assert.equal(studioNativePreviewRequested(undefined,'production',false),false);
@@ -19,7 +19,9 @@ for(const file of ['earnly-studio.html','earnly-studio.js','earnly-studio.css','
 
 const directory = await mkdtemp(path.join(os.tmpdir(),'studio-native-preview-'));
 try {
-  const index = '<html><body class="arcade"><main>Arcade</main></body></html>';
+  // The real dashboard catches markup drift, including status-bar placement.
+  const index = await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const indexPath = path.join(directory,'index.html');
   await writeFile(path.join(directory,'index.html'),index);
   const manifest = path.join(directory,'native-build-environment.json');
   const setManifest = env => writeFile(manifest,JSON.stringify({environment:env,project:nativeEnvironment(env).project,purchaseEnvironment:env==='sandbox'?'Sandbox':'Production'}));
@@ -32,13 +34,28 @@ try {
   for (const file of ['earnly-studio.html','earnly-studio.js','earnly-studio.css','cloud.js','account.html','native-ads.js']) {
     await writeFile(path.join(directory,file),'fixture');
   }
+  await configureNativeEnvironment(directory,'sandbox');
+  const sandboxIndex = await readFile(indexPath,'utf8');
   await installStudioNativePreview(directory);
   const result = await readFile(path.join(directory,'index.html'),'utf8');
   assert.match(result,/id="studioNativeSandboxPreview"/);
   assert.match(result,/href="earnly-studio\.html#library"/);
-  assert.match(result,/class="arcade"/);
+  const bannerAt = result.indexOf('SANDBOX · Test account and test coins only');
+  const headerAt = result.indexOf('</header>',result.indexOf('<header class="home-arcade-header">'));
+  const entryAt = result.indexOf('id="studioNativeSandboxPreview"');
+  const featuredAt = result.indexOf('id="continueCard"');
+  assert.ok(bannerAt>=0 && headerAt>bannerAt && entryAt>headerAt && featuredAt>entryAt,'Entry must follow the dashboard header before Featured Game, not the status bar');
+  assert.match(result,/<aside id="studioNativeSandboxPreview"[^>]*><a href="earnly-studio\.html#library"[^>]*min-height:48px/);
+  assert.equal(result.replace(/\n    <aside id="studioNativeSandboxPreview"[\s\S]*?<\/aside>/,''),sandboxIndex,'Preview may only insert its own entry');
   await assert.rejects(installStudioNativePreview(directory),/Cannot safely install/);
   assert.equal(await readFile(path.join(directory,'index.html'),'utf8'),result);
+  const header = sandboxIndex.match(/<main class="container home-container">\s*<header class="home-arcade-header">[\s\S]*?<\/header>/)?.[0];
+  assert.ok(header,'Expected unique dashboard header');
+  for (const malformed of [sandboxIndex.replace(header,''),sandboxIndex.replace(header,header+header)]) {
+    await writeFile(indexPath,malformed);
+    await assert.rejects(installStudioNativePreview(directory),/Cannot safely install/);
+    assert.equal(await readFile(indexPath,'utf8'),malformed);
+  }
 } finally {
   await rm(directory,{recursive:true,force:true});
 }
