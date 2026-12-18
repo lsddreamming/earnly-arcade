@@ -1,7 +1,7 @@
-"""Ephemeral macOS profile validation and optional internal-only archive/export.
+"""Ephemeral profile validation and internal-only archive/export.
 
-No network upload, public artifacts or raw diagnostic logs. All failures must
-stop before any next stage. This code is run only by the separate manual job.
+Only a separately confirmed owner-only delivery mode may call Xcode upload.
+No public artifacts, raw diagnostic logs, or tester assignment in any mode.
 """
 import base64
 import hashlib
@@ -21,6 +21,9 @@ import zipfile
 BUNDLE = "com.earnly.arcade"
 TEAM = "27R798NCMZ"
 VERSION = "1.14"
+DELIVERY_VERSION = "1.14.1"
+DELIVERY_NUMBER = "1300"
+DELIVERY_WORKFLOW = "Earnly Studio owner-only TestFlight delivery"
 DEMO = "ca-app-pub-3940256099942544~1458002511"
 ASSETS = ("index.html", "native-build-environment.json", "earnly-studio.html",
           "earnly-studio.js", "cloud.js", "native-ads.js", "native-purchases.js")
@@ -35,8 +38,8 @@ def require(ok, message):
         raise GateError(message)
 
 
-def run(*args, include_stderr=False):
-    result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+def run(*args, include_stderr=False, env=None):
+    result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, env=env)
     require(result.returncode == 0, "Command failed: " + Path(args[0]).name)
     return result.stdout + result.stderr if include_stderr else result.stdout
 
@@ -70,19 +73,22 @@ def export_options(uuid, identity):
             "provisioningProfiles": {BUNDLE: uuid}}
 
 
-def validate_export_options(options):
-    for key, expected in {"method":"app-store-connect", "destination":"export",
+def validate_export_options(options, destination="export"):
+    require(destination in ("export","upload"),"Invalid destination")
+    for key, expected in {"method":"app-store-connect", "destination":destination,
                           "testFlightInternalTestingOnly":True,
                           "manageAppVersionAndBuildNumber":False}.items():
         require(options.get(key) == expected and type(options.get(key)) is type(expected),
                 "Xcode export acknowledgement missing or changed: "+key)
 
 
-def validate_app(app, number, uuid):
+def validate_app(app, number, uuid, version=VERSION):
     info = plistlib.loads((app/"Info.plist").read_bytes())
-    for key, expected in {"CFBundleIdentifier":BUNDLE, "CFBundleShortVersionString":VERSION,
+    for key, expected in {"CFBundleIdentifier":BUNDLE, "CFBundleShortVersionString":version,
                           "CFBundleVersion":number, "GADApplicationIdentifier":DEMO}.items():
         require(info.get(key) == expected, "Signed app identity mismatch: "+key)
+    if version==DELIVERY_VERSION:
+        require(info.get("ITSAppUsesNonExemptEncryption") is False,"Unexpected encryption declaration")
     executable = info.get("CFBundleExecutable", "")
     require(executable and Path(executable).name == executable, "Invalid app executable")
     require(run("xcrun","lipo","-archs",str(app/executable)).strip()==b"arm64", "Non-arm64 device executable")
@@ -101,25 +107,96 @@ def validate_app(app, number, uuid):
         str(app/"public"))
 
 
+def delivery_mode(mode, env):
+    require(mode in ("preflight","export","delivery-preflight","delivery"),"Invalid mode")
+    delivery=mode.startswith("delivery")
+    require((env.get("STUDIO_DELIVERY_MODE")=="1")==delivery,"Delivery scope mismatch")
+    if delivery:
+        require(env.get("GITHUB_WORKFLOW")==DELIVERY_WORKFLOW and
+                env.get("STUDIO_BUILD_NUMBER")==DELIVERY_NUMBER and
+                env.get("STUDIO_CONFIRM_UPLOAD")==("true" if mode=="delivery" else "false"),
+                "Fixed delivery candidate and explicit upload selection required")
+        require(env.get("STUDIO_CONFIRM_EXPORT")!="true","Archive confirmation is not upload approval")
+        if mode=="delivery":
+            require(env.get("GITHUB_RUN_ATTEMPT")=="1" and re.fullmatch(r"[1-9][0-9]*",env.get("STUDIO_DELIVERY_PREFLIGHT_RUN","")),
+                    "First attempt and exact read-only preflight required")
+    return delivery
+
+
+def validate_xcode_help(help_text, delivery):
+    require(b"testFlightInternalTestingOnly" in help_text,
+            "Installed Xcode does not advertise internal-only export")
+    if delivery:
+        for option in (b"destination",b"upload",b"-authenticationKeyPath",
+                       b"-authenticationKeyID",b"-authenticationKeyIssuerID"):
+            require(option in help_text,"Installed Xcode does not advertise required authenticated upload capability")
+
+
+def upload_internal(archive, dest, local_options, auth, number):
+    # Require a fresh exact-main/ASC gate AFTER signed local export and immediately
+    # before the single possible network upload. Secrets only enter this subprocess.
+    require(number==DELIVERY_NUMBER and os.environ.get("STUDIO_CONFIRM_UPLOAD")=="true",
+            "Explicit delivery confirmation missing")
+    require(all(auth.get(k) for k in ("GITHUB_TOKEN","ASC_KEY_ID","ASC_ISSUER","ASC_PRIVATE_KEY","ASC_OWNER_EMAIL")),
+            "Existing upload authentication unavailable")
+    run("node","scripts/studio-ios-archive-gate.mjs",env={**os.environ,**auth})
+    print("PASS: final read-only delivery gate after signed export.",flush=True)
+    key_id=auth["ASC_KEY_ID"].strip()
+    issuer=auth["ASC_ISSUER"].strip()
+    require(re.fullmatch(r"[A-Za-z0-9]{10}",key_id) and re.fullmatch(r"[0-9A-Fa-f-]{36}",issuer),
+            "Existing upload key identifiers malformed")
+    match=re.fullmatch(r"-----BEGIN PRIVATE KEY-----([A-Za-z0-9+/=\s]+)-----END PRIVATE KEY-----",
+                       auth["ASC_PRIVATE_KEY"].strip())
+    require(match,"Existing upload key PEM malformed")
+    body=re.sub(r"\s","",match.group(1))
+    require(re.fullmatch(r"[A-Za-z0-9+/]+={0,2}",body) and len(body)%4==0,
+            "Existing upload key PEM body malformed")
+    key_path=dest/"delivery-auth.p8"
+    key_path.write_text("-----BEGIN PRIVATE KEY-----\n"+"\n".join(body[i:i+64] for i in range(0,len(body),64))+"\n-----END PRIVATE KEY-----\n")
+    validate_export_options(local_options)
+    options={**local_options,"destination":"upload"}
+    validate_export_options(options,"upload")
+    options_path=dest/"DeliveryOptions.plist"
+    options_path.write_bytes(plistlib.dumps(options))
+    # Use Xcode's own internal-only delivery method, not generic IPA/altool
+    # upload (whose preservation of the internal marker is not established).
+    # No allowProvisioningUpdates, automatic signing, registration or retries.
+    print("ATTEMPT: one Xcode internal-only delivery; reconcile Apple upload history before any retry.",flush=True)
+    try:
+        run("xcodebuild","-exportArchive","-archivePath",str(archive),
+            "-exportPath",str(dest/"delivery"),"-exportOptionsPlist",str(options_path),
+            "-authenticationKeyPath",str(key_path),"-authenticationKeyID",key_id,
+            "-authenticationKeyIssuerID",issuer)
+    except GateError:
+        raise GateError("Xcode delivery did not report success; inspect Apple history, never retry automatically")
+    finally:
+        key_path.unlink(missing_ok=True)
+    print("PASS: Xcode delivery returned success; verify Apple INTERNAL_ONLY audience and exact build before any tester assignment.",flush=True)
+
+
 def execute(mode):
-    require(mode in ("preflight","export"),"Invalid mode")
+    delivery=delivery_mode(mode,os.environ)
+    version=DELIVERY_VERSION if delivery else VERSION
     require(os.environ.get("GITHUB_REPOSITORY")=="lsddreamming/earnly-arcade" and
             os.environ.get("GITHUB_REF")=="refs/heads/main" and
             os.environ.get("GITHUB_EVENT_NAME")=="workflow_dispatch","Manual main-only gate")
     require(all(os.environ.get(key)==value for key,value in {
         "EARNLY_BACKEND_ENVIRONMENT":"sandbox","EARNLY_ADMOB_TEST_MODE":"1",
         "EARNLY_STUDIO_PREVIEW":"1","EARNLY_STUDIO_INTERNAL_TESTFLIGHT":"1",
-        "EARNLY_IOS_MARKETING_VERSION":VERSION}.items()),"Unsafe environment")
+        "EARNLY_IOS_MARKETING_VERSION":version}.items()),"Unsafe environment")
     number=os.environ.get("STUDIO_BUILD_NUMBER","")
     require(re.fullmatch(r"[1-9][0-9]{0,3}",number),"Invalid build number")
     require(os.environ.get("EARNLY_IOS_BUILD_NUMBER")==number,"Version configuration mismatch")
     if mode=="export":
         require(os.environ.get("STUDIO_CONFIRM_EXPORT")=="true","Export must be explicitly selected")
+    # Keep upload and signing secrets out of all build subprocesses.
+    auth={name:os.environ.pop(name,"") for name in ("GITHUB_TOKEN","ASC_KEY_ID","ASC_ISSUER","ASC_PRIVATE_KEY","ASC_OWNER_EMAIL")}
+    if mode=="delivery":
+        require(all(auth.values()),"Existing upload authentication unavailable")
     # Keep signing secrets out of every subprocess environment, even preflight.
     material={name:os.environ.pop(name,"") for name in ("PROVISIONING_PROFILE_BASE64","BUILD_CERTIFICATE_BASE64","P12_PASSWORD")}
     # Read capability before installing/signing anything.
-    require(b"testFlightInternalTestingOnly" in run("xcodebuild","-help",include_stderr=True),
-            "Installed Xcode does not advertise internal-only export")
+    validate_xcode_help(run("xcodebuild","-help",include_stderr=True),delivery)
     run("node","scripts/studio-ios-internal-build.mjs","verify")
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="studio-internal-", dir=os.environ["RUNNER_TEMP"]) as folder:
@@ -163,7 +240,7 @@ def execute(mode):
             require(re.search(r"(?:,|=\s*)OU="+TEAM+r"(?:,|$)",subject,re.M),
                     "Distribution certificate team mismatch")
             print("PASS: profile and distribution identity match bundle/team, with valid expiration.",flush=True)
-            if mode=="preflight":
+            if mode in ("preflight","delivery-preflight"):
                 print("PASS: preflight only; no archive, signature, IPA or upload produced.",flush=True)
                 return
             # Install only our freshly validated profile; never overwrite an existing one.
@@ -183,11 +260,11 @@ def execute(mode):
                 "ARCHS=arm64","ONLY_ACTIVE_ARCH=NO","DEVELOPMENT_TEAM="+TEAM,
                 "PRODUCT_BUNDLE_IDENTIFIER="+BUNDLE,"CODE_SIGN_STYLE=Manual",
                 "CODE_SIGN_IDENTITY="+identity,"PROVISIONING_PROFILE_SPECIFIER="+uuid,
-                "PROVISIONING_PROFILE="+uuid,"MARKETING_VERSION="+VERSION,
+                "PROVISIONING_PROFILE="+uuid,"MARKETING_VERSION="+version,
                 "CURRENT_PROJECT_VERSION="+number,"archive")
             archived=list((archive/"Products/Applications").glob("*.app"))
             require(len(archived)==1,"Unexpected archive app count")
-            validate_app(archived[0],number,uuid)
+            validate_app(archived[0],number,uuid,version)
             opts=dest/"ExportOptions.plist"
             opts.write_bytes(plistlib.dumps(export_options(uuid,identity)))
             run("xcodebuild","-exportArchive","-archivePath",str(archive),
@@ -203,10 +280,12 @@ def execute(mode):
             run("ditto","-x","-k",str(ipas[0]),str(unpack))
             apps=list((unpack/"Payload").glob("*.app"))
             require(len(apps)==1,"Unexpected exported app count")
-            validate_app(apps[0],number,uuid)
+            validate_app(apps[0],number,uuid,version)
             with ipas[0].open("rb") as stream:
                 digest=hashlib.file_digest(stream,"sha256").hexdigest()
             print("PASS: locally exported, signed internal-only IPA; SHA256="+digest,flush=True)
+            if mode=="delivery":
+                upload_internal(archive,dest,export_options(uuid,identity),auth,number)
         finally:
             cleanup_ok=True
             for item in installed:
@@ -218,7 +297,10 @@ def execute(mode):
                 try: run("security","delete-keychain",str(keychain))
                 except GateError: cleanup_ok=False
             require(cleanup_ok,"Ephemeral signing cleanup failed")
-    print("PASS: signed package and temporary signing materials removed; no artifact or Apple upload.",flush=True)
+    if mode=="delivery":
+        print("PASS: signed package and temporary signing materials removed; no artifact or tester assignment.",flush=True)
+    else:
+        print("PASS: signed package and temporary signing materials removed; no artifact or Apple upload.",flush=True)
 
 
 if __name__=="__main__":
