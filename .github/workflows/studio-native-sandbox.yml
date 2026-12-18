@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/studio-native-sandbox.yml'
       - '.github/workflows/studio-ios-internal-archive.yml'
+      - '.github/workflows/studio-ios-internal-delivery.yml'
       - 'scripts/studio-ios-archive*'
       - 'scripts/test-studio-ios-archive*'
       - 'scripts/studio-ios-private-qa.mjs'
@@ -26,6 +27,7 @@ on:
     paths:
       - '.github/workflows/studio-native-sandbox.yml'
       - '.github/workflows/studio-ios-internal-archive.yml'
+      - '.github/workflows/studio-ios-internal-delivery.yml'
       - 'scripts/studio-ios-archive*'
       - 'scripts/test-studio-ios-archive*'
       - 'scripts/studio-ios-private-qa.mjs'
@@ -125,6 +127,8 @@ jobs:
       EARNLY_ADMOB_TEST_MODE: '1'
       EARNLY_STUDIO_PREVIEW: '1'
       EARNLY_STUDIO_INTERNAL_TESTFLIGHT: '1'
+      EARNLY_IOS_MARKETING_VERSION: '1.14.1'
+      EARNLY_IOS_BUILD_NUMBER: '1300'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -141,6 +145,7 @@ jobs:
           node scripts/test-studio-ios-internal-build.mjs
           node scripts/test-studio-ios-archive-gate.mjs
           python3 scripts/test-studio-ios-archive.py
+          python3 -c 'import runpy,subprocess; runpy.run_path("scripts/studio-ios-archive.py")["validate_xcode_help"](subprocess.check_output(["xcodebuild","-help"],stderr=subprocess.STDOUT),True)'
       - name: Prepare and validate private same-app device project
         run: |
           node scripts/studio-ios-internal-build.mjs prepare
@@ -170,6 +175,8 @@ jobs:
         run: |
           app="$RUNNER_TEMP/studio-internal-device/Build/Products/Debug-iphoneos/App.app"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = 'com.earnly.arcade'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" = '1.14.1'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")" = '1300'
           test "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$app/Info.plist")" = 'ca-app-pub-3940256099942544~1458002511'
           executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
           test -n "$executable"
