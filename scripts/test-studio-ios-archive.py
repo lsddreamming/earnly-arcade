@@ -39,7 +39,7 @@ for key,value in [("destination","upload"),("testFlightInternalTestingOnly",Fals
 # The archive test's approval cannot trigger delivery. The real version and
 # build are fixed, separate from regular release numbers.
 env={"STUDIO_DELIVERY_MODE":"1","GITHUB_WORKFLOW":m.DELIVERY_WORKFLOW,
-     "STUDIO_BUILD_NUMBER":"1300","STUDIO_CONFIRM_UPLOAD":"true",
+     "STUDIO_BUILD_NUMBER":"1301","STUDIO_CONFIRM_UPLOAD":"true",
      "GITHUB_RUN_ATTEMPT":"1","STUDIO_DELIVERY_PREFLIGHT_RUN":"98"}
 assert m.delivery_mode("delivery",env)
 assert m.delivery_mode("delivery-preflight",{**env,"STUDIO_CONFIRM_UPLOAD":"false"})
@@ -47,6 +47,7 @@ assert not m.delivery_mode("export",{})
 for mode,override in [
     ("delivery",{"STUDIO_CONFIRM_UPLOAD":"false"}),
     ("delivery",{"STUDIO_BUILD_NUMBER":"1205"}),
+    ("delivery",{"STUDIO_BUILD_NUMBER":"1300"}),
     ("delivery",{"GITHUB_WORKFLOW":"wrong"}),
     ("delivery",{"STUDIO_CONFIRM_EXPORT":"true"}),
     ("delivery",{"STUDIO_DELIVERY_MODE":"0"}),
@@ -85,12 +86,12 @@ with tempfile.TemporaryDirectory() as folder:
         return b""
     with patch.dict(m.os.environ,{"STUDIO_CONFIRM_UPLOAD":"true"}),patch.object(m,"run",side_effect=fake_run):
         with redirect_stdout(StringIO()):
-            m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1300")
+            m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1301")
         assert len(calls)==2 and not (dest/"delivery-auth.p8").exists()
     with patch.dict(m.os.environ,{"STUDIO_CONFIRM_UPLOAD":"false"}),patch.object(m,"run") as blocked:
-        rejected(lambda:m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1300"))
+        rejected(lambda:m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1301"))
         blocked.assert_not_called()
     with patch.dict(m.os.environ,{"STUDIO_CONFIRM_UPLOAD":"true"}),patch.object(m,"run",side_effect=m.GateError("blocked")) as blocked:
-        rejected(lambda:m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1300"))
+        rejected(lambda:m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1301"))
         assert blocked.call_count==1 and not (dest/"delivery-auth.p8").exists()
 print("PASS: exact App Store profile, team, cert binding, expiry and mocked internal-only delivery guards.")
