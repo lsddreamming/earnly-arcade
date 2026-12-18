@@ -147,13 +147,32 @@ for(const [number,mail,changes,err] of [
   ['1300',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1300',platform:'IOS'})]},/Build number/],
 ]) await assert.rejects(checkApple(apple({...deliveryFixture,...changes}),number,mail,()=>{},true),err);
 const ownRun={id:99,name:'Earnly Studio owner-only TestFlight delivery',path:'.github/workflows/studio-ios-internal-delivery.yml'};
-const activeGitHub=(runs,total=runs.length)=>async route=>{
-  if(route.includes('/actions/runs?')&&route.includes('status=')) return {total_count:total,workflow_runs:runs};
+const competingRun={id:100,name:'Earnly 1.15 archive prep',path:'.github/workflows/ios-v1-15.yml'};
+const activeGitHub=(runs,total=runs.length,mutate=(p)=>p)=>async route=>{
+  if(route.includes('/actions/runs?')&&route.includes('status=')) {
+    const params=new URLSearchParams(route.split('?')[1]);
+    const page=Number(params.get('page'));
+    assert.equal(params.get('per_page'),'100');
+    assert.ok(Number.isSafeInteger(page)&&page>=1);
+    // The current job is in_progress; the other active statuses are empty.
+    if(params.get('status')!=='in_progress') return {total_count:0,workflow_runs:[]};
+    return mutate({total_count:total,workflow_runs:runs.slice((page-1)*100,page*100)},page);
+  }
   return gh()(route);
 };
 await checkGitHub(activeGitHub([ownRun]),sha,'99');
-await assert.rejects(checkGitHub(activeGitHub([ownRun,{id:100,name:'Earnly 1.15 archive prep',path:'.github/workflows/ios-v1-15.yml'}]),sha,'99'),/Competing archive/);
-await assert.rejects(checkGitHub(activeGitHub([ownRun],2),sha,'99'),/Incomplete concurrent/);
+await assert.rejects(checkGitHub(activeGitHub([ownRun,competingRun]),sha,'99'),/Competing archive/);
+await assert.rejects(checkGitHub(activeGitHub([ownRun],2),sha,'99'),/Incomplete concurrent.*in_progress.*total 2, returned 1/);
+const otherRuns=Array.from({length:100},(_,i)=>({id:1000+i,name:'Background QA',path:'.github/workflows/background-qa.yml'}));
+const fullRunSet=[ownRun,...otherRuns];
+await checkGitHub(activeGitHub(fullRunSet),sha,'99');
+await assert.rejects(checkGitHub(activeGitHub([ownRun,...otherRuns.slice(0,99),competingRun]),sha,'99'),/Competing archive/);
+await assert.rejects(checkGitHub(activeGitHub(fullRunSet,101,(p,page)=>page===2?{...p,total_count:102}:p),sha,'99'),/Incomplete concurrent/);
+await assert.rejects(checkGitHub(activeGitHub(fullRunSet,101,(p,page)=>page===2?{...p,workflow_runs:[ownRun]}:p),sha,'99'),/repeated active workflow identity/);
+await assert.rejects(checkGitHub(activeGitHub(fullRunSet,101,(p,page)=>page===2?{...p,workflow_runs:[]}:p),sha,'99'),/Incomplete concurrent/);
+await assert.rejects(checkGitHub(activeGitHub(fullRunSet,1000),sha,'99'),/Incomplete concurrent/);
+await assert.rejects(checkGitHub(activeGitHub(fullRunSet,-1),sha,'99'),/Incomplete concurrent.*total invalid/);
+await assert.rejects(checkGitHub(activeGitHub([ownRun,{id:3,name:'',path:'.github/workflows/qa.yml'}]),sha,'99'),/active workflow identity/);
 const preflight=async route=>{
   if(route.includes('/jobs?')) return {total_count:1,jobs:[{name:'verify',status:'completed',conclusion:'success',steps:[
     ...['Verify exact main and read-only Apple prerequisites','Prepare sandbox-only project without signing resources','Recheck exact main and Apple immediately before profile validation','Validate delivery readiness without signing or upload'].map(name=>({name,status:'completed',conclusion:'success'})),
