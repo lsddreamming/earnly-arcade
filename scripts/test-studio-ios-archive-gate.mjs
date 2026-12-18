@@ -148,7 +148,7 @@ for(const [number,mail,changes,err] of [
 ]) await assert.rejects(checkApple(apple({...deliveryFixture,...changes}),number,mail,()=>{},true),err);
 const ownRun={id:99,name:'Earnly Studio owner-only TestFlight delivery',path:'.github/workflows/studio-ios-internal-delivery.yml'};
 const competingRun={id:100,name:'Earnly 1.15 archive prep',path:'.github/workflows/ios-v1-15.yml'};
-const activeGitHub=(runs,total=runs.length,mutate=(p)=>p)=>async route=>{
+const activeGitHub=(runs,total=runs.length,mutate=(p)=>p,scoped=null)=>async route=>{
   if(route.includes('/actions/runs?')&&route.includes('status=')) {
     const params=new URLSearchParams(route.split('?')[1]);
     const page=Number(params.get('page'));
@@ -158,11 +158,14 @@ const activeGitHub=(runs,total=runs.length,mutate=(p)=>p)=>async route=>{
     if(params.get('status')!=='in_progress') return {total_count:0,workflow_runs:[]};
     return mutate({total_count:total,workflow_runs:runs.slice((page-1)*100,page*100)},page);
   }
+  if(scoped&&route.includes('/actions/workflows?')) return scoped.catalog(route);
+  if(scoped&&/\/actions\/workflows\/\d+\/runs\?/.test(route)) return scoped.runs(route);
+  if(route.includes('/actions/workflows?')) return {total_count:1,workflows:[]};
   return gh()(route);
 };
 await checkGitHub(activeGitHub([ownRun]),sha,'99');
 await assert.rejects(checkGitHub(activeGitHub([ownRun,competingRun]),sha,'99'),/Competing archive/);
-await assert.rejects(checkGitHub(activeGitHub([ownRun],2),sha,'99'),/Incomplete concurrent.*in_progress.*total 2, returned 1/);
+await assert.rejects(checkGitHub(activeGitHub([ownRun],2),sha,'99'),/Incomplete workflow catalog page/);
 const otherRuns=Array.from({length:100},(_,i)=>({id:1000+i,name:'Background QA',path:'.github/workflows/background-qa.yml'}));
 const fullRunSet=[ownRun,...otherRuns];
 await checkGitHub(activeGitHub(fullRunSet),sha,'99');
@@ -173,6 +176,54 @@ await assert.rejects(checkGitHub(activeGitHub(fullRunSet,101,(p,page)=>page===2?
 await assert.rejects(checkGitHub(activeGitHub(fullRunSet,1000),sha,'99'),/Incomplete concurrent/);
 await assert.rejects(checkGitHub(activeGitHub(fullRunSet,-1),sha,'99'),/Incomplete concurrent.*total invalid/);
 await assert.rejects(checkGitHub(activeGitHub([ownRun,{id:3,name:'',path:'.github/workflows/qa.yml'}]),sha,'99'),/active workflow identity/);
+// Real repository status discrepancy: total 62, one returned run. A
+// separately complete catalog and workflow-specific status pages are required.
+const catalogRows=[
+  {id:201,name:'Normal release',path:'.github/workflows/ios-v1-14-testflight.yml'},
+  {id:202,name:'Earnly 1.15 archive prep',path:'.github/workflows/ios-1-15-archive-only.yml'},
+  {id:203,name:'Studio archive',path:'.github/workflows/studio-ios-internal-archive.yml'},
+  {id:204,name:ownRun.name,path:ownRun.path},
+  ...Array.from({length:97},(_,i)=>({id:300+i,name:'Background QA',path:'.github/workflows/background-'+i+'.yml'})),
+];
+const scopedOwn={...ownRun,workflow_id:204,status:'in_progress'};
+const scopedCompetitor={...competingRun,path:catalogRows[1].path,workflow_id:202,status:'in_progress'};
+function scopedFixture({catalog=catalogRows,byId={[204]:[scopedOwn]},alterCatalog=p=>p,alterRuns=p=>p}={}) {
+  let catalogCalls=0;
+  return {
+    catalog:route=>{
+      const params=new URLSearchParams(route.split('?')[1]),page=Number(params.get('page'));
+      assert.equal(params.get('per_page'),'100');
+      return alterCatalog({total_count:catalog.length,workflows:catalog.slice((page-1)*100,page*100)},page,++catalogCalls);
+    },
+    runs:route=>{
+      const id=Number(route.match(/\/workflows\/(\d+)\/runs/)[1]);
+      const params=new URLSearchParams(route.split('?')[1]),page=Number(params.get('page'));
+      assert.equal(params.get('status'),'in_progress'); assert.equal(params.get('per_page'),'100');
+      const runs=byId[id]??[];
+      return alterRuns({total_count:runs.length,workflow_runs:runs.slice((page-1)*100,page*100)},id,page);
+    },
+  };
+}
+const discrepancy=scope=>checkGitHub(activeGitHub([ownRun],62,p=>p,scope),sha,'99');
+await discrepancy(scopedFixture());
+await assert.rejects(discrepancy(scopedFixture({byId:{204:[scopedOwn],202:[scopedCompetitor]}})),/Competing archive/);
+// A renamed run in an ordinary catalog entry is still detected, including the
+// last entry on catalog page two.
+await assert.rejects(discrepancy(scopedFixture({byId:{204:[scopedOwn],396:[{id:101,name:'Renamed release',path:catalogRows.at(-1).path,workflow_id:396,status:'in_progress'}]}})),/Competing archive/);
+await assert.rejects(discrepancy(scopedFixture({byId:{}})),/did not reconcile/);
+await assert.rejects(discrepancy(scopedFixture({byId:{204:[{...scopedOwn,workflow_id:203}]}})),/Scoped active workflow identity mismatch/);
+await assert.rejects(discrepancy(scopedFixture({byId:{204:[{...scopedOwn,status:'queued'}]}})),/Scoped active workflow identity mismatch/);
+await assert.rejects(discrepancy(scopedFixture({byId:{204:[scopedOwn],202:[{...scopedOwn,workflow_id:202,path:catalogRows[1].path}]}})),/repeated active workflow identity|Current delivery workflow identity mismatch/);
+await assert.rejects(discrepancy(scopedFixture({alterCatalog:(p,page)=>page===2?{...p,workflows:[]}:p})),/Incomplete workflow catalog page/);
+await assert.rejects(discrepancy(scopedFixture({catalog:catalogRows.filter(w=>w.id!==202)})),/missing required workflow/);
+await assert.rejects(discrepancy(scopedFixture({catalog:[...catalogRows,catalogRows[0]]})),/duplicate workflow catalog/);
+await assert.rejects(discrepancy(scopedFixture({alterCatalog:(p,page,calls)=>calls===3?{...p,workflows:p.workflows.map((w,i)=>i===0?{...w,name:'Changed'}:w)}:p})),/catalog changed/);
+await assert.rejects(discrepancy(scopedFixture({alterRuns:(p,id)=>id===202?{total_count:1,workflow_runs:[]}:p})),/Incomplete scoped active workflow page/);
+await assert.rejects(discrepancy(scopedFixture({alterRuns:(p,id)=>id===202?{total_count:1000,workflow_runs:[]}:p})),/Incomplete scoped active workflow evidence/);
+// Independent scoped pages must cover every run, not just the first hundred.
+const lateRuns=Array.from({length:100},(_,i)=>({id:4000+i,name:'Background QA',path:catalogRows.at(-1).path,workflow_id:396,status:'in_progress'}));
+await assert.rejects(discrepancy(scopedFixture({byId:{204:[scopedOwn],396:[...lateRuns,{...lateRuns[0],id:5000,name:'Late release'}]}})),/Competing archive/);
+await assert.rejects(discrepancy(scopedFixture({byId:{204:[scopedOwn],396:[...lateRuns,{...lateRuns[0],id:5000}]},alterRuns:(p,id,page)=>id===396&&page===2?{...p,workflow_runs:[]}:p})),/Incomplete scoped active workflow page/);
 const preflight=async route=>{
   if(route.includes('/jobs?')) return {total_count:1,jobs:[{name:'verify',status:'completed',conclusion:'success',steps:[
     ...['Verify exact main and read-only Apple prerequisites','Prepare sandbox-only project without signing resources','Recheck exact main and Apple immediately before profile validation','Validate delivery readiness without signing or upload'].map(name=>({name,status:'completed',conclusion:'success'})),

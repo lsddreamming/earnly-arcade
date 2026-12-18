@@ -151,6 +151,82 @@ export async function checkApple(get, number, ownerEmail, setPhase=()=>{}, deliv
 // GitHub's filtered repository runs endpoint is capped at 1,000 results.
 // Never assume its first page is the entire set; a changing, truncated,
 // malformed or capped snapshot is not evidence that a competing run is absent.
+const competingWorkflow = /testflight|archive|app.store|apple.upload|release/i;
+// Repository-wide status totals can disagree with the returned page even on
+// page one. Use a different, documented API scope to establish complete
+// evidence in that case, rather than believing the partial list or its total.
+async function workflowCatalog(get, base) {
+  const workflows=new Map(), paths=new Set();
+  let total;
+  for(let page=1;page<=10;page++) {
+    const report=await get(base+'/actions/workflows?'+fields({per_page:'100',page:String(page)}));
+    const count=report?.total_count, rows=report?.workflows;
+    requireGate(Number.isSafeInteger(count)&&count>0&&count<1000&&Array.isArray(rows),
+      'Incomplete workflow catalog evidence');
+    if(total===undefined) total=count;
+    requireGate(count===total&&rows.length===Math.min(100,Math.max(0,total-(page-1)*100)),
+      'Incomplete workflow catalog page');
+    for(const w of rows) {
+      requireGate(w&&Number.isSafeInteger(w.id)&&w.id>0&&!workflows.has(w.id)&&
+        typeof w.name==='string'&&w.name.trim()&&typeof w.path==='string'&&
+        /^\.github\/workflows\/[^/]+\.ya?ml$/.test(w.path)&&!paths.has(w.path),
+        'Incomplete or duplicate workflow catalog identity');
+      workflows.set(w.id,{id:w.id,name:w.name,path:w.path}); paths.add(w.path);
+    }
+    if(workflows.size===total) break;
+  }
+  requireGate(workflows.size===total&&[
+    '.github/workflows/ios-v1-14-testflight.yml',
+    '.github/workflows/ios-1-15-archive-only.yml',
+    '.github/workflows/studio-ios-internal-archive.yml',
+    '.github/workflows/studio-ios-internal-delivery.yml',
+  ].every(p=>paths.has(p)),'Incomplete workflow catalog or missing required workflow');
+  return workflows;
+}
+function inspectActiveRun(r, ids, status, deliveryRunId, detail, workflow=null) {
+  requireGate(r&&typeof r.name==='string'&&r.name.trim()&&typeof r.path==='string'&&r.path.trim()&&
+    Number.isSafeInteger(r.id)&&r.id>0&&!ids.has(r.id),'Incomplete or repeated active workflow identity'+detail);
+  if(workflow) requireGate(r.workflow_id===workflow.id&&r.status===status&&
+    (r.path===workflow.path||r.path.startsWith(workflow.path+'@')),
+    'Scoped active workflow identity mismatch'+detail);
+  ids.add(r.id);
+  if(String(r.id)===deliveryRunId) {
+    if(workflow) requireGate(workflow.path==='.github/workflows/studio-ios-internal-delivery.yml',
+      'Current delivery workflow identity mismatch');
+  } else requireGate(!competingWorkflow.test(r.name+' '+r.path+(workflow?' '+workflow.name+' '+workflow.path:'')),
+    'Competing archive or release workflow active ('+status+')');
+}
+async function checkScopedStatus(get,base,status,deliveryRunId,partial) {
+  const catalog=await workflowCatalog(get,base), ids=new Set();
+  // Check ALL catalogued workflows, even QA or disabled entries. A run's
+  // name can differ from the catalog; don't filter on the catalog name alone.
+  // Bounded small batches avoid unbounded concurrent API calls.
+  const list=[...catalog.values()];
+  for(let offset=0;offset<list.length;offset+=4) {
+    await Promise.all(list.slice(offset,offset+4).map(async workflow=>{
+      let total, seen=0;
+      for(let page=1;page<=10;page++) {
+        const report=await get(base+'/actions/workflows/'+workflow.id+'/runs?'+fields({status,per_page:'100',page:String(page)}));
+        const count=report?.total_count, rows=report?.workflow_runs;
+        const detail=' ('+status+', workflow '+workflow.id+', page '+page+')';
+        requireGate(Number.isSafeInteger(count)&&count>=0&&count<1000&&Array.isArray(rows),
+          'Incomplete scoped active workflow evidence'+detail);
+        if(total===undefined) total=count;
+        requireGate(count===total&&rows.length===Math.min(100,Math.max(0,total-(page-1)*100)),
+          'Incomplete scoped active workflow page'+detail);
+        for(const r of rows) { inspectActiveRun(r,ids,status,deliveryRunId,detail,workflow); seen++; }
+        if(seen===total) return;
+      }
+      requireGate(false,'Incomplete scoped active workflow evidence (page limit)');
+    }));
+  }
+  requireGate(partial.every(r=>ids.has(r.id))&&(status!=='in_progress'||ids.has(Number(deliveryRunId))),
+    'Scoped status evidence did not reconcile observed active runs ('+status+')');
+  const again=await workflowCatalog(get,base);
+  requireGate(again.size===catalog.size&&list.every(w=>again.get(w.id)?.name===w.name&&again.get(w.id)?.path===w.path),
+    'Workflow catalog changed during active-run verification');
+  console.log('PASS: complete workflow-scoped '+status+' evidence ('+catalog.size+' workflows, '+ids.size+' active runs).');
+}
 async function checkConcurrentWorkflowPages(get, base, status, deliveryRunId) {
   const ids=new Set();
   let total;
@@ -163,14 +239,18 @@ async function checkConcurrentWorkflowPages(get, base, status, deliveryRunId) {
     requireGate(Number.isSafeInteger(count)&&count>=0&&count<1000&&Array.isArray(runs),
       'Incomplete concurrent workflow evidence'+detail);
     if(total===undefined) total=count;
+    if(page===1&&runs.length<Math.min(100,count)) {
+      // Preserve checks on the returned runs, then independently enumerate
+      // complete per-workflow status pages. Any ambiguity remains a blocker.
+      for(const r of runs) inspectActiveRun(r,ids,status,deliveryRunId,detail);
+      console.log('INFO: repository status count mismatch'+detail+'; verifying workflow-scoped evidence.');
+      await checkScopedStatus(get,base,status,deliveryRunId,runs);
+      return;
+    }
     requireGate(count===total&&runs.length===Math.min(100,Math.max(0,total-(page-1)*100)),
       'Incomplete concurrent workflow evidence'+detail);
     for(const r of runs) {
-      requireGate(r&&typeof r.name==='string'&&r.name.trim()&&typeof r.path==='string'&&r.path.trim()&&
-        Number.isSafeInteger(r.id)&&r.id>0&&!ids.has(r.id),'Incomplete or repeated active workflow identity'+detail);
-      ids.add(r.id);
-      if(String(r.id)!==deliveryRunId) requireGate(!/testflight|archive|app.store|apple.upload|release/i.test(r.name+' '+r.path),
-        'Competing archive or release workflow active ('+status+')');
+      inspectActiveRun(r,ids,status,deliveryRunId,detail);
     }
     if(ids.size===total) return;
   }
@@ -206,6 +286,7 @@ export async function checkGitHub(get, sha, deliveryRunId=null) {
       await checkConcurrentWorkflowPages(get,base,status,deliveryRunId);
     }
   }
+  if(deliveryRunId!==null) requireGate((await get(base+'/branches/main')).commit?.sha===sha,'Source is no longer exact main');
 }
 export async function checkDeliveryPreflight(get, sha, id, currentRun, currentAttempt) {
   requireGate(currentAttempt==='1'&&/^[1-9]\d*$/.test(id??'')&&id!==currentRun,
