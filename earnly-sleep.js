@@ -1,6 +1,9 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const native=window.EarnlySleepNative;
+  let nativePoll=false;
+  if(native)$('platformNotice').textContent='Native recording preview: recording is designed to continue with the screen locked. Interruptions may end recording. Overnight reliability has not yet been device-tested.';
   const DB = 'earnly-sleep-private-v1', INTERVAL = 20000, eventThreshold = -35, STALE_MS = 60000;
   let database, session = null, stream, context, source, analyser, recorder, segmentTimer, meterTimer, tickTimer, wakeLock;
   let segmentStart = 0, peak = -100, nextChunk = [], pending = Promise.resolve(), segmentComplete = Promise.resolve(), stopping = false, busy = false, selected = null, urls = [], history = [];
@@ -30,7 +33,7 @@
   }
   const putNight = n => tx(['nights'],'readwrite',t=>t.objectStore('nights').put({...n}));
   const all = () => tx(['nights'],'readonly',t=>t.objectStore('nights').getAll());
-  const clipsFor = id => tx(['clips'],'readonly',t=>t.objectStore('clips').index('nightId').getAll(id));
+  const clipsFor = async id => history.find(n=>n.id===id)?.native ? (await native.plugin.clips({id})).clips : tx(['clips'],'readonly',t=>t.objectStore('clips').index('nightId').getAll(id));
   async function claimNight(n) {
     const d=await db();
     return new Promise((resolve,reject)=>{
@@ -121,7 +124,17 @@
   }
   async function start(mode){
     if(session||busy||$('start').disabled)return;
+    if(nativePoll){notify('Checking recording status. Please try again in a moment.');return;}
     if(mode!=='timer' && !$('consent').checked){notify('Confirm recording consent before starting.');return;}
+    if(native && mode!=='timer'){
+      busy=true;$('start').disabled=true;$('timer').disabled=true;notify('');
+      try{
+        session=await native.plugin.start({mode,consent:$('consent').checked});
+        setUI(true);updateClock();$('captureStatus').textContent='Native microphone active';
+      }catch(error){notify(error.message||'Native microphone could not start.');}
+      finally{busy=false;$('start').disabled=false;$('timer').disabled=false;}
+      return;
+    }
     if(mode!=='timer' && (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder || !window.AudioContext && !window.webkitAudioContext)){
       notify('Microphone recording is unavailable in this environment. You can still track time without audio.');return;
     }
@@ -151,6 +164,12 @@
   }
   async function stop(reason='',interrupted=false){
     if(!session||stopping)return;stopping=true;$('stop').disabled=true;
+    if(session.native){
+      try{await native.plugin.stop();session=null;setUI(false);notify('Night saved locally. Open your report below.');await refresh();}
+      catch{notify('Could not stop or refresh recording. Check your journal.');}
+      finally{stopping=false;$('stop').disabled=false;}
+      return;
+    }
     clearTimeout(segmentTimer);clearInterval(meterTimer);
     const n=session;
     if(recorder){
@@ -182,7 +201,7 @@
       const button=el('button','Load & play','quiet compact');row.append(button);
       button.onclick=()=>{
         const audio=document.createElement('audio');audio.controls=true;audio.preload='none';
-        const url=URL.createObjectURL(item.blob);urls.push(url);audio.src=url;button.replaceWith(audio);
+        if(item.path && native){audio.src=native.fileURL(item.path);}else{const url=URL.createObjectURL(item.blob);urls.push(url);audio.src=url;}button.replaceWith(audio);
         audio.play().catch(()=>{});
       };
       $('clips').append(row);
@@ -190,7 +209,9 @@
     if(!items.length)$('clips').append(el('p','No saved audio segments for this night.','muted'));
   }
   async function refresh(){
-    history=(await all()).filter(n=>n.state!=='active').sort((a,b)=>b.started-a.started);
+    const local=(await all()).filter(n=>n.state!=='active');
+    const device=native?(await native.plugin.nights()).nights:[];
+    history=local.concat(device).sort((a,b)=>b.started-a.started);
     $('sessions').replaceChildren();
     for(const n of history){
       const button=el('button',undefined,'history-item'); const meta=el('span');
@@ -223,20 +244,34 @@
     try{await putNight({id:uid(),started,ended,lastSaved:ended,mode:'manual',clipCount:0,eventCount:0,audioMs:0,state:'saved'});$('manualForm').reset();$('manualForm').hidden=true;await refresh();}
     catch{$('manualError').textContent='Could not save the log. Check available storage.';}
   };
-  $('deleteNight').onclick=async()=>{if(session||!selected||!confirm('Delete this night and all its recordings?'))return;try{await eraseNight(selected);closeReport();await refresh();}catch{notify('Unable to delete this night.');}};
-  $('deleteAll').onclick=async()=>{if(session||!confirm('Permanently delete all sleep logs and recordings stored here?'))return;try{await tx(['nights','clips'],'readwrite',t=>{const store=t.objectStore('nights'),req=store.getAll();req.onsuccess=()=>{if(req.result.some(n=>n.state==='active'&&Date.now()-n.lastSaved<STALE_MS)){t.abort();return;}store.clear();t.objectStore('clips').clear();};});closeReport();await refresh();$('privacyNotice').textContent='All local sleep data deleted.';}catch{$('privacyNotice').textContent='Unable to delete sleep data. Stop any active recording in another tab first.';}};
+  $('deleteNight').onclick=async()=>{if(session||!selected||!confirm('Delete this night and all its recordings?'))return;try{if(history.find(n=>n.id===selected)?.native)await native.plugin.deleteNight({id:selected});else await eraseNight(selected);closeReport();await refresh();}catch{notify('Unable to delete this night.');}};
+  $('deleteAll').onclick=async()=>{if(session||!confirm('Permanently delete all sleep logs and recordings stored here?'))return;try{if(native)await native.plugin.deleteAll();await tx(['nights','clips'],'readwrite',t=>{const store=t.objectStore('nights'),req=store.getAll();req.onsuccess=()=>{if(req.result.some(n=>n.state==='active'&&Date.now()-n.lastSaved<STALE_MS)){t.abort();return;}store.clear();t.objectStore('clips').clear();};});closeReport();await refresh();$('privacyNotice').textContent='All local sleep data deleted.';}catch{$('privacyNotice').textContent='Unable to delete sleep data. Stop any active recording in another tab first.';}};
   // Foreground-only preview. Never pretend a hidden or locked webview is still capturing.
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&session)void stop('Recording ended when this screen was hidden. The saved portion is in your journal.',true);});
-  window.addEventListener('pagehide',()=>{if(session){try{recorder?.stop();}catch{}releaseAudio();}});
-  window.addEventListener('beforeunload',e=>{if(session){e.preventDefault();e.returnValue='';}});
-  tickTimer=setInterval(()=>{updateClock();if(session?.mode==='timer'&&Date.now()-session.lastSaved>=15000){session.lastSaved=Date.now();putNight(session).catch(()=>stop('Unable to save the timer.',true));}},1000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&session&&!session.native)void stop('Recording ended when this screen was hidden. The saved portion is in your journal.',true);});
+  window.addEventListener('pagehide',()=>{if(session&&!session.native){try{recorder?.stop();}catch{}releaseAudio();}});
+  window.addEventListener('beforeunload',e=>{if(session&&!session.native){e.preventDefault();e.returnValue='';}});
+  async function syncNative(){
+    if(!native||nativePoll||busy||stopping||document.hidden)return;
+    nativePoll=true;
+    try{
+      const result=await native.plugin.status();
+      if(busy||stopping)return;
+      if(result.active && (!session||session.native)){
+        if(!session){session=result.active;setUI(true);}
+        const level=Math.round(result.level||0);$('meterBar').style.width=level+'%';document.querySelector('.meter').setAttribute('aria-valuenow',String(level));$('captureStatus').textContent='Native microphone active';
+      }else if(session?.native){session=null;setUI(false);notify('Native recording ended. Review the saved portion in your journal.');await refresh();}
+    }catch{ /* Do not claim the microphone is off if native status could not be read. */ if(session?.native)$('captureStatus').textContent='Checking microphone status…';}
+    finally{nativePoll=false;}
+  }
+  tickTimer=setInterval(()=>{updateClock();void syncNative();if(session?.mode==='timer'&&Date.now()-session.lastSaved>=15000){session.lastSaved=Date.now();putNight(session).catch(()=>stop('Unable to save the timer.',true));}},1000);
   updateClock();
+  $('start').disabled=true;$('timer').disabled=true;
   (async()=>{
     try{
       // Recover incomplete sessions; last checkpoint bounds the known tracked interval.
       const saved=await all();
       for(const n of saved.filter(n=>n.state==='active'&&Date.now()-n.lastSaved>=STALE_MS)){n.ended=Math.max(n.started,n.lastSaved||n.started);n.state='interrupted';await putNight(n);}
-      await refresh();
+      await syncNative();await refresh();$('start').disabled=false;$('timer').disabled=false;
     }catch{notify('Local storage is unavailable in this browser. Sleep recording will not start until storage is available.');$('start').disabled=true;$('timer').disabled=true;}
   })();
 })();
