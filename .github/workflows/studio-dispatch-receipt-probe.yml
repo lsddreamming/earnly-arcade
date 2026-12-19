@@ -1,0 +1,57 @@
+name: Earnly Studio dispatch receipt probe
+
+# Diagnostics only: one manual sender dispatches this very workflow in no-op
+# receiver mode. No Apple/provider credentials, signing, archive or upload.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Probe the GitHub receipt API, or receive the harmless probe'
+        type: choice
+        options: [probe, receive]
+        default: probe
+        required: true
+      parent_run_id:
+        description: 'Receiver only: parent diagnostic run ID (leave blank for probe)'
+        type: string
+        default: ''
+        required: false
+
+permissions: {}
+
+jobs:
+  sender:
+    if: github.repository == 'lsddreamming/earnly-arcade' && github.ref == 'refs/heads/main' && inputs.mode == 'probe' && inputs.parent_run_id == '' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check harmless receipt contract
+        run: node scripts/test-studio-dispatch-receipt-probe.mjs
+      - name: Send one harmless diagnostic with receipt
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PROBE_MODE: ${{ inputs.mode }}
+          PROBE_PARENT_RUN_ID: ${{ inputs.parent_run_id }}
+        run: node scripts/studio-dispatch-receipt-probe.mjs
+  receiver:
+    if: github.repository == 'lsddreamming/earnly-arcade' && github.ref == 'refs/heads/main' && inputs.mode == 'receive' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Acknowledge diagnostic only
+        env:
+          PROBE_PARENT_RUN_ID: ${{ inputs.parent_run_id }}
+        run: |
+          [[ "$PROBE_PARENT_RUN_ID" =~ ^[1-9][0-9]*$ ]] || exit 1
+          echo "PASS: harmless diagnostic received from parent run $PROBE_PARENT_RUN_ID; no delivery or upload."
