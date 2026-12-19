@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {history, appleHistory, reconcile} from './studio-upload-reconciliation.mjs';
+
+const sha='ba86a2d8cbc05f7f42f5ba3556b3b97c3aea08bf';
+const old='7cb2e34cfaf9d6f1d1fd4ae8e982e572656a073a';
+const path='.github/workflows/studio-ios-internal-delivery.yml';
+const row=(id,run_number,head_sha=old)=>({id,run_number,head_sha,path,event:'workflow_dispatch',head_branch:'main',status:'completed',conclusion:'success'});
+const records=[row(50301782303,4),row(50345420695,5)];
+const github=async route=>route.endsWith('/branches/main')?{commit:{sha}}:{total_count:records.length,workflow_runs:records};
+const item=(id,attributes)=>({id,attributes});
+const app=async route=>{
+  const p=route.split('?')[0];
+  let data;
+  if(p==='/v1/apps') data=[item('app',{bundleId:'com.earnly.arcade'})];
+  else if(p.endsWith('/builds')) data=[item('b',{version:'1300'})];
+  else if(p.endsWith('/buildUploads')) data=[item('u',{cfBundleVersion:'1300',cfBundleShortVersionString:'1.14.1',platform:'IOS'})];
+  else if(p.endsWith('/preReleaseVersions')) data=[item('t',{version:'1.14.1',platform:'IOS'})];
+  else if(p.endsWith('/appStoreVersions')) data=[item('v',{versionString:'1.14',platform:'IOS'})];
+  else throw Error('unexpected route');
+  return {data,links:{self:route,next:null},meta:{paging:{total:data.length}}};
+};
+assert.deepEqual(await reconcile(github,app,sha),{deliveryRuns:2,newerRuns:[],buildRecords:1,uploadRecords:1,targetBuilds:0,targetUploads:0,targetTrains:0,targetStoreVersions:0});
+await assert.rejects(history(async()=>({total_count:3,workflow_runs:records})),/Short/);
+await assert.rejects(history(async()=>({total_count:1000,workflow_runs:records})),/Incomplete/);
+await assert.rejects(history(async()=>({total_count:2,workflow_runs:[records[0],records[0]]})),/Malformed/);
+await assert.rejects(history(async()=>({total_count:0,workflow_runs:[]})),/Known historical/);
+const many=[...records,...Array.from({length:99},(_,i)=>row(800000+i,6+i))];
+assert.equal((await history(async route=>({total_count:101,workflow_runs:route.endsWith('page=1')?many.slice(0,100):many.slice(100)}))).length,101);
+await assert.rejects(history(async route=>({total_count:101,workflow_runs:route.endsWith('page=1')?many.slice(0,100):[many[0]]})),/Malformed/);
+await assert.rejects(history(async route=>({total_count:route.endsWith('page=1')?101:102,workflow_runs:route.endsWith('page=1')?many.slice(0,100):many.slice(100)})),/Incomplete/);
+await assert.rejects(reconcile(github,app,old),/exact main/);
+const newer={...row(99999,6),status:'queued',conclusion:null};
+assert.equal((await reconcile(async route=>route.endsWith('/branches/main')?{commit:{sha}}:{total_count:3,workflow_runs:[...records,newer]},app,sha)).newerRuns[0].id,99999);
+let snapshot=0;
+await assert.rejects(reconcile(async route=>route.endsWith('/branches/main')?{commit:{sha}}:++snapshot===1?{total_count:2,workflow_runs:records}:{total_count:3,workflow_runs:[...records,newer]},app,sha),/changed/);
+const target=async route=>{
+  const r=await app(route);
+  if(route.includes('/buildUploads?')) r.data.push(item('u2',{cfBundleVersion:'1301',cfBundleShortVersionString:'1.14.2',platform:'IOS'}));
+  if(route.includes('/builds?')) r.data.push(item('b2',{version:'1301'}));
+  if(route.includes('/preReleaseVersions?')) r.data.push(item('t2',{version:'1.14.2',platform:'IOS'}));
+  r.meta.paging.total=r.data.length;
+  return r;
+};
+const found=await appleHistory(target);
+assert.equal(found.targetBuilds,1);assert.equal(found.targetUploads,1);assert.equal(found.targetTrains,1);
+await assert.rejects(appleHistory(async route=>{const r=await app(route);if(route.includes('/buildUploads?')) {r.data=[];r.meta.paging.total=0;}return r;}),/Previous 1300/);
+await assert.rejects(appleHistory(async route=>{const r=await app(route);if(route.includes('/builds?')) r.meta.paging.total=2;return r;}),/Incomplete API page total/);
+console.log('Historical upload reconciliation fixtures passed (no signing, dispatch or upload).');

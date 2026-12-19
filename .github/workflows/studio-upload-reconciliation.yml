@@ -1,0 +1,33 @@
+name: Earnly Studio historical upload reconciliation
+
+# Historical evidence only. No new delivery preflight, signature, archive,
+# upload, tester assignment, generation, or workflow dispatch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  reconcile:
+    if: github.repository == 'lsddreamming/earnly-arcade' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check historical reconciliation contracts
+        run: node scripts/test-studio-upload-reconciliation.mjs
+      - name: Read complete GitHub workflow and Apple build histories
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_API_PRIVATE_KEY }}
+        run: node scripts/studio-upload-reconciliation.mjs
