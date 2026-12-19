@@ -19,3 +19,9 @@ Owner goal: within Earnly Arcade app/site, free sleep tracking and unlimited sou
 5. Update privacy disclosures and App Store privacy metadata; submit existing app only by owner authorization after test. No public rollout while lock-screen and privacy gates are incomplete.
 
 The initial preview does not implement ads, alarm, Apple Health, sleep staging, music or native background recording.
+
+## Native background recorder prototype (added after first commit)
+- A Capacitor bridge uses AVAudioRecorder with compressed 20-second files, local manifests, metering, and explicit start/stop. A short native timer rotates independent files and counters while the audio session is active.
+- Native app files are in application support with file protection that permits locked-device recording after first unlock and excluded from backup. No network requests. Native files are exposed only for playback of known recorded IDs.
+- The shared page uses this bridge when available, retains the foreground-only browser fallback otherwise, and reloads native status when returning to the screen. Manual and timer-only logs stay in IndexedDB.
+- **Not built or validated on an iPhone yet.** Native duration, uninterrupted lock-screen recording and segment rotation, media-service interruptions, file access, battery, disk exhaustion, and App Review disclosures remain hard release gates. Stop on interruption; never quietly claim a stopped recorder is still running. Ads and snore classification remain unimplemented.
