@@ -33,9 +33,9 @@ test('manual duration journal validates time and is private by default',async({p
   await expect(page.getByText('No saved audio segments for this night.')).toBeVisible();
 });
 test.describe('real browser recording path',()=>{
+  test.skip(({browserName})=>browserName!=='chromium','Synthetic microphone launch flags are Chromium-specific.');
   test.use({launchOptions:{args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']},permissions:['microphone']});
-  test('captures a playable local microphone segment and keeps it after reload',async({page,browserName})=>{
-    test.skip(browserName!=='chromium','Synthetic microphone launch flags are Chromium-specific.');
+  test('captures a playable local microphone segment and keeps it after reload',async({page})=>{
     await page.goto('/earnly-sleep.html');
     await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
     await page.locator('#consent').check();
