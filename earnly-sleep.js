@@ -65,6 +65,7 @@
     $('start').hidden=active; $('timer').hidden=active; $('stop').hidden=!active;
     $('consentRow').hidden=active; $('modeRow').hidden=active;
     $('back').setAttribute('aria-disabled',String(active));
+    document.querySelector('.public-footer').hidden=active;
     $('showManual').disabled=active; $('deleteAll').disabled=active; $('deleteNight').disabled=active;
     $('sessionStatus').classList.toggle('active',active);
     $('sessionStatus').replaceChildren(el('i','','dot'),document.createTextNode(active?' '+(session.mode==='timer'?'Tracking time':'Recording audio'):' Ready to track'));
@@ -229,7 +230,7 @@
   }
   function closeReport(){selected=null;revoke();$('report').hidden=true;$('clips').replaceChildren();}
   $('start').onclick=()=>start($('mode').value);$('timer').onclick=()=>start('timer');$('stop').onclick=()=>stop();
-  $('back').onclick=e=>{if(session||busy){e.preventDefault();notify('Stop and save your session before returning to the arcade.');}};
+  document.querySelectorAll('#back,.public-footer a').forEach(link=>link.addEventListener('click',e=>{if(session||busy||stopping){e.preventDefault();notify('Stop and save your session before leaving Earnly Sleep.');}}));
   document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{
     document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',String(b===button));$(b.dataset.tab).hidden=b!==button;});
     if(button.dataset.tab!=='journal')closeReport();

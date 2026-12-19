@@ -117,10 +117,12 @@ test('only a selected preview packages the launcher; rebuilding normally removes
   await writeFile(path.join(f.root,'index.html'),original);
   for(const file of ['native-ads-entry.js','native-purchases-entry.js','native-share-entry.js'])await writeFile(path.join(f.root,file),'window.existingEarnlyFeature=true;');
   await cp(path.join(repo,'native-alien-ar-entry.js'),path.join(f.root,'native-alien-ar-entry.js'));
+  await cp(path.join(repo,'native-sleep-entry.js'),path.join(f.root,'native-sleep-entry.js'));
   for(const flag of ['0','1','0']){
     const run=spawnSync(process.execPath,[path.join(repo,'scripts/build-native-web.mjs')],{cwd:f.root,encoding:'utf8',env:{...process.env,EARNLY_ALIEN_AR_PREVIEW:flag,EARNLY_BACKEND_ENVIRONMENT:'production'}});
     assert.equal(run.status,0,run.stderr);
     assert.equal(await f.read('index.html'),original);
+    assert.match(await f.read('www/native-sleep.js'),/EarnlySleep/,'Sleep bridge remains in normal and AR preview builds');
     const built=await f.read('www/index.html');
     if(flag==='1'){
       assert.match(built,/alienARPreviewEntry/);

@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect, chromium } = require('@playwright/test');
 test('Sleep supports guest time logging, trends and deletion without analytics or sign-in', async ({page}) => {
   await page.goto('/earnly-sleep.html');
   await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
@@ -6,8 +6,13 @@ test('Sleep supports guest time logging, trends and deletion without analytics o
   await expect(page.locator('#notice')).toContainText('Confirm recording consent');
   await page.getByRole('button',{name:'Track time without audio'}).click();
   await expect(page.getByRole('button',{name:'Stop & save'})).toBeVisible();
+  await expect(page.locator('.public-footer')).toBeHidden();
+  await page.locator('#back').evaluate(a=>a.click());
+  await expect(page).toHaveURL(/earnly-sleep\.html$/);
+  await expect(page.locator('#notice')).toContainText('Stop and save');
   await page.getByRole('button',{name:'Stop & save'}).click();
   await expect(page.locator('.history-item')).toHaveCount(1);
+  await expect(page.locator('.public-footer')).toBeVisible();
   await page.reload();
   await expect(page.locator('.history-item')).toHaveCount(1);
   await page.getByRole('button',{name:'Trends',exact:true}).click();
@@ -32,10 +37,12 @@ test('manual duration journal validates time and is private by default',async({p
   await expect(page.locator('#report')).toBeVisible();
   await expect(page.getByText('No saved audio segments for this night.')).toBeVisible();
 });
-test.describe('real browser recording path',()=>{
-  test.skip(({browserName})=>browserName!=='chromium','Synthetic microphone launch flags are Chromium-specific.');
-  test.use({launchOptions:{args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']},permissions:['microphone']});
-  test('captures a playable local microphone segment and keeps it after reload',async({page})=>{
+test('captures a playable local microphone segment and keeps it after reload',async({browserName,baseURL})=>{
+  test.skip(browserName!=='chromium','Synthetic microphone launch flags are Chromium-specific.');
+  const browser=await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+  try{
+    const context=await browser.newContext({baseURL,permissions:['microphone']});
+    const page=await context.newPage();
     await page.goto('/earnly-sleep.html');
     await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
     await page.locator('#consent').check();
@@ -51,5 +58,5 @@ test.describe('real browser recording path',()=>{
     await expect(page.locator('audio')).toBeVisible();
     await expect.poll(async()=>page.locator('audio').evaluate(a=>a.readyState)).toBeGreaterThan(0);
     expect(await page.locator('audio').evaluate(a=>a.error)).toBeNull();
-  });
+  }finally{await browser.close();}
 });
