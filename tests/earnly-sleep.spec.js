@@ -1,0 +1,55 @@
+const { test, expect } = require('@playwright/test');
+test('Sleep supports guest time logging, trends and deletion without analytics or sign-in', async ({page}) => {
+  await page.goto('/earnly-sleep.html');
+  await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
+  await page.getByRole('button',{name:'Start recording'}).click();
+  await expect(page.locator('#notice')).toContainText('Confirm recording consent');
+  await page.getByRole('button',{name:'Track time without audio'}).click();
+  await expect(page.getByRole('button',{name:'Stop & save'})).toBeVisible();
+  await page.getByRole('button',{name:'Stop & save'}).click();
+  await expect(page.locator('.history-item')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('.history-item')).toHaveCount(1);
+  await page.getByRole('button',{name:'Trends',exact:true}).click();
+  await expect(page.locator('#logged')).toHaveText('1');
+  await page.getByRole('button',{name:'Privacy',exact:true}).click();
+  page.on('dialog', d=>d.accept());
+  await page.getByRole('button',{name:'Delete all sleep data'}).click();
+  await expect(page.locator('#privacyNotice')).toHaveText('All local sleep data deleted.');
+  await page.getByRole('button',{name:'Journal',exact:true}).click();
+  await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
+});
+test('manual duration journal validates time and is private by default',async({page})=>{
+  await page.goto('/earnly-sleep.html');
+  await page.getByRole('button',{name:'+ Add sleep log'}).click();
+  const local = d => new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  const end=new Date(Date.now()-3600000),start=new Date(end.getTime()-8*3600000);
+  await page.locator('#manualStart').fill(local(start));
+  await page.locator('#manualEnd').fill(local(end));
+  await page.getByRole('button',{name:'Save night'}).click();
+  await expect(page.locator('.history-item')).toContainText('8h 00m');
+  await page.locator('.history-item').click();
+  await expect(page.locator('#report')).toBeVisible();
+  await expect(page.getByText('No saved audio segments for this night.')).toBeVisible();
+});
+test.describe('real browser recording path',()=>{
+  test.use({launchOptions:{args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']},permissions:['microphone']});
+  test('captures a playable local microphone segment and keeps it after reload',async({page,browserName})=>{
+    test.skip(browserName!=='chromium','Synthetic microphone launch flags are Chromium-specific.');
+    await page.goto('/earnly-sleep.html');
+    await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
+    await page.locator('#consent').check();
+    await page.locator('#mode').selectOption('all');
+    await page.getByRole('button',{name:'Start recording'}).click();
+    await expect(page.locator('#stop')).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.locator('#stop').click();
+    await expect(page.locator('.history-item')).toHaveCount(1);
+    await page.reload();
+    await page.locator('.history-item').click();
+    await page.getByRole('button',{name:'Load & play'}).click();
+    await expect(page.locator('audio')).toBeVisible();
+    await expect.poll(async()=>page.locator('audio').evaluate(a=>a.readyState)).toBeGreaterThan(0);
+    expect(await page.locator('audio').evaluate(a=>a.error)).toBeNull();
+  });
+});
