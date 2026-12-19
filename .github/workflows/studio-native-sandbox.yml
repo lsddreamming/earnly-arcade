@@ -10,6 +10,9 @@ on:
       - '.github/workflows/studio-ios-internal-archive.yml'
       - '.github/workflows/studio-ios-internal-delivery.yml'
       - '.github/workflows/studio-dispatch-receipt-probe.yml'
+      - '.github/workflows/studio-upload-reconciliation.yml'
+      - 'scripts/studio-upload-reconciliation.mjs'
+      - 'scripts/test-studio-upload-reconciliation.mjs'
       - 'scripts/studio-dispatch-receipt-probe.mjs'
       - 'scripts/test-studio-dispatch-receipt-probe.mjs'
       - 'scripts/studio-ios-archive*'
@@ -32,6 +35,9 @@ on:
       - '.github/workflows/studio-ios-internal-archive.yml'
       - '.github/workflows/studio-ios-internal-delivery.yml'
       - '.github/workflows/studio-dispatch-receipt-probe.yml'
+      - '.github/workflows/studio-upload-reconciliation.yml'
+      - 'scripts/studio-upload-reconciliation.mjs'
+      - 'scripts/test-studio-upload-reconciliation.mjs'
       - 'scripts/studio-dispatch-receipt-probe.mjs'
       - 'scripts/test-studio-dispatch-receipt-probe.mjs'
       - 'scripts/studio-ios-archive*'
@@ -151,6 +157,7 @@ jobs:
           node scripts/test-studio-ios-internal-build.mjs
           node scripts/test-studio-ios-archive-gate.mjs
           node scripts/test-studio-dispatch-receipt-probe.mjs
+          node scripts/test-studio-upload-reconciliation.mjs
           python3 scripts/test-studio-ios-archive.py
           python3 -c 'import runpy,subprocess; runpy.run_path("scripts/studio-ios-archive.py")["validate_xcode_help"](subprocess.check_output(["xcodebuild","-help"],stderr=subprocess.STDOUT),True)'
       - name: Prepare and validate private same-app device project
