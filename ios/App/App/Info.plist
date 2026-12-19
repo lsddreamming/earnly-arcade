@@ -68,6 +68,8 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Record sounds only during a sleep recording you choose to start.</string>
   <key>NSUserTrackingUsageDescription</key>
   <string>Your permission lets our advertising partner use your device identifier to measure advertising across apps and websites.</string>
   <key>GADApplicationIdentifier</key>
