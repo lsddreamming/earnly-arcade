@@ -115,7 +115,7 @@ if (!plist.includes('<key>NSCameraUsageDescription</key>')) {
   plist = plist.replace('</dict>\n</plist>', '<key>NSCameraUsageDescription</key>\n<string>Place realm surfaces and aquariums in your room.</string>\n</dict>\n</plist>');
 }
 if (!plist.includes('<key>NSMicrophoneUsageDescription</key>')) {
-  plist = plist.replace('</dict>\\n</plist>', '<key>NSMicrophoneUsageDescription</key>\\n<string>Record sounds only during a sleep recording you choose to start.</string>\\n</dict>\\n</plist>');
+  plist = plist.replace('</dict>\n</plist>', '<key>NSMicrophoneUsageDescription</key>\n<string>Record sounds only during a sleep recording you choose to start.</string>\n</dict>\n</plist>');
 }
 await writeFile(plistPath, plist);
 
