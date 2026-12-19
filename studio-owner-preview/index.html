@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://zdwziebtbpuolusztede.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="theme-color" content="#101423">
+<title>Earnly Studio | Owner preview</title>
+<link rel="stylesheet" href="preview.css">
+<script type="module" src="preview.js"></script>
+</head>
+<body>
+<header><a class="brand" href="../index.html"><span aria-hidden="true">✦</span> Earnly <strong>Studio</strong></a><a href="../index.html">Back to Arcade</a></header>
+<main>
+<section id="locked" class="gate" aria-labelledby="gate-title">
+<p class="eyebrow">Owner preview</p><h1 id="gate-title">Studio is private.</h1>
+<p id="gate-status" role="status">Checking your Earnly account…</p>
+<a id="sign-in" href="../account.html">Sign in to Earnly</a>
+<button id="check-again" type="button">Check again</button>
+<noscript><p>JavaScript is required to verify your account. Generation is unavailable.</p></noscript>
+</section>
+<section id="studio" hidden aria-labelledby="studio-title">
+<div class="intro"><p class="eyebrow">Private owner preview</p><h1 id="studio-title">Imagine it.<br>Make it yours.</h1><p>Explore the creator on your phone. This preview makes no paid requests and awards no credits.</p></div>
+<div class="workspace">
+<section class="panel composer">
+<h2>Create a scene</h2>
+<form id="composer">
+<fieldset><legend>Output type</legend><div class="segmented"><label><input type="radio" name="kind" value="image" checked><span>Image</span></label><label><input type="radio" name="kind" value="video"><span>Video</span></label></div></fieldset>
+<label for="prompt">Your prompt</label><textarea id="prompt" rows="5" maxlength="1200" required placeholder="Describe a fictional scene you want to create…"></textarea>
+<button type="button" id="idea" class="secondary">Try a prompt idea</button>
+<div class="settings"><label>Aspect ratio<select id="ratio"><option value="9:16">9:16 · Vertical</option><option value="16:9">16:9 · Landscape</option><option value="1:1">1:1 · Square</option></select></label><label>Style<select id="style"><option>Original</option><option>Cinematic</option><option>Cartoon</option><option>Fantasy</option></select></label></div>
+<div class="detail"><span>Model preview</span><strong id="format">FLUX · Image</strong></div>
+<div class="detail"><span>Studio Credit quote</span><strong>Not available</strong></div>
+<button type="submit" class="primary">Preview my draft</button><button type="button" disabled>Generate — disabled</button>
+<p class="note">No image or video will be generated. Drafts exist only on this page until you leave.</p>
+</form>
+</section>
+<section class="panel result"><h2>Your creation</h2><div id="sample" class="sample"><img src="../game-preview-big-fish-energy.webp" alt="Existing Earnly Arcade underwater game artwork"><span>Example artwork · not AI output</span></div>
+<div id="draft" hidden><h3>Draft ready</h3><p id="draft-details"></p><p id="draft-prompt"></p><p class="note">Draft preview only. No job was submitted.</p></div>
+</section>
+</div>
+<section class="panel credits"><h2>Studio Credits</h2><p>Rewarded ads, purchases, community publishing and generation are turned off in this preview. Studio Credits are separate from Arcade Coins.</p><button type="button" disabled>Earn credits — disabled</button></section>
+</section>
+</main>
+</body>
+</html>

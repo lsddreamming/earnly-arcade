@@ -100,6 +100,10 @@ jobs:
           await removePrivatePreviewAssets('_pages');
           await removePrivatePreviewAssets('_pages/www');
           JS
+          # Owner-only draft UI: explicit four-file web-only allowlist; no private Studio assets.
+          mkdir -p _pages/studio-owner-preview
+          install -m 644 studio-owner-preview/{index.html,preview.css,preview.js,auth.mjs} _pages/studio-owner-preview/
+          test ! -e _pages/www/studio-owner-preview
           printf '' > _pages/.nojekyll
           test "$(cat _pages/CNAME)" = 'earnlyarcade.com'
           test -s _pages/index.html
@@ -193,10 +197,12 @@ jobs:
           files += [prefix + name for prefix in ['', 'www/'] for name in ['spuddy-evolution.html', 'spuddy-evolution.css', 'spuddy-evolution-engine.js', 'spuddy-evolution-3d.js', 'spuddy-evolution.js']]
           files += [prefix + name for prefix in ['', 'www/'] for name in
                     ['index.html', 'home-compact.css', 'home-header.js', 'home-featured.js', 'home-continue.js', 'home-play-history.js']]
+          files += ['studio-owner-preview/' + name for name in ['index.html', 'preview.css', 'preview.js', 'auth.mjs']]
           retired = [prefix + name for prefix in ['', 'www/'] for name in
                      ['earnly-studio.html', 'earnly-studio-admin.html', 'earnly-studio.js',
                       'studio-ready-notice.js', 'studio-reef-study.mp4',
                       'earnly-realms.html', 'realms.js', 'realms-camera.js']]
+          retired += ['www/studio-owner-preview/' + name for name in ['index.html', 'preview.css', 'preview.js', 'auth.mjs']]
           for host in hosts:
               for file in files:
                   expected = pathlib.Path(file).read_bytes()
