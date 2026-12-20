@@ -546,12 +546,33 @@ for (const prefix of ['', 'www/']) {
     await expect(bottom.locator('[aria-current=page]')).toHaveText('Apps');
     await expect(desktop.locator('[aria-current=page]')).toHaveAttribute('href','apps.html');
     await expect(bottom.locator('a[href="apps.html"] use')).toHaveAttribute('href','nav-icons.svg#apps');
-    await expect(page.getByRole('heading',{name:'Earnly Sleep'})).toBeVisible();
+    const available=page.getByRole('region',{name:'Available now'});
+    await expect(available.getByRole('heading',{name:'Poop Clock'})).toBeVisible();
+    await expect(available.getByRole('heading',{name:'Fieldline'})).toBeVisible();
+    const appLinks=[
+      ['Open Poop Clock on the web','https://poop-clock.differentreality.chatgpt.site/'],
+      ['Poop Clock on the App Store','https://apps.apple.com/us/app/poop-clock/id6833960069'],
+      ['Open Fieldline on the web','https://fieldline-path-drawer.differentreality.chatgpt.site/']
+    ];
+    for (const [name,href] of appLinks) {
+      const link=available.getByRole('link',{name,exact:true});
+      await expect(link).toHaveAttribute('href',href);
+      await expect(link).toHaveAttribute('rel','external noreferrer');
+      expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
+    await expect.poll(()=>available.locator('.apps-poop-clock-art img').evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
+    await expect(page.getByRole('region',{name:'Coming soon'}).getByRole('heading',{name:'Earnly Sleep'})).toBeVisible();
     await expect(page.locator('main a[href*="earnly-sleep"]')).toHaveCount(0);
     await expect(page.locator('a[href*="studio"], a[href*="realms"]')).toHaveCount(0);
     for (const width of [320,390,440]) {
       await page.setViewportSize({width,height:844});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      for(const [name] of appLinks) {
+        const box=await available.getByRole('link',{name,exact:true}).boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x+box.width).toBeLessThanOrEqual(width+1);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
       const rows=await bottom.locator('a').evaluateAll(nodes=>nodes.map(n=>Math.round(n.getBoundingClientRect().top)));
       expect(new Set(rows).size).toBe(1);
     }
@@ -570,5 +591,29 @@ for (const prefix of ['', 'www/']) {
     await expect(page.locator('#balance')).toBeVisible();
     await bottom.getByRole('link',{name:'Apps'}).click();
     await expect(page).toHaveURL(new RegExp('/'+prefix+'apps.html$'));
+  });
+}
+
+
+// Exercise the published web-app anchors against isolated destination responses,
+// never invoking another application's data APIs or relying on third-party uptime.
+// The App Store anchor is validated above by exact accessible name and href;
+// iPhone WebKit hands that URL to the native App Store instead of page navigation.
+for (const prefix of ['', 'www/']) {
+  test('Apps launches published web destinations '+(prefix||'root/'), async ({page}) => {
+    await page.route('https://**', r=>r.abort());
+    await page.route('**/cloud.js', r=>r.fulfill({contentType:'text/javascript',body:'window.EarnlyCloud={ready:true,session:async()=>null};'}));
+    await page.addInitScript(()=>localStorage.setItem('arcadeOnboardingSeen','1'));
+    const targets=[
+      ['Open Poop Clock on the web','https://poop-clock.differentreality.chatgpt.site/'],
+      ['Open Fieldline on the web','https://fieldline-path-drawer.differentreality.chatgpt.site/']
+    ];
+    for (const [name,url] of targets) {
+      await page.route(url,r=>r.fulfill({contentType:'text/html',body:'<h1>External app reached</h1>'}));
+      await page.goto('/'+prefix+'apps.html');
+      await page.getByRole('link',{name,exact:true}).click();
+      await expect(page).toHaveURL(url);
+      await expect(page.getByRole('heading',{name:'External app reached'})).toBeVisible();
+    }
   });
 }
