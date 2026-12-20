@@ -12,7 +12,7 @@ test('Phase 7 correction is mirrored, versioned and cached', () => {
   const home = readFileSync('index.html','utf8');
   const worker = readFileSync('service-worker.js','utf8');
   expect(home).toContain('home-compact.css?v=10');
-  expect(worker).toContain("const CACHE_NAME = 'earnly-home-phase-7-20261204'");
+  expect(worker).toContain("const CACHE_NAME = 'earnly-street-racing-beta-20261220'");
   expect(worker).toContain("'./home-compact.css?v=10'");
   expect(worker).toContain("'./coin-discovery.css'");
 });
@@ -37,10 +37,10 @@ for (const prefix of ['/', '/www/']) {
 for (const prefix of ['/', '/www/']) {
   test(`Spuddy Evolution artwork fills its premium landscape card on ${prefix}`, async ({page}) => {
     await page.addInitScript(() => {
-      const games = ['bubblePop','crystalCommand','neonBreach','spuddyTurf','spuddyDefense','harborGetaway','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'];
+      const games = ['bubblePop','crystalCommand','neonBreach','spuddyTurf','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'];
       localStorage.setItem('earnly.home.discovery.v1.adventure', JSON.stringify({
         signature:games.slice().sort().join('|'),
-        remaining:['spuddyEvolution','spuddyDefense','harborGetaway'],
+        remaining:['spuddyEvolution','spuddyDefense','earnlyStreetRacing'],
         previous:[]
       }));
     });

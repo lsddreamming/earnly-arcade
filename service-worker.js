@@ -1,4 +1,5 @@
-const CACHE_NAME = 'earnly-apps-sleep-preview-20261220';const CORE_ASSETS = [
+const CACHE_NAME = 'earnly-street-racing-beta-20261220-r2-apps-sleep';const CORE_ASSETS = [
+ './street-racing.html','./street-racing-fallback.js','./harbor-getaway.html','./street-racing.css','./game-preview-street-racing.webp','./street-racing-career-save.js','./street-racing-career-wallet.js','./street-racing-career.js','./street-racing-chase.js','./street-racing-cinematic.js','./street-racing-driftfx.js','./street-racing-drive-audio.js','./street-racing-frame-profile.js','./street-racing-gameplay.js','./street-racing-lighting.js','./street-racing-livery.js','./street-racing-local-career-storage.js','./street-racing-main.js','./street-racing-meridian.js','./street-racing-navigation.js','./street-racing-practice-ledger.js','./street-racing-race.js','./street-racing-renderer.js','./street-racing-sculpt.js','./street-racing-streetfx.js','./street-racing-visibility.js','./street-racing-workshop.js','./street-racing-world.js',
  './star-defender.css?v=3','./star-defender-scene.js?v=1','./star-defender-flight.js?v=1',
  './lane-runner.css?v=1','./shape-fit.css?v=1','./shape-fit-rules.js?v=1','./mini-games.js?v=depth-polish-1',
  './spuddy-turf.html','./spuddy-turf.css?v=4','./spuddy-turf-engine.js?v=2','./spuddy-turf-renderer.js?v=3','./spuddy-turf.js?v=3',
