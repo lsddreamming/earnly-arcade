@@ -24,6 +24,7 @@ const excluded = new Set([
   'world-placement-entry.js',
   'native-purchases-entry.js',
   'native-share-entry.js',
+  'native-sleep-entry.js',
   'native-alien-ar-entry.js',
   'alien-invasion-native.html',
   'crystal-command-client-entry.js',
@@ -65,6 +66,7 @@ console.log('Prepared Earnly native web bundle in www/');
 if (internalStudio) await writeFile('www/native-purchases.js',purchaseStub);
 else await build({entryPoints:['native-purchases-entry.js'],outfile:'www/native-purchases.js',bundle:true,format:'iife',platform:'browser',target:['safari15']});
 await build({entryPoints:['native-share-entry.js'],outfile:'www/native-share.js',bundle:true,format:'iife',platform:'browser',target:['safari15'],minify:true});
+if (!internalStudio) await build({entryPoints:['native-sleep-entry.js'],outfile:'www/native-sleep.js',bundle:true,format:'iife',platform:'browser',target:['safari15'],minify:true});
 await configureNativeEnvironment(outDir, environment.name);
 if (studioPreview) await installStudioNativePreview(outDir);
 console.log('Native backend: '+environment.name+' ('+environment.project+')');

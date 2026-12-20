@@ -114,6 +114,17 @@ plist = plist.replace(
 if (!plist.includes('<key>NSCameraUsageDescription</key>')) {
   plist = plist.replace('</dict>\n</plist>', '<key>NSCameraUsageDescription</key>\n<string>Place realm surfaces and aquariums in your room.</string>\n</dict>\n</plist>');
 }
+if (!plist.includes('<key>NSMicrophoneUsageDescription</key>')) {
+  plist = plist.replace('</dict>\n</plist>', '<key>NSMicrophoneUsageDescription</key>\n<string>Record sounds only during a sleep recording you choose to start.</string>\n</dict>\n</plist>');
+}
+if (!internalStudio) {
+  const background = /<key>UIBackgroundModes<\/key>\s*<array>([\s\S]*?)<\/array>/;
+  if (background.test(plist)) {
+    plist = plist.replace(background,(block,values)=>values.includes('<string>audio</string>')?block:block.replace('</array>','  <string>audio</string>\n  </array>'));
+  } else {
+    plist = plist.replace('</dict>\n</plist>','<key>UIBackgroundModes</key>\n<array><string>audio</string></array>\n</dict>\n</plist>');
+  }
+}
 await writeFile(plistPath, plist);
 
 let project = await readFile(projectPath, 'utf8');
@@ -143,7 +154,7 @@ if (internalStudio) {
   await writeFile(delegatePath, delegate + '\n\n// EARNLY STOREKIT BRIDGE\n' + internalBridge);
   await writeFile(scenePath, scene.replace('= CAPBridgeViewController()', '= EarnlyStudioInternalViewController()'));
 } else {
-  await writeFile(delegatePath, delegate + '\n\n// EARNLY STOREKIT BRIDGE\n' + (await readFile('native/ArcadePurchases.swift', 'utf8')).replace('bridge?.registerPluginInstance(ArcadePurchasesPlugin())', 'bridge?.registerPluginInstance(ArcadePurchasesPlugin()); bridge?.registerPluginInstance(EarnlyRealmsPlugin())') + '\n' + await readFile('native/EarnlyRealms.swift', 'utf8'));
+  await writeFile(delegatePath, delegate + '\n\n// EARNLY STOREKIT BRIDGE\n' + (await readFile('native/ArcadePurchases.swift', 'utf8')).replace('bridge?.registerPluginInstance(ArcadePurchasesPlugin())', 'bridge?.registerPluginInstance(ArcadePurchasesPlugin()); bridge?.registerPluginInstance(EarnlyRealmsPlugin()); bridge?.registerPluginInstance(EarnlySleepPlugin())') + '\n' + await readFile('native/EarnlyRealms.swift', 'utf8') + '\n' + await readFile('native/EarnlySleep.swift', 'utf8'));
   await writeFile(scenePath, scene.replace('= CAPBridgeViewController()', '= EarnlyBridgeViewController()'));
 }
 

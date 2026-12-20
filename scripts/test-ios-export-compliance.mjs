@@ -21,7 +21,8 @@ ${declaration}
     'ios/App/App/AppDelegate.swift': 'import UIKit\n',
     'ios/App/App/SceneDelegate.swift': 'let bridge = CAPBridgeViewController()\n',
     'native/EarnlyRealms.swift': '// Fixture Realms bridge',
-    'native/ArcadePurchases.swift': '// Fixture StoreKit bridge\n',
+    'native/EarnlySleep.swift': readFileSync(new URL('../native/EarnlySleep.swift', import.meta.url), 'utf8'),
+    'native/ArcadePurchases.swift': 'bridge?.registerPluginInstance(ArcadePurchasesPlugin())\n',
     'ios-icon-1024.png': 'fixture icon bytes'
   };
   for (const [name, content] of Object.entries(files)) {
@@ -31,6 +32,7 @@ ${declaration}
   mkdirSync(path.join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset'), { recursive: true });
   return {
     plist: path.join(root, 'ios/App/App/Info.plist'),
+    delegate: path.join(root, 'ios/App/App/AppDelegate.swift'),
     run: () => spawnSync(process.execPath, [configure], {
       cwd: root, encoding: 'utf8',
       env: { ...process.env, EARNLY_IOS_MARKETING_VERSION: '1.7', EARNLY_IOS_BUILD_NUMBER: '700', EARNLY_ADMOB_TEST_MODE: '1' }
@@ -51,6 +53,10 @@ test('regenerated iOS project carries one top-level exempt declaration after rep
     assert.equal(plist.CFBundleDisplayName, 'Earnly fixture');
     assert.ok(plist.NSUserTrackingUsageDescription);
     assert.ok(plist.NSCameraUsageDescription);
+    assert.match(plist.NSMicrophoneUsageDescription, /sleep recording/);
+    assert.deepEqual(plist.UIBackgroundModes, ['audio']);
+    assert.equal(readFileSync(f.delegate,'utf8').match(/registerPluginInstance\(EarnlySleepPlugin\(\)\)/g)?.length,1);
+    assert.match(readFileSync(f.delegate,'utf8'),/class EarnlySleepPlugin/);
     assert.ok(plist.SKAdNetworkItems.length >= 50);
     assert.equal(readFileSync(f.plist, 'utf8').match(/<key>ITSAppUsesNonExemptEncryption<\/key>/g).length, 1);
   }

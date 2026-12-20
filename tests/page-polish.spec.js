@@ -74,3 +74,5 @@ require('./settings-polish.cases');
 require("./public-info.cases");
 
 require('./classic-game-ui.cases');
+
+require('./earnly-sleep.cases');
