@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b28">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' data:">
+  <title>Earnly Street Racing · Early access</title>
+  <link rel="icon" href="earnly-icon.svg">
+  <link rel="stylesheet" href="./street-racing.css">
+</head>
+<body>
+<main>
+  <canvas id="scene" aria-label="Driving view of Bayglass Coast"></canvas>
+  <section id="hud" aria-label="Driving controls" hidden>
+    <header>
+      <svg viewBox="0 0 60 40" fill="currentColor" aria-hidden="true">
+        <path d="M15 3H59L50 12H11ZM9 16H48L39 25H5ZM4 29H36L27 38H0Z"/>
+      </svg>
+      <div><h1>Earnly Street Racing</h1><span id="session-tag">Early access</span></div>
+    </header>
+    <nav aria-label="Session">
+      <button id="recover" aria-label="Recover car" title="Recover car (R)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
+      </button>
+      <button id="full" aria-label="Toggle fullscreen" title="Fullscreen" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>
+      </button>
+      <button id="pause" aria-label="Pause and settings" title="Pause and settings (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>
+      </button>
+    </nav>
+    <button id="task" aria-label="Open mission menu" aria-describedby="task-label target instruction" aria-haspopup="dialog" aria-controls="menu" aria-keyshortcuts="M Escape">
+      <svg viewBox="0 0 32 32" id="bearing" aria-hidden="true"><path d="M16 2L29 28L16 21L3 28Z" fill="currentColor" stroke="none"/></svg>
+      <span>
+        <span id="task-label" class="eyebrow"></span>
+        <strong id="destination"><span id="target" aria-live="polite"></span><span id="distance" aria-live="off"></span></strong>
+        <span id="instruction" aria-live="polite"></span>
+        <span id="qualification" aria-live="polite" hidden></span>
+      </span>
+      <kbd>M</kbd>
+      <progress id="hold" max="1" value="0" aria-label="Time stopped" hidden></progress>
+    </button>
+    <figure id="map">
+      <canvas width="496" height="496" id="radar" aria-label="North-up minimap. White arrow is your car. Gold marks your next checkpoint."></canvas>
+      <figcaption><span id="district"></span> <span id="landmark"></span></figcaption>
+    </figure>
+    <button id="dashboard" title="Switch units (U)" aria-label="Switch speed and distance units">
+      <span id="drive-status" class="eyebrow"></span>
+      <span id="dial"><span id="speed">0</span><span id="unit">km/h</span></span>
+      <span id="bars" aria-hidden="true"></span>
+      <span id="turbo-status" hidden></span>
+    </button>
+    <aside id="keys"><kbd>W A S D</kbd> Drive <kbd>Space</kbd> Handbrake <kbd>Esc</kbd> Settings</aside>
+    <div id="touch" aria-label="Two-thumb driving controller">
+      <div id="left-control" aria-label="Steering">
+        <button id="steer-stick" type="button" aria-label="Steering thumbstick – drag left or right">
+          <span class="thumb-direction left" aria-hidden="true">‹</span>
+          <span class="thumb-direction right" aria-hidden="true">›</span>
+          <span id="steer-knob" aria-hidden="true"></span>
+        </button>
+        <div id="steer-buttons" aria-label="Steering buttons">
+          <button data-hold="left" aria-label="Steer left">‹</button>
+          <button data-hold="right" aria-label="Steer right">›</button>
+        </div>
+      </div>
+      <div id="drive-pedals" aria-label="Acceleration and braking">
+        <button data-hold="handbrake" aria-label="Hold to drift and accelerate">DRIFT<span>+ GAS</span></button>
+        <button data-hold="brake" aria-label="Brake or reverse">BRAKE<span>REV</span></button>
+        <button data-hold="throttle" aria-label="Hold to accelerate; slide up to drift"><span aria-hidden="true">↑</span> GAS</button>
+      </div>
+    </div>
+    <output id="notice" aria-live="polite" hidden></output>
+  </section>
+  <dialog id="menu" aria-labelledby="menu-title" aria-describedby="brief">
+    <div id="menu-head">
+      <div><span class="eyebrow">Earnly Street Racing · Early access</span><h2 id="menu-title">Paused</h2></div>
+      <button id="resume" class="primary" autofocus>Resume</button>
+    </div>
+    <section class="beta-entry" aria-label="Early access options"><p>Early access · explore Bayglass Coast and Neon Meridian (separate maps), run missions and unranked races. No account sync, real money, Arcade Coins or online rankings.</p><div class="beta-links"><a href="street-racing.html?career=1&amp;save=1">Career · save on this device</a><a href="street-racing.html?career=1">Career · session only</a><a href="street-racing.html?workshop=1&amp;city=meridian">Neon Meridian &amp; tuning</a><a href="street-racing.html?workshop=1">Bayglass free drive &amp; tuning</a><a href="games.html" id="quit-game">Back to Games</a></div><p>Switching modes ends your current drive. Only the opted-in local career saves completed progress.</p></section>
+    <div class="menu-grid">
+      <section>
+        <section id="city-select" aria-label="City destinations">
+          <h3>Choose city</h3>
+          <div id="cities">
+            <button id="city-bayglass" aria-pressed="true"><strong>Bayglass Coast</strong><small>Harbor &amp; downtown</small></button>
+            <button id="city-meridian" aria-pressed="false"><strong>Neon Meridian</strong><small>Futuristic night city</small></button>
+          </div>
+          <p>Changing cities starts a new practice session.</p>
+        </section>
+        <button id="garage-jump" hidden>Performance garage</button>
+        <h3 id="activity-title">Practice routes and race</h3>
+        <p id="brief" role="status"></p>
+        <section id="career-panel" aria-labelledby="activity-title" hidden>
+          <p id="career-progress" role="status"></p>
+          <p id="career-save-status" role="status">Session-only test progress.</p>
+          <div id="contracts">
+            <button id="contract-MIS-HB-01"><strong>Dockside Orientation</strong><span id="contract-info-MIS-HB-01"></span></button>
+            <button id="contract-MIS-HB-02"><strong>First Freight</strong><span id="contract-info-MIS-HB-02"></span></button>
+            <button id="contract-MIS-HB-03"><strong>Pier Pickup</strong><span id="contract-info-MIS-HB-03"></span></button>
+            <button id="contract-MIS-HB-04"><strong>Crane Row Precision</strong><span id="contract-info-MIS-HB-04"></span></button>
+            <button id="contract-MIS-HB-05"><strong>Shoreline Discovery</strong><span id="contract-info-MIS-HB-05"></span></button>
+            <button id="contract-MIS-DT-01"><strong>City Welcome</strong><span id="contract-info-MIS-DT-01"></span></button>
+            <button id="contract-MIS-DT-02"><strong>Market Morning</strong><span id="contract-info-MIS-DT-02"></span></button>
+          </div>
+          <h3>Racing events</h3>
+          <div id="career-events"><button id="contract-RACE-HB-01"><strong>Pier Loop · Offline AI</strong><span id="contract-info-RACE-HB-01"></span></button></div>
+          <button id="clear-contract">Clear waypoint</button>
+          <p id="career-message" role="status"></p>
+          <p id="map-key">The white arrow is your car. Cyan dots mark contacts, the violet square marks Pier Garage and the violet diamond marks a race. Gold marks your next objective.</p>
+        </section>
+        <div id="routes">
+          <button data-route="MIS-HB-01"><span>Harbor · Dock Gate</span>Dockside Orientation</button>
+          <button data-route="MIS-DT-01"><span>Downtown · Canal Plaza</span>City Welcome</button>
+          <button data-route="RACE-HB-01"><span id="race-route-detail">Harbor · 2 laps · 4 min limit · 3 visible AI rivals</span><strong id="race-route-name">Pier Loop (unranked)</strong></button>
+          <button data-route="MIS-HB-02"><span>Harbor · pickup, route, delivery · 60 seconds</span>First Freight (practice)</button>
+          <button data-route="MIS-HB-03"><span>Harbor · 3 pickups, hand-in · 75 seconds</span>Pier Pickup (practice)</button>
+          <button data-route="MIS-HB-04"><span>Harbor · 2 aligned parking bays · 90 seconds</span>Crane Row Precision (practice)</button>
+          <button data-route="MIS-HB-05"><span>Harbor · 2 landmarks · no timer</span>Shoreline Discovery (practice)</button>
+          <button data-route="MIS-DT-02"><span>Downtown · fresh boxes · 75 seconds</span>Market Morning (practice)</button>
+          <button data-route="PRACTICE-SPRINT" hidden><span>5 checkpoints · 90 seconds · medals</span><strong>Cross-City Sprint</strong></button>
+          <button data-route="PRACTICE-DRIFT" hidden><span>500 drift points · 60 seconds</span><strong>Drift Rush</strong></button>
+        </div>
+        <p id="practice-description">Choosing a route restarts you at its first marker. Pier Loop, First Freight, Pier Pickup and Crane Row Precision are unranked local practice, without career prerequisites or rewards. Recovery invalidates these activities.</p>
+        <div id="actions">
+          <button id="retry">Retry</button>
+          <button id="roam">Free roam</button>
+          <button id="reset">Recover</button>
+        </div>
+      </section>
+      <section>
+        <div id="practice-vehicles"><h3>Test-drive vehicles</h3>
+        <p id="vehicle-status" role="status">Bayline Scout · CAR-001</p>
+        <div id="vehicles">
+          <button id="drive-scout" aria-pressed="true">Bayline Scout <span>Starter hatchback</span></button>
+          <button id="drive-harbor" aria-pressed="false">Bayline Harbor <span>F-class test vehicle</span></button>
+        </div>
+        <button id="inspect-car">Inspect at Dock Gate</button>
+        <p id="vehicle-stats"></p>
+        <p id="test-drive-note">Free roam only. Inspecting a car or switching vehicles returns you to Dock Gate. Both can drive lessons and First Freight; Pier Loop uses Scout only. Test drives do not grant ownership or Street Cash.</p></div>
+        <section id="tuning-garage" aria-labelledby="tuning-title" hidden>
+          <h3 id="tuning-title">Performance garage</h3>
+          <p id="tuning-balance" role="status"></p>
+          <p id="tuning-record"></p>
+          <div id="tuning-parts">
+            <article><h4>Stage 1 Turbo</h4><p>Stronger acceleration · +25 km/h top speed</p><button id="tune-turbo">Install · 450 TC</button></article>
+            <article><h4>Drift Differential</h4><p>Hold more speed in slides · sharper steering</p><button id="tune-drift">Install · 300 TC</button></article>
+            <article><h4>Sport Brakes</h4><p>Brake harder before corners</p><button id="tune-brakes">Install · 250 TC</button></article>
+          </div>
+          <h4>Paint booth</h4>
+          <div id="paint-options" aria-label="Choose vehicle paint">
+            <button id="paint-factory" aria-pressed="true"><span class="paint-chip"></span><strong>Factory</strong><small id="paint-status-factory">Selected</small></button>
+            <button id="paint-midnight" aria-pressed="false"><span class="paint-chip"></span><strong>Midnight Blue</strong><small id="paint-status-midnight">Owned</small></button>
+            <button id="paint-electric" aria-pressed="false"><span class="paint-chip"></span><strong>Electric Cyan</strong><small id="paint-status-electric">120 TC</small></button>
+            <button id="paint-violet" aria-pressed="false"><span class="paint-chip"></span><strong>Pulse Violet</strong><small id="paint-status-violet">180 TC</small></button>
+            <button id="paint-pearl" aria-pressed="false"><span class="paint-chip"></span><strong>Pearl White</strong><small id="paint-status-pearl">200 TC</small></button>
+          </div>
+          <h4>Night underglow</h4>
+          <div id="neon-options" aria-label="Choose night underbody lighting">
+            <button id="neon-blue" aria-pressed="true"><span class="neon-chip"></span><strong>Ice Blue</strong><small id="neon-status-blue">Selected</small></button>
+            <button id="neon-off" aria-pressed="false"><span class="neon-chip"></span><strong>No lighting</strong><small id="neon-status-off">Owned</small></button>
+            <button id="neon-violet" aria-pressed="false"><span class="neon-chip"></span><strong>Ultraviolet</strong><small id="neon-status-violet">100 TC</small></button>
+            <button id="neon-red" aria-pressed="false"><span class="neon-chip"></span><strong>Hot Crimson</strong><small id="neon-status-red">100 TC</small></button>
+            <button id="neon-green" aria-pressed="false"><span class="neon-chip"></span><strong>Acid Green</strong><small id="neon-status-green">120 TC</small></button>
+          </div>
+          <p id="tuning-status" role="status">Parts are per car. Installing a part returns you to the city start. Free roam only.</p>
+        </section>
+        <section id="career-garage" aria-labelledby="career-garage-title" hidden>
+          <h3 id="career-garage-title">Pier Garage · Dealership</h3>
+          <p id="wallet-total" role="status"></p>
+          <p>Test Street Cash only — no real money, Arcade Coins or account sync. See local save status under Contracts.</p>
+          <p id="dealer-location"></p>
+          <button id="dealer-waypoint">Set waypoint to Pier Garage</button>
+          <div id="dealer-cars">
+            <article><h4>Bayline Scout</h4><p>F-class · Free starter</p><p id="dealer-scout-stats"></p><button id="dealer-scout">Select Scout</button></article>
+            <article><h4>Bayline Harbor</h4><p id="dealer-harbor-price"></p><p id="dealer-harbor-stats"></p><button id="dealer-harbor">Preview purchase</button></article>
+          </div>
+          <p id="dealer-availability"></p>
+          <div id="dealer-confirmation" hidden>
+            <p id="dealer-quote" tabindex="-1"></p>
+            <div id="dealer-actions"><button id="dealer-confirm" aria-describedby="dealer-quote">Confirm purchase</button><button id="dealer-cancel">Cancel</button></div>
+          </div>
+          <p id="dealer-message" role="status"></p>
+        </section>
+        <h3>Drive settings</h3>
+        <form id="settings">
+          <label>Light<select name="time"><option value="day">Day</option><option value="night">Night</option></select></label>
+          <label>Weather<select name="weather"><option value="clear">Clear</option><option value="rain">Rain</option></select></label>
+          <label>Quality<select name="quality"><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high">High</option></select></label>
+          <label>Tire &amp; exhaust effects<select name="tireEffects"><option value="auto">Automatic (device preference)</option><option value="on">Full effects</option><option value="off">Off</option></select></label>
+          <label>Route guidance<select name="guidance"><option value="on">Turns and map</option><option value="off">Objective only</option></select></label>
+          <label>Units<select name="units"><option value="metric">km/h</option><option value="imperial">mph</option></select></label>
+          <label>Steering<select name="steering"><option value="stick">Thumbstick</option><option value="buttons">Arrow buttons</option></select></label>
+          <label>Touch controls<select name="touch"><option value="auto">Automatic</option><option value="on">On</option><option value="off">Off</option></select></label>
+          <label>Volume<select name="volume"><option value="0.25">Low</option><option value="0.5">Medium</option><option value="0.65">Normal</option><option value="1">Full</option></select></label>
+        </form>
+        <button id="sound-toggle" type="button" aria-pressed="false" aria-describedby="sound-status">Enable sound</button>
+        <p id="sound-status" role="status">Sound is off. Enable it to hear the car and surroundings. Driving sound pauses in menus and inspection.</p>
+      </section>
+    </div>
+    <footer>
+      <strong>Menu</strong> · Tap or click the objective, or press <strong>M</strong> or <strong>Esc</strong>. Use Tab to move, Enter to choose and Esc to close.
+      <p><strong>WASD or arrow keys</strong> to drive. <strong>Space</strong> for handbrake. On touchscreens, steer with your left thumb and hold Gas on the right. Use Drift to slide. Brake to a stop, release, then brake again to reverse.</p>
+      <p><strong>R</strong> recovers the car. Recovery ends any accepted contract, timed activity or race without reward.</p>
+      <p id="session-disclaimer">Offline practice only. No accounts, saves or payouts.</p>
+    </footer>
+  </dialog>
+  <section id="inspection" aria-label="Paused vehicle inspection" hidden>
+    <div><h2 id="inspect-name"></h2><p id="inspect-location">Dock Gate · Local test drive</p></div>
+    <button id="inspect-exit">Back to menu</button>
+    <nav aria-label="Inspection angle">
+      <button id="inspect-front" aria-pressed="false">Front</button>
+      <button id="inspect-side" aria-pressed="true">Side</button>
+      <button id="inspect-rear" aria-pressed="false">Rear</button>
+    </nav>
+  </section>
+  <section id="loading" role="alert">
+    <h2>Earnly Street Racing</h2>
+    <p id="message">Loading early access…</p>
+    <p>JavaScript and WebGL are required. If the driving view cannot load, return to Games.</p>
+    <button id="reload" hidden>Reload</button><a class="beta-back" href="games.html">Back to Games</a>
+  </section>
+</main>
+<script src="home-play-history.js"></script>
+<script type="module" src="./street-racing-main.js"></script>
+</body>
+</html>

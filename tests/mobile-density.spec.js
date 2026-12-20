@@ -254,7 +254,7 @@ for (const width of [320, 390, 440]) {
       await expect(page.locator('[data-game="snake"] .game-reward-copy')).toHaveText('Grow the snake · up to 100 Arcade Coins per run');
       await expect(page.locator('#games .game-new-bubble')).toHaveCount(0);
       const order = await page.locator('#games > [data-game]').evaluateAll(cards => cards.map(card => card.dataset.game));
-      expect(order.slice(-5)).toEqual(['crystalCommand', 'bubblePop', 'harborGetaway', 'spuddyEvolution', 'bigFishEnergy']);
+      expect(order.slice(-5)).toEqual(['crystalCommand', 'bubblePop', 'earnlyStreetRacing', 'spuddyEvolution', 'bigFishEnergy']);
       expect(order.slice(0, 2)).toEqual(['neonSlice', 'neonBreach']);
       // Keep visual evidence bounded to the assertions this test protects. A full-page
       // capture of all 33 cards can exceed WebKit's screenshot budget on the 440px

@@ -93,7 +93,7 @@ const independentStarts = [
   ['neonSlice', '#sliceStart'],
   ['crystalCommand', '#practice'],
   ['spuddyTurf', '#start'],
-  ['harborGetaway', '#free-roam'],
+  ['earnlyStreetRacing', '#resume'],
   ['spudsKitchen', '#stations button:first-child']
 ];
 
@@ -125,5 +125,28 @@ for (const prefix of ['/', '/www/']) {
     expect(await page.evaluate(() => Arcade.markRecent('snake'))).toHaveLength(5);
     expect(await page.evaluate(() => Arcade.playedGames())).toHaveLength(keys.length);
     await expect(page.locator('#homeContinueTrack a')).toHaveCount(5);
+  });
+}
+
+for (const prefix of ['/', '/www/']) {
+  test(`Street Racing early access launches, drives, and quits on ${prefix}`, async ({page}, testInfo)=>{
+    test.setTimeout(60000);
+    const external=[];
+    page.on('request', req=>{if(!req.url().startsWith(testInfo.project.use.baseURL||'http://127.0.0.1:4173')) external.push(req.url());});
+    await page.goto(prefix+'harbor-getaway.html');
+    await expect(page).toHaveURL(new RegExp(prefix.replaceAll('/','\\/')+'street-racing\\.html$'));
+    await expect(page.locator('#menu')).toBeVisible({timeout:45000});
+    await expect(page.locator('#session-disclaimer')).toContainText('session TEST SC only');
+    expect(await page.evaluate(()=>localStorage.getItem('earnly-street-racing:early-access:local-career:v1'))).toBeNull();
+    await page.locator('#resume').click();
+    await expect(page.locator('#hud')).toBeVisible();
+    await page.keyboard.down('ArrowUp');
+    try {await expect.poll(async()=>Number(await page.locator('#speed').textContent()),{timeout:15000}).toBeGreaterThan(0);} finally {await page.keyboard.up('ArrowUp');}
+    await page.locator('#pause').click();
+    await expect(page.locator('#menu')).toBeVisible();
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('arcadeRecentGames'))[0])).toBe('earnlyStreetRacing');
+    expect(external).toEqual([]);
+    await page.locator('#quit-game').click();
+    await expect(page).toHaveURL(new RegExp(prefix.replaceAll('/','\\/')+'games\\.html$'));
   });
 }
