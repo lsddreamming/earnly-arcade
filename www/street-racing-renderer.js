@@ -17,6 +17,35 @@ const quality = {
   high: [2, 3200000, .66, 415, 20, 270],
 }
 const {sin,cos,PI,hypot,max,min,abs,ceil,floor} = Math
+// One controller per canvas. Only active driving submits a RAF gap. Never
+// change the selected preset, mirror policy, or use the simulation clock.
+function adaptiveResolution(){
+  const scales=[1,.8,.625]
+  let level=0,elapsed=0,count=0,slow=0,fast=0,healthyWindows=0
+  function clearWindow(){elapsed=count=slow=fast=0}
+  function sample(gap,presetChanged){
+    if(presetChanged)level=0
+    if(presetChanged||!Number.isFinite(gap)||gap<=0||gap>2000){
+      // Resume and out-of-band draws break the run but keep the current
+      // resolution. Changing presets always starts at its native budget.
+      clearWindow()
+      healthyWindows=0
+      return
+    }
+    // Each window needs at least six intervals, even on severely slow
+    // devices. A stall cannot count as a whole window or dominate the vote.
+    elapsed+=min(gap,200)
+    count++
+    if(gap>=40)slow++
+    if(gap<=22)fast++
+    if(elapsed<1200)return
+    healthyWindows=level>0&&fast>=.9*count?healthyWindows+1:0
+    if(slow>=.75*count)level=min(scales.length-1,level+1)
+    else if(healthyWindows===4){level--;healthyWindows=0}
+    clearWindow()
+  }
+  return {sample,get scale(){return scales[level]}}
+}
 const plus = (a,b) => a.map((x,i)=>x+b[i])
 const sub = (a,b) => a.map((x,i)=>x-b[i])
 const mul = (a,k) => a.map(x=>x*k)
@@ -4111,6 +4140,7 @@ export function createRenderer(canvas,world,options={}) {
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE_ALPHA,lightWidth,lightHeight,0,gl.LUMINANCE_ALPHA,gl.UNSIGNED_BYTE,pavementAtlas(lights,customStreet))
     gl.activeTexture(gl.TEXTURE1)
+    const resolution=adaptiveResolution()
     let preset=software?softwarePreset:quality.balanced,W=0,H=0,rw=0,rh=0,reflect=false
     function resetAfterFailure(){
       // A performance retry skips the mirror pass entirely. Restore the
@@ -4126,7 +4156,7 @@ export function createRenderer(canvas,world,options={}) {
     function resize() {
       if(!cleanup.length)throw new Error('Renderer disposed')
       const w=canvas.clientWidth||canvas.width,h=canvas.clientHeight||canvas.height
-      const scale=min(globalThis.devicePixelRatio||1,preset[0],Math.sqrt(preset[1]/max(1,w*h)))
+      const scale=resolution.scale*min(globalThis.devicePixelRatio||1,preset[0],Math.sqrt(preset[1]/max(1,w*h)))
       const width=max(1,floor(w*scale)),height=max(1,floor(h*scale))
       // Keep a disabled mirror distinct from a real 1×1 attachment.
       const sw=preset[2]?max(1,floor(width*preset[2])):0
@@ -4187,13 +4217,15 @@ export function createRenderer(canvas,world,options={}) {
     }
     const distantIds=new Set()
     let ferryDraw,exhaustDraw
-    function render(state,settings={}) {
+    function render(state,settings={},frameGapMs) {
       if(!cleanup.length)throw new Error('Renderer disposed')
       // Bound reuse to one render, even on interrupted mirror/main passes.
       sharedSent=false
       const key=settings.quality
       const nextPreset=software?softwarePreset:typeof key==='string' && Object.prototype.hasOwnProperty.call(quality,key)
         ?quality[key]:quality.balanced
+      const adaptive=nextPreset===quality.balanced||nextPreset===quality.performance
+      resolution.sample(adaptive?frameGapMs:undefined,preset!==nextPreset)
       if(preset!==nextPreset||!state.opponents?.length)distantIds.clear()
       preset=nextPreset
       resize()
@@ -4398,6 +4430,7 @@ export function createRenderer(canvas,world,options={}) {
       if(!stats)return null
       const status=cache?.snapshot()
       const result=stats.snapshot(canvas,gl,reflect,status?.residentChunks??blocks.length)
+      result.resolutionScale=resolution.scale
       if(status)result.stream=status
       return result
     }

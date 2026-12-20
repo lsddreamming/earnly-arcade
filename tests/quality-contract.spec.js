@@ -508,7 +508,7 @@ test('Tap Rush web and native page assets stay byte-for-byte synchronized', () =
   }
 });
 
-test('Street Racing public build preserves career completion and isolated local save contracts', () => {
+test('Street Racing public build preserves career completion, isolated local save and adaptive resolution contracts', () => {
   const {execFileSync}=require('node:child_process');
-  execFileSync(process.execPath, ['--test','tests/street-racing-market.test.mjs','tests/street-racing-storage.test.mjs'],{stdio:'inherit',timeout:25000});
+  execFileSync(process.execPath, ['--test','tests/street-racing-market.test.mjs','tests/street-racing-storage.test.mjs','tests/street-racing-adaptive.test.mjs'],{stdio:'inherit',timeout:25000});
 });
