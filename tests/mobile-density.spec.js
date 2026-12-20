@@ -595,16 +595,17 @@ for (const prefix of ['', 'www/']) {
 }
 
 
-// Exercise the actual anchors against isolated destination responses, never
-// invoking another application's data APIs or relying on third-party uptime.
+// Exercise the published web-app anchors against isolated destination responses,
+// never invoking another application's data APIs or relying on third-party uptime.
+// The App Store anchor is validated above by exact accessible name and href;
+// iPhone WebKit hands that URL to the native App Store instead of page navigation.
 for (const prefix of ['', 'www/']) {
-  test('Apps launches published external destinations '+(prefix||'root/'), async ({page}) => {
+  test('Apps launches published web destinations '+(prefix||'root/'), async ({page}) => {
     await page.route('https://**', r=>r.abort());
     await page.route('**/cloud.js', r=>r.fulfill({contentType:'text/javascript',body:'window.EarnlyCloud={ready:true,session:async()=>null};'}));
     await page.addInitScript(()=>localStorage.setItem('arcadeOnboardingSeen','1'));
     const targets=[
       ['Open Poop Clock on the web','https://poop-clock.differentreality.chatgpt.site/'],
-      ['Poop Clock on the App Store','https://apps.apple.com/us/app/poop-clock/id6833960069'],
       ['Open Fieldline on the web','https://fieldline-path-drawer.differentreality.chatgpt.site/']
     ];
     for (const [name,url] of targets) {
