@@ -617,3 +617,6 @@ for (const prefix of ['', 'www/']) {
     }
   });
 }
+
+// Run the browser preview checks in the standard mobile and desktop smoke matrix.
+require('./earnly-sleep-web.cases.js');
