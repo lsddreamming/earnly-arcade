@@ -7,8 +7,10 @@
   const DB = 'earnly-sleep-private-v1', INTERVAL = 20000, eventThreshold = -35, STALE_MS = 60000;
   let database, session = null, stream, context, source, analyser, recorder, segmentTimer, meterTimer, tickTimer, wakeLock;
   let segmentStart = 0, peak = -100, nextChunk = [], pending = Promise.resolve(), segmentComplete = Promise.resolve(), stopping = false, busy = false, selected = null, urls = [], history = [];
+  let lastCommitted=null, reportItems=[], clipFilter='all', clipLimit=30, reportToken=0, playingAudio=null;
   const uid = () => globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2);
   const duration = ms => {const m = Math.max(0, Math.floor(ms / 60000)); return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';};
+  const preciseDuration = ms => !Number.isFinite(ms)||ms<0?'—':ms<60000?Math.floor(ms/1000)+'s':duration(ms);
   const shortDate = ms => new Date(ms).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   const clock = ms => new Date(ms).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
   const el = (tag, text, cls) => {const node = document.createElement(tag); if(text !== undefined)node.textContent=text;if(cls)node.className=cls;return node;};
@@ -109,13 +111,22 @@
       if(!n){segmentDone();return;}
       const ended=Date.now(), starts=segmentStart, detected=peak>=eventThreshold;
       const blob=new Blob(nextChunk,{type:r.mimeType || nextChunk[0]?.type || 'application/octet-stream'});
-      const clip=blob.size&&(n.mode==='all'||detected)?{id:uid(),nightId:n.id,started:starts,ended,detected,peak,blob}:null;
+      if(!blob.size){
+        n.inputFailed=true;segmentDone();
+        if(!stopping)void stop('No audio was captured. Check the microphone and review the saved portion.',true);
+        return;
+      }
+      const clip=(n.mode==='all'||detected)?{id:uid(),nightId:n.id,started:starts,ended,detected,peak,blob}:null;
       n.lastSaved=ended;n.audioMs+=Math.max(0,ended-starts);
-      if(clip)n.clipCount++;if(detected&&blob.size)n.eventCount++;
+      if(clip)n.clipCount++;if(detected)n.eventCount++;
       const snapshot={...n};
-      pending=pending.then(()=>saveChunk(snapshot,clip)).catch(error=>{
-        console.warn('Sleep local save failed',error.name);
-        if(session){session.storageFailed=true;void stop('Storage is full or unavailable. The saved portion is retained.',true);}
+      pending=pending.then(async()=>{
+        if(n.storageFailed)return;
+        await saveChunk(snapshot,clip);
+        lastCommitted=snapshot;
+      }).catch(()=>{
+        n.storageFailed=true;
+        if(session===n)void stop('Storage is full or unavailable. The saved portion is retained.',true);
       });
       segmentDone();
       if(!stopping){try{beginSegment();}catch{void stop('Recording could not continue.',true);}}
@@ -127,6 +138,8 @@
     if(session||busy||$('start').disabled)return;
     if(nativePoll){notify('Checking recording status. Please try again in a moment.');return;}
     if(mode!=='timer' && !$('consent').checked){notify('Confirm recording consent before starting.');return;}
+    if(playingAudio){playingAudio.pause();playingAudio=null;}
+    closeReport();
     if(native && mode!=='timer'){
       busy=true;$('start').disabled=true;$('timer').disabled=true;notify('');
       try{
@@ -150,7 +163,7 @@
       }
       if(document.hidden)throw Error("Return to the sleep screen.");
       const now=Date.now(); session={id:uid(),started:now,ended:null,lastSaved:now,mode,clipCount:0,eventCount:0,audioMs:0,state:'active'};
-      pending=Promise.resolve();await claimNight(session);
+      pending=Promise.resolve();await claimNight(session);lastCommitted={...session};
       if(mode!=='timer'){
         stream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(session&&!stopping)void stop('Microphone disconnected.',true);},{once:true}));
         beginSegment();meterTimer=setInterval(sampleLevel,250);
@@ -166,7 +179,11 @@
   async function stop(reason='',interrupted=false){
     if(!session||stopping)return;stopping=true;$('stop').disabled=true;
     if(session.native){
-      try{await native.plugin.stop();session=null;setUI(false);notify('Night saved locally. Open your report below.');await refresh();}
+      try{const result=await native.plugin.stop();session=null;setUI(false);
+        if(!result?.persisted)notify('Recording stopped, but the final report could not be saved. Previously saved clips may be available.');
+        else if(result.state==='interrupted')notify('Recording was interrupted. Only the saved portion is in your journal.');
+        else notify('Night saved locally. Open your report below.');
+        await refresh();}
       catch{notify('Could not stop or refresh recording. Check your journal.');}
       finally{stopping=false;$('stop').disabled=false;}
       return;
@@ -177,37 +194,80 @@
       const finishing=segmentComplete;
       if(recorder.state!=='inactive'){try{recorder.stop();}catch{}}
       let timeout;
-      await Promise.race([finishing,new Promise(resolve=>{timeout=setTimeout(resolve,3500);})]);
-      clearTimeout(timeout);
+      const completed=await Promise.race([finishing.then(()=>true),new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),3500);})]);
+      clearTimeout(timeout);if(!completed)n.inputFailed=true;
       if(recorder){recorder.onstop=null;recorder.ondataavailable=null;}
     }
     releaseAudio();await pending;
-    n.ended=n.storageFailed?n.lastSaved:Date.now();n.state=interrupted||n.storageFailed?'interrupted':'saved';
-    try{await putNight(n);notify(reason||'Night saved locally. Open your report below.');}
+    if(n.storageFailed&&lastCommitted){const failed=n.inputFailed;Object.assign(n,lastCommitted);n.storageFailed=true;if(failed)n.inputFailed=true;}
+    n.ended=n.storageFailed||n.inputFailed||interrupted?Math.max(n.started,n.lastSaved):Date.now();n.state=interrupted||n.storageFailed||n.inputFailed?'interrupted':'saved';
+    const message=n.storageFailed?'Storage was unavailable. Only the previously saved portion is retained.':n.inputFailed?'Recording was interrupted. Review the saved portion in your journal.':reason||'Night saved locally. Open your report below.';
+    try{await putNight(n);notify(message);}
     catch{notify('Unable to save the final report. Previously stored segments may still be available.');}
     session=null;stopping=false;$('stop').disabled=false;setUI(false);
     await refresh().catch(()=>notify('Could not refresh your journal.'));
   }
-  function revoke(){urls.forEach(url=>URL.revokeObjectURL(url));urls=[];}
+  function revoke(){if(playingAudio){playingAudio.pause();playingAudio=null;}document.querySelectorAll('#clips audio').forEach(audio=>{audio.pause();audio.removeAttribute('src');audio.load();});urls.forEach(url=>URL.revokeObjectURL(url));urls=[];}
   function stat(label,value){const box=el('div');box.append(el('small',label),el('strong',value));return box;}
-  async function showReport(id) {
-    const n=history.find(item=>item.id===id);if(!n)return;
-    revoke();selected=id;$('report').hidden=false;$('reportTitle').textContent=shortDate(n.started)+' report';
-    $('reportStats').replaceChildren(stat('Tracked time',duration(n.ended-n.started)),stat('Sound events',String(n.eventCount)),stat('Bedtime',clock(n.started)),stat('End time',clock(n.ended)));
-    $('clips').replaceChildren(el('p','Loading audio…','muted'));
-    const items=await clipsFor(id);if(selected!==id)return;
-    $('clips').replaceChildren();
-    for(const item of items.sort((a,b)=>a.started-b.started)){
+  function renderTimeline(n,items){
+    const isAudio=n.mode==='all'||n.mode==='events';
+    $('reportAudio').hidden=!isAudio;
+    $('soundTimeline').replaceChildren();
+    if(!isAudio)return;
+    const width=Math.max(1,n.ended-n.started), bins=Array(24).fill(0);
+    for(const item of items){
+      if(!item.detected||!Number.isFinite(item.started))continue;
+      const i=Math.min(23,Math.max(0,Math.floor((item.started-n.started)/width*24)));
+      bins[i]++;
+    }
+    const count=bins.reduce((total,v)=>total+v,0), max=Math.max(1,...bins);
+    $('timelineSummary').textContent=count+' saved sound '+(count===1?'event':'events')+(n.state==='interrupted'?' · recording interrupted':'');
+    $('timelineStart').textContent=clock(n.started);$('timelineEnd').textContent=clock(n.ended);
+    $('soundTimeline').setAttribute('aria-label',count+' saved sound events between '+clock(n.started)+' and '+clock(n.ended));
+    bins.forEach((count,i)=>{
+      const bar=el('span',undefined,'timeline-bin'+(count?' has-events':''));
+      bar.style.height=(count?Math.max(10,count/max*100):3)+'%';
+      bar.title=clock(n.started+width*i/24)+' · '+count+' events';$('soundTimeline').append(bar);
+    });
+  }
+  function renderClips(){
+    revoke();$('clips').replaceChildren();
+    const filtered=reportItems.filter(item=>clipFilter==='all'||item.detected);
+    $('clipSummary').textContent=filtered.length+' '+(filtered.length===1?'clip':'clips');
+    $('clipFilters').hidden=!reportItems.length;
+    document.querySelectorAll('[data-clip-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.clipFilter===clipFilter)));
+    for(const item of filtered.slice(0,clipLimit)){
       const row=el('div',undefined,'clip');row.append(el('strong',clock(item.started)+' · '+Math.max(1,Math.round((item.ended-item.started)/1000))+' sec'),el('p',item.detected?'Sound event':'Audio segment','muted'));
       const button=el('button','Load & play','quiet compact');row.append(button);
+      const error=el('p','','muted playback-error');error.hidden=true;row.append(error);
       button.onclick=()=>{
+        if(session){notify('Stop recording before playing saved audio.');return;}
         const audio=document.createElement('audio');audio.controls=true;audio.preload='none';
-        if(item.path && native){audio.src=native.fileURL(item.path);}else{const url=URL.createObjectURL(item.blob);urls.push(url);audio.src=url;}button.replaceWith(audio);
-        audio.play().catch(()=>{});
+        try{
+          if(item.path&&native)audio.src=native.fileURL(item.path);else{const url=URL.createObjectURL(item.blob);urls.push(url);audio.src=url;}
+          audio.addEventListener('play',()=>{if(playingAudio&&playingAudio!==audio)playingAudio.pause();playingAudio=audio;});
+          audio.addEventListener('error',()=>{error.textContent='This clip could not be played. It may have been removed or damaged.';error.hidden=false;});
+          button.replaceWith(audio);audio.play().catch(()=>{error.textContent='Playback did not start. Tap the audio play control to retry.';error.hidden=false;});
+        }catch{error.textContent='This local clip is unavailable.';error.hidden=false;}
       };
       $('clips').append(row);
     }
-    if(!items.length)$('clips').append(el('p','No saved audio segments for this night.','muted'));
+    if(!filtered.length)$('clips').append(el('p',reportItems.length?'No sound events saved for this night.':'No saved audio segments for this night.','muted'));
+    $('moreClips').hidden=filtered.length<=clipLimit;
+    $('moreClips').textContent='Show more clips ('+Math.max(0,filtered.length-clipLimit)+' remaining)';
+  }
+  async function showReport(id) {
+    const n=history.find(item=>item.id===id);if(!n)return;
+    revoke();selected=id;const token=++reportToken;reportItems=[];clipFilter='all';clipLimit=30;
+    $('report').hidden=false;$('reportTitle').textContent=shortDate(n.started)+' report';
+    const hasAudio=n.mode==='all'||n.mode==='events';
+    $('reportStats').replaceChildren(stat('Tracked time',duration(n.ended-n.started)),stat('Audio monitored',hasAudio?preciseDuration(n.audioMs):'Not recorded'),stat('Bedtime',clock(n.started)),stat('End time',clock(n.ended)));
+    $('reportAudio').hidden=true;$('clipFilters').hidden=true;$('moreClips').hidden=true;$('clipSummary').textContent='';
+    $('clips').replaceChildren(el('p','Loading audio…','muted'));
+    try{
+      const items=await clipsFor(id);if(selected!==id||reportToken!==token)return;
+      reportItems=items.slice().sort((a,b)=>a.started-b.started);renderTimeline(n,reportItems);renderClips();
+    }catch{if(reportToken===token)$('clips').replaceChildren(el('p','Could not load locally saved clips. Close and reopen this report to retry.','muted'));}
   }
   async function refresh(){
     const local=(await all()).filter(n=>n.state!=='active');
@@ -228,7 +288,9 @@
       bar.style.width=Math.min(100,(n.ended-n.started)/max*100)+'%';track.append(bar);row.append(el('span',shortDate(n.started)),track,el('span',duration(n.ended-n.started)));$('bars').append(row);
     }
   }
-  function closeReport(){selected=null;revoke();$('report').hidden=true;$('clips').replaceChildren();}
+  function closeReport(){selected=null;reportToken++;reportItems=[];revoke();$('report').hidden=true;$('clips').replaceChildren();}
+  document.querySelectorAll('[data-clip-filter]').forEach(button=>button.onclick=()=>{clipFilter=button.dataset.clipFilter;clipLimit=30;renderClips();});
+  $('moreClips').onclick=()=>{clipLimit+=30;renderClips();};
   $('start').onclick=()=>start($('mode').value);$('timer').onclick=()=>start('timer');$('stop').onclick=()=>stop();
   document.querySelectorAll('#back,.public-footer a').forEach(link=>link.addEventListener('click',e=>{if(session||busy||stopping){e.preventDefault();notify('Stop and save your session before leaving Earnly Sleep.');}}));
   document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{
@@ -264,7 +326,7 @@
     }catch{ /* Do not claim the microphone is off if native status could not be read. */ if(session?.native)$('captureStatus').textContent='Checking microphone status…';}
     finally{nativePoll=false;}
   }
-  tickTimer=setInterval(()=>{updateClock();void syncNative();if(session?.mode==='timer'&&Date.now()-session.lastSaved>=15000){session.lastSaved=Date.now();putNight(session).catch(()=>stop('Unable to save the timer.',true));}},1000);
+  tickTimer=setInterval(()=>{updateClock();void syncNative();if(session?.mode==='timer'&&Date.now()-session.lastSaved>=15000){session.lastSaved=Date.now();const timerNight=session,snapshot={...timerNight};pending=pending.then(async()=>{if(timerNight.storageFailed)return;await putNight(snapshot);lastCommitted=snapshot;}).catch(()=>{timerNight.storageFailed=true;if(session===timerNight)void stop('Unable to save the timer.',true);});}},1000);
   updateClock();
   $('start').disabled=true;$('timer').disabled=true;
   (async()=>{

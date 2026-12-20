@@ -108,18 +108,29 @@ public final class EarnlySleepPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioRecord
         guard var n = active, let r = recorder else { return }
         let actualMs = r.currentTime * 1000
         r.delegate = nil; r.stop(); recorder = nil
-        let ended = min(now, clipStart + max(0,actualMs))
         let url = try clipURL(n.id, clipId)
+        guard actualMs.isFinite, actualMs > 0 else {
+            try? FileManager.default.removeItem(at:url)
+            throw Failure.audio
+        }
+        let ended = max(clipStart, min(now, clipStart + actualMs))
         let detected = peak >= -35
         let size = (try? url.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? 0
-        if actualMs > 0, size > 0, n.mode == "all" || detected {
+        guard size > 0 else {
+            try? FileManager.default.removeItem(at:url)
+            throw Failure.audio
+        }
+        if n.mode == "all" || detected {
             n.clips.append(Clip(id:clipId, started:clipStart, ended:ended, detected:detected, peak:peak))
             n.clipCount += 1
         } else { try? FileManager.default.removeItem(at:url) }
-        if detected && actualMs > 0 { n.eventCount += 1 }
-        n.audioMs += max(0,actualMs)
+        if detected { n.eventCount += 1 }
+        n.audioMs += ended - clipStart
         n.lastSaved = max(n.lastSaved,ended)
-        try save(n); active = n
+        do { try save(n); active = n } catch {
+            try? FileManager.default.removeItem(at:url)
+            throw error
+        }
     }
     private func tick() {
         guard let n = active else { return }
@@ -131,18 +142,23 @@ public final class EarnlySleepPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioRecord
             catch { finish(interrupted:true) }
         }
     }
-    private func finish(interrupted: Bool) {
-        guard var n = active else { return }
+    @discardableResult
+    private func finish(interrupted: Bool) -> [String: Any]? {
+        guard var n = active else { return nil }
         timer?.cancel();timer = nil
         var wasInterrupted = interrupted
         do { try closeClip(); n = active ?? n } catch { wasInterrupted = true }
         recorder?.delegate = nil;recorder?.stop();recorder = nil
         n.ended = wasInterrupted ? n.lastSaved : now
         n.state = wasInterrupted ? "interrupted" : "saved"
-        do { try save(n) } catch { /* Last complete manifest is recoverable. */ }
+        let persisted: Bool
+        do { try save(n); persisted = true } catch { persisted = false }
         active = nil
         try? AVAudioSession.sharedInstance().setActive(false, options:.notifyOthersOnDeactivation)
-        notifyListeners("sleepEnded", data:summary(n))
+        var result = summary(n)
+        result["persisted"] = persisted
+        notifyListeners("sleepEnded", data:result)
+        return result
     }
     public func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
         if self.recorder === recorder { finish(interrupted:true) }
@@ -187,9 +203,17 @@ public final class EarnlySleepPlugin: CAPPlugin, CAPBridgedPlugin, AVAudioRecord
             }
         }
     }
-    @objc func stop(_ call: CAPPluginCall) { DispatchQueue.main.async { self.finish(interrupted:false); call.resolve() } }
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let result = self.finish(interrupted:false)
+            call.resolve(result ?? ["persisted":false, "state":"interrupted"])
+        }
+    }
     @objc func status(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            if self.active != nil, self.recorder?.isRecording != true {
+                self.finish(interrupted:true)
+            }
             if let n=self.active {
                 self.recorder?.updateMeters()
                 call.resolve(["active":self.summary(n),"level":max(0,min(100,(Double(self.recorder?.averagePower(forChannel:0) ?? -100)+65)*100/65))])

@@ -36,6 +36,8 @@ test('manual duration journal validates time and is private by default',async({p
   await page.locator('.history-item').click();
   await expect(page.locator('#report')).toBeVisible();
   await expect(page.getByText('No saved audio segments for this night.')).toBeVisible();
+  await expect(page.locator('#reportStats')).toContainText('Not recorded');
+  await expect(page.locator('#reportAudio')).toBeHidden();
 });
 test('captures a playable local microphone segment and keeps it after reload',async({browserName,baseURL})=>{
   test.skip(browserName!=='chromium','Synthetic microphone launch flags are Chromium-specific.');
@@ -54,9 +56,65 @@ test('captures a playable local microphone segment and keeps it after reload',as
     await expect(page.locator('.history-item')).toHaveCount(1);
     await page.reload();
     await page.locator('.history-item').click();
+    await expect(page.locator('#reportStats')).toContainText('Audio monitored');
+    await expect(page.locator('#soundTimeline .timeline-bin')).toHaveCount(24);
+    await expect(page.locator('#clipSummary')).toHaveText('1 clip');
     await page.getByRole('button',{name:'Load & play'}).click();
     await expect(page.locator('audio')).toBeVisible();
     await expect.poll(async()=>page.locator('audio').evaluate(a=>a.readyState)).toBeGreaterThan(0);
     expect(await page.locator('audio').evaluate(a=>a.error)).toBeNull();
   }finally{await browser.close();}
+});
+
+test('night report shows actual sound events and paginates stored clips',async({page})=>{
+  await page.goto('/earnly-sleep.html');
+  await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
+  await page.evaluate(async()=>{
+    const database=await new Promise((resolve,reject)=>{const request=indexedDB.open('earnly-sleep-private-v1',1);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+    const start=Date.now()-8*3600000, end=start+8*3600000;
+    await new Promise((resolve,reject)=>{
+      const transaction=database.transaction(['nights','clips'],'readwrite');
+      transaction.objectStore('nights').put({id:'fixture-night',started:start,ended:end,lastSaved:end,mode:'all',clipCount:31,eventCount:2,audioMs:620000,state:'interrupted'});
+      for(let i=0;i<31;i++){
+        const started=start+i*15*60000;
+        transaction.objectStore('clips').put({id:'fixture-clip-'+i,nightId:'fixture-night',started,ended:started+20000,detected:i===1||i===28,peak:-50,blob:new Blob(['fixture'],{type:'audio/webm'})});
+      }
+      transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);
+    });
+    database.close();
+  });
+  await page.reload();
+  await expect(page.locator('.history-item')).toContainText('Interrupted');
+  await page.locator('.history-item').click();
+  await expect(page.locator('#reportStats')).toContainText('8h 00m');
+  await expect(page.locator('#reportStats')).toContainText('0h 10m');
+  await expect(page.locator('#timelineSummary')).toContainText('2 saved sound events');
+  await expect(page.locator('.timeline-bin.has-events')).toHaveCount(2);
+  await expect(page.locator('#clips .clip')).toHaveCount(30);
+  await page.getByRole('button',{name:'Show more clips (1 remaining)'}).click();
+  await expect(page.locator('#clips .clip')).toHaveCount(31);
+  await page.getByRole('button',{name:'Sound events',exact:true}).click();
+  await expect(page.locator('#clips .clip')).toHaveCount(2);
+  await expect(page.locator('#moreClips')).toBeHidden();
+  await page.getByRole('button',{name:'All clips',exact:true}).click();
+  await expect(page.locator('#clips .clip')).toHaveCount(30);
+});
+
+test('native stop does not claim success if final storage fails',async({page})=>{
+  await page.route('**/native-sleep.js',route=>route.fulfill({contentType:'application/javascript',body:`
+    let active=null;
+    window.EarnlySleepNative={plugin:{
+      status:async()=>({active}),nights:async()=>({nights:[]}),
+      start:async({mode})=>(active={id:'mock-native-night',started:Date.now(),lastSaved:Date.now(),mode,native:true,state:'active'}),
+      stop:async()=>{active=null;return {persisted:false,state:'interrupted'};}
+    }};
+  `}));
+  await page.goto('/earnly-sleep.html');
+  await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
+  await page.locator('#consent').check();
+  await page.getByRole('button',{name:'Start recording'}).click();
+  await expect(page.locator('#stop')).toBeVisible();
+  await page.locator('#stop').click();
+  await expect(page.locator('#notice')).toContainText('final report could not be saved');
+  await expect(page.getByRole('button',{name:'Start recording'})).toBeVisible();
 });

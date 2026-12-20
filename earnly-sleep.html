@@ -43,9 +43,18 @@
   <div id="sessions" class="history" aria-live="polite"></div>
   <section id="report" class="panel" hidden>
     <div class="section-head"><h3 id="reportTitle">Night report</h3><button id="closeReport" class="quiet compact">Close</button></div>
-    <div id="reportStats" class="stat-grid"></div><h3>Saved audio</h3>
+    <div id="reportStats" class="stat-grid"></div>
+    <div id="reportAudio" hidden>
+      <h3>Sound activity</h3>
+      <p id="timelineSummary" class="muted"></p>
+      <div id="soundTimeline" class="sound-timeline" role="img" aria-label="Saved sound activity over the night"></div>
+      <div class="timeline-labels"><span id="timelineStart"></span><span id="timelineEnd"></span></div>
+      <p class="muted">Each bar shows saved louder audio segments in that time window. Quiet space does not prove sleep or silence.</p>
+    </div>
+    <div class="section-head report-audio-head"><h3>Saved audio</h3><span id="clipSummary" class="muted"></span></div>
     <p class="muted">Sound events are louder microphone segments, not confirmed snoring or sleep talking.</p>
-    <div id="clips"></div><button id="deleteNight" class="quiet danger">Delete this night and its audio</button>
+    <div id="clipFilters" class="clip-filters" aria-label="Audio filter" hidden><button type="button" data-clip-filter="all" aria-pressed="true">All clips</button><button type="button" data-clip-filter="events" aria-pressed="false">Sound events</button></div>
+    <div id="clips"></div><button id="moreClips" class="quiet" type="button" hidden>Show more clips</button><button id="deleteNight" class="quiet danger">Delete this night and its audio</button>
   </section>
 </section>
 <section id="trends" class="pane" hidden>
