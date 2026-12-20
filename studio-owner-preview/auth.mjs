@@ -27,3 +27,31 @@ export async function verifyOwner({origin,storage,request=fetch,signal}) {
     return 'owner';
   } catch { return 'unavailable'; }
 }
+
+
+// Fixed, explicitly requested read-only probe of the existing moderator endpoint.
+// Do not use library: it can create accounts when public Studio opens.
+// Never return the response payload, queue contents, URLs, or configuration.
+export async function verifyReviewAccess({origin,storage,request=fetch,signal}) {
+  if(origin!==ORIGIN) return 'origin';
+  const token=storedToken(storage);
+  if(!token) return 'sign-in';
+  const owner=await verifyOwner({origin,storage,request,signal});
+  if(owner!=='owner') return owner;
+  if(signal?.aborted||storedToken(storage)!==token) return 'sign-in';
+  try {
+    const response=await request(PROJECT+'/functions/v1/earnly-studio',{
+      method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({action:'admin'}),credentials:'omit',cache:'no-store',redirect:'error',signal
+    });
+    if(!response.ok) return response.status===401?'sign-in':response.status===403?'denied':'unavailable';
+    const payload=await response.json();
+    if(signal?.aborted||storedToken(storage)!==token) return 'sign-in';
+    if(!payload||!Array.isArray(payload.jobs)||!Array.isArray(payload.models)||!payload.totals||typeof payload.totals!=='object'||Array.isArray(payload.totals)||!payload.config||typeof payload.config!=='object'||Array.isArray(payload.config)) return 'unavailable';
+    const {config,jobs}=payload;
+    if(config.enabled!==false||config.public_enabled!==false||config.community_enabled!==false||config.quote_expires!==null) return 'gates-unverified';
+    // No queue details or signed media are rendered or fetched in this preview.
+    if(jobs.length!==0) return 'queue-present';
+    return 'verified';
+  }catch{return 'unavailable';}
+}
