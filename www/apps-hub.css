@@ -33,3 +33,5 @@ body.apps-dashboard{min-height:100dvh;text-align:left;background:radial-gradient
 .apps-launch.apps-secondary{background:#1b304a;color:#d9edff;border-color:#597996}
 .apps-launch:focus-visible{outline:3px solid #f7f4b1;outline-offset:3px}
 .apps-launch:active{transform:translateY(1px)}
+
+.apps-creator{display:grid;place-items:center;font-size:48px;color:white;background:radial-gradient(ellipse at 75% 90%,#ff9b73,transparent 55%),linear-gradient(135deg,#362b99,#a548df 60%,#fc6499);text-shadow:0 0 18px #fff9}

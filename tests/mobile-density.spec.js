@@ -561,8 +561,8 @@ for (const prefix of ['', 'www/']) {
       expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
     await expect.poll(()=>available.locator('.apps-poop-clock-art img').evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
-    await expect(page.getByRole('region',{name:'Coming soon'}).getByRole('heading',{name:'Earnly Sleep'})).toBeVisible();
-    await expect(page.locator('main a[href*="earnly-sleep"]')).toHaveCount(0);
+    await expect(page.getByRole('region',{name:'Coming soon'}).getByRole('heading',{name:'Earnly Studio'})).toBeVisible();
+    await expect(available.getByRole('link',{name:'Open Earnly Sleep preview'})).toHaveAttribute('href','earnly-sleep.html');
     await expect(page.locator('a[href*="studio"], a[href*="realms"]')).toHaveCount(0);
     for (const width of [320,390,440]) {
       await page.setViewportSize({width,height:844});
@@ -617,3 +617,6 @@ for (const prefix of ['', 'www/']) {
     }
   });
 }
+
+// Run the browser preview checks in the standard mobile and desktop smoke matrix.
+require('./earnly-sleep-web.cases.js');
