@@ -23,9 +23,16 @@
     <p id="sessionDetail">Time tracked tonight</p>
     <div class="meter" role="meter" aria-label="Microphone sound level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meterBar"></span></div>
     <p id="captureStatus" class="muted">Microphone off</p>
+    <p id="charge">Plug in your phone and leave it unlocked on a hard surface. Keep this page open. Saving all audio can use substantial local storage.</p>
     <label class="check" id="consentRow"><input id="consent" type="checkbox"> <span>I consent to microphone recording and have permission from anyone nearby.</span></label>
-    <label class="field" id="modeRow">Audio storage <select id="mode"><option value="events">Sound events only (save space)</option><option value="all">All audio segments</option></select></label>
+    <label class="field" id="modeRow">Audio storage <select id="mode"><option value="events">Sound events only (save space)</option><option value="all" selected>All audio segments</option></select></label>
     <button class="primary" id="start" type="button">Start recording</button>
+    <div id="bed" hidden>
+      <label class="field">Bedside sound<select id="noise"><option value="">Off</option><option value="white">White noise</option><option value="rain">Soft rain</option><option value="fan">Fan</option><option value="waves">Waves</option></select></label>
+      <label class="field">Fade out after<select id="minutes"><option>15</option><option>30</option><option selected>60</option></select> minutes</label>
+      <p id="noiseInfo" role="status"></p>
+      <p class="muted">Tap to brighten · Keep phone unlocked<br>Speaker sounds may appear in recordings.</p>
+    </div>
     <button class="primary stop" id="stop" type="button" hidden>Stop &amp; save</button>
     <button class="quiet" id="timer" type="button">Track time without audio</button>
     <div id="notice" role="status" aria-live="polite" class="notice"></div>
@@ -55,7 +62,7 @@
     <div class="section-head report-audio-head"><h3>Saved audio</h3><span id="clipSummary" class="muted"></span></div>
     <p class="muted">Sound events are louder microphone segments, not confirmed snoring or sleep talking.</p>
     <div id="clipFilters" class="clip-filters" aria-label="Audio filter" hidden><button type="button" data-clip-filter="all" aria-pressed="true">All clips</button><button type="button" data-clip-filter="events" aria-pressed="false">Sound events</button></div>
-    <div id="clips"></div><button id="moreClips" class="quiet" type="button" hidden>Show more clips</button><button id="deleteNight" class="quiet danger">Delete this night and its audio</button>
+    <p id="estimates" hidden>Automatic labels estimate sound patterns. Listen and choose a label to identify a sound yourself.</p><div id="clips"></div><button id="moreClips" class="quiet" type="button" hidden>Show more clips</button><button id="deleteNight" class="quiet danger">Delete this night and its audio</button>
   </section>
 </section>
 <section id="trends" class="pane" hidden>

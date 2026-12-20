@@ -48,8 +48,8 @@
       request.onsuccess=()=>{
         const cursor=request.result;
         if(!cursor)return;
-        const {id,nightId,started,ended,detected}=cursor.value;
-        items.push({id,nightId,started,ended,detected});
+        const {id,nightId,started,ended,detected,pattern,tag}=cursor.value;
+        items.push({id,nightId,started,ended,detected,pattern,tag});
         cursor.continue();
       };
     });
@@ -89,7 +89,59 @@
       req.onsuccess=()=>{const cursor=req.result;if(cursor){t.objectStore('clips').delete(cursor.primaryKey);cursor.continue();}};
     });
   }
+  const card=document.querySelector('.session-card');
+  let dimTimer, soundTimer, noise, samples, hits, bursts, above, mask;
+  function brighten(){
+    clearTimeout(dimTimer);
+    card.classList.remove('dim');
+    if(!$('bed').hidden)dimTimer=setTimeout(()=>card.classList.add('dim'),15000);
+  }
+  for(const event of ['pointerdown','keydown','change'])card.addEventListener(event,brighten);
+  function silence(){
+    clearTimeout(soundTimer);
+    if(noise){noise.stop();noise.disconnect();noise=null;}
+    $('noiseInfo').textContent='';
+  }
+  function sound(){
+    silence();
+    const kind=$('noise').value;
+    if(!kind||!context)return;
+    try{
+      const rate=context.sampleRate, buffer=context.createBuffer(1,rate*6,rate);
+      const data=buffer.getChannelData(0);
+      let low=0;
+      for(let i=0;i<data.length;i++){
+        const white=Math.random()*2-1;
+        low=.96*low+.04*white;
+        data[i]=kind==='white'?white*.22:kind==='fan'?low+.05*Math.sin(2*Math.PI*90*i/rate):
+          kind==='waves'?low*(.65-.35*Math.cos(2*Math.PI*i/data.length)):white*.13+low*.55;
+      }
+      const gain=context.createGain(), now=context.currentTime, seconds=Number($('minutes').value)*60;
+      gain.gain.setValueAtTime(0,now);
+      gain.gain.linearRampToValueAtTime(.22,now+1);
+      gain.gain.setValueAtTime(.22,now+seconds-5);
+      gain.gain.linearRampToValueAtTime(0,now+seconds);
+      noise=context.createBufferSource();noise.buffer=buffer;noise.loop=true;
+      noise.connect(gain).connect(context.destination);noise.start();mask=true;
+      $('noiseInfo').textContent='Ends at '+clock(Date.now()+seconds*1000);
+      soundTimer=setTimeout(()=>{silence();$('noise').value='';},seconds*1000);
+    }catch{$('noise').value='';$('noiseInfo').textContent='Sound unavailable on this device.';}
+  }
+  $('noise').onchange=$('minutes').onchange=sound;
+  function patternName(){
+    if(mask)return 'Bedside sound on';
+    if(!samples)return 'Unclassified';
+    if(!hits)return 'Quiet';
+    if(hits/samples>.7)return 'Sustained sound';
+    return bursts>=3?'Repeated sounds':'Brief sound';
+  }
   function setUI(active) {
+    const bedside=active&&!session.native&&session.mode!=='timer';
+    document.body.classList.toggle('bedtime',bedside);
+    $('bed').hidden=!bedside;$('charge').hidden=active;
+    brighten();
+    if(bedside)card.scrollTop=0;
+    else $('noise').value='';
     $('start').hidden=active; $('timer').hidden=active; $('stop').hidden=!active;
     $('consentRow').hidden=active; $('modeRow').hidden=active;
     $('back').setAttribute('aria-disabled',String(active));
@@ -105,7 +157,7 @@
     if(session)$('elapsed').textContent=duration(Date.now()-session.started);
   }
   function releaseAudio(){
-    clearTimeout(segmentTimer);clearInterval(meterTimer);
+    silence();clearTimeout(segmentTimer);clearInterval(meterTimer);
     if(stream)stream.getTracks().forEach(t=>t.stop());
     try{source?.disconnect();}catch{} try{context?.close().catch(()=>{});}catch{}
     stream=context=source=analyser=recorder=null;
@@ -116,6 +168,9 @@
     const data=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(data);
     let sum=0; for(const value of data)sum+=value*value;
     const db=20*Math.log10(Math.max(0.00001,Math.sqrt(sum/data.length)));
+    samples++;
+    if(db>=eventThreshold){hits++;if(!above)bursts++;}
+    above=db>=eventThreshold;
     peak=Math.max(db,peak);
     const level=Math.round(Math.min(100,Math.max(0,(db+65)*100/65)));
     $('meterBar').style.width=level+'%';document.querySelector('.meter').setAttribute('aria-valuenow',String(level));
@@ -126,7 +181,7 @@
   }
   function beginSegment(){
     if(!session||stopping)return;
-    peak=-100;nextChunk=[];segmentStart=Date.now();
+    hits=samples=bursts=0;above=false;mask=!!noise;peak=-100;nextChunk=[];segmentStart=Date.now();
     const options=mime();const r=new MediaRecorder(stream,options?{mimeType:options,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});
     recorder=r;
     let segmentDone; segmentComplete=new Promise(resolve=>{segmentDone=resolve;});
@@ -142,7 +197,7 @@
         if(!stopping)void stop('No audio was captured. Check the microphone and review the saved portion.',true);
         return;
       }
-      const clip=(n.mode==='all'||detected)?{id:uid(),nightId:n.id,started:starts,ended,detected,peak,mimeType:blob.type}:null;
+      const clip=(n.mode==='all'||detected)?{id:uid(),nightId:n.id,started:starts,ended,detected,pattern:patternName(),peak,mimeType:blob.type}:null;
       n.lastSaved=ended;n.audioMs+=Math.max(0,ended-starts);
       if(clip)n.clipCount++;if(detected)n.eventCount++;
       const snapshot={...n};
@@ -262,10 +317,29 @@
     revoke();$('clips').replaceChildren();
     const filtered=reportItems.filter(item=>clipFilter==='all'||item.detected);
     $('clipSummary').textContent=filtered.length+' '+(filtered.length===1?'clip':'clips');
-    $('clipFilters').hidden=!reportItems.length;
+    $('estimates').hidden=$('clipFilters').hidden=!reportItems.length;
     document.querySelectorAll('[data-clip-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.clipFilter===clipFilter)));
     for(const item of filtered.slice(0,clipLimit)){
-      const row=el('div',undefined,'clip');row.append(el('strong',clock(item.started)+' · '+Math.max(1,Math.round((item.ended-item.started)/1000))+' sec'),el('p',item.detected?'Sound event':'Audio segment','muted'));
+      const row=el('div',undefined,'clip');row.append(el('strong',clock(item.started)+' · '+Math.max(1,Math.round((item.ended-item.started)/1000))+' sec'),el('p',item.pattern||(item.detected?'Sound event':'Audio segment'),'muted'));
+      if(!history.find(n=>n.id===item.nightId)?.native&&!native){
+        const tag=el('select');
+        tag.setAttribute('aria-label','Label sound at '+clock(item.started));
+        tag.add(new Option('Add your label',''));
+        for(const name of ['Snoring','Talking','Coughing','Movement','Breathing','Room noise','Other'])tag.add(new Option(name,name));
+        tag.value=item.tag||'';
+        tag.onchange=async()=>{
+          tag.disabled=true;
+          try{
+            await tx(['clips'],'readwrite',t=>{
+              const store=t.objectStore('clips'),req=store.get(item.id);
+              req.onsuccess=()=>{if(!req.result){t.abort();return;}store.put({...req.result,tag:tag.value});};
+            });
+            item.tag=tag.value;
+          }catch{tag.value=item.tag||'';row.append(el('p','Could not save label.'));}
+          finally{tag.disabled=false;}
+        };
+        row.append(tag);
+      }
       const button=el('button','Load & play','quiet compact');row.append(button);
       const error=el('p','','muted playback-error');error.hidden=true;row.append(error);
       button.onclick=async()=>{

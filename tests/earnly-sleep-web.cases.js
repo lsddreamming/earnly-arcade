@@ -48,9 +48,12 @@ test('captures a playable local microphone segment and keeps it after reload',as
     await page.goto('/earnly-sleep.html');
     await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
     await page.locator('#consent').check();
-    await page.locator('#mode').selectOption('all');
+    await expect(page.locator('#mode')).toHaveValue('all');
     await page.getByRole('button',{name:'Start recording'}).click();
     await expect(page.locator('#stop')).toBeVisible();
+    await expect(page.locator('#bed')).toBeVisible();
+    await page.locator('#noise').selectOption('rain');
+    await expect(page.locator('#noiseInfo')).toContainText('Ends at');
     await page.waitForTimeout(1500);
     await page.locator('#stop').click();
     await expect(page.locator('.history-item')).toHaveCount(1);
@@ -67,6 +70,12 @@ test('captures a playable local microphone segment and keeps it after reload',as
     await expect(page.locator('#reportStats')).toContainText('Audio monitored');
     await expect(page.locator('#soundTimeline .timeline-bin')).toHaveCount(24);
     await expect(page.locator('#clipSummary')).toHaveText('1 clip');
+    await expect(page.locator('#clips')).toContainText('Bedside sound on');
+    await page.locator('#clips select').selectOption('Snoring');
+    await expect(page.locator('#clips select')).toBeEnabled();
+    await page.reload();
+    await page.locator('.history-item').click();
+    await expect(page.locator('#clips select')).toHaveValue('Snoring');
     await page.getByRole('button',{name:'Load & play'}).click();
     await expect(page.locator('audio')).toBeVisible();
     await expect.poll(async()=>page.locator('audio').evaluate(a=>a.readyState)).toBeGreaterThan(0);

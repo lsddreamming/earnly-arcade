@@ -12,3 +12,15 @@
 .clip p.playback-error{color:#ffb3ad}
 .clip audio{display:block}
 #moreClips{margin:12px 0}
+
+body.bedtime{overflow:hidden}
+.bedtime .session-card{position:fixed;inset:0;z-index:999;margin:0;border:0;border-radius:0;background:#020508;overflow:auto;padding:max(22px,env(safe-area-inset-top)) max(6vw,18px) max(22px,env(safe-area-inset-bottom));text-align:center}
+.bedtime .session-card>*{max-width:425px;margin-inline:auto}
+.bedtime .session-top{display:grid;justify-items:center;gap:12px}
+.bedtime #clock{font-size:clamp(48px,12vw,80px);font-weight:250;color:#b6d7ef;line-height:1.15}
+.bedtime #elapsed{font-size:20px;margin:12px auto}
+.bedtime :is(#sessionDetail,#platformNotice){display:none}
+#bed{font-size:14px}
+.bedtime .session-card.dim>:not(.session-top){opacity:.19}
+.bedtime .dim #clock{color:#486078}
+.clip select{max-width:100%;background:#102238;color:var(--ink);padding:9px;border:1px solid var(--line);border-radius:12px}
