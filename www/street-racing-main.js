@@ -1022,6 +1022,8 @@ function frame(now) {
   if (stopped) return;
   try {
     if (!menu.open && !inspecting && !document.hidden) {
+      // Measure active RAF cadence before the simulation's catch-up limit.
+      const frameGapMs = lastFrame === undefined ? 0 : now-lastFrame;
       // game.step owns the 120 Hz accumulator. Limit catch-up after a long frame.
       const dt = lastFrame === undefined ? 0 : Math.min(.1,(now-lastFrame)/1000);
       lastFrame = now;
@@ -1056,7 +1058,7 @@ function frame(now) {
         }
       }
       const afterSimulation = frameProfile ? performance.now() : 0;
-      renderer.render(game.state, drivingSettings());
+      renderer.render(game.state, drivingSettings(), frameGapMs);
       const afterRender = frameProfile ? performance.now() : 0;
       if (lastHud === undefined || now-lastHud >= 1000/30) {
         updateHud();
@@ -1090,7 +1092,7 @@ async function boot() {
     if(!compatibilityMode){
       try {
         const candidate=graphics.createRenderer(canvas,map,options);
-        setText('graphics-status',candidate.mode==='software'?'Software graphics: bounded resolution, no mirror pass.':'WebGL graphics enabled. High is available in settings.');
+        setText('graphics-status',candidate.mode==='software'?'Software graphics: bounded resolution, no mirror pass.':'WebGL graphics enabled. Balanced and Performance adapt resolution while driving. High uses a fixed budget.');
         canvas.addEventListener('webglcontextlost',()=>{if(canvas===scene&&!compatibilityMode)fail(new Error('Graphics context lost. Reload to restart.'));},{once:true});
         return candidate;
       } catch(error){
