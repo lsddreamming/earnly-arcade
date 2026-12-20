@@ -64,8 +64,8 @@ body:is(.rewards-dashboard,.missions-dashboard) .bottom-nav{grid-template-column
 .progress-switch>a:focus-visible{outline:2px solid #8be7ee;outline-offset:2px}
 
 /* Keep Missions' two-section switch beside its compact hero so game goals stay above the fold. */
-body.missions-dashboard .missions-hero{display:grid!important;grid-template-columns:minmax(0,1fr) 148px;grid-template-areas:"title switch" "copy switch";column-gap:8px;align-items:center}
+body.missions-dashboard .missions-hero{display:grid!important;grid-template-columns:minmax(0,1fr) 116px;grid-template-areas:"title switch" "copy switch";column-gap:8px;align-items:center;margin-bottom:8px!important}
 body.missions-dashboard .missions-hero>h1{grid-area:title;margin-bottom:4px!important}
 body.missions-dashboard .missions-hero>p{grid-area:copy}
 body.missions-dashboard .missions-hero>.progress-switch{grid-area:switch;margin:0}
-body.missions-dashboard .missions-hero>.progress-switch>a{min-height:44px;padding:6px 4px;font-size:12px}
+body.missions-dashboard .missions-hero>.progress-switch>a{min-height:44px;padding:6px 3px;font-size:11px}
