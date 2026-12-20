@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Earnly Sleep · Private sleep journal</title>
+<link rel="stylesheet" href="public-info.css">
+<link rel="stylesheet" href="earnly-sleep.css">
+</head>
+<body>
+<main>
+<header class="top"><a href="apps.html" id="back" aria-label="Back to Apps">‹ Apps</a><span class="brand"><i aria-hidden="true"></i> Earnly <b>Sleep</b></span><span class="free">Free</span></header>
+<section class="hero">
+  <div class="eyebrow">YOUR NIGHT, UNDERSTOOD</div>
+  <h1>Rest easy.</h1>
+  <p>Record the sounds of your night and keep a private sleep journal.</p>
+  <div class="night-orbit" aria-hidden="true"><div class="orbit-line"></div><div class="moon"></div><div class="star one">✦</div><div class="star two">✧</div><div class="star three">✦</div><div class="horizon"></div></div>
+  <div class="session-card">
+    <div class="session-top"><span id="sessionStatus" role="status"><i class="dot"></i> Ready to track</span><span id="clock">—</span></div>
+    <div id="elapsed" class="elapsed">0h 00m</div>
+    <p id="sessionDetail">Time tracked tonight</p>
+    <div class="meter" role="meter" aria-label="Microphone sound level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meterBar"></span></div>
+    <p id="captureStatus" class="muted">Microphone off</p>
+    <label class="check" id="consentRow"><input id="consent" type="checkbox"> <span>I consent to microphone recording and have permission from anyone nearby.</span></label>
+    <label class="field" id="modeRow">Audio storage <select id="mode"><option value="events">Sound events only (save space)</option><option value="all">All audio segments</option></select></label>
+    <button class="primary" id="start" type="button">Start recording</button>
+    <button class="primary stop" id="stop" type="button" hidden>Stop &amp; save</button>
+    <button class="quiet" id="timer" type="button">Track time without audio</button>
+    <div id="notice" role="status" aria-live="polite" class="notice"></div>
+    <p class="muted note" id="platformNotice">Preview: keep this screen open and your device awake. Recording stops when the page is hidden. Lock-screen recording is not ready yet.</p>
+  </div>
+</section>
+<nav class="section-tabs" aria-label="Sleep sections"><button data-tab="journal" aria-pressed="true">Journal</button><button data-tab="trends" aria-pressed="false">Trends</button><button data-tab="privacy" aria-pressed="false">Privacy</button></nav>
+<section id="journal" class="pane">
+  <div class="section-head"><h2>Your nights</h2><button id="showManual" class="quiet compact">+ Add sleep log</button></div>
+  <form id="manualForm" class="panel" hidden>
+    <h3>Log a night</h3><label>Bedtime<input id="manualStart" type="datetime-local" required></label>
+    <label>Wake time<input id="manualEnd" type="datetime-local" required></label>
+    <button class="primary" type="submit">Save night</button><button id="cancelManual" type="button" class="quiet">Cancel</button>
+    <p id="manualError" role="status" class="notice"></p>
+  </form>
+  <div id="sessions" class="history" aria-live="polite"></div>
+  <section id="report" class="panel" hidden>
+    <div class="section-head"><h3 id="reportTitle">Night report</h3><button id="closeReport" class="quiet compact">Close</button></div>
+    <div id="reportStats" class="stat-grid"></div>
+    <div id="reportAudio" hidden>
+      <h3>Sound activity</h3>
+      <p id="timelineSummary" class="muted"></p>
+      <div id="soundTimeline" class="sound-timeline" role="img" aria-label="Saved sound activity over the night"></div>
+      <div class="timeline-labels"><span id="timelineStart"></span><span id="timelineEnd"></span></div>
+      <p class="muted">Each bar shows saved louder audio segments in that time window. Quiet space does not prove sleep or silence.</p>
+    </div>
+    <div class="section-head report-audio-head"><h3>Saved audio</h3><span id="clipSummary" class="muted"></span></div>
+    <p class="muted">Sound events are louder microphone segments, not confirmed snoring or sleep talking.</p>
+    <div id="clipFilters" class="clip-filters" aria-label="Audio filter" hidden><button type="button" data-clip-filter="all" aria-pressed="true">All clips</button><button type="button" data-clip-filter="events" aria-pressed="false">Sound events</button></div>
+    <div id="clips"></div><button id="moreClips" class="quiet" type="button" hidden>Show more clips</button><button id="deleteNight" class="quiet danger">Delete this night and its audio</button>
+  </section>
+</section>
+<section id="trends" class="pane" hidden>
+  <h2>Recent nights</h2><div class="panel"><div class="stat-grid"><div><small>Average tracked time</small><strong id="average">—</strong></div><div><small>Nights logged</small><strong id="logged">0</strong></div></div><div id="bars" class="bars"></div><p class="muted">Based on your last seven saved sessions. Tracked time is not a measurement of actual sleep or sleep stages.</p></div>
+</section>
+<section id="privacy" class="pane" hidden>
+  <h2>Private by design</h2><div class="panel"><p>Recording begins only after you explicitly start it. Audio and journal entries stay on this device in local browser storage or private app files; they are not uploaded, synced to an Earnly account, or used for ads. Other people may be audible, so get their permission before recording.</p><p>Browser storage can be cleared by the operating system or browser. Delete individual nights or all data at any time. The preview does not diagnose conditions or measure sleep stages.</p><button class="quiet danger" id="deleteAll">Delete all sleep data</button><p id="privacyNotice" role="status"></p></div>
+</section>
+<footer class="public-footer" aria-label="Earnly site information">
+  <nav aria-label="Site information">
+    <a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+  </nav>
+  <p>Earnly Sleep · Preview · No subscription required</p>
+</footer>
+</main>
+<script src="native-sleep.js" defer></script>
+<script src="earnly-sleep.js" defer></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'earnly-apps-catalog-20261220';const CORE_ASSETS = [
+const CACHE_NAME = 'earnly-apps-sleep-preview-20261220';const CORE_ASSETS = [
  './star-defender.css?v=3','./star-defender-scene.js?v=1','./star-defender-flight.js?v=1',
  './lane-runner.css?v=1','./shape-fit.css?v=1','./shape-fit-rules.js?v=1','./mini-games.js?v=depth-polish-1',
  './spuddy-turf.html','./spuddy-turf.css?v=4','./spuddy-turf-engine.js?v=2','./spuddy-turf-renderer.js?v=3','./spuddy-turf.js?v=3',
