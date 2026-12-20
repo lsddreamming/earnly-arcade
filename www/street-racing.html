@@ -8,6 +8,7 @@
   <title>Earnly Street Racing · Early access</title>
   <link rel="icon" href="earnly-icon.svg">
   <link rel="stylesheet" href="./street-racing.css">
+  <link rel="stylesheet" href="public-info.css">
 </head>
 <body>
 <main>
@@ -183,6 +184,7 @@
           <p id="dealer-message" role="status"></p>
         </section>
         <h3>Drive settings</h3>
+        <p id="graphics-status" role="status">Automatic graphics selection.</p>
         <form id="settings">
           <label>Light<select name="time"><option value="day">Day</option><option value="night">Night</option></select></label>
           <label>Weather<select name="weather"><option value="clear">Clear</option><option value="rain">Rain</option></select></label>
@@ -204,6 +206,7 @@
       <p><strong>R</strong> recovers the car. Recovery ends any accepted contract, timed activity or race without reward.</p>
       <p id="session-disclaimer">Offline practice only. No accounts, saves or payouts.</p>
     </footer>
+    <footer class="public-footer" aria-label="Site information"><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer>
   </dialog>
   <section id="inspection" aria-label="Paused vehicle inspection" hidden>
     <div><h2 id="inspect-name"></h2><p id="inspect-location">Dock Gate · Local test drive</p></div>
@@ -217,7 +220,7 @@
   <section id="loading" role="alert">
     <h2>Earnly Street Racing</h2>
     <p id="message">Loading early access…</p>
-    <p>JavaScript and WebGL are required. If the driving view cannot load, return to Games.</p>
+    <p>JavaScript is required. The game uses WebGL where available and an original lightweight compatibility view otherwise. If the driving view cannot load, return to Games.</p>
     <button id="reload" hidden>Reload</button><a class="beta-back" href="games.html">Back to Games</a>
   </section>
 </main>

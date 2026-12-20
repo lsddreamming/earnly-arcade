@@ -1,7 +1,8 @@
 // Private practice shell. Only explicitly opted-in local beta career progress can persist.
 const $ = id => document.getElementById(id);
 const hud = $('hud'), menu = $('menu'), form = $('settings');
-const scene = $('scene'), ctx = $('radar').getContext('2d');
+let scene = $('scene'); const ctx = $('radar').getContext('2d');
+let compatibilityMode=false;
 let guidance, renderer, game, world, cars, driveAudio, lastFrame, lastHud, stopped = false, noticeTimer, frameProfile;
 let practiceWorlds,practiceFactory,rendererFactory,rendererOptions;
 let careerMode=false, careerPinned=null, careerStorage=null, careerSavedSnapshot=null;
@@ -54,7 +55,7 @@ const contractIds=Object.freeze([ORIENTATION_ID,"MIS-HB-02","MIS-HB-03","MIS-HB-
 const coarse = matchMedia('(any-pointer: coarse)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const settings = {
-  time: 'day', weather: 'clear', quality: coarse.matches ? 'balanced' : 'high',
+  time: 'day', weather: 'clear', quality: coarse.matches ? 'performance' : 'balanced',
   guidance: 'on', units: 'metric', touch: 'auto', steering: 'stick', volume: '0.65', tireEffects: 'auto',
 };
 const touchEnabled = () => settings.touch === 'on' || (settings.touch === 'auto' && coarse.matches);
@@ -1083,7 +1084,24 @@ async function boot() {
   ]);
   guidance = navigation.guidance;
   practiceWorlds={bayglass:map.world,meridian:map.meridianWorld};
-  practiceFactory=gameplay.createPracticeGame;rendererFactory=graphics.createRenderer;
+  practiceFactory=gameplay.createPracticeGame;
+  const {createFallbackRenderer}=await import('./street-racing-fallback.js');
+  rendererFactory=(canvas,map,options)=>{
+    if(!compatibilityMode){
+      try {
+        const candidate=graphics.createRenderer(canvas,map,options);
+        setText('graphics-status',candidate.mode==='software'?'Software graphics: bounded resolution, no mirror pass.':'WebGL graphics enabled. High is available in settings.');
+        canvas.addEventListener('webglcontextlost',()=>{if(canvas===scene&&!compatibilityMode)fail(new Error('Graphics context lost. Reload to restart.'));},{once:true});
+        return candidate;
+      } catch(error){
+        console.warn('WebGL initialization unsuccessful; switching to compatibility view.',error.message);
+        const replacement=canvas.cloneNode(false); canvas.replaceWith(replacement); scene=replacement;
+        compatibilityMode=true;
+      }
+    }
+    setText('graphics-status','Compatibility view · lightweight rendered driving when WebGL is unavailable.');
+    return createFallbackRenderer(scene,map,options);
+  };
   world = map.world;
   const flags=new URLSearchParams(location.search || '');
   careerMode=flags.get('career')==='1'||(!flags.has('practice')&&!flags.has('workshop'));
@@ -1124,7 +1142,6 @@ async function boot() {
   if(game.workshop)rendererOptions={...rendererOptions,cinematic:true,streetCustomization:true,indexedBuildings:flags.get('indexed')!=='0'};
   if(game.workshop&&streaming&&flags.get('indexed')!=='0'&&flags.get('palette')==='1')rendererOptions.paletteBuildings=true;
   renderer = rendererFactory(scene,world,rendererOptions);
-  scene.addEventListener('webglcontextlost', () => fail(new Error('Graphics context lost. Reload to restart.')));
   if (profiling) {
     const {createFrameProfile}=await import('./street-racing-frame-profile.js');
     frameProfile=createFrameProfile();

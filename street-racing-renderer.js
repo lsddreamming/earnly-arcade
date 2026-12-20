@@ -9,6 +9,7 @@ import {createChase} from './street-racing-chase.js'
 import {createDriftEffects} from './street-racing-driftfx.js'
 // Bayglass Coast. All models are authored here in metres, Y up, +Z forward.
 // WebGL 1, no external assets, network, ambient clock, or game-state writes.
+const softwarePreset=[.75,180000,0,150,16,150];
 const quality = {
   // DPR limit, pixel budget, mirror scale, city range, rival LOD and draw ranges (m).
   performance: [1, 850000, 0, 175, 16, 150],
@@ -3826,8 +3827,11 @@ export function createRenderer(canvas,world,options={}) {
   const budgetBytes=stream&&options.streamBudgetBytes!==undefined?options.streamBudgetBytes:8*1024*1024
   if(!Number.isSafeInteger(budgetBytes)||budgetBytes<1)throw new RangeError('Invalid streamBudgetBytes')
   const stats=options?.profile===true?submissionProfile(options.now,indexedBuildings):null
-  const gl=canvas.getContext('webgl',{alpha:false,antialias:true})
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true})
   if(!gl)throw new Error('WebGL is unavailable. Enable hardware acceleration or use a WebGL-capable browser.')
+  // Software rasterizers get a dedicated, bounded render budget. Never store adapter identifiers.
+  let software=false;
+  try { const ext=gl.getExtension('WEBGL_debug_renderer_info'); const name=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):''; software=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(String(name)); } catch {}
   const cleanup=[]
   const track=(kind,...args)=>{
     const obj=gl['create'+kind](...args)
@@ -3848,11 +3852,11 @@ export function createRenderer(canvas,world,options={}) {
       for(const [type,text] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,activeFragment]]){
         const shader=track('Shader',type)
         gl.shaderSource(shader,text);gl.compileShader(shader)
-        if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader))
+        if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader)||'WebGL shader compilation unavailable')
         gl.attachShader(program,shader)
       }
       gl.linkProgram(program)
-      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program))
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'WebGL shader linking unavailable')
       return program
     }
     let program,swatches,paletteActive,usingPalette=false
@@ -4107,7 +4111,7 @@ export function createRenderer(canvas,world,options={}) {
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE_ALPHA,lightWidth,lightHeight,0,gl.LUMINANCE_ALPHA,gl.UNSIGNED_BYTE,pavementAtlas(lights,customStreet))
     gl.activeTexture(gl.TEXTURE1)
-    let preset=quality.balanced,W=0,H=0,rw=0,rh=0,reflect=false
+    let preset=software?softwarePreset:quality.balanced,W=0,H=0,rw=0,rh=0,reflect=false
     function resetAfterFailure(){
       // A performance retry skips the mirror pass entirely. Restore the
       // canvas and unwind any interrupted glass or rain state now.
@@ -4156,7 +4160,7 @@ export function createRenderer(canvas,world,options={}) {
     cleanup.push(()=>{fxUncount?.();driftFx.reset()})
     function prepareEffects(state,settings,view,cx,cz){
       driftFx.advance(state,!Number.isFinite(settings.inspectAngle)&&settings.driftEffects!==false)
-      const fx=driftFx.geometry(view,cx,cz,preset===quality.performance)
+      const fx=driftFx.geometry(view,cx,cz,(preset===quality.performance||preset===softwarePreset))
       if(!fx.data.length)return fx
       if(!fxBuffer)fxBuffer=track('Buffer')
       gl.bindBuffer(gl.ARRAY_BUFFER,fxBuffer)
@@ -4188,7 +4192,7 @@ export function createRenderer(canvas,world,options={}) {
       // Bound reuse to one render, even on interrupted mirror/main passes.
       sharedSent=false
       const key=settings.quality
-      const nextPreset=typeof key==='string' && Object.prototype.hasOwnProperty.call(quality,key)
+      const nextPreset=software?softwarePreset:typeof key==='string' && Object.prototype.hasOwnProperty.call(quality,key)
         ?quality[key]:quality.balanced
       if(preset!==nextPreset||!state.opponents?.length)distantIds.clear()
       preset=nextPreset
@@ -4398,6 +4402,6 @@ export function createRenderer(canvas,world,options={}) {
       return result
     }
     stats?.ready()
-    return {render,resize,dispose,diagnostics}
+    return {render,resize,dispose,diagnostics,mode:software?'software':'webgl'}
   }catch(error){dispose();throw error}
 }
