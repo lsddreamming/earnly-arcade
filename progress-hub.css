@@ -56,3 +56,16 @@ body:is(.rewards-dashboard,.missions-dashboard) .public-footer p{font-size:10px;
 body.rewards-dashboard .rewards-footnote>summary{display:block}
 body.missions-dashboard .game-title-actions>a:first-child{display:none!important}
 body:is(.rewards-dashboard,.missions-dashboard) .bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+
+/* Rewards and Missions remain distinct pages within one navigation destination. */
+.progress-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 12px;background:#0c1b2e;border:1px solid #335475;border-radius:14px}
+.progress-switch>a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;color:#adbed1;font-size:14px;font-weight:800;text-decoration:none;border-radius:10px}
+.progress-switch>a[aria-current=page]{background:#1c3d59;color:#e7f8ff;box-shadow:inset 0 -2px #72dcfa}
+.progress-switch>a:focus-visible{outline:2px solid #8be7ee;outline-offset:2px}
+
+/* Keep Missions' two-section switch beside its compact hero so game goals stay above the fold. */
+body.missions-dashboard .missions-hero{display:grid!important;grid-template-columns:minmax(0,1fr) 116px;grid-template-areas:"title switch" "copy switch";column-gap:8px;align-items:center;margin-bottom:8px!important}
+body.missions-dashboard .missions-hero>h1{grid-area:title;margin-bottom:4px!important}
+body.missions-dashboard .missions-hero>p{grid-area:copy}
+body.missions-dashboard .missions-hero>.progress-switch{grid-area:switch;margin:0}
+body.missions-dashboard .missions-hero>.progress-switch>a{min-height:44px;padding:6px 3px;font-size:11px}

@@ -3514,12 +3514,8 @@ const Arcade = (() => {
   }
 
 
-  function mountDesktopNav() {
-    if (!document.body || document.getElementById('arcadeDesktopNav')) return;
-
-    const container = document.querySelector('.container');
-    if (!container) return;
-
+  // One shared catalogue keeps the phone and desktop navigation in sync.
+  function appNavigation() {
     const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
     const gameFiles = new Set([
       'games.html','leaderboards.html','snake.html','blockdrop.html','taprush.html','memory.html',
@@ -3530,18 +3526,29 @@ const Arcade = (() => {
     let active = file === 'index.html' ? 'home' : '';
     if (gameFiles.has(file)) active = 'games';
     else if (file === 'world.html') active = 'world';
-    else if (file === 'stats.html') active = 'missions';
-    else if (file === 'rewards.html') active = 'rewards';
+    else if (file === 'apps.html' || file === 'earnly-sleep.html') active = 'apps';
+    else if (file === 'stats.html' || file === 'rewards.html') active = 'rewards';
     else if (file === 'profile.html' || file === 'account.html' || file === 'settings.html') active = 'profile';
 
     const items = [
       ['home','🏠','Home','index.html'],
       ['games','🕹️','Games','games.html'],
       ['world','🌐','World','world.html'],
-      ['missions','📅','Missions','stats.html'],
+      ['apps','▦','Apps','apps.html'],
       ['rewards','🎁','Rewards','rewards.html'],
       ['profile','👤','Profile','profile.html']
     ];
+
+    return {active,items};
+  }
+
+  function mountDesktopNav() {
+    if (!document.body || document.getElementById('arcadeDesktopNav')) return;
+
+    const container = document.querySelector('.container');
+    if (!container) return;
+
+    const {active,items} = appNavigation();
 
     const nav = document.createElement('nav');
     nav.id = 'arcadeDesktopNav';
@@ -3565,28 +3572,7 @@ const Arcade = (() => {
   function mountBottomNav() {
     if (!document.body || document.getElementById('arcadeBottomNav')) return;
 
-    const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-    const gameFiles = new Set([
-      'games.html','leaderboards.html','snake.html','blockdrop.html','taprush.html','memory.html',
-      'dodger.html','brickbreaker.html','junglehopper.html','towerstack.html',
-      'coincatch.html','colormatch.html','paddlerally.html','lanerunner.html','safecracker.html','stardefender.html','neonbreach.html','neondrift.html','turbo-kart.html','neonmaze.html','mini.html'
-    ]);
-
-    let active = file === 'index.html' ? 'home' : '';
-    if (gameFiles.has(file)) active = 'games';
-    else if (file === 'world.html') active = 'world';
-    else if (file === 'stats.html') active = 'missions';
-    else if (file === 'rewards.html') active = 'rewards';
-    else if (file === 'profile.html' || file === 'account.html' || file === 'settings.html') active = 'profile';
-
-    const items = [
-      ['home','🏠','Home','index.html'],
-      ['games','🕹️','Games','games.html'],
-      ['world','🌐','World','world.html'],
-      ['missions','📅','Missions','stats.html'],
-      ['rewards','🎁','Rewards','rewards.html'],
-      ['profile','👤','Profile','profile.html']
-    ];
+    const {active,items} = appNavigation();
 
     const nav = document.createElement('nav');
     nav.id = 'arcadeBottomNav';

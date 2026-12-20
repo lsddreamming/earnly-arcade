@@ -548,7 +548,7 @@ test('Afterglow furniture previews have distinct original art and transparent pr
  await page.goto('/world.html');
  const world=await page.locator('.world-bottom a').evaluateAll(links=>links.map(a=>({href:a.getAttribute('href'),icon:a.querySelector('.world-nav-icon use').getAttribute('href'),label:a.querySelector('.world-nav-label').textContent})));
  expect(world).toEqual(usual);
- expect(world.map(item=>item.icon)).toEqual(['home','games','world','missions','rewards','profile'].map(id=>'nav-icons.svg#'+id));
+ expect(world.map(item=>item.icon)).toEqual(['home','games','world','apps','rewards','profile'].map(id=>'nav-icons.svg#'+id));
  const icons=await page.request.get('/nav-icons.svg');expect(icons.ok()).toBe(true);
  expect(await icons.text()).toContain('<symbol id="games"');
  await expect(page.locator('.world-bottom [aria-current="page"]')).toHaveAccessibleName('World');
