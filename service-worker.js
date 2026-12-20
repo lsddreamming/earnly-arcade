@@ -1,4 +1,4 @@
-const CACHE_NAME = 'earnly-games-filter-status-reset-20261205';const CORE_ASSETS = [
+const CACHE_NAME = 'earnly-apps-navigation-20261219';const CORE_ASSETS = [
  './star-defender.css?v=3','./star-defender-scene.js?v=1','./star-defender-flight.js?v=1',
  './lane-runner.css?v=1','./shape-fit.css?v=1','./shape-fit-rules.js?v=1','./mini-games.js?v=depth-polish-1',
  './spuddy-turf.html','./spuddy-turf.css?v=4','./spuddy-turf-engine.js?v=2','./spuddy-turf-renderer.js?v=3','./spuddy-turf.js?v=3',
@@ -25,7 +25,7 @@ const CACHE_NAME = 'earnly-games-filter-status-reset-20261205';const CORE_ASSETS
   './game-guides.html',
   './public-info.css',
   './games.html', './games-catalog-refresh.css?v=2',
-  './rewards.html',
+  './rewards.html', './apps.html', './apps-hub.css',
   './profile.html', './coin-discovery.css', './avatars.html', './avatar-studio.css', './avatar-studio.js', './avatar-config.js', './cosmetic-ui.css', './cosmetic-ui.js',
 './cosmetic-cyber-starter.svg','./cosmetic-astral-armor.svg','./cosmetic-starter-suit.svg','./cosmetic-neon-jacket.svg','./cosmetic-solar-cannon.svg','./cosmetic-vortex-mech.svg','./cosmetic-astra-prime.svg','./cosmetic-starter-blaster.svg','./cosmetic-neon-phantom.svg','./cosmetic-pulse-blade.svg',
   './leaderboards.html',

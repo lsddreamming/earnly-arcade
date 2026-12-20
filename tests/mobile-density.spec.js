@@ -527,3 +527,48 @@ test('Home Daily Gift checks the server again at reset and returns without reloa
   await expect(page.locator('#bonusText')).toHaveText('+10 Arcade Coins');
   expect(server.claims).toHaveLength(0);
 });
+
+
+// The Apps destination replaces only the old Missions bottom slot. Both
+// rewards views preserve their URLs, claims, and local state.
+for (const prefix of ['', 'www/']) {
+  test('Apps navigation and Rewards sections '+(prefix||'root/'), async ({page}) => {
+    await page.route('https://**', r=>r.abort());
+    await page.route('**/cloud.js', r=>r.fulfill({contentType:'text/javascript',body:'window.EarnlyCloud={ready:true,session:async()=>null};'}));
+    await page.addInitScript(()=>{localStorage.setItem('arcadeOnboardingSeen','1');localStorage.setItem('arcadeSound','off');});
+    await page.setViewportSize({width:390,height:844});
+    await page.goto('/'+prefix+'apps.html');
+    const bottom=page.locator('#arcadeBottomNav');
+    const desktop=page.locator('#arcadeDesktopNav');
+    const expected=['Home','Games','World','Apps','Rewards','Profile'];
+    await expect(bottom.locator('.bottom-nav-label')).toHaveText(expected);
+    await expect(desktop.locator('a')).toHaveCount(6);
+    await expect(bottom.locator('[aria-current=page]')).toHaveText('Apps');
+    await expect(desktop.locator('[aria-current=page]')).toHaveAttribute('href','apps.html');
+    await expect(bottom.locator('a[href="apps.html"] use')).toHaveAttribute('href','nav-icons.svg#apps');
+    await expect(page.getByRole('heading',{name:'Earnly Sleep'})).toBeVisible();
+    await expect(page.locator('main a[href*="earnly-sleep"]')).toHaveCount(0);
+    await expect(page.locator('a[href*="studio"], a[href*="realms"]')).toHaveCount(0);
+    for (const width of [320,390,440]) {
+      await page.setViewportSize({width,height:844});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      const rows=await bottom.locator('a').evaluateAll(nodes=>nodes.map(n=>Math.round(n.getBoundingClientRect().top)));
+      expect(new Set(rows).size).toBe(1);
+    }
+    await bottom.getByRole('link',{name:'Rewards'}).click();
+    await expect(page).toHaveURL(new RegExp('/'+prefix+'rewards.html$'));
+    const switcher=page.getByRole('navigation',{name:'Rewards sections'});
+    await expect(switcher.locator('[aria-current=page]')).toHaveText('Rewards');
+    await switcher.getByRole('link',{name:'Missions'}).click();
+    await expect(page).toHaveURL(new RegExp('/'+prefix+'stats.html$'));
+    await expect(bottom.locator('[aria-current=page]')).toHaveText('Rewards');
+    await expect(desktop.locator('[aria-current=page]')).toHaveAttribute('href','rewards.html');
+    await expect(switcher.locator('[aria-current=page]')).toHaveText('Missions');
+    await expect(page.locator('#dailyMissionsSection')).toBeVisible();
+    await switcher.getByRole('link',{name:'Rewards'}).click();
+    await expect(page).toHaveURL(new RegExp('/'+prefix+'rewards.html$'));
+    await expect(page.locator('#balance')).toBeVisible();
+    await bottom.getByRole('link',{name:'Apps'}).click();
+    await expect(page).toHaveURL(new RegExp('/'+prefix+'apps.html$'));
+  });
+}
