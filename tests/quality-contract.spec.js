@@ -105,7 +105,7 @@ test('33 catalog games retain historical reward records for the unlisted racer',
   const catalog = [...games.matchAll(/\{\s*key:'([^']+)'/g)].map(match => match[1]);
 
   expect(new Set(catalog).size).toBe(33);
-  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'crystalCommand', 'bubblePop', 'neonSlice', 'harborGetaway', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense'].sort());
+  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense'].sort());
   expect([...names].sort()).toEqual([...expectedGameKeys].sort());
   expect([...bestConfig].sort()).toEqual([...expectedGameKeys, 'dodger'].sort());
   expect([...miniConfigs].sort()).toEqual([
@@ -506,4 +506,9 @@ test('Tap Rush web and native page assets stay byte-for-byte synchronized', () =
   for (const file of ['taprush.html', 'taprush-page.css', 'taprush-page.js', 'arcade.js', 'cloud.js']) {
     expect(read('www/' + file), file).toBe(read(file));
   }
+});
+
+test('Street Racing public build preserves career completion and isolated local save contracts', () => {
+  const {execFileSync}=require('node:child_process');
+  execFileSync(process.execPath, ['--test','tests/street-racing-market.test.mjs','tests/street-racing-storage.test.mjs'],{stdio:'inherit',timeout:25000});
 });

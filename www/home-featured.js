@@ -184,11 +184,11 @@
     "description": "Claim land and cut rival trails"
   },
   {
-    "key": "harborGetaway",
-    "name": "Harbor Getaway",
-    "href": "harbor-getaway.html",
-    "icon": "🌆",
-    "description": "Explore the city and take jobs"
+    "key": "earnlyStreetRacing",
+    "name": "Earnly Street Racing",
+    "href": "street-racing.html",
+    "icon": "🏎️",
+    "description": "Open-world driving · missions and races (early access)"
   },
   {
     "key": "spuddyEvolution",
@@ -237,11 +237,11 @@
   // Match the existing Games tab classification. A contract checks parity.
   const deepPlayKeys = new Set([
     'bubblePop','crystalCommand','neonBreach','spuddyTurf',
-    'spuddyDefense','harborGetaway','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
+    'spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
   ]);
   // UTC dates when the titles joined the public Games catalog.
   const firstPublished = {
-    harborGetaway: '2026-11-08',
+    earnlyStreetRacing: '2026-12-20',
     spuddyTurf: '2026-11-10',
     spuddyEvolution: '2026-11-10',
     bigFishEnergy: '2026-11-12',
@@ -277,7 +277,7 @@
     "bounceRun": "bounce-run.webp",
     "trafficEscape": "traffic-escape.webp",
     "starDefender": "star-defender.webp",
-    "harborGetaway": "harbor-getaway.webp",
+    "earnlyStreetRacing": "street-racing.webp",
     "brickBreaker": "brick-breaker.webp",
     "neonMaze": "neon-maze.webp",
     "crystalCommand": "crystal-command.webp",
