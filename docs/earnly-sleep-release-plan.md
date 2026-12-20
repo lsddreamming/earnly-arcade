@@ -41,3 +41,7 @@ Use a private test build from an exact verified candidate, following the reposit
 - [ ] Verify playback and deletion offline, that recording files are excluded from backup, and no sleep/audio data is transmitted.
 - [ ] Verify website fallback explains that page hiding/locking ends recording; verify navigation from the Apps hub without altering active recording.
 - [ ] Review microphone/background-audio usage and privacy disclosures; enable any monetization only after separate review of ads and privacy behavior.
+
+## Browser audio compatibility follow-up
+- New browser clips persist compressed audio as byte buffers with their media type, avoiding direct Blob writes in WebKit IndexedDB. Older Blob-format clips remain readable. Report loading retains only clip metadata; audio is fetched on demand for playback. Native disk recording is unchanged.
+- CI covers browser storage, report filtering, timeline, pagination and clip loading; synthetic microphone recording/playback is Chromium-specific. Physical Safari/iPhone microphone and locked-native recording remain release gates.

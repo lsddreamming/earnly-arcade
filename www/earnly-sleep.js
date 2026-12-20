@@ -35,7 +35,33 @@
   }
   const putNight = n => tx(['nights'],'readwrite',t=>t.objectStore('nights').put({...n}));
   const all = () => tx(['nights'],'readonly',t=>t.objectStore('nights').getAll());
-  const clipsFor = async id => history.find(n=>n.id===id)?.native ? (await native.plugin.clips({id})).clips : tx(['clips'],'readonly',t=>t.objectStore('clips').index('nightId').getAll(id));
+  async function clipsFor(id){
+    if(history.find(n=>n.id===id)?.native)return (await native.plugin.clips({id})).clips;
+    const d=await db();
+    // Stream only report metadata into memory instead of retaining a whole night's audio.
+    return new Promise((resolve,reject)=>{
+      const t=d.transaction(['clips'],'readonly'),items=[];
+      const request=t.objectStore('clips').index('nightId').openCursor(id);
+      t.oncomplete=()=>resolve(items);
+      t.onabort=()=>reject(t.error||Error('Could not load saved clips'));
+      request.onerror=()=>reject(request.error||Error('Could not read saved clips'));
+      request.onsuccess=()=>{
+        const cursor=request.result;
+        if(!cursor)return;
+        const {id,nightId,started,ended,detected}=cursor.value;
+        items.push({id,nightId,started,ended,detected});
+        cursor.continue();
+      };
+    });
+  }
+  async function readClipAudio(item){
+    const stored=await tx(['clips'],'readonly',t=>t.objectStore('clips').get(item.id));
+    if(!stored||stored.nightId!==item.nightId)throw Error('Saved clip unavailable');
+    if(stored.bytes instanceof ArrayBuffer && stored.bytes.byteLength)return new Blob([stored.bytes],{type:stored.mimeType||'application/octet-stream'});
+    // Older preview recordings stored a Blob directly.
+    if(stored.blob instanceof Blob && stored.blob.size)return stored.blob;
+    throw Error('Saved audio unavailable');
+  }
   async function claimNight(n) {
     const d=await db();
     return new Promise((resolve,reject)=>{
@@ -116,12 +142,14 @@
         if(!stopping)void stop('No audio was captured. Check the microphone and review the saved portion.',true);
         return;
       }
-      const clip=(n.mode==='all'||detected)?{id:uid(),nightId:n.id,started:starts,ended,detected,peak,blob}:null;
+      const clip=(n.mode==='all'||detected)?{id:uid(),nightId:n.id,started:starts,ended,detected,peak,mimeType:blob.type}:null;
       n.lastSaved=ended;n.audioMs+=Math.max(0,ended-starts);
       if(clip)n.clipCount++;if(detected)n.eventCount++;
       const snapshot={...n};
       pending=pending.then(async()=>{
         if(n.storageFailed)return;
+        // Byte buffers avoid WebKit IndexedDB Blob persistence failures.
+        if(clip)clip.bytes=await blob.arrayBuffer();
         await saveChunk(snapshot,clip);
         lastCommitted=snapshot;
       }).catch(()=>{
@@ -240,15 +268,23 @@
       const row=el('div',undefined,'clip');row.append(el('strong',clock(item.started)+' · '+Math.max(1,Math.round((item.ended-item.started)/1000))+' sec'),el('p',item.detected?'Sound event':'Audio segment','muted'));
       const button=el('button','Load & play','quiet compact');row.append(button);
       const error=el('p','','muted playback-error');error.hidden=true;row.append(error);
-      button.onclick=()=>{
-        if(session){notify('Stop recording before playing saved audio.');return;}
-        const audio=document.createElement('audio');audio.controls=true;audio.preload='none';
+      button.onclick=async()=>{
+        if(session||busy||stopping){notify('Stop recording before playing saved audio.');return;}
+        button.disabled=true;error.hidden=true;
+        const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';
         try{
-          if(item.path&&native)audio.src=native.fileURL(item.path);else{const url=URL.createObjectURL(item.blob);urls.push(url);audio.src=url;}
-          audio.addEventListener('play',()=>{if(playingAudio&&playingAudio!==audio)playingAudio.pause();playingAudio=audio;});
+          if(item.path&&native)audio.src=native.fileURL(item.path);
+          else{
+            const blob=await readClipAudio(item);
+            // The report may have closed or a recording may have started during the read.
+            if(!button.isConnected||session||busy||stopping)return;
+            const url=URL.createObjectURL(blob);urls.push(url);audio.src=url;
+          }
+          audio.addEventListener('play',()=>{if(playingAudio&&playingAudio!==audio)playingAudio.pause();playingAudio=audio;error.hidden=true;});
           audio.addEventListener('error',()=>{error.textContent='This clip could not be played. It may have been removed or damaged.';error.hidden=false;});
-          button.replaceWith(audio);audio.play().catch(()=>{error.textContent='Playback did not start. Tap the audio play control to retry.';error.hidden=false;});
+          button.replaceWith(audio);audio.play().catch(()=>{if(audio.isConnected){error.textContent='Playback did not start. Tap the audio play control to retry.';error.hidden=false;}});
         }catch{error.textContent='This local clip is unavailable.';error.hidden=false;}
+        finally{button.disabled=false;}
       };
       $('clips').append(row);
     }
