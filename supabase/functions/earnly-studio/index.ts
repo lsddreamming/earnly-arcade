@@ -14,6 +14,24 @@ const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'au
 const response=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
 function checked<T>({data,error}:{data:T,error:unknown}):T {if(error)throw error; return data;}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type ReviewEvidence = {
+  id:string; kind:string; state:string; hidden:boolean;
+  private_path:string|null; reference_path:string|null; provider_request:string|null;
+  reserved_usd_micro:number; billed_usd_micro:number|null;
+};
+// Output stays quarantined until the worker has reconciled a provider bill
+// within the original reservation. This is accounting evidence, not a
+// substitute for a human reviewing the full media.
+function outputReviewReady(job:ReviewEvidence) {
+  return job.state==='output_review' && job.hidden===false &&
+    ['image','video','animation'].includes(job.kind) &&
+    job.private_path===job.id+(job.kind==='image'?'.jpg':'.mp4') &&
+    typeof job.provider_request==='string' && !!job.provider_request.trim() &&
+    Number.isSafeInteger(job.reserved_usd_micro) && job.reserved_usd_micro>0 &&
+    typeof job.billed_usd_micro==='number' && Number.isSafeInteger(job.billed_usd_micro) &&
+    job.billed_usd_micro>=0 && job.billed_usd_micro<=job.reserved_usd_micro &&
+    (job.kind!=='animation' || !!job.reference_path);
+}
 Deno.serve(async req=>{
   if(req.method==='OPTIONS')return new Response(null,{headers:cors});
   if(req.method==='GET' && adConfigured){
@@ -145,8 +163,13 @@ Deno.serve(async req=>{
     if(admin && b.action==='admin') {
       const config=checked(await db.from('studio_control').select('*').single());
       const totals=checked(await db.rpc('studio_overview'));
-      const jobs=checked(await db.from('studio_jobs').select('id,kind,prompt,state,created_at,private_path,reference_path').in('state',['review','output_review','uncertain']).order('created_at').limit(30));
-      return response({models:checked(await db.from('studio_models').select('kind,credits,enabled')),config,totals,jobs:await Promise.all(jobs.map(async({private_path,reference_path,...row})=>({...row,reference_url:reference_path?checked(await db.storage.from('studio-private').createSignedUrl(reference_path,180)).signedUrl:null,url:private_path?checked(await db.storage.from('studio-private').createSignedUrl(private_path,180)).signedUrl:null})))});
+      const jobs=checked(await db.from('studio_jobs').select('id,kind,prompt,state,created_at,private_path,reference_path,hidden,provider_request,reserved_usd_micro,billed_usd_micro').in('state',['review','output_review','uncertain']).eq('hidden',false).order('created_at').limit(30));
+      return response({models:checked(await db.from('studio_models').select('kind,credits,enabled')),config,totals,jobs:await Promise.all(jobs.map(async job=>{
+        const {id,kind,prompt,state,created_at,private_path,reference_path}=job;
+        const url=private_path?checked(await db.storage.from('studio-private').createSignedUrl(private_path,180)).signedUrl:null;
+        return {id,kind,prompt,state,created_at,release_ready:outputReviewReady(job)&&!!url,
+          reference_url:reference_path?checked(await db.storage.from('studio-private').createSignedUrl(reference_path,180)).signedUrl:null,url};
+      }))});
     }
     if(admin && b.action==='pause'){
       checked(await db.from('studio_control').update({enabled:false}).eq('singleton',true));
@@ -155,8 +178,25 @@ Deno.serve(async req=>{
     if(admin && uuid.test(b.id) && ['approve','reject'].includes(b.action)){
       // Conditional transition keeps simultaneous reviewers from overriding one another.
       if(b.action==='reject')checked(await db.rpc('studio_reject',{p_job:b.id}));
+      else if(b.stage==='output_review'){
+        const job=checked(await db.from('studio_jobs').select('id,kind,state,hidden,private_path,reference_path,provider_request,reserved_usd_micro,billed_usd_micro')
+          .eq('id',b.id).eq('state','output_review').eq('hidden',false).single());
+        if(!job||!outputReviewReady(job))return response({error:'Output billing or media record requires review'},409);
+        // Verify the private object can be signed again. A signed URL is not
+        // distributed here and does not certify that its contents are safe.
+        const preview=checked(await db.storage.from('studio-private').createSignedUrl(job.private_path,30));
+        if(!preview?.signedUrl)return response({error:'Output preview unavailable'},409);
+        // Bind the write to the exact evidence just verified, not merely the
+        // stage. A concurrent billing or media change must invalidate approval.
+        let approval=db.from('studio_jobs').update({state:'ready'}).eq('id',job.id).eq('state','output_review')
+          .eq('hidden',false).eq('kind',job.kind).eq('private_path',job.private_path)
+          .eq('provider_request',job.provider_request).eq('reserved_usd_micro',job.reserved_usd_micro)
+          .eq('billed_usd_micro',job.billed_usd_micro);
+        if(job.kind==='animation')approval=approval.eq('reference_path',job.reference_path);
+        checked(await approval.select('id').single());
+      }
       else {
-        const next=b.stage==='review'?'queued':b.stage==='output_review'?'ready':null;
+        const next=b.stage==='review'?'queued':null;
         if(!next)return response({error:'Invalid review stage'},400);
         checked(await db.from('studio_jobs').update({state:next}).eq('id',b.id).eq('state',b.stage).or('kind.neq.animation,reference_path.not.is.null').select('id').single());
       }
