@@ -466,6 +466,19 @@ function streets(g,s,world,lights,customStreet) {
     box(x,.47,z,.6,1,.6,GOLD)
     box(x,.7,z,.63,.3,.63,NAVY)
   }
+  // A low double rail makes the second canal crossing recognizable in
+  // both ordinary and cinematic modes. Match the shared edge fixtures.
+  for(const rail of world.quayFixtures||[]){
+    if(rail.kind!=='causeway-rail')continue
+    const {x,z,w,d,end,reflector}=rail
+    box(x,.91,z,w,.14,d*.8,0xb4c0c8)
+    box(x,.46,z,w,.10,d*.64,0x687a87)
+    for(const px of end?[x-w/2+.12,x+w/2-.12]:[x-w/2+.12]){
+      box(px,.5,z,.22,1,d,STEEL)
+      box(px,.09,z,.24,.18,d,0x52616d)
+    }
+    if(reflector)box(x,.91,z,.22,.12,d,0xf9b84f,17)
+  }
   }
 }
 // Paired sloped roofs. The two ridges rise in opposite directions and

@@ -15,6 +15,8 @@ jobs:
           - os: ubuntu-latest
             project: mobile-webkit
             browser: webkit
+            # Keep the Linux WebKit practice clock from competing with a second browser.
+            turf_workers: --workers=1
           - os: macos-15-intel
             project: mobile-webkit
             browser: webkit
@@ -28,7 +30,7 @@ jobs:
       - run: npm ci
       - run: node --test tests/spuddy-turf-engine.cjs
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npx playwright test tests/spuddy-turf.spec.js --project=${{ matrix.project }}
+      - run: npx playwright test tests/spuddy-turf.spec.js --project=${{ matrix.project }} ${{ matrix.turf_workers }}
       - run: npx playwright test tests/smoke.spec.js tests/dodger-style.spec.js --project=${{ matrix.project }} --grep 'mobile catalog shows regular|Crystal Command belongs|active catalog, guides'
       - uses: actions/upload-artifact@v4
         if: always()

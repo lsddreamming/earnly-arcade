@@ -30,6 +30,8 @@ for (const district of ['HB', 'DT']) {
   for (let i = 1; i <= 6; ++i) connect(district + '-' + i, district + '-' + (i%6 + 1));
 }
 connect('HB-5','DT-1',22);
+// Seawall Lookout to Market Square. Leave both original rings intact.
+connect('HB-4','DT-2',18);
 street('HB-foundry', [114,0], [114,360]);
 street('HB-dock', [0,180], [228,180], 18);
 street('HB-service', [0,90], [114,90]);
@@ -39,13 +41,14 @@ street('DT-market', [408,270], [636,270]);
 street('DT-central', [408,180], [636,180], 18);
 street('DT-plaza', [408,90], [636,90]);
 
-// Rectangles use their centre and full extents. The causeway is solid between
-// two canal reaches so collision and rendering agree without vertical layers.
+// Rectangles use their centre and full extents. The two solid causeways divide
+// three canal reaches so collision and rendering agree without vertical layers.
 const water = [
   { x:-432, z:0, w:800, d:2200 },
   { x:768, z:-435, w:1600, d:800 },
   { x:318, z:62, w:72, d:194 },
-  { x:318, z:320, w:72, d:238 },
+  { x:318, z:270, w:72, d:138 },
+  { x:318, z:410, w:72, d:58 },
   { x:234, z:407, w:96, d:58 },
 ];
 const buildings = [];
@@ -126,7 +129,11 @@ for(const road of roads){
   const yaw=Math.atan2(b[0]-a[0],b[1]-a[1])
   const L=hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(L/5)
   for(const side of [-1,1])for(let t=side===1?2:6;t<n;t+=8){
-    const k=(t+.5)*L/n, lateral=side*(width/2+1.1)
+    // Leave the inside corner at Skybridge clear for the turn back
+    // toward Seawall. Move both the visible posts and their colliders.
+    const k=(t+.5)*L/n
+    const setback=road.id==='DT-2/DT-3' && side===1 && L-k<20 ? 1.6 : 1.1
+    const lateral=side*(width/2+setback)
     const x=a[0]+sin(yaw)*k+cos(yaw)*lateral
     const z=a[1]+cos(yaw)*k-sin(yaw)*lateral
     const px=x-side*2*cos(yaw)
@@ -148,6 +155,12 @@ for(const z of [42,120,230,315])for(const dx of [-5,5])for(const dz of [-4,4]){
 }
 for(let k=0;k<20;k++){
   quayFixtures.push({kind:'bollard',x:bounds.minX+3,z:20*k,w:.63,d:.63})
+}
+// Seawall causeway railings sit at the edge of the canal water footprint.
+// Their physical bounds are already within the water barrier, so no new
+// invisible collisions are introduced on the 18 m asphalt or its shoulders.
+for (const z of [338.84,381.16]) for (let i=0;i<12;i++) {
+  quayFixtures.push({kind:'causeway-rail',x:285+i*6,z,w:6,d:.32,h:1.05,end:i===11,reflector:i%2===0});
 }
 export const world={nodes,roads,buildings,water,bounds,roadside,quayFixtures}
 
