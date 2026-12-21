@@ -117,6 +117,13 @@ export function createFallbackRenderer(canvas,world) {
     for(const o of visible){
       if(rivals.includes(o)){vehicle(o,rivals.indexOf(o));continue;}
       const at=local(o.x,o.z),w=o.w/2,d=o.d/2;
+      if(o.kind==='causeway-rail'){
+        box(at,w,d*.8,.84,.98,'#b4c0c8');
+        box(at,w,d*.64,.41,.51,'#687a87');
+        for(const x of o.end?[o.x-w+.12,o.x+w-.12]:[o.x-w+.12]) box(local(x,o.z),.11,d,0,1,'#607482');
+        if(o.reflector)box(at,.11,d,.85,.97,night?'#ffd16c':'#d7a54a');
+        continue;
+      }
       const h=o.h||({'crane-foot':14,bollard:1,'gate-foot':9}[o.kind]||7);
       box(at,w,d,0,h,o.color||'#7d8996','#8698a5');
       if(o.kind==='palm')box(at,2,2,h-1.6,h,'#207b5d');
