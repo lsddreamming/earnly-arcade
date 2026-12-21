@@ -11,6 +11,9 @@ const internalStudio = internalStudioRequested(process.env);
 const environment = nativeEnvironment(process.env.EARNLY_BACKEND_ENVIRONMENT);
 const studioPreview = studioNativePreviewRequested(process.env.EARNLY_STUDIO_PREVIEW,environment.name,process.env.EARNLY_ADMOB_TEST_MODE !== '0');
 
+if (process.env.EARNLY_REALMS_PREVIEW === '1' && (internalStudio || studioPreview || process.env.EARNLY_ALIEN_AR_PREVIEW === '1')) {
+  throw new Error('Build the Realms preview separately from Studio and Alien AR.');
+}
 const root = process.cwd();
 const outDir = path.join(root, 'www');
 const allowedExtensions = new Set([

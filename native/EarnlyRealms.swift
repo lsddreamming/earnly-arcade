@@ -16,7 +16,8 @@ public class EarnlyRealmsPlugin: CAPPlugin, CAPBridgedPlugin {
     }
     @objc func companion(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            guard Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil,
+            guard Bundle.main.object(forInfoDictionaryKey: "EarnlyRealmsPreview") as? Bool == true,
+                  Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil,
                   Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil,
                   ARWorldTrackingConfiguration.isSupported, let parent = self.bridge?.viewController,
                   parent.presentedViewController == nil else {
@@ -139,6 +140,7 @@ private final class RealmsCompanion: UIViewController {
             return
         }
         guard !busy, clock >= quietUntil, visualHistory.count >= 3, let latest = visualHistory.last,
+              let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
               clock - latest.0 < 1.8, latest.1 != "unclear", latest.1 != lastScene,
               visualHistory.suffix(3).allSatisfy({ $0.1 == latest.1 }) else { return }
         lastScene = latest.1
@@ -162,9 +164,19 @@ private final class RealmsCompanion: UIViewController {
     }
 
     func sampleView() {
-        guard sight.isSelected, !visualBusy, request != nil,
-              let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
-              let direction = view.window?.windowScene?.interfaceOrientation else { return }
+        guard active, sight.isSelected, request != nil else { return }
+        let turn = visualEpoch
+        func retry() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                if self?.visualEpoch == turn { self?.sampleView() }
+            }
+        }
+        guard !visualBusy, let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
+              let direction = view.window?.windowScene?.interfaceOrientation else {
+            visualHistory.removeAll()
+            retry()
+            return
+        }
         let orientation: CGImagePropertyOrientation
         switch direction {
         case .landscapeLeft: orientation = .up
@@ -196,7 +208,7 @@ private final class RealmsCompanion: UIViewController {
                     }
                 }
                 if let animal = pets.results?.compactMap({ $0.labels.first }).first(where: { $0.confidence >= 0.75 }) {
-                    cues = ["possible " + animal.identifier + " in view"]
+                    cues.append("possible " + animal.identifier + " in view")
                 }
             } catch { cues.removeAll() }
             let observation = cues.isEmpty ? "unclear" : cues.joined(separator: ", ")
@@ -210,6 +222,35 @@ private final class RealmsCompanion: UIViewController {
                 }
             }
         }
+    }
+
+    private func cameraContext(_ samples: [(TimeInterval, String)], now: TimeInterval) -> String {
+        guard sight.isSelected else { return "off" }
+        guard let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
+              let last = samples.last, now - last.0 < 2, last.1 != "unclear" else { return "unclear" }
+        // Never infer an action across an occlusion or a gap in tracking.
+        var recent = [(TimeInterval,String)]()
+        var previous = now
+        for item in samples.reversed() {
+            if item.1 == "unclear" || previous - item.0 > 2 { break }
+            recent.append(item)
+            previous = item.0
+        }
+        let frames = recent.reversed().map { $0.1 }
+        var evidence = frames.joined(separator: " then ")
+        // Only describe a change after two consecutive samples at each endpoint.
+        let hand = frames.map { label in
+            label.contains("thumb and index apart") ? 1 :
+            label.contains("thumb and index close together") ? -1 : 0
+        }
+        if hand.count >= 4 && frames.allSatisfy({ $0.contains("thumb and index") || $0.contains("hand visible") }) {
+            if hand.starts(with: [1,1]) && hand.suffix(2).elementsEqual([-1,-1]) {
+                evidence += ". Observed fingers moving together."
+            } else if hand.starts(with: [-1,-1]) && hand.suffix(2).elementsEqual([1,1]) {
+                evidence += ". Observed fingers moving apart."
+            }
+        }
+        return evidence
     }
 
     func reply(_ message: String) {
@@ -234,8 +275,7 @@ private final class RealmsCompanion: UIViewController {
             conversation = session
             let now = ProcessInfo.processInfo.systemUptime
             let recent = visualHistory.filter { now - $0.0 < 5 }
-            let usable = now - (recent.last?.0 ?? -100) < 2 && recent.last?.1 != "unclear"
-            let context = !sight.isSelected ? "off" : usable ? recent.map { $0.1 }.joined(separator: " then ") : "unclear"
+            let context = cameraContext(recent, now: now)
             let posture = busy ? "moving" : (seated ? "seated" : "standing")
             let prompt = "Camera observations: " + context + ". Avatar is " + posture + ". User says: " + message
             hint.text = "Mira is thinking on this iPhone…"
@@ -351,19 +391,24 @@ private final class RealmsCompanion: UIViewController {
             stack.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -8),
             row.heightAnchor.constraint(equalToConstant: 46)
         ])
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupted), name: UIApplication.willResignActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(exitPreview), name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         active = true
-        NotificationCenter.default.addObserver(self, selector: #selector(interrupted), name: UIApplication.willResignActiveNotification, object: nil)
         startTracking()
     }
 
     @objc func interrupted() {
         stopRoam()
+        // Permission prompts can temporarily resign active before capture begins.
         if automatic && (request != nil || talk.isEnabled || responseTask != nil) { disableHands() }
+        if request != nil { stopListening() }
+        if responseTask != nil { clearChat() }
+        voice.stopSpeaking(at: .immediate)
+        visualHistory.removeAll()
     }
 
     let roam = UIButton(type: .system)
@@ -656,6 +701,15 @@ private final class RealmsCompanion: UIViewController {
         }
     }
 
+    private func usableFloor(_ plane: ARPlaneAnchor, drop: Float) -> Bool {
+        guard plane.alignment == .horizontal else { return false }
+        switch plane.classification {
+        case .floor: return true
+        case .none(_): return drop > 0.55 && min(plane.extent.x, plane.extent.z) >= 0.65
+        default: return false
+        }
+    }
+
     @objc func place(_ tap: UITapGestureRecognizer) {
         guard scanner == nil, talk.isEnabled, request == nil, !busy, let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState else {
             hint.text = "Wait for tracking or movement to finish."
@@ -668,7 +722,7 @@ private final class RealmsCompanion: UIViewController {
         let p = result.worldTransform.columns.3, cam = frame.camera.transform.columns.3
         if floorY == nil {
             guard let plane = result.anchor as? ARPlaneAnchor,
-                  plane.classification == .floor || (plane.classification == .none && cam.y - p.y > 0.55) else {
+                  usableFloor(plane, drop: cam.y - p.y) else {
                 hint.text = "Aim down at open floor and slowly scan again."
                 return
             }
@@ -793,7 +847,7 @@ private final class RealmsCompanion: UIViewController {
 
     @objc func listen() {
         if request != nil { finish(); return }
-        if automatic && (voice.isSpeaking || responseTask != nil) { return }
+        if voice.isSpeaking || responseTask != nil { return }
         guard floorY != nil else { hint.text = "Place Mira on the floor first."; return }
         guard recognizer?.supportsOnDeviceRecognition == true else {
             hint.text = "On-device English speech recognition is unavailable."
@@ -814,7 +868,9 @@ private final class RealmsCompanion: UIViewController {
                     DispatchQueue.main.async {
                         guard let self = self, self.active, self.generation == token else { return }
                         self.talk.isEnabled = true
-                        if ok { if !self.automatic { self.startListening() } }
+                        if ok {
+                            if !self.automatic && UIApplication.shared.applicationState == .active { self.startListening() }
+                        }
                         else { self.disableHands(); self.hint.text = "Enable Microphone in Settings to talk." }
                     }
                 }

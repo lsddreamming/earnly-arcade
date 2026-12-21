@@ -1,0 +1,48 @@
+// Local device preparation only. No signing, archiving, distribution or uploads.
+// Run from a dedicated clean checkout after npm ci: node scripts/realms-ios-preview.mjs
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {existsSync,readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+export function checkPreview(directory='ios/App/App') {
+  const read = file => readFileSync(resolve(directory,file),'utf8');
+  const plist = read('Info.plist');
+  for (const key of ['NSCameraUsageDescription','NSMicrophoneUsageDescription','NSSpeechRecognitionUsageDescription']) {
+    assert.equal(plist.split('<key>'+key+'</key>').length,2,'Missing or duplicate '+key);
+    assert.match(plist,new RegExp('<key>'+key+'</key>\\s*<string>[^<]*(Mira|Realms)'));
+  }
+  assert.match(plist,/<key>EarnlyRealmsPreview<\/key>\s*<true\s*\/>/);
+  assert.match(plist,/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\s*\/>/);
+  const home = read('public/index.html');
+  assert.equal(home.split('src="realms-preview.js"').length,2);
+  assert.doesNotMatch(home,/studioNativeSandboxPreview|alienARPreviewEntry/);
+  assert.match(read('public/realms-preview.js'),/EarnlyRealms\.companion\(\)/);
+  assert.match(read('SceneDelegate.swift'),/= EarnlyBridgeViewController\(\)/);
+  const source = read('AppDelegate.swift');
+  assert.equal(source.split('registerPluginInstance(EarnlyRealmsPlugin())').length,2);
+  assert.doesNotMatch(source,/EarnlyStudioInternalViewController/);
+  for (const feature of ['RoomCaptureSession(arSession:', 'LanguageModelSession(instructions:',
+    'session.respond(to:', 'req.requiresOnDeviceRecognition = true', 'cameraContext(', 'func wander(']) {
+    assert.ok(source.includes(feature),'Missing '+feature);
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  assert.equal(process.platform,'darwin','Requires macOS with Xcode and iOS 26 SDK');
+  const env = {...process.env,EARNLY_REALMS_PREVIEW:'1',EARNLY_ADMOB_TEST_MODE:'1'};
+  for (const key of ['EARNLY_STUDIO_PREVIEW','EARNLY_STUDIO_INTERNAL_TESTFLIGHT','EARNLY_ALIEN_AR_PREVIEW']) {
+    assert.ok(!env[key] || env[key]==='0','Conflicting preview: '+key);
+  }
+  const sdk = execFileSync('xcrun',['--sdk','iphoneos','--show-sdk-version'],{encoding:'utf8'}).trim();
+  assert.ok(Number.parseInt(sdk,10)>=26,'Need iOS 26 SDK for FoundationModels');
+  const run = (program,args) => execFileSync(program,args,{env,stdio:'inherit'});
+  run('xcodebuild',['-version']);
+  run('npm',['run',existsSync('ios/App/App.xcodeproj')?'native:ios:sync':'native:ios:generate']);
+  checkPreview();
+  run('plutil',['-lint','ios/App/App/Info.plist']);
+  run('xcodebuild',['-project','ios/App/App.xcodeproj','-scheme','App','-configuration','Debug',
+    '-sdk','iphoneos','-destination','generic/platform=iOS','CODE_SIGNING_ALLOWED=NO','build']);
+  console.log('Unsigned preview built. Physical iPhone checks remain required.');
+}
