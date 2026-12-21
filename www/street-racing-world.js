@@ -129,10 +129,12 @@ for(const road of roads){
   const yaw=Math.atan2(b[0]-a[0],b[1]-a[1])
   const L=hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(L/5)
   for(const side of [-1,1])for(let t=side===1?2:6;t<n;t+=8){
-    // Leave the inside corner at Skybridge clear for the turn back
-    // toward Seawall. Move both the visible posts and their colliders.
+    // Leave both inside approaches at Skybridge clear for the return
+    // toward Seawall or Neon Avenue. Visuals and collisions share positions.
     const k=(t+.5)*L/n
-    const setback=road.id==='DT-2/DT-3' && side===1 && L-k<20 ? 1.6 : 1.1
+    const inside=side===1 && ((road.id==='DT-2/DT-3' && L-k<20) ||
+      (road.id==='DT-3/DT-4' && k<20))
+    const setback=inside ? 1.6 : 1.1
     const lateral=side*(width/2+setback)
     const x=a[0]+sin(yaw)*k+cos(yaw)*lateral
     const z=a[1]+cos(yaw)*k-sin(yaw)*lateral
