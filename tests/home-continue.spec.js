@@ -137,7 +137,14 @@ for (const prefix of ['/', '/www/']) {
     await expect(page).toHaveURL(new RegExp(prefix.replaceAll('/','\\/')+'street-racing\\.html$'));
     await expect(page.locator('#menu'), 'Driving view must initialize; inspect loading status on failure').toBeVisible({timeout:45000});
     await expect(page.locator('#graphics-status')).toContainText(/WebGL graphics enabled|Software graphics|Compatibility view/);
-    await expect(page.locator('#session-disclaimer')).toContainText('session TEST SC only');
+    await expect(page.locator('#career-save-status')).toContainText('Saving is off');
+    await expect(page.locator('#quick-mission')).toHaveText('Start first mission');
+    await expect(page.locator('#contract-MIS-HB-02')).toBeHidden();
+    await expect(page.locator('#settings')).toBeHidden();
+    await page.locator('#mission-list summary').click();
+    await expect(page.locator('#contract-MIS-HB-02')).toBeDisabled();
+    await page.locator('#mission-list summary').click();
+    await expect(page.locator('#resume')).toHaveText('Just drive');
     expect(await page.evaluate(()=>localStorage.getItem('earnly-street-racing:early-access:local-career:v1'))).toBeNull();
     await page.locator('#resume').click();
     await expect(page.locator('#hud')).toBeVisible();
@@ -157,6 +164,7 @@ for (const prefix of ['/', '/www/']) {
     await expect(page.locator('#menu')).toBeVisible();
     expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('arcadeRecentGames'))[0])).toBe('earnlyStreetRacing');
     expect(external).toEqual([]);
+    await expect(page.locator('#resume')).toHaveText('Resume');
     await page.locator('#quit-game').click();
     await expect(page).toHaveURL(new RegExp(prefix.replaceAll('/','\\/')+'games\\.html$'));
   });
@@ -189,4 +197,27 @@ test('Street Racing plays in the explicitly labeled compatibility view when WebG
   await expect(page.locator('#menu')).toBeVisible();
   await page.locator('#quit-game').click();
   await expect(page).toHaveURL(/games\.html$/);
+});
+
+test('Street Racing first mission works in one tap on a narrow phone',async ({page})=>{
+  test.setTimeout(60000);
+  await page.setViewportSize({width:375,height:667});
+  await page.goto('/street-racing.html');
+  const menu=page.locator('#menu');
+  await expect(menu).toBeVisible({timeout:45000});
+  await expect(page.locator('#quick-mission')).toBeInViewport({ratio:1});
+  await expect(page.locator('#resume')).toBeInViewport({ratio:1});
+  expect(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.locator('#quick-mission').click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#task-label')).toContainText('First mission');
+  await expect(page.locator('#target')).toHaveText('Crane Row');
+  await page.locator('#pause').click();
+  await expect(page.locator('#brief')).toContainText('gold ring');
+  await expect(page.locator('#quick-mission')).toBeHidden();
+  await page.locator('#drive-options summary').click();
+  await expect(page.locator('#settings')).toBeVisible();
+  await page.locator('#resume').click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#target')).toHaveText('Crane Row');
 });
