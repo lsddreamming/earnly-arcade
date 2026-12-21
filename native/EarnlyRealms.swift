@@ -11,8 +11,26 @@ import UIKit
 public class EarnlyRealmsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "EarnlyRealmsPlugin"
     public let jsName = "EarnlyRealms"
-    public let pluginMethods: [CAPPluginMethod] = ["removeSeat", "identify", "scanRoom", "open", "frame", "place", "saveMap", "close"].compactMap {
+    public let pluginMethods: [CAPPluginMethod] = ["companion", "removeSeat", "identify", "scanRoom", "open", "frame", "place", "saveMap", "close"].compactMap {
         CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)
+    }
+    @objc func companion(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil,
+                  Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil,
+                  ARWorldTrackingConfiguration.isSupported, let parent = self.bridge?.viewController,
+                  parent.presentedViewController == nil, self.cameraView == nil else {
+                call.reject("Realms preview unavailable."); return
+            }
+            AVCaptureDevice.requestAccess(for: .video) { allowed in
+                DispatchQueue.main.async {
+                    guard allowed, parent.presentedViewController == nil else { call.reject("Check camera access in Settings."); return }
+                    let vc = RealmsCompanion()
+                    vc.modalPresentationStyle = .fullScreen
+                    parent.present(vc, animated: true) { call.resolve() }
+                }
+            }
+        }
     }
     private var cameraView: ARSCNView?
     private var placement: ARAnchor?
@@ -337,4 +355,314 @@ private final class RealmsRecognitionController: UIViewController, RoomCaptureSe
         DispatchQueue.main.async {self.items=result;self.summary.text=result.keys.sorted().map{"\(result[$0] ?? 0) \($0)"}.joined(separator:" · ")}
     }
     @objc private func endScan(){capture.captureSession.stop();dismiss(animated:true){self.finished?(self.items)}}
+}
+
+import SceneKit
+import Speech
+
+private final class RealmsCompanion: UIViewController {
+    let ar = ARSCNView()
+    let avatar = SCNNode(), hips = SCNNode(), torso = SCNNode()
+    var thighs = [SCNNode](), knees = [SCNNode](), arms = [SCNNode]()
+    let hint = UILabel(), mode = UISegmentedControl(items: ["Walk", "Sofa"])
+    let personality = UISegmentedControl(items: ["Calm", "Playful", "Curious"])
+    let voice = AVSpeechSynthesizer()
+    var floorY: Float?
+    var busy = false, seated = false
+    let talk = UIButton(type: .system)
+    let engine = AVAudioEngine()
+    let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    var task: SFSpeechRecognitionTask?
+    var request: SFSpeechAudioBufferRecognitionRequest?
+    var transcript = ""
+    var generation = 0
+    var active = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        ar.frame = view.bounds
+        ar.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(ar)
+        ar.scene = SCNScene()
+        ar.scene.rootNode.addChildNode(avatar)
+        avatar.isHidden = true
+        buildBody()
+        ar.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(place(_:))))
+        hint.text = "Slowly scan the floor, then tap it to meet Mira."
+        hint.numberOfLines = 4
+        hint.textAlignment = .center
+        hint.textColor = .white
+        hint.backgroundColor = UIColor.black.withAlphaComponent(0.7)
+        for control in [mode, personality] {
+            control.selectedSegmentIndex = 0
+            control.backgroundColor = .systemGray5
+        }
+        mode.addTarget(self, action: #selector(instruct), for: .valueChanged)
+        talk.setTitle("Talk to Mira", for: .normal)
+        talk.addTarget(self, action: #selector(listen), for: .touchUpInside)
+        let close = UIButton(type: .system)
+        close.setTitle("Close", for: .normal)
+        close.addTarget(self, action: #selector(exitPreview), for: .touchUpInside)
+        let row = UIStackView(arrangedSubviews: [talk, close])
+        row.distribution = .fillEqually
+        row.backgroundColor = .systemBackground
+        let stack = UIStackView(arrangedSubviews: [hint, personality, mode, row])
+        stack.axis = .vertical
+        stack.spacing = 8
+        view.addSubview(stack)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        let guide = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -16),
+            stack.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -8),
+            row.heightAnchor.constraint(equalToConstant: 46)
+        ])
+        NotificationCenter.default.addObserver(self, selector: #selector(exitPreview), name: UIApplication.didEnterBackgroundNotification, object: nil)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        active = true
+        let config = ARWorldTrackingConfiguration()
+        config.planeDetection = [.horizontal]
+        ar.session.run(config)
+    }
+
+    @objc func exitPreview() {
+        active = false
+        stopListening()
+        voice.stopSpeaking(at: .immediate)
+        ar.session.pause()
+        dismiss(animated: true)
+    }
+
+    func buildBody() {
+        func shape(_ parent: SCNNode, _ x: Float, _ y: Float, _ z: Float, _ w: Float, _ h: Float, _ d: Float) {
+            let mesh = SCNSphere(radius: 1)
+            mesh.segmentCount = 24
+            let m = SCNMaterial()
+            m.lightingModel = .constant
+            m.diffuse.contents = UIColor(red: 0.05, green: 0.53, blue: 1, alpha: 1)
+            m.transparency = 0.64
+            m.shaderModifiers = [.surface: """
+            float rim = pow(1.0 - abs(dot(normalize(_surface.normal), normalize(_surface.view))), 2.0);
+            _surface.diffuse.rgb += float3(0.42,0.55,0.6) * rim;
+            """]
+            mesh.materials = [m]
+            let node = SCNNode(geometry: mesh)
+            node.scale = SCNVector3(w,h,d)
+            node.position = SCNVector3(x,y,z)
+            parent.addChildNode(node)
+        }
+        avatar.addChildNode(hips)
+        hips.addChildNode(torso)
+        shape(hips,0,0,0,0.175,0.127,0.115)
+        shape(torso,0,0.19,0,0.135,0.23,0.1)
+        shape(torso,0,0.37,0,0.184,0.185,0.115)
+        shape(torso,0,0.55,0,0.057,0.106,0.06)
+        shape(torso,0,0.695,0.01,0.101,0.142,0.11)
+        shape(torso,0,0.715,-0.055,0.115,0.15,0.094)
+        shape(torso,0,0.575,-0.124,0.07,0.174,0.057)
+        for side: Float in [-1,1] {
+            let thigh = SCNNode(), knee = SCNNode(), arm = SCNNode()
+            hips.addChildNode(thigh)
+            thigh.position.x = side * 0.087
+            thigh.addChildNode(knee)
+            knee.position.y = -0.415
+            torso.addChildNode(arm)
+            arm.position = SCNVector3(side * 0.19,0.454,0)
+            arm.eulerAngles.z = side * 0.085
+            shape(thigh,0,-0.18,0,0.083,0.257,0.09)
+            shape(knee,0,-0.19,0,0.056,0.235,0.061)
+            shape(knee,0,-0.413,0.052,0.054,0.042,0.122)
+            shape(arm,0,-0.134,0,0.057,0.192,0.061)
+            shape(arm,0,-0.412,0.02,0.043,0.175,0.045)
+            shape(arm,0,-0.596,0.038,0.04,0.079,0.03)
+            thighs.append(thigh); knees.append(knee); arms.append(arm)
+        }
+        let inhale = SCNAction.scale(by: 1.012, duration: 2)
+        torso.runAction(.repeatForever(.sequence([inhale, inhale.reversed()])))
+    }
+
+    @objc func instruct() {
+        hint.text = mode.selectedSegmentIndex == 1 ? "Face the sofa and tap near the front of a cushion." : "Tap a clear spot on the same floor."
+    }
+
+    func pose(_ sit: Float, _ stride: Float) {
+        for i in 0...1 {
+            let swing = i == 0 ? stride : -stride
+            thighs[i].eulerAngles.x = -1.57 * sit + swing
+            knees[i].eulerAngles.x = 1.57 * sit + max(0,swing) * 0.52
+            arms[i].eulerAngles.x = -0.64 * sit - swing * 0.75
+        }
+    }
+
+    @objc func place(_ tap: UITapGestureRecognizer) {
+        guard !busy, let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState else {
+            hint.text = "Wait for tracking or movement to finish."
+            return
+        }
+        let sit = mode.selectedSegmentIndex == 1
+        guard !sit || floorY != nil else { hint.text = "Choose Walk and tap the floor first."; return }
+        guard let query = ar.raycastQuery(from: tap.location(in: ar), allowing: sit ? .estimatedPlane : .existingPlaneGeometry, alignment: .horizontal),
+              let result = ar.session.raycast(query).first else { hint.text = "Scan the surface from another angle and tap again."; return }
+        let p = result.worldTransform.columns.3, cam = frame.camera.transform.columns.3
+        let ground = floorY ?? p.y
+        let height = p.y - ground
+        guard sit ? (0.28...0.65).contains(height) : abs(height) < 0.15 else {
+            hint.text = "Check the surface height. Try scanning closer."
+            return
+        }
+        let yaw = atan2(cam.x - p.x, cam.z - p.z)
+        let target = SCNVector3(p.x,ground,p.z)
+        if floorY == nil {
+            floorY = ground
+            avatar.position = target
+            avatar.eulerAngles.y = yaw
+            hips.position.y = 0.87
+            avatar.isHidden = false
+            say("Hi, I'm Mira. Where should I walk?")
+            return
+        }
+        let dx = p.x - avatar.position.x, dz = p.z - avatar.position.z
+        let distance = hypot(dx,dz)
+        let duration = Double(max(0.1,distance / 0.95))
+        let startHeight = hips.position.y
+        let wasSitting = seated
+        busy = true
+        let stand = SCNAction.customAction(duration: wasSitting ? 0.55 : 0.01) { [weak self] _, t in
+            let f = wasSitting ? max(0,1 - Float(t)/0.55) : 0
+            self?.hips.position.y = 0.87 + f * (startHeight - 0.87)
+            self?.pose(f,0)
+        }
+        let steps = SCNAction.customAction(duration: duration) { [weak self] _, t in
+            let phase = Float(t) * 6.3
+            self?.pose(0, min(0.48,distance) * sin(phase))
+            self?.hips.position.y = 0.87 + 0.023 * abs(sin(phase))
+        }
+        let settle = SCNAction.customAction(duration: 0.65) { [weak self] _, t in
+            let f = sit ? min(1,Float(t)/0.65) : 0
+            self?.hips.position.y = 0.87 + f * (height + 0.095 - 0.87)
+            self?.pose(f,0)
+        }
+        avatar.runAction(.sequence([stand,
+            .rotateTo(x: 0,y: CGFloat(atan2(dx,dz)),z: 0,duration: 0.3,usesShortestUnitArc: true),
+            .group([.move(to: target,duration: duration),steps]),
+            .rotateTo(x: 0,y: CGFloat(yaw),z: 0,duration: 0.35,usesShortestUnitArc: true),settle])) { [weak self] in
+            DispatchQueue.main.async {
+                guard let self = self, self.active else { return }
+                self.busy = false
+                self.seated = sit
+                self.pose(sit ? 1 : 0,0)
+                if sit && self.request == nil { self.say("I'm settled in. What are we watching?") }
+                else { self.instruct() }
+            }
+        }
+    }
+
+    func say(_ line: String) {
+        hint.text = "Mira • " + line
+        voice.stopSpeaking(at: .immediate)
+        let speech = AVSpeechUtterance(string: line)
+        speech.voice = AVSpeechSynthesisVoice(language: "en-US")
+        speech.rate = personality.selectedSegmentIndex == 0 ? 0.45 : 0.51
+        voice.speak(speech)
+    }
+
+    @objc func listen() {
+        if request != nil { finish(); return }
+        guard floorY != nil else { hint.text = "Place Mira on the floor first."; return }
+        guard recognizer?.supportsOnDeviceRecognition == true else {
+            hint.text = "On-device English speech recognition is unavailable."
+            return
+        }
+        talk.isEnabled = false
+        SFSpeechRecognizer.requestAuthorization { [weak self] status in
+            DispatchQueue.main.async {
+                guard let self = self, self.active else { return }
+                guard status == .authorized else {
+                    self.hint.text = "Enable Speech Recognition in Settings to talk."
+                    self.talk.isEnabled = true
+                    return
+                }
+                AVAudioSession.sharedInstance().requestRecordPermission { [weak self] ok in
+                    DispatchQueue.main.async {
+                        guard let self = self, self.active else { return }
+                        self.talk.isEnabled = true
+                        if ok { self.startListening() }
+                        else { self.hint.text = "Enable Microphone in Settings to talk." }
+                    }
+                }
+            }
+        }
+    }
+
+    func startListening() {
+        voice.stopSpeaking(at: .immediate)
+        let audio = AVAudioSession.sharedInstance()
+        do {
+            try audio.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+            try audio.setActive(true)
+            let input = engine.inputNode
+            let format = input.outputFormat(forBus: 0)
+            guard format.sampleRate > 0, format.channelCount > 0 else { throw NSError(domain: "Realms", code: 1) }
+            let req = SFSpeechAudioBufferRecognitionRequest()
+            req.requiresOnDeviceRecognition = true
+            req.shouldReportPartialResults = true
+            transcript = ""
+            request = req
+            input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in req.append(buffer) }
+            try engine.start()
+            let id = generation
+            task = recognizer?.recognitionTask(with: req) { [weak self] result, error in
+                DispatchQueue.main.async {
+                    guard let self = self, self.generation == id else { return }
+                    if let result = result {
+                        self.transcript = result.bestTranscription.formattedString
+                        self.hint.text = self.transcript
+                    }
+                    if error != nil || result?.isFinal == true { self.finish() }
+                }
+            }
+            hint.text = "Listening for up to 10 seconds…"
+            talk.setTitle("Done", for: .normal)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+                if self?.generation == id { self?.finish() }
+            }
+        } catch {
+            stopListening()
+            hint.text = "Microphone unavailable. Try again."
+        }
+    }
+
+    func stopListening() {
+        generation += 1
+        if request != nil {
+            engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+            request?.endAudio()
+            request = nil
+        }
+        task?.cancel()
+        task = nil
+        talk.setTitle("Talk to Mira", for: .normal)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    func finish() {
+        let words = transcript.lowercased()
+        stopListening()
+        transcript = ""
+        guard !words.isEmpty else { hint.text = "I missed that. Tap Talk to retry."; return }
+        if words.contains("sit") || words.contains("walk") {
+            mode.selectedSegmentIndex = words.contains("sit") ? 1 : 0
+            say(mode.selectedSegmentIndex == 1 ? "Tap a cushion for me." : "Tap where you want me to walk.")
+        } else if words.contains("name") { say("I'm Mira, your virtual companion.") }
+        else if words.contains("movie") || words.contains("tv") {
+            say(["Let's relax. What did you pick?", "I'll bring the imaginary popcorn!", "What's the movie about?"][personality.selectedSegmentIndex])
+        } else {
+            say(["I'm here. How was your day?", "Hey! Ready for a living room adventure?", "What's something interesting that happened today?"][personality.selectedSegmentIndex])
+        }
+    }
 }
