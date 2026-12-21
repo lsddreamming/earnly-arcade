@@ -482,7 +482,9 @@ private final class RealmsCompanion: UIViewController {
             m.diffuse.contents = UIColor(red: 0.05, green: 0.53, blue: 1, alpha: 1)
             m.transparency = 0.64
             m.shaderModifiers = [.surface: """
-            float rim = pow(1.0 - abs(dot(normalize(_surface.normal), normalize(_surface.view))), 2.0);
+            float3 n = normalize(_surface.normal);
+            float rim = pow(max(0.0,1.0 - abs(dot(n, normalize(_surface.view)))), 2.0);
+            _surface.diffuse.rgb *= 0.62 + 0.43 * max(0.0,dot(n,normalize(float3(-0.45,0.75,0.55))));
             _surface.diffuse.rgb += float3(0.42,0.55,0.6) * rim;
             """]
             mesh.materials = [m]
@@ -524,10 +526,78 @@ private final class RealmsCompanion: UIViewController {
         torso.addChildNode(headPivot)
         headPivot.position.y = 0.56
         shape(torso,0,0.55,0,0.057,0.106,0.06)
-        shape(headPivot,0,0.135,0.01,0.101,0.142,0.11)
-        shape(headPivot,0,0.155,-0.055,0.115,0.15,0.094)
-        shape(headPivot,0,0.015,-0.124,0.07,0.174,0.057)
+        // Sculpt the front hemisphere in meters. Use the same profile for facial details.
+        func surface(_ x: Float, _ y: Float) -> Float {
+            let v = (y - 0.145) / 0.122
+            let width: Float = 0.085 * (1 + min(0,v) * 0.22)
+            let radius = sqrt(max(0,1 - v*v - x*x/(width*width)))
+            func bump(_ u: Float, _ h: Float, _ w: Float, _ d: Float) -> Float {
+                let dx = (abs(x)-u)/w, dy = (y-h)/d
+                return exp(-dx*dx-dy*dy)
+            }
+            let nose = 0.014 * bump(0,0.128,0.009,0.028) + 0.012 * bump(0,0.112,0.012,0.009)
+            let cheek = 0.006 * bump(0.041,0.119,0.022,0.017)
+            let mouth = 0.009 * bump(0,0.084,0.034,0.024)
+            let socket = 0.006 * bump(0.032,0.146,0.019,0.01)
+            return 0.012 + 0.099 * radius + Float(nose + cheek + mouth - socket)
+        }
+        var facePoints = [SCNVector3](), faceNormals = [SCNVector3](), triangles = [Int32]()
+        for row in 0...64 {
+            let v = Float(row)/32 - 1
+            let y = 0.145 + 0.122*v
+            for col in 0...64 {
+                let a = Float(col-32) * .pi / 64
+                let x = sin(a) * sqrt(max(0,1-v*v)) * 0.085 * (1 + min(0,v)*0.22)
+                facePoints.append(SCNVector3(x,y,surface(x,y)))
+                let dx = surface(x-0.001,y)-surface(x+0.001,y)
+                let dy = surface(x,y-0.001)-surface(x,y+0.001)
+                let normal = simd_normalize(SIMD3<Float>(dx,dy,0.002))
+                faceNormals.append(SCNVector3(normal.x,normal.y,normal.z))
+                if row > 0 && col > 0 {
+                    let k = Int32(row*65+col)
+                    triangles += [k-66,k-65,k-1,k-65,k,k-1]
+                }
+            }
+        }
+        let face = SCNGeometry(sources: [SCNGeometrySource(vertices: facePoints),SCNGeometrySource(normals: faceNormals)],
+                               elements: [SCNGeometryElement(indices: triangles,primitiveType: .triangles)])
+        face.materials = body.materials
+        headPivot.addChildNode(SCNNode(geometry: face))
+        let deep = UIColor(red: 0.02,green: 0.14,blue: 0.42,alpha: 1)
+        let ice = UIColor(red: 0.45,green: 0.94,blue: 1,alpha: 1)
+        func detail(_ x: Float, _ y: Float, _ w: Float, _ h: Float, _ color: UIColor) -> SCNNode {
+            shape(headPivot,x,y,surface(x,y)+0.002,w,h,0.003)
+            let node = headPivot.childNodes.last!
+            node.geometry?.firstMaterial?.diffuse.contents = color
+            node.geometry?.firstMaterial?.shaderModifiers = nil
+            node.geometry?.firstMaterial?.transparency = 0.88
+            return node
+        }
+        shape(headPivot,0,0.157,-0.032,0.099,0.133,0.095)
+        shape(headPivot,0,0.054,-0.092,0.107,0.166,0.052)
+        shape(headPivot,-0.037,0.241,0.042,0.068,0.042,0.055)
+        headPivot.childNodes.last?.eulerAngles.z = 0.38
+        for index in -6...6 {
+            let u = Float(index)/6
+            _ = detail(0.021*u,0.084+0.005*u*u,0.0025,0.0018,deep)
+        }
         for side: Float in [-1,1] {
+            let eye = detail(side*0.031,0.146,0.013,0.005,ice)
+            eye.eulerAngles.y = side*0.41
+            let iris = detail(side*0.031,0.146,0.0048,0.005,deep)
+            iris.position.z += 0.003
+            for node in [eye,iris] {
+                let blink = SCNAction.customAction(duration: 0.19) { part,t in
+                    part.scale.y = 0.005 * abs(cos(Float(t)*Float.pi/0.19))
+                }
+                node.runAction(.repeatForever(.sequence([.wait(duration: 4.1),blink])))
+            }
+            let brow = detail(side*0.032,0.164,0.017,0.0024,deep)
+            brow.eulerAngles.y = side*0.46
+            brow.eulerAngles.z = -side*0.14
+            shape(headPivot,side*0.087,0.131,0.009,0.023,0.111,0.06)
+            shape(headPivot,side*0.091,0.008,-0.033,0.032,0.116,0.049)
+            headPivot.childNodes.last?.eulerAngles.z = side*0.12
             let thigh = SCNNode(), knee = SCNNode(), arm = SCNNode()
             hips.addChildNode(thigh)
             thigh.position.x = side * 0.087
@@ -548,7 +618,13 @@ private final class RealmsCompanion: UIViewController {
             shape(ankle,0,0,0.052,0.054,0.042,0.122)
             shape(arm,0,-0.134,0,0.057,0.192,0.061)
             shape(elbow,0,-0.132,0.02,0.043,0.175,0.045)
-            shape(elbow,0,-0.316,0.038,0.04,0.079,0.03)
+            shape(elbow,0,-0.304,0.032,0.023,0.053,0.039)
+            shape(elbow,-side*0.016,-0.328,0.066,0.011,0.035,0.012)
+            for finger in 0..<4 {
+                let length: Float = [0.031,0.038,0.04,0.036][finger]
+                shape(elbow,-side*0.006,-0.338-length,0.006+0.017*Float(finger),0.009,length,0.009)
+                elbow.childNodes.last?.eulerAngles.z = -side*0.18
+            }
             thighs.append(thigh); knees.append(knee); arms.append(arm)
         }
         let inhale = SCNAction.scale(by: 1.012, duration: 2)
