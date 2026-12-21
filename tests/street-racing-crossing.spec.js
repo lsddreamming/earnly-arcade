@@ -4,7 +4,7 @@ test.use({serviceWorkers:'block',storageState:{cookies:[],origins:[]}});
 // The two helpers below are injected only into the localhost practice module.
 // No hooks or recorded poses are included in the deployed game.
 // Paste into the isolated practice page's module. Keep the entire loop synchronous.
-function driveLoop(mobile, sample) {
+function driveLoop(mobile, sample, skybridge) {
   if (menu.open || stopped || careerMode || careerStorage || game.workshop || game.state.mission)
     throw Error('Expected unpaused free practice');
   const road = world.roads.find(r => r.id === 'HB-4/DT-2');
@@ -44,7 +44,9 @@ function driveLoop(mobile, sample) {
   }
 
   const crossings = [];
-  const route = ['HB-2','HB-3','HB-4','DT-2','DT-1','HB-5','HB-2','HB-5','DT-1','DT-2','HB-4','HB-3','HB-2'];
+  const route = skybridge
+    ? ['HB-2','HB-5','DT-1','DT-2','DT-3','HB-4']
+    : ['HB-2','HB-3','HB-4','DT-2','DT-1','HB-5','HB-2','HB-5','DT-1','DT-2','HB-4','HB-3','HB-2'];
   let prev;
   press(false, false, 0);
   try {
@@ -72,6 +74,16 @@ function driveLoop(mobile, sample) {
           const step = game.step(1 / 120, input);
           ticks++;
           if (step.collision || step.offroad) throw Error('Collision or off-road on approach to ' + id);
+          // ESR-DRIVE-003. Westbound from Skybridge, capture the last clear
+          // tick before the original palm impact, then the exit past the lamp.
+          if (prev === 'DT-3' && id === 'HB-4' && samples < 2) {
+            const target = samples ? 615 : 624.25;
+            if (step.x > target) continue;
+            if (target - step.x > .25 || Math.abs(step.z - 351.5) > .5 || Math.sin(step.heading) > -.95)
+              throw Error('Missed westbound turn at Skybridge');
+            sample(samples ? 'skybridge-exit' : 'skybridge-last-clear');
+            samples++;
+          }
           if (!crossing || samples === 2) continue;
           const target = samples ? 318 : east ? 255 : 381;
           if (east ? step.x < target : step.x > target) continue;
@@ -87,11 +99,15 @@ function driveLoop(mobile, sample) {
   } finally {
     press(false, false, 0);
   }
+  if (skybridge) {
+    const {carId,x,z,speed,district} = game.state;
+    return {carId,ticks,events,finish:{x,z,speed,district}};
+  }
   if (crossings.length !== 2) throw Error('Expected both crossings');
   return {crossings, ticks, events};
 }
 
-function runCrossing({mobile, forced}) {
+function runCrossing({mobile, forced, skybridge}) {
   const frames = [];
   function checkMode() {
     if (stopped || compatibilityMode !== forced) throw Error('Unexpected graphics mode');
@@ -143,9 +159,9 @@ function runCrossing({mobile, forced}) {
     if (new Set(new Uint32Array(rgba.buffer)).size < 32) throw Error('Blank canvas ' + name);
     const {x,z,speed,district} = game.state;
     frames.push({name,x,z,speed,district,width:copy.width,height:copy.height,png:copy.toDataURL(),
-      widePixels:forced ? railPixels(false) : null,
+      widePixels:forced && !skybridge ? railPixels(false) : null,
       approachPixels:forced && name.endsWith('approach') ? railPixels(true) : null});
-  });
+  }, skybridge);
   checkMode();
   return {...result,frames,mode:compatibilityMode ? 'compatibility' : renderer.mode};
 }
@@ -221,15 +237,20 @@ for (const prefix of ['/', '/www/']) for (const forced of [false,true]) {
     await info.attach('driving.png',{body:await page.screenshot(),contentType:'image/png'});
     await press('#pause');
     await expect(page.locator('#menu-title')).toHaveText('Paused');
-    await press('#reset');
-    await expect(menu).toHaveCount(0);
-    await expect.poll(speed).toBe(0);
-    const result = await page.evaluate(options=>window.runCrossing(options),{mobile:isMobile,forced});
-    const {frames,...summary} = result;
-    for (const f of frames) await info.attach(f.name+'.png',{
-      body:Buffer.from(f.png.split(',')[1],'base64'),contentType:'image/png'});
-    await info.attach('crossings.json',{body:JSON.stringify({...summary,frames:frames.map(({png,...data})=>data)}),
-      contentType:'application/json'});
+    async function captureRoute(skybridge = false) {
+      await press('#reset');
+      await expect(menu).toHaveCount(0);
+      await expect.poll(speed).toBe(0);
+      const result = await page.evaluate(options=>window.runCrossing(options),{mobile:isMobile,forced,skybridge});
+      const {frames,...summary} = result;
+      for (const f of frames) await info.attach(f.name+'.png',{
+        body:Buffer.from(f.png.split(',')[1],'base64'),contentType:'image/png'});
+      await info.attach(skybridge ? 'skybridge.json' : 'crossings.json',{body:JSON.stringify({...summary,frames:frames.map(({png,...data})=>data)}),
+        contentType:'application/json'});
+      return result;
+    }
+    const result = await captureRoute();
+    const {frames} = result;
     expect(result.crossings.map(c=>[c.from,c.to])).toEqual([['HB-4','DT-2'],['DT-2','HB-4']]);
     expect(frames.map(f=>f.name)).toEqual(['HB-4-to-DT-2-approach','HB-4-to-DT-2-midpoint',
       'DT-2-to-HB-4-approach','DT-2-to-HB-4-midpoint']);
@@ -249,6 +270,20 @@ for (const prefix of ['/', '/www/']) for (const forced of [false,true]) {
     await expect(menu).toBeVisible();
     await expect(graphics).toHaveText(forced ? /^Compatibility view/ : /^(WebGL|Software) graphics/);
     await expect(page.locator('#reload')).toBeHidden();
+    // Start from Dock Gate again via Recover. Keep the two reports independent.
+    const turn = await captureRoute(true);
+    expect(turn.carId).toBe('CAR-001');
+    expect(turn.mode).toBe(result.mode);
+    expect(turn.frames.map(f=>f.name)).toEqual(['skybridge-last-clear','skybridge-exit']);
+    expect(new Set(turn.frames.map(f=>f.png)).size).toBe(2);
+    for (const f of turn.frames) {
+      expect(f.district).toBe('DT');
+      expect(f.speed).toBeGreaterThan(0);
+      expect(f.height > f.width).toBe(isMobile);
+    }
+    expect(turn.finish).toMatchObject({district:'HB',speed:0});
+    await press('#pause');
+    await expect(menu).toBeVisible();
     expect(await page.evaluate(()=>localStorage.getItem('earnly-street-racing:early-access:local-career:v1'))).toBeNull();
     expect(errors).toEqual([]);
   });
