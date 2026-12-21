@@ -45,7 +45,8 @@ jobs:
 
   smoke:
     name: smoke (${{ matrix.project }}, shard ${{ matrix.shard }})
-    # Use the Intel Mac pool: ARM hosted runners repeatedly failed acquisition.
+    # Keep shards 1 and 2 on Intel for capacity. Shard 3 needs working WebGL
+    # for the Street Racing context loss tests on mobile WebKit.
     # WebKit and all three mobile shards remain required.
     runs-on: ${{ matrix.os }}
     # Include browser installation and the growing regression suite, including
@@ -72,7 +73,7 @@ jobs:
             artifact_suffix: -2
           - project: mobile-webkit
             browser: webkit
-            os: macos-15-intel
+            os: macos-15
             shard: 3/3
             artifact_suffix: -3
     steps:
