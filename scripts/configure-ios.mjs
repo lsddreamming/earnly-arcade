@@ -114,6 +114,15 @@ plist = plist.replace(
 if (!plist.includes('<key>NSCameraUsageDescription</key>')) {
   plist = plist.replace('</dict>\n</plist>', '<key>NSCameraUsageDescription</key>\n<string>Place realm surfaces and aquariums in your room.</string>\n</dict>\n</plist>');
 }
+if (process.env.EARNLY_REALMS_PREVIEW === '1' && !internalStudio) {
+  for (const [key, purpose] of Object.entries({
+    NSMicrophoneUsageDescription: 'Talk to Mira during a short voice turn in Realms.',
+    NSSpeechRecognitionUsageDescription: 'Recognize spoken requests on this iPhone in Realms.'
+  })) {
+    if (!plist.includes('<key>'+key+'</key>')) plist = plist.replace(/<\/dict>\s*<\/plist>\s*$/, '<key>'+key+'</key><string>'+purpose+'</string></dict></plist>');
+    if (!plist.includes('<key>'+key+'</key>')) throw Error('Missing Realms usage description');
+  }
+}
 await writeFile(plistPath, plist);
 
 let project = await readFile(projectPath, 'utf8');
