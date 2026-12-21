@@ -327,9 +327,55 @@
       bar.title=clock(n.started+width*i/24)+' · '+count+' events';$('soundTimeline').append(bar);
     });
   }
+  let category='';
+  function renderCategories(items){
+    const counts=new Map();
+    for(const item of items)if(item.tag)counts.set(item.tag,(counts.get(item.tag)||0)+1);
+    if(!counts.has(category))category='';
+    const rail=$('categories');rail.replaceChildren();
+    if(!counts.size)return;
+    for(const [name,count] of [['',items.length],...counts]){
+      const pill=el('button',(name||'All labels')+' · '+count);
+      pill.setAttribute('aria-pressed',String(name===category));
+      pill.onclick=()=>{category=name;clipLimit=30;renderClips();};
+      rail.append(pill);
+    }
+  }
+
+  // Only decode on demand. Native playback remains available for unsupported formats.
+  async function drawWave(blob,audio,row){
+    try{
+      const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+      if(!Offline||blob.size>8000000)return;
+      const decoded=await new Offline(1,1,16000).decodeAudioData(await blob.arrayBuffer());
+      if(!audio.isConnected)return;
+      const samples=decoded.getChannelData(0);
+      const wave=el('div',undefined,'wave');
+      const seek=el('input');seek.type='range';seek.min=0;seek.max=1000;seek.value=0;
+      seek.setAttribute('aria-label','Seek in clip');
+      const peaks=Array.from({length:72},(_,i)=>{
+        let peak=0;
+        for(let j=Math.floor(i*samples.length/72);j<Math.floor((i+1)*samples.length/72);j++)peak=Math.max(peak,Math.abs(samples[j]));
+        return peak;
+      });
+      const max=Math.max(.001,...peaks);
+      for(const peak of peaks){
+        const bar=el('i');bar.style.height=Math.max(2,peak/max*36)+'px';wave.append(bar);
+      }
+      const length=()=>Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:decoded.duration;
+      seek.oninput=()=>{audio.currentTime=length()*Number(seek.value)/1000;};
+      audio.addEventListener('timeupdate',()=>{
+        seek.value=1000*audio.currentTime/length();
+        wave.style.setProperty('--played',seek.value/10+'%');
+      });
+      wave.append(seek);row.insertBefore(wave,audio);
+    }catch{/* The standard player handles codecs the browser cannot decode offline. */}
+  }
   function renderClips(){
     revoke();$('clips').replaceChildren();
-    const filtered=reportItems.filter(item=>clipFilter==='all'||item.detected);
+    const pool=reportItems.filter(item=>clipFilter==='all'||item.detected);
+    renderCategories(pool);
+    const filtered=pool.filter(item=>!category||item.tag===category);
     $('clipSummary').textContent=filtered.length+' '+(filtered.length===1?'clip':'clips');
     $('estimates').hidden=$('clipFilters').hidden=!reportItems.length;
     document.querySelectorAll('[data-clip-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.clipFilter===clipFilter)));
@@ -349,12 +395,16 @@
               req.onsuccess=()=>{if(!req.result){t.abort();return;}store.put({...req.result,tag:tag.value});};
             });
             item.tag=tag.value;
+            if(tag.isConnected){
+              if(category)renderClips();
+              else renderCategories(pool);
+            }
           }catch{tag.value=item.tag||'';row.append(el('p','Could not save label.'));}
           finally{tag.disabled=false;}
         };
         row.append(tag);
       }
-      const button=el('button','Load & play','quiet compact');row.append(button);
+      const button=el('button','Load & play','quiet compact listen');row.append(button);
       const error=el('p','','muted playback-error');error.hidden=true;row.append(error);
       button.onclick=async()=>{
         if(session||busy||stopping){notify('Stop recording before playing saved audio.');return;}
@@ -366,6 +416,7 @@
             const blob=await readClipAudio(item);
             // The report may have closed or a recording may have started during the read.
             if(!button.isConnected||session||busy||stopping)return;
+            drawWave(blob,audio,row);
             const url=URL.createObjectURL(blob);urls.push(url);audio.src=url;
           }
           audio.addEventListener('play',()=>{if(playingAudio&&playingAudio!==audio)playingAudio.pause();playingAudio=audio;error.hidden=true;});
@@ -382,8 +433,12 @@
   }
   async function showReport(id) {
     const n=history.find(item=>item.id===id);if(!n)return;
-    revoke();selected=id;const token=++reportToken;reportItems=[];clipFilter='all';clipLimit=30;
+    revoke();selected=id;category='';$('categories').replaceChildren();
+    for(const day of $('dates').children)day.setAttribute('aria-pressed',String(day.dataset.night===id));
+    const token=++reportToken;reportItems=[];clipFilter='all';clipLimit=30;
     $('report').hidden=false;$('reportTitle').textContent=shortDate(n.started)+' report';
+    $('sessions').hidden=true;
+    $('dates').scrollIntoView({block:'start'});
     const hasAudio=n.mode==='all'||n.mode==='events';
     $('reportStats').replaceChildren(stat('Tracked time',duration(n.ended-n.started)),stat('Audio monitored',hasAudio?preciseDuration(n.audioMs):'Not recorded'),stat('Bedtime',clock(n.started)),stat('End time',clock(n.ended)));
     $('reportAudio').hidden=true;$('clipFilters').hidden=true;$('moreClips').hidden=true;$('clipSummary').textContent='';
@@ -397,6 +452,16 @@
     const local=(await all()).filter(n=>n.state!=='active');
     const device=native?(await native.plugin.nights()).nights:[];
     history=local.concat(device).sort((a,b)=>b.started-a.started);
+    $('dates').replaceChildren();
+    for(const n of history.slice(0,31)){
+      const day=el('button'),date=new Date(n.started);
+      day.append(el('small',date.toLocaleDateString(undefined,{month:'short'})),el('strong',date.getDate()));
+      day.dataset.night=n.id;
+      day.setAttribute('aria-label',shortDate(n.started)+' '+clock(n.started));
+      day.setAttribute('aria-pressed',String(selected===n.id));
+      day.onclick=()=>showReport(n.id);
+      $('dates').append(day);
+    }
     $('sessions').replaceChildren();
     for(const n of history){
       const button=el('button',undefined,'history-item'); const meta=el('span');
@@ -412,14 +477,18 @@
       bar.style.width=Math.min(100,(n.ended-n.started)/max*100)+'%';track.append(bar);row.append(el('span',shortDate(n.started)),track,el('span',duration(n.ended-n.started)));$('bars').append(row);
     }
   }
-  function closeReport(){selected=null;reportToken++;reportItems=[];revoke();$('report').hidden=true;$('clips').replaceChildren();}
-  document.querySelectorAll('[data-clip-filter]').forEach(button=>button.onclick=()=>{clipFilter=button.dataset.clipFilter;clipLimit=30;renderClips();});
+  function closeReport(){
+    $('sessions').hidden=false;
+    for(const day of $('dates').children)day.setAttribute('aria-pressed','false');
+    selected=null;reportToken++;reportItems=[];revoke();$('report').hidden=true;$('clips').replaceChildren();}
+  document.querySelectorAll('[data-clip-filter]').forEach(button=>button.onclick=()=>{category='';clipFilter=button.dataset.clipFilter;clipLimit=30;renderClips();});
   $('moreClips').onclick=()=>{clipLimit+=30;renderClips();};
   $('start').onclick=()=>start($('mode').value);$('timer').onclick=()=>start('timer');$('stop').onclick=()=>stop();
   document.querySelectorAll('#back,.public-footer a').forEach(link=>link.addEventListener('click',e=>{if(session||busy||stopping){e.preventDefault();notify('Stop and save your session before leaving Earnly Sleep.');}}));
   document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{
     document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',String(b===button));$(b.dataset.tab).hidden=b!==button;});
     if(button.dataset.tab!=='journal')closeReport();
+    document.querySelector('.section-tabs').scrollIntoView({block:'start'});
   });
   $('closeReport').onclick=closeReport;
   $('showManual').onclick=()=>{$('manualForm').hidden=false;$('manualError').textContent='';};
