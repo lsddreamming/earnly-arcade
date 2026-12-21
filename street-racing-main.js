@@ -710,41 +710,68 @@ function updateVehicleChoices() {
   setText('vehicle-status',c.name + (canChoose?' · Ready for test drive':' · Return to free roam to switch'));
   setText('vehicle-stats','Provisional F-class ratings — speed '+c.stats.speed+', acceleration '+c.stats.acceleration+', handling '+c.stats.handling+', braking '+c.stats.braking+', off-road traction '+c.stats.offroad_traction+'.');
 }
-// Audio is opt-in and never controls physics, timing, rewards or rendering.
+// Keep this tab's mute switch separate from local career progress.
+const muteKey='earnly-street-racing:muted';
+let muted=false, soundTimer, warmContext;
+try { muted=sessionStorage.getItem(muteKey)==='1'; } catch { /* Memory only. */ }
 function showSound(status) {
-  $('sound-toggle').setAttribute('aria-pressed',String(soundOn));
-  setText('sound-toggle',soundPending?'Cancel enabling sound':soundOn?'Mute sound':'Enable sound');
-  setText('sound-status',status || (soundOn?'Sound is enabled while driving.':audioLoading?'Preparing optional sound…':!driveAudio?'Sound is unavailable. Driving remains available.':'Sound is off. Enable it to hear the car and surroundings.'));
+  $('sound-toggle').setAttribute('aria-pressed',String(!muted));
+  setText('sound-toggle',muted?'Turn sound on':'Mute sound');
+  setText('sound-status',status || (muted?'Sound is off.':audioLoading?'Getting sound ready…':
+    !driveAudio?'Sound is unavailable. You can still drive.':'Sound starts when you drive.'));
 }
 function silenceSound() {
-  try { driveAudio?.silence(); } catch { /* optional audio */ }
-  if (soundPending) {
-    soundRevision++;
-    soundPending=false;
-    soundOn=false;
-    showSound('Sound was not enabled. Tap Enable sound to try again.');
+  clearTimeout(soundTimer);
+  if (warmContext) {
+    try { warmContext.close()?.catch(()=>{}); } catch { /* optional audio */ }
+    warmContext=undefined;
   }
+  soundRevision++;
+  soundOn=soundPending=false;
+  try { driveAudio?.silence(); } catch { /* optional audio */ }
 }
-async function toggleSound() {
-  if (stopped || inspecting || !menu.open || document.hidden) return;
-  if (soundOn || soundPending) {
-    soundRevision++;
-    soundOn=soundPending=false;
-    silenceSound();
-    showSound('Sound is off.');
+async function startDrivingSound() {
+  if (muted || stopped || inspecting || document.hidden || menu.open || soundOn || soundPending) return;
+  // If the optional module is still downloading, unlock a silent context
+  // inside the tap. Hand it to the mixer only if this drive is still active.
+  if (!driveAudio) {
+    if (audioLoading && !warmContext) {
+      try {
+        const Audio=window.AudioContext || window.webkitAudioContext;
+        if (Audio) {
+          warmContext=new Audio();
+          warmContext.resume()?.catch(()=>{});
+        }
+      } catch { silenceSound(); }
+    }
     return;
   }
-  if (!driveAudio) { showSound(audioLoading?'Preparing optional sound. Try again shortly.':'Sound is unavailable on this device. Driving remains available.'); return; }
   const revision=++soundRevision;
   soundPending=true;
-  showSound('Enabling audio…');
+  // A browser can leave an interrupted resume unresolved indefinitely.
+  soundTimer=setTimeout(()=>{
+    if (revision===soundRevision && soundPending) silenceSound();
+  },4000);
   let ok=false;
-  try { ok=await driveAudio.enable(); } catch { /* Audio failure must not stop driving. */ }
-  if (revision!==soundRevision || stopped) return;
+  try { ok=await driveAudio.enable(); } catch { /* Driving still works. */ }
+  if (revision!==soundRevision) return;
+  clearTimeout(soundTimer);
   soundPending=false;
-  soundOn=ok===true && !document.hidden && menu.open && !inspecting;
+  soundOn=ok===true && !muted && !stopped && !document.hidden && !menu.open && !inspecting;
+  if (!soundOn) {
+    silenceSound();
+    showSound('No sound yet. Tap Gas to try again.');
+  } else showSound();
+}
+function toggleSound() {
+  if (stopped || inspecting || !menu.open || document.hidden) return;
+  muted=!muted;
+  try {
+    if(muted) sessionStorage.setItem(muteKey,'1');
+    else sessionStorage.removeItem(muteKey);
+  } catch { /* Memory only. */ }
   silenceSound();
-  showSound(soundOn?'Sound enabled. Audio plays when you resume driving.':'Could not enable sound. You can try again or drive silently.');
+  showSound();
 }
 function chooseVehicle(id) {
   if (careerMode || !menu.open || !game.selectCar(id)) return;
@@ -853,6 +880,7 @@ function resume() {
   if (m && m.status !== 'active') game.cancelMission();
   release();
   menu.close();
+  void startDrivingSound();
   document.activeElement?.blur();
   lastFrame = lastHud = undefined;
   updateHud();
@@ -887,7 +915,10 @@ function applySettings() {
 function bindControls() {
   thumbSteering=makeThumbSteering($('steer-stick'),$('steer-knob'),()=>
     !stopped&&!inspecting&&!menu.open&&settings.steering==='stick');
+  // Retry on a real driving gesture after an interruption or slow module load.
   const pedal=name=>pads.find(pad=>pad.dataset.hold===name);
+  for (const event of ['pointerdown','pointerup'])
+    pedal('throttle').addEventListener(event,startDrivingSound);
   drivePedals=makeDrivePedals(pedal('throttle'),pedal('handbrake'),pedal('brake'),()=>
     !stopped&&!inspecting&&!menu.open);
   // Pointer capture is primary; window release/move handles browsers losing capture.
@@ -919,7 +950,7 @@ function bindControls() {
     if (keyMap[e.code]) {
       if (e.code === 'Space' && document.activeElement?.matches('button:focus-visible')) return;
       e.preventDefault();
-      if (!e.repeat) keys.add(e.code);
+      if (!e.repeat) { keys.add(e.code); void startDrivingSound(); }
       return;
     }
     if (e.repeat) return;
@@ -1078,7 +1109,7 @@ function frame(now) {
           if (!driveAudio.update(game.state,input,{weather:settings.weather,sound:'on',volume:settings.volume})) {
             soundOn=false;
             silenceSound();
-            showSound('Audio is suspended. Open settings to enable it again.');
+            showSound('Tap Gas to restart sound.');
           }
         }
         catch {
@@ -1111,6 +1142,19 @@ function frame(now) {
 async function boot() {
   $('reload').onclick = () => location.reload();
   if (location.protocol === 'file:') throw new Error('Please open Street Racing from Earnly Arcade.');
+  // Optional module loading must not delay the driving view or create an AudioContext.
+  void (async()=>{
+    try {
+      const module=await import('./street-racing-drive-audio.js');
+      if (stopped) return;
+      driveAudio=module.createDriveAudio({initialContext:warmContext});
+      if (warmContext) {
+        warmContext=undefined;
+        void startDrivingSound();
+      }
+    } catch { silenceSound(); }
+    finally { audioLoading=false; if(!stopped) showSound(); }
+  })();
   const [map, gameplay, graphics, navigation] = await Promise.all([
     import('./street-racing-world.js'), import('./street-racing-race.js'), import('./street-racing-renderer.js'), import('./street-racing-navigation.js'),
   ]);
@@ -1224,6 +1268,7 @@ async function boot() {
   }
   applySettings();
   if(stopped) return;
+  showSound();
   bindControls();
   $('loading').hidden = true;
   hud.hidden = false;
@@ -1232,13 +1277,6 @@ async function boot() {
   setText('resume',careerMode?'Just drive':'Start driving');
   if(careerMode) $('reset').hidden=true;
   requestAnimationFrame(frame);
-  // Optional module loading must not delay the driving view or create an AudioContext.
-  void (async()=>{
-    try {
-      const module=await import('./street-racing-drive-audio.js');
-      if (!stopped) driveAudio=module?.createDriveAudio?.();
-    } catch { /* Sound is optional. */ }
-    finally { audioLoading=false; if(!stopped && menu.open) showSound(); }
-  })();
+
 }
 boot().catch(fail);
