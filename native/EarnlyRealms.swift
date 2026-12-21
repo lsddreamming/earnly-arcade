@@ -400,6 +400,75 @@ private final class RealmsCompanion: UIViewController {
         status.text = ai + "  •  " + room
     }
 
+    let hands = UIButton(type: .system)
+    var automatic = false
+    var autoID = 0
+    var quietUntil: TimeInterval = 0
+    var resumeAfter: TimeInterval = 0
+    var lastScene = ""
+    var partialTime: TimeInterval = 0
+    var clock: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    @objc func toggleHands() {
+        if automatic { disableHands(); return }
+        guard active, floorY != nil, scanner == nil, !busy, talk.isEnabled, request == nil,
+              aiReady, recognizer?.supportsOnDeviceRecognition == true else {
+            hint.text = "Place Mira first. Hands-free needs local AI and English voice recognition."
+            return
+        }
+        automatic = true
+        autoID += 1
+        hands.setTitle("Stop hands-free • Camera + mic enabled", for: .normal)
+        sight.isSelected = true
+        sight.isEnabled = false
+        quietUntil = clock + 4
+        lastScene = ""
+        voice.stopSpeaking(at: .immediate)
+        resumeAfter = clock + 0.9
+        listen()
+        tick(autoID)
+    }
+
+    func disableHands() {
+        guard automatic else { return }
+        automatic = false
+        autoID += 1
+        stopListening()
+        clearChat()
+        voice.stopSpeaking(at: .immediate)
+        sight.isSelected = false
+        sight.isEnabled = true
+        hands.setTitle("Start hands-free • Auto camera + mic", for: .normal)
+        hint.text = "Hands-free off. Tap Talk for a single turn."
+    }
+
+    func tick(_ id: Int) {
+        guard automatic, active, id == autoID else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.tick(id) }
+        guard UIApplication.shared.applicationState == .active, !busy, scanner == nil,
+              responseTask == nil, talk.isEnabled else { return }
+        if voice.isSpeaking { resumeAfter = clock + 0.85; return }
+        guard clock >= resumeAfter else { return }
+        if request == nil {
+            guard AVAudioSession.sharedInstance().recordPermission == .granted,
+                  SFSpeechRecognizer.authorizationStatus() == .authorized,
+                  recognizer?.isAvailable == true else { disableHands(); return }
+            startListening()
+            return
+        }
+        if !transcript.isEmpty {
+            if clock - partialTime > 1.55 { finish() }
+            return
+        }
+        guard clock >= quietUntil, visualHistory.count >= 3, let latest = visualHistory.last,
+              clock - latest.0 < 1.8, latest.1 != "unclear", latest.1 != lastScene,
+              visualHistory.suffix(3).allSatisfy({ $0.1 == latest.1 }) else { return }
+        lastScene = latest.1
+        quietUntil = clock + 120
+        stopListening()
+        reply("No one spoke. Start a conversation with one short, friendly question about a visible clue. Do not assume what the person is doing.")
+    }
+
     let sight = UIButton(type: .system)
     var visualHistory = [(TimeInterval, String)]()
     var visualBusy = false
@@ -576,7 +645,10 @@ private final class RealmsCompanion: UIViewController {
         sight.titleLabel?.font = .systemFont(ofSize: 12)
         sight.backgroundColor = .systemBackground
         sight.addTarget(self, action: #selector(toggleSight), for: .touchUpInside)
-        let stack = UIStackView(arrangedSubviews: [status, sight, hint, personality, mode, row])
+        hands.setTitle("Start hands-free • Auto camera + mic", for: .normal)
+        hands.backgroundColor = .systemBackground
+        hands.addTarget(self, action: #selector(toggleHands), for: .touchUpInside)
+        let stack = UIStackView(arrangedSubviews: [status, hands, sight, hint, personality, mode, row])
         stack.axis = .vertical
         stack.spacing = 8
         view.addSubview(stack)
@@ -594,7 +666,12 @@ private final class RealmsCompanion: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         active = true
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupted), name: UIApplication.willResignActiveNotification, object: nil)
         startTracking()
+    }
+
+    @objc func interrupted() {
+        if automatic && (request != nil || talk.isEnabled || responseTask != nil) { disableHands() }
     }
 
     func startTracking() {
@@ -608,6 +685,7 @@ private final class RealmsCompanion: UIViewController {
 
     @objc func resetRoom() {
         guard !busy else { hint.text = "Wait until Mira stops."; return }
+        disableHands()
         endScanIfNeeded()
         clearChat()
         stopListening()
@@ -624,6 +702,7 @@ private final class RealmsCompanion: UIViewController {
 
     @objc func exitPreview() {
         active = false
+        disableHands()
         endScanIfNeeded()
         clearChat()
         stopListening()
@@ -644,6 +723,8 @@ private final class RealmsCompanion: UIViewController {
     }
 
     @objc func toggleScan() {
+        guard !busy else { return }
+        if automatic { disableHands() }
         if scanner != nil { endScanIfNeeded(); instruct(); return }
         guard #available(iOS 17.0, *), RoomCaptureSession.isSupported else {
             hint.text = "Automatic scanning needs a LiDAR iPhone. Use Sofa to place manually."
@@ -827,6 +908,7 @@ private final class RealmsCompanion: UIViewController {
     }
 
     func say(_ line: String) {
+        resumeAfter = clock + 1
         hint.text = "Mira • " + line
         voice.stopSpeaking(at: .immediate)
         let speech = AVSpeechUtterance(string: line)
@@ -837,26 +919,29 @@ private final class RealmsCompanion: UIViewController {
 
     @objc func listen() {
         if request != nil { finish(); return }
+        if automatic && (voice.isSpeaking || responseTask != nil) { return }
         guard floorY != nil else { hint.text = "Place Mira on the floor first."; return }
         guard recognizer?.supportsOnDeviceRecognition == true else {
             hint.text = "On-device English speech recognition is unavailable."
             return
         }
+        let token = generation
         talk.isEnabled = false
         SFSpeechRecognizer.requestAuthorization { [weak self] status in
             DispatchQueue.main.async {
-                guard let self = self, self.active else { return }
+                guard let self = self, self.active, self.generation == token else { return }
                 guard status == .authorized else {
+                    self.disableHands()
                     self.hint.text = "Enable Speech Recognition in Settings to talk."
                     self.talk.isEnabled = true
                     return
                 }
                 AVAudioSession.sharedInstance().requestRecordPermission { [weak self] ok in
                     DispatchQueue.main.async {
-                        guard let self = self, self.active else { return }
+                        guard let self = self, self.active, self.generation == token else { return }
                         self.talk.isEnabled = true
-                        if ok { self.startListening() }
-                        else { self.hint.text = "Enable Microphone in Settings to talk." }
+                        if ok { if !self.automatic { self.startListening() } }
+                        else { self.disableHands(); self.hint.text = "Enable Microphone in Settings to talk." }
                     }
                 }
             }
@@ -886,18 +971,20 @@ private final class RealmsCompanion: UIViewController {
                 DispatchQueue.main.async {
                     guard let self = self, self.generation == id else { return }
                     if let result = result {
+                        self.partialTime = self.clock
                         self.transcript = result.bestTranscription.formattedString
                         self.hint.text = self.transcript
                     }
                     if error != nil || result?.isFinal == true { self.finish() }
                 }
             }
-            hint.text = "Listening for up to 10 seconds…"
+            hint.text = automatic ? "Listening • Say “stop listening” to end" : "Listening for up to 10 seconds…"
             talk.setTitle("Done", for: .normal)
             DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
                 if self?.generation == id { self?.finish() }
             }
         } catch {
+            disableHands()
             stopListening()
             hint.text = "Microphone unavailable. Try again."
         }
@@ -922,6 +1009,16 @@ private final class RealmsCompanion: UIViewController {
         let words = transcript.lowercased()
         stopListening()
         transcript = ""
+        if automatic {
+            resumeAfter = clock + 0.85
+            if words.isEmpty { hint.text = "Hands-free • Waiting"; return }
+            quietUntil = clock + 120
+            let normalized = words.split { !$0.isLetter }.joined(separator: " ")
+            if ["stop listening","stop hands free","mira stop listening"].contains(normalized) {
+                disableHands()
+                return
+            }
+        }
         guard !words.isEmpty else { hint.text = "I missed that. Tap Talk to retry."; return }
         let command = words.split { !$0.isLetter }.filter { !["please","mira"].contains(String($0)) }.joined(separator: " ")
         if ["sit","sit down","take a seat","sit on the sofa","sit on the couch","can you sit down"].contains(command) {
