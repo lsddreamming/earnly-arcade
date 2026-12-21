@@ -1,0 +1,255 @@
+const {test, expect} = require('@playwright/test');
+test.use({serviceWorkers:'block',storageState:{cookies:[],origins:[]}});
+
+// The two helpers below are injected only into the localhost practice module.
+// No hooks or recorded poses are included in the deployed game.
+// Paste into the isolated practice page's module. Keep the entire loop synchronous.
+function driveLoop(mobile, sample) {
+  if (menu.open || stopped || careerMode || careerStorage || game.workshop || game.state.mission)
+    throw Error('Expected unpaused free practice');
+  const road = world.roads.find(r => r.id === 'HB-4/DT-2');
+  if (road?.width !== 18 || world.quayFixtures.filter(f => f.kind === 'causeway-rail').length !== 24)
+    throw Error('Missing second crossing or rails');
+
+  const buttons = ['throttle', 'brake', 'left', 'right'].map((name, i) => {
+    const code = ['KeyW', 'KeyS', 'KeyA', 'KeyD'][i];
+    if (!mobile) return down => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',
+      {code, key: code.slice(-1).toLowerCase(), bubbles: true, cancelable: true}));
+    const pad = document.querySelector('[data-hold="' + name + '"]');
+    const box = pad?.getBoundingClientRect();
+    if (!box?.width || !box.height) throw Error('Missing visible touch control ' + name);
+    return down => pad.dispatchEvent(new PointerEvent(down ? 'pointerdown' : 'pointerup', {
+      pointerType: 'touch', pointerId: 101 + i, button: 0, buttons: +down, bubbles: true, cancelable: true,
+      clientX: box.left + box.width / 2, clientY: box.top + box.height / 2,
+    }));
+  });
+  const active = new Set();
+  let events = 0, ticks = 0;
+  function press(throttle, brake, steer) {
+    const wanted = [throttle, brake, steer < 0, steer > 0];
+    for (const i of active) if (!wanted[i]) {
+      buttons[i](false);
+      active.delete(i);
+      events++;
+    }
+    for (let i = 0; i < buttons.length; i++) if (wanted[i] && !active.has(i)) {
+      active.add(i);
+      buttons[i](true);
+      events++;
+    }
+    const input = controls();
+    if (input.throttle !== +throttle || input.brake !== +brake || input.steer !== steer || input.handbrake !== 0)
+      throw Error('Driving controls mismatch at tick ' + ticks + ' ' + JSON.stringify(input));
+    return input;
+  }
+
+  const crossings = [];
+  const route = ['HB-2','HB-3','HB-4','DT-2','DT-1','HB-5','HB-2','HB-5','DT-1','DT-2','HB-4','HB-3','HB-2'];
+  let prev;
+  press(false, false, 0);
+  try {
+    for (const id of route) {
+      const cp = world.nodes.find(n => n.id === id);
+      const crossing = [prev, id].sort().join('/') === 'DT-2/HB-4';
+      const east = prev === 'HB-4';
+      let samples = 0;
+      for (let t = 0; ; t++) {
+        const s = game.state, d = Math.hypot(cp.x - s.x, cp.z - s.z);
+        if (s.mission || t > 3900 || !Number.isFinite(d) || !Number.isFinite(s.speed + s.heading))
+          throw Error('Invalid practice drive to ' + id);
+        if (d < 1 && s.speed === 0) {
+          if (s.district !== cp.district || (crossing && samples !== 2))
+            throw Error('Missed crossing or district at ' + id);
+          break;
+        }
+        const e = Math.atan2(cp.x - s.x, cp.z - s.z) - s.heading;
+        const a = Math.atan2(Math.sin(e), Math.cos(e));
+        const v = Math.min(Math.abs(a) > .3 ? 5 : 19, Math.sqrt(Math.max(0, d - .2) * 17));
+        const input = d < .85 ? press(false, s.speed > 0, 0)
+          : press(v > s.speed + .2, s.speed > v + .5, Math.abs(a) < .035 ? 0 : Math.sign(a));
+        // As in the route driver, hold each command for four 120 Hz ticks.
+        for (let i = 0; i < 4; i++) {
+          const step = game.step(1 / 120, input);
+          ticks++;
+          if (step.collision || step.offroad) throw Error('Collision or off-road on approach to ' + id);
+          if (!crossing || samples === 2) continue;
+          const target = samples ? 318 : east ? 255 : 381;
+          if (east ? step.x < target : step.x > target) continue;
+          if (Math.abs(step.x - target) >= 1 || Math.abs(step.z - 360) >= 9)
+            throw Error('Missed capture on approach to ' + id);
+          if (samples) crossings.push({from: prev, to: id, x: step.x, z: step.z});
+          sample(prev + '-to-' + id + (samples ? '-midpoint' : '-approach'));
+          samples++;
+        }
+      }
+      prev = id;
+    }
+  } finally {
+    press(false, false, 0);
+  }
+  if (crossings.length !== 2) throw Error('Expected both crossings');
+  return {crossings, ticks, events};
+}
+
+function runCrossing({mobile, forced}) {
+  const frames = [];
+  function checkMode() {
+    if (stopped || compatibilityMode !== forced) throw Error('Unexpected graphics mode');
+    if (!forced) {
+      const gl = scene.getContext('webgl');
+      if (!gl || gl.isContextLost()) throw Error('Live WebGL required throughout the crossing');
+    }
+  }
+  // Compare identical poses and lens with just the rail fixtures removed.
+  // The wide control also checks the midpoint, where portrait crops the edges.
+  function railPixels(viewport) {
+    const draw = map => {
+      const canvas = document.createElement('canvas');
+      if (viewport) {
+        canvas.style.cssText = 'position:fixed;left:-200vw;top:0;pointer-events:none';
+        canvas.style.width = scene.clientWidth + 'px';
+        canvas.style.height = scene.clientHeight + 'px';
+        document.body.appendChild(canvas);
+      }
+      const view = testFallback(canvas, map);
+      try {
+        if (viewport && (canvas.width !== scene.width || canvas.height !== scene.height))
+          throw Error('Mismatched rail viewport');
+        view.render(game.state, drivingSettings());
+        return new Uint32Array(canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.buffer);
+      } finally { view.dispose(); canvas.remove(); }
+    };
+    const pixels = draw(world);
+    const control = draw({...world,quayFixtures:world.quayFixtures.filter(f=>f.kind!=='causeway-rail')});
+    let changed = 0;
+    for (let i=0; i<pixels.length; i++) if (pixels[i] !== control[i]) changed++;
+    return changed;
+  }
+  checkMode();
+  // Keep the real controls and physics. Advance fixed ticks synchronously so
+  // normal animation frames cannot interleave with deterministic steering.
+  const result = driveLoop(mobile, name => {
+    checkMode();
+    renderer.render(game.state, drivingSettings());
+    updateHud();
+    checkMode();
+    const copy = document.createElement('canvas');
+    const scale = Math.min(1, 720/Math.max(scene.width,scene.height));
+    copy.width = Math.round(scene.width*scale);
+    copy.height = Math.round(scene.height*scale);
+    const ctx = copy.getContext('2d');
+    ctx.drawImage(scene,0,0,copy.width,copy.height);
+    const rgba = ctx.getImageData(0,0,copy.width,copy.height).data;
+    if (new Set(new Uint32Array(rgba.buffer)).size < 32) throw Error('Blank canvas ' + name);
+    const {x,z,speed,district} = game.state;
+    frames.push({name,x,z,speed,district,width:copy.width,height:copy.height,png:copy.toDataURL(),
+      widePixels:forced ? railPixels(false) : null,
+      approachPixels:forced && name.endsWith('approach') ? railPixels(true) : null});
+  });
+  checkMode();
+  return {...result,frames,mode:compatibilityMode ? 'compatibility' : renderer.mode};
+}
+
+for (const prefix of ['/', '/www/']) for (const forced of [false,true]) {
+  test('Street Racing canal loop ' + prefix + (forced?' compatibility':' WebGL'), async ({page,context,baseURL,isMobile}, info) => {
+    test.setTimeout(90000);
+    expect(baseURL).toBe('http://127.0.0.1:4173');
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const documentURL = baseURL + prefix + 'street-racing.html?practice=1';
+    await context.route('**/*', async route => {
+      const req = route.request(), url = new URL(req.url()), asset = url.pathname.slice(prefix.length);
+      const allowed = req.isNavigationRequest() ? url.href === documentURL :
+        !url.search && /^(?:street-racing\.css|street-racing-[a-z-]+\.js|public-info\.css|home-play-history\.js|earnly-icon\.svg)$/.test(asset);
+      if (!allowed || url.origin !== baseURL || !url.pathname.startsWith(prefix) || req.method() !== 'GET') {
+        errors.push(req.method()+' '+url.pathname);
+        return route.abort();
+      }
+      const response = await route.fetch({maxRedirects:0});
+      if (response.status() !== 200) {
+        errors.push(asset+' '+response.status());
+        return route.abort();
+      }
+      if (asset !== 'street-racing-main.js') return route.fulfill({response});
+      const body = await response.text() +
+        "\nimport {createFallbackRenderer as testFallback} from './street-racing-fallback.js';\n" +
+        driveLoop.toString() + '\nwindow.runCrossing = ' + runCrossing.toString() + ';\n';
+      // The patched module has a different byte length from the original response.
+      return route.fulfill({status:200,body,contentType:'text/javascript; charset=utf-8'});
+    });
+    if (forced) await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type,...args) {
+        if (/webgl/i.test(type)) { window.deniedWebGL = true; return null; }
+        return original.call(this,type,...args);
+      };
+    });
+    await page.goto(documentURL,{waitUntil:'commit'});
+    const menu = page.locator('#menu[open]'), gas = page.locator('[data-hold="throttle"]');
+    const press = selector => isMobile ? page.locator(selector).tap() : page.locator(selector).click();
+    const speed = async () => Number(await page.locator('#speed').textContent());
+    const graphics = page.locator('#graphics-status');
+    await expect(menu).toBeVisible({timeout:45000});
+    await expect(page.locator('#resume')).toHaveText('Start driving');
+    await expect(page.locator('#career-panel')).toBeHidden();
+    await expect(graphics).toHaveText(forced ? /^Compatibility view/ : /^(WebGL|Software) graphics/);
+    if (forced) expect(await page.evaluate(()=>window.deniedWebGL)).toBe(true);
+    if (isMobile) {
+      await press('#drive-options > summary');
+      await page.locator('#settings select[name="steering"]').selectOption('buttons');
+      await press('#drive-options > summary');
+    }
+    // Prove actual unpaused, animated driving before the synchronous loop.
+    await press('#resume');
+    await expect(menu).toHaveCount(0);
+    const pointer = {pointerId:27,pointerType:'touch',button:0,isPrimary:true};
+    if (isMobile) {
+      await expect(gas).toBeVisible();
+      // Check hit targets before synthetic holds so an overlay cannot hide a broken pad.
+      for (const action of ['throttle','brake','left','right']) {
+        const button = page.locator('[data-hold="' + action + '"]');
+        await expect(button).toBeVisible();
+        await button.tap({trial:true});
+      }
+      await gas.dispatchEvent('pointerdown',pointer);
+    } else await page.keyboard.down('w');
+    try { await expect.poll(speed,{timeout:15000}).toBeGreaterThan(1); }
+    finally {
+      if (isMobile) await gas.dispatchEvent('pointerup',pointer);
+      else await page.keyboard.up('w');
+    }
+    await info.attach('driving.png',{body:await page.screenshot(),contentType:'image/png'});
+    await press('#pause');
+    await expect(page.locator('#menu-title')).toHaveText('Paused');
+    await press('#reset');
+    await expect(menu).toHaveCount(0);
+    await expect.poll(speed).toBe(0);
+    const result = await page.evaluate(options=>window.runCrossing(options),{mobile:isMobile,forced});
+    const {frames,...summary} = result;
+    for (const f of frames) await info.attach(f.name+'.png',{
+      body:Buffer.from(f.png.split(',')[1],'base64'),contentType:'image/png'});
+    await info.attach('crossings.json',{body:JSON.stringify({...summary,frames:frames.map(({png,...data})=>data)}),
+      contentType:'application/json'});
+    expect(result.crossings.map(c=>[c.from,c.to])).toEqual([['HB-4','DT-2'],['DT-2','HB-4']]);
+    expect(frames.map(f=>f.name)).toEqual(['HB-4-to-DT-2-approach','HB-4-to-DT-2-midpoint',
+      'DT-2-to-HB-4-approach','DT-2-to-HB-4-midpoint']);
+    expect(frames.map(f=>f.district)).toEqual(['HB','DT','DT','HB']);
+    expect(new Set(frames.map(f=>f.png)).size).toBe(4);
+    expect(forced ? ['compatibility'] : ['webgl','software']).toContain(result.mode);
+    for (const frame of frames) {
+      if (isMobile) expect(frame.height).toBeGreaterThan(frame.width);
+      else expect(frame.width).toBeGreaterThan(frame.height);
+      expect(frame.speed).toBeGreaterThan(0);
+      if (forced) {
+        expect(frame.widePixels,frame.name).toBeGreaterThan(0);
+        if (frame.name.endsWith('approach')) expect(frame.approachPixels,frame.name).toBeGreaterThan(0);
+      }
+    }
+    await press('#pause');
+    await expect(menu).toBeVisible();
+    await expect(graphics).toHaveText(forced ? /^Compatibility view/ : /^(WebGL|Software) graphics/);
+    await expect(page.locator('#reload')).toBeHidden();
+    expect(await page.evaluate(()=>localStorage.getItem('earnly-street-racing:early-access:local-career:v1'))).toBeNull();
+    expect(errors).toEqual([]);
+  });
+}

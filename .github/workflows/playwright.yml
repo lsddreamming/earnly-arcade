@@ -33,6 +33,8 @@ jobs:
         run: node scripts/test-studio-owner-preview.mjs && npx playwright test tests/studio-owner-preview.spec.js --project=desktop-chromium
       - name: Run simulations and source contracts once
         run: npx playwright test tests/game-stress.spec.js tests/bubble-pop-campaign.spec.js tests/quality-contract.spec.js --project=desktop-chromium
+      - name: Verify Street Racing recovery, canal routes, graphics budgets and local saves
+        run: node --test scripts/test-street-racing-context.mjs tests/street-racing-{adaptive,market,storage,world}.test.mjs
       - name: Upload simulation failure report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -266,3 +268,21 @@ jobs:
           path: test-results/neonbreach-*.png
           if-no-files-found: ignore
           retention-days: 7
+
+      # Run all four cases per browser, independent of the catalog smoke shards.
+      # The third WebKit runner has the live WebGL context required by the tests.
+      - name: Drive both Street Racing crossings in WebGL and compatibility mode
+        id: crossing
+        if: matrix.project == 'desktop-chromium' || (matrix.project == 'mobile-webkit' && matrix.shard == '3/3')
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: crossing-report
+          PLAYWRIGHT_HTML_OPEN: never
+        run: npx playwright test tests/street-racing-crossing.spec.js --project=${{ matrix.project }} --workers=1 --output=crossing-results --reporter=list,html
+      - name: Retain crossing captures and route measurements
+        if: always() && (steps.crossing.outcome == 'success' || steps.crossing.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: street-racing-crossings-${{ matrix.project }}
+          path: crossing-report/
+          retention-days: 7
+          if-no-files-found: error
