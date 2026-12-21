@@ -125,3 +125,32 @@ test('a longer inbound route clears the lamp behind the Skybridge palm',()=>{
     assert.ok(Math.hypot(g.state.x-node('HB-4').x,g.state.z-node('HB-4').z)<1);
   }
 });
+
+test('Neon Avenue return clears the southbound Skybridge posts with both cars',()=>{
+  const fixtures=world.roadside.filter(o=>o.x>623 && o.x<627 && o.z>343 && o.z<349);
+  assert.deepEqual(fixtures.map(o=>o.kind).sort(),['lamp','palm']);
+  // The first approach caught the palm. The second caught the lamp.
+  const routes=[
+    ['HB-2','HB-5','DT-1','DT-4','DT-3','DT-4'],
+    ['HB-6','HB-5','DT-1','DT-4','DT-3','DT-2','DT-1','DT-4','DT-3','DT-4']
+  ];
+  for(const carId of ['CAR-001','CAR-002']){
+    for(const hz of [30,60,120])for(const path of routes){
+      const g=createGame(world,{carId});
+      travel(g,hz,...path);
+      assert.ok(Math.hypot(g.state.x-node('DT-4').x,g.state.z-node('DT-4').z)<1);
+      assert.equal(g.state.speed,0);
+    }
+    // The posts are still solid when driven into directly.
+    for(const p of fixtures){
+      assert.ok(627-p.x-p.w/2>=1.25);
+      const g=createGame(world,{carId});
+      Object.assign(g.state,{x:636,z:p.z,heading:-Math.PI/2});
+      g.reset({stopInPlace:true});
+      for(let i=0;i<360&&!g.state.collision;i++)g.step(1/120,{throttle:1});
+      assert.ok(g.state.collision);
+      const gap=g.state.x-p.x-p.w/2-2.14;
+      assert.ok(gap>=0&&gap<.12);
+    }
+  }
+});
