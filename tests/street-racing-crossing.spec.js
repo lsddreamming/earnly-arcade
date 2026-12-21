@@ -119,6 +119,46 @@ function driveLoop(mobile, sample, routeName) {
   return {crossings, ticks, events};
 }
 
+// Read the blue channel immediately before and after the final rain draw.
+// A tilted drop should line up better one pixel to the right six rows up
+// than directly above. WebGL pixel rows start at the bottom.
+function measureRain(before, after, width, height) {
+  let lit = 0, tilted = 0, straight = 0;
+  const bright = i => after[i] - before[i] >= 8;
+  for (let y=0; y<height-6; y++) for (let x=0; x<width-1; x++) {
+    const i = 4*(y*width+x)+2;
+    if (!bright(i)) continue;
+    lit++;
+    const j = i + 24*width;
+    if (bright(j)) straight++;
+    if (bright(j+4)) tilted++;
+  }
+  return {lit, straight, tilted};
+}
+
+function checkRain() {
+  const gl = scene.getContext('webgl');
+  function pixels() {
+    const rgba = new Uint8Array(scene.width * scene.height * 4);
+    gl.readPixels(0,0,scene.width,scene.height,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+    return rgba;
+  }
+  const samples = [];
+  try {
+    for (const time of ['day','night']) {
+      let before;
+      window.beforeRain = () => { before = pixels(); };
+      renderer.render(game.state, {...drivingSettings(), time, weather:'rain'});
+      if (!before || gl.isContextLost()) throw Error('Missing rain pass');
+      samples.push({time, ...measureRain(before, pixels(), scene.width, scene.height)});
+    }
+  } finally {
+    delete window.beforeRain;
+    renderer.render(game.state, drivingSettings());
+  }
+  return samples;
+}
+
 function runCrossing({mobile, forced, routeName}) {
   const frames = [];
   function checkMode() {
@@ -198,9 +238,15 @@ for (const prefix of ['/', '/www/']) for (const forced of [false,true]) {
         errors.push(asset+' '+response.status());
         return route.abort();
       }
+      if (asset === 'street-racing-renderer.js' && !forced && isMobile) {
+        const source = await response.text();
+        const body = source.replace('pass(3);screen()', 'pass(3);window.beforeRain?.();screen()');
+        return route.fulfill({status:200,body,contentType:'text/javascript; charset=utf-8'});
+      }
       if (asset !== 'street-racing-main.js') return route.fulfill({response});
       const body = await response.text() +
         "\nimport {createFallbackRenderer as testFallback} from './street-racing-fallback.js';\n" +
+        measureRain.toString() + '\nwindow.checkRain = ' + checkRain.toString() + ';\n' +
         driveLoop.toString() + '\nwindow.runCrossing = ' + runCrossing.toString() + ';\n';
       // The patched module has a different byte length from the original response.
       return route.fulfill({status:200,body,contentType:'text/javascript; charset=utf-8'});
@@ -313,6 +359,14 @@ for (const prefix of ['/', '/www/']) for (const forced of [false,true]) {
     await expect(graphics).toHaveText(forced ? /^Compatibility view/ : /^(WebGL|Software) graphics/);
     await expect(page.locator('#reload')).toBeHidden();
     expect(await page.evaluate(()=>localStorage.getItem('earnly-street-racing:early-access:local-career:v1'))).toBeNull();
+    if (isMobile && !forced) {
+      const samples = await page.evaluate(()=>window.checkRain());
+      expect(samples).toHaveLength(2);
+      for (const sample of samples) {
+        expect(sample.lit, sample.time).toBeGreaterThan(100);
+        expect(sample.tilted, sample.time).toBeGreaterThan(sample.straight);
+      }
+    }
     expect(errors).toEqual([]);
   });
 }
