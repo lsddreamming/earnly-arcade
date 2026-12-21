@@ -48,7 +48,8 @@ test('captures a playable local microphone segment and keeps it after reload',as
     await page.goto('/earnly-sleep.html');
     await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
     await page.locator('#consent').check();
-    await expect(page.locator('#mode')).toHaveValue('all');
+    await expect(page.locator('#mode')).toHaveValue('events');
+    await page.locator('#mode').selectOption('all');
     await page.getByRole('button',{name:'Start recording'}).click();
     await expect(page.locator('#stop')).toBeVisible();
     await expect(page.locator('#bed')).toBeVisible();
@@ -129,3 +130,34 @@ test('night report shows actual sound events and paginates stored clips',async({
   await expect(page.locator('#clips .clip')).toHaveCount(30);
 });
 
+
+test('steady bedside noise saves no clips but a louder change does',async({page,browserName})=>{
+  test.skip(browserName!=='chromium','Synthetic Web Audio source in Chromium');
+  await page.addInitScript(()=>{
+    navigator.mediaDevices.getUserMedia=async()=>{
+      const ctx=new AudioContext(), osc=ctx.createOscillator(), gain=ctx.createGain();
+      const out=ctx.createMediaStreamDestination();
+      gain.gain.value=0;
+      document.querySelector('#noise').addEventListener('change',()=>{gain.gain.value=.08;},{once:true});
+      osc.connect(gain).connect(out);osc.start();await ctx.resume();
+      window.raiseLevel=()=>{gain.gain.value=.6;};
+      return out.stream;
+    };
+  });
+  await page.goto('/earnly-sleep.html');
+  await expect(page.getByText('Your sleep journal starts here')).toBeVisible();
+  for(const louder of [false,true]){
+    await page.locator('#consent').check();
+    await page.locator('#start').click();
+    await page.locator('#noise').selectOption('white');
+    await expect(page.locator('#captureStatus')).toContainText('learning background');
+    await expect(page.locator('#captureStatus')).toContainText('listening',{timeout:8000});
+    if(louder){
+      await page.evaluate(()=>window.raiseLevel());
+      await expect(page.locator('#captureStatus')).toContainText('sound detected');
+    }
+    await page.locator('#stop').click();
+    await expect(page.locator('.history-item')).toHaveCount(louder?2:1);
+    await expect(page.locator('.history-item').first()).toContainText(louder?'1 audio clips':'0 audio clips');
+  }
+});
