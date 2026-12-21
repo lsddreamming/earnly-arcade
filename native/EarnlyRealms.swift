@@ -446,7 +446,7 @@ private final class RealmsCompanion: UIViewController {
     func tick(_ id: Int) {
         guard automatic, active, id == autoID else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.tick(id) }
-        guard UIApplication.shared.applicationState == .active, !busy, scanner == nil,
+        guard UIApplication.shared.applicationState == .active, scanner == nil,
               responseTask == nil, talk.isEnabled else { return }
         if voice.isSpeaking { resumeAfter = clock + 0.85; return }
         guard clock >= resumeAfter else { return }
@@ -461,7 +461,7 @@ private final class RealmsCompanion: UIViewController {
             if clock - partialTime > 1.55 { finish() }
             return
         }
-        guard clock >= quietUntil, visualHistory.count >= 3, let latest = visualHistory.last,
+        guard !busy, clock >= quietUntil, visualHistory.count >= 3, let latest = visualHistory.last,
               clock - latest.0 < 1.8, latest.1 != "unclear", latest.1 != lastScene,
               visualHistory.suffix(3).allSatisfy({ $0.1 == latest.1 }) else { return }
         lastScene = latest.1
@@ -559,7 +559,8 @@ private final class RealmsCompanion: UIViewController {
             let recent = visualHistory.filter { now - $0.0 < 5 }
             let usable = now - (recent.last?.0 ?? -100) < 2 && recent.last?.1 != "unclear"
             let context = !sight.isSelected ? "off" : usable ? recent.map { $0.1 }.joined(separator: " then ") : "unclear"
-            let prompt = "Camera observations: " + context + ". Avatar is " + (seated ? "seated" : "standing") + ". User says: " + message
+            let posture = busy ? "moving" : (seated ? "seated" : "standing")
+            let prompt = "Camera observations: " + context + ". Avatar is " + posture + ". User says: " + message
             hint.text = "Mira is thinking on this iPhone…"
             talk.isEnabled = false
             responseTask = Task { @MainActor [weak self] in
@@ -915,7 +916,7 @@ private final class RealmsCompanion: UIViewController {
         let startHeight = hips.position.y
         let wasSitting = seated
         busy = true
-        talk.isEnabled = false
+        talk.isEnabled = automatic
         let stand = SCNAction.customAction(duration: wasSitting ? 0.55 : 0.01) { [weak self] _, t in
             let f = wasSitting ? max(0,1 - Float(t)/0.55) : 0
             self?.hips.position.y = 0.87 + f * (startHeight - 0.87)
@@ -942,10 +943,11 @@ private final class RealmsCompanion: UIViewController {
             DispatchQueue.main.async {
                 guard let self = self, self.active else { return }
                 self.busy = false
-                self.talk.isEnabled = true
+                self.talk.isEnabled = self.responseTask == nil
                 self.seated = sit
                 self.pose(sit ? 1 : 0,0)
-                if sit && self.request == nil { self.say("I'm settled in. What are we watching?") }
+                guard self.request == nil, self.responseTask == nil, !self.voice.isSpeaking else { return }
+                if sit && !self.automatic { self.say("I'm settled in. What are we watching?") }
                 else { self.instruct() }
             }
         }
@@ -1035,6 +1037,7 @@ private final class RealmsCompanion: UIViewController {
     }
 
     func stopListening() {
+        transcript = ""
         visualEpoch += 1
         generation += 1
         if request != nil {
@@ -1251,7 +1254,6 @@ extension RealmsCompanion {
                         return visible(p,seat.height,surface:true) && visible(p,seat.height + 0.14,surface:false) && visible(p,seat.height + 0.32,surface:false)
                     }
                     if free {
-                        if request != nil { stopListening() }
                         nextWalk = clock + 75
                         travel(to: Mark(point: SCNVector3(candidate.x,floor,candidate.y),yaw: seat.yaw,height: seat.height))
                         return
@@ -1267,7 +1269,6 @@ extension RealmsCompanion {
             let angle = Float.random(in: 0...6.283)
             let p = origin + SIMD2<Float>(sin(angle),cos(angle)) * Float.random(in: 0.65...1.55)
             guard clearPath(p) else { continue }
-            if request != nil { stopListening() }
             nextWalk = clock + Double.random(in: 16...38)
             travel(to: Mark(point: SCNVector3(p.x,floor,p.y),yaw: atan2(phone.x-p.x,phone.y-p.y),height: 0))
             return
