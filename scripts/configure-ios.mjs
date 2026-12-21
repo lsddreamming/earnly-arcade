@@ -112,11 +112,11 @@ plist = plist.replace(
 );
 
 if (!plist.includes('<key>NSCameraUsageDescription</key>')) {
-  plist = plist.replace('</dict>\n</plist>', '<key>NSCameraUsageDescription</key>\n<string>Place realm surfaces and aquariums in your room.</string>\n</dict>\n</plist>');
+  plist = plist.replace('</dict>\n</plist>', '<key>NSCameraUsageDescription</key>\n<string>Place Mira in your room, find seating and optionally discuss what the camera sees.</string>\n</dict>\n</plist>');
 }
 if (process.env.EARNLY_REALMS_PREVIEW === '1' && !internalStudio) {
   for (const [key, purpose] of Object.entries({
-    NSMicrophoneUsageDescription: 'Talk to Mira during a short voice turn in Realms.',
+    NSMicrophoneUsageDescription: 'Talk to Mira by tapping Talk or enabling hands-free conversation.',
     NSSpeechRecognitionUsageDescription: 'Recognize spoken requests on this iPhone in Realms.'
   })) {
     if (!plist.includes('<key>'+key+'</key>')) plist = plist.replace(/<\/dict>\s*<\/plist>\s*$/, '<key>'+key+'</key><string>'+purpose+'</string></dict></plist>');
