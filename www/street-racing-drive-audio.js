@@ -1,4 +1,4 @@
-// Private, opt-in practice sound. Read simulation snapshots only. The pitch
+// Driving sound. Read simulation snapshots only. The pitch
 // curves and pulse patterns are sound design, not drivetrain specifications.
 const HZ = 24000, REV = HZ / 50, TURN = Math.PI * 2;
 const finite = (n, fallback = 0) => Number.isFinite(n) ? n : fallback;
@@ -20,6 +20,9 @@ function rivals(s) {
   return {gain:unit(weight) * (.026 + .034 * motion), rate:.36 + 1.08 * motion};
 }
 
+const scoutGears = [[11,250],[21,170],[32,133]];
+const harborGears = [[12,222],[23,152],[34,121]];
+
 export function driveMix(state = {}, input = {}, settings = {}) {
   const harbor = state.carId === 'CAR-002';
   const speed = speedOf(state), motion = unit(speed / 43), rolling = Math.sqrt(motion);
@@ -28,20 +31,32 @@ export function driveMix(state = {}, input = {}, settings = {}) {
   const slip = unit(.9 * unit(state.drift) + .42 * unit(Number(input.handbrake)) +
     .29 * (state.speed > 0 ? brake : 0) + .23 * motion * unit(Math.abs(state.steer)));
   const wet = settings.weather === 'rain';
-  // Smooth rises and short pitch dips through three acoustic shift bands.
-  const run = state.speed < 0 ? speed * 2.3 : speed;
-  const shifts = unit(run - 10) + unit(run - 21) + unit(run - 33);
-  const revs = (harbor ? 880 : 980) + run * (harbor ? 151 : 165) - 825 * shifts +
-    load * (770 - 360 * motion) + 390 * unit(state.drift);
-  const rate = Math.min(2.25, revs / 3000);
-  const body = .085 + .035 * motion + .084 * load;
+  // Acoustic ratios only. Blend across a narrow speed band to avoid
+  // abrupt pitch jumps on either side of a shift. Reverse has one gear.
+  const reverse = state.speed < 0;
+  const idle = harbor ? 840 : 960;
+  let ratio = harbor ? 380 : 415, cut = 0;
+  const gears = harbor ? harborGears : scoutGears;
+  if (!reverse) for (const [threshold, next] of gears) {
+    const phase = unit((speed - threshold) / 1.45);
+    if (!phase) break;
+    const blend = phase * phase * (3 - 2 * phase);
+    ratio += (next - ratio) * blend;
+    cut += 4 * blend * (1 - blend);
+  }
+  const clutch = unit(speed / 5);
+  const revs = idle + speed * ratio + load * (1050 - 840 * clutch) +
+    620 * unit(state.drift) - cut * 180;
+  const rate = Math.min(2.2, revs / 3000);
+  const body = (.098 + .042 * motion + .092 * load) * (1 - .31 * cut * load);
+  const intake = .006 + (.095 + (state.turboActive ? .035 : 0)) * load * (1 - .72 * cut);
   const volume = settings.muted || settings.sound === 'off' || settings.sound === false ||
     settings.paused || settings.hidden || settings.inspecting || settings.inspectAngle != null
     ? 0 : volumeOf(settings);
   return {volume, voices:{
     scout:{gain:harbor ? 0 : body, rate},
     harbor:{gain:harbor ? body : 0, rate},
-    intake:{gain:.009 + .095 * load + .01 * motion+(state.turboActive? .04*load:0), rate:Math.min(2.25,rate+(state.turboActive?.18*load:0))},
+    intake:{gain:intake, rate},
     road:{gain:rolling * (wet ? .079 : .059), rate:.55 + .87 * motion},
     grit:{gain:state.offroad ? .105 * unit(speed / 8) : 0, rate:.51 + .88 * rolling},
     scrub:{gain:.118 * slip * unit(speed / 6) * (state.offroad ? .4 : 1),
@@ -97,16 +112,25 @@ function synthesize(ctx, name) {
       case 'harbor':
       case 'intake': {
         const cycle = TURN * i / count;
-        const crank = TURN * i / REV + .034 * Math.sin(3 * cycle) + .017 * Math.sin(13 * cycle);
-        const beat = crank * (name === 'harbor' ? 1.5 : 2);
-        const opening = (.5 + .5 * Math.sin(beat)) ** 3;
+        // One firing pulse per cylinder every two revolutions. A little
+        // unevenness and two damped exhaust resonances give the motors
+        // different timbres without more audio nodes or per-frame synthesis.
+        const deep = name === 'harbor';
+        const crank = TURN*i/REV + .052*Math.sin(3*cycle) + .018*Math.sin(13*cycle);
+        const beat = crank * (deep ? 1.5 : 2);
+        const phase = beat / TURN - Math.floor(beat / TURN);
+        const firing = Math.exp(-11*phase) * (1 - Math.exp(-90*phase));
+        const pressure = firing * (1 + .1*Math.cos(crank/2) + .12*mid);
         if (name === 'intake') {
-          v = opening * (.75 * (mid - low) + .32 * Math.sin(beat * 5.5) + .2 * Math.sin(beat * 8));
+          const breath = .5 + .5*Math.cos(crank);
+          v = Math.tanh((.45 + breath) * (1.35*(mid-low) +
+            first(970,.055*n) + second(1760,.09*n)));
         } else {
-          const body = Math.sin(beat) + .5 * Math.sin(2 * beat - .7) + .35 * Math.sin(3 * beat - 1.4);
-          const rasp = Math.sin(5 * beat + .4) + Math.sin(7 * beat) + .95 * mid;
-          v = body * (.95 + .08 * Math.sin(crank / 2)) + .24 * Math.sin(crank) +
-            (name === 'harbor' ? .32 : .49) * opening * rasp;
+          const exhaust = first(deep ? 155 : 215, .016*pressure) +
+            second(deep ? 376 : 545, .052*pressure);
+          const harmonics = Math.sin(beat) + .46*Math.sin(2*beat-.8) +
+            .29*Math.sin(3*beat-1.2) + .18*Math.sin(crank);
+          v = Math.tanh(.72*harmonics + exhaust + .8*firing*(mid-low));
         }
         break;
       }
@@ -147,6 +171,12 @@ function synthesize(ctx, name) {
       const j = i - count;
       data[j] = v + (data[j] - v) * j / overlap;
     }
+  }
+  // Remove the constant offset from the combustion pulses.
+  let mean = 0;
+  if (name === 'scout' || name === 'harbor') {
+    for (const value of data) mean += value / count;
+    for (let i = 0; i < count; i++) data[i] -= mean;
   }
   let peak = 0;
   for (let i = 0; i < count; i++) peak = Math.max(peak, Math.abs(data[i]));
@@ -245,8 +275,8 @@ function browserContext() {
 // Only a user gesture should call enable(). A successful gesture authorizes
 // subsequent driving frames. silence() invalidates any still-pending gesture
 // and zeroes an existing mix until the next active frame. No automatic resume.
-export function createDriveAudio({contextFactory = browserContext} = {}) {
-  let ctx, graph, pending, enabled = false, disposed = false;
+export function createDriveAudio({contextFactory = browserContext, initialContext} = {}) {
+  let ctx = initialContext, graph, pending, enabled = false, disposed = false;
   function close() {
     enabled = false;
     try { graph?.dispose(); } catch { /* closed or partially available API */ }

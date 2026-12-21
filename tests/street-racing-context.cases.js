@@ -192,3 +192,54 @@ test.describe('Street Racing graphics', () => {
     }
   }
 });
+
+test('Street Racing starts sound on a mission and remembers mute across reload',async({page,isMobile})=>{
+  test.setTimeout(60000);
+  // Use deterministic audio nodes on headless runners without speakers.
+  await page.addInitScript(()=>{
+    window.soundProbe={created:0,volume:0};
+    const param=()=>({value:0,setValueAtTime(v){this.value=v},setTargetAtTime(v){this.value=v},cancelScheduledValues(){}});
+    class Audio {
+      constructor(){window.soundProbe.created++;this.currentTime=0;this.state='running';this.destination={};}
+      createGain(){
+        const gain=param();
+        const destination=this.destination;
+        return {gain,disconnect(){},connect(out){
+          if(out===destination) Object.defineProperty(window.soundProbe,'volume',{get:()=>gain.value});
+        }};
+      }
+      createBuffer(_,n){return {getChannelData:()=>new Float32Array(n)};}
+      createBufferSource(){return {playbackRate:param(),start(){},stop(){},connect(){},disconnect(){}};}
+      resume(){return Promise.resolve();}
+      close(){return Promise.resolve();}
+    }
+    Object.defineProperty(window,'AudioContext',{value:Audio});
+    const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return /webgl/i.test(type) ? null : original.call(this,type,...args);
+    };
+  });
+  const press=selector=>isMobile?page.locator(selector).tap():page.locator(selector).click();
+  const volume=()=>page.evaluate(()=>window.soundProbe.volume);
+  await page.goto('/street-racing.html');
+  await expect(page.locator('#quick-mission')).toBeVisible({timeout:20000});
+  expect(await page.evaluate(()=>window.soundProbe.created)).toBe(0);
+  await press('#quick-mission');
+  await expect.poll(volume).toBeGreaterThan(0);
+  await press('#pause');
+  await expect.poll(volume).toBe(0);
+  await press('#drive-options > summary');
+  await press('#sound-toggle');
+  await expect(page.locator('#sound-toggle')).toHaveText('Turn sound on');
+  await page.reload();
+  await expect(page.locator('#resume')).toBeVisible({timeout:20000});
+  await expect(page.locator('#sound-toggle')).toHaveText('Turn sound on');
+  await press('#resume');
+  await expect(page.locator('#pause')).toBeVisible();
+  expect(await page.evaluate(()=>window.soundProbe.created)).toBe(0);
+  await press('#pause');
+  await page.locator('#drive-options').evaluate(el=>{el.open=true});
+  await press('#sound-toggle');
+  await press('#resume');
+  await expect.poll(volume).toBeGreaterThan(0);
+});
