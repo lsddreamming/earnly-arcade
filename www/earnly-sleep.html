@@ -25,13 +25,13 @@
     <p id="captureStatus" class="muted">Microphone off</p>
     <p id="charge">Plug in your phone and leave it unlocked on a hard surface. Keep this page open. Saving all audio can use substantial local storage.</p>
     <label class="check" id="consentRow"><input id="consent" type="checkbox"> <span>I consent to microphone recording and have permission from anyone nearby.</span></label>
-    <label class="field" id="modeRow">Audio storage <select id="mode"><option value="events">Sound events only (save space)</option><option value="all" selected>All audio segments</option></select></label>
+    <label class="field" id="modeRow">Audio storage <select id="mode"><option value="events" selected>Sound events only</option><option value="all">All audio segments (includes background)</option></select></label>
     <button class="primary" id="start" type="button">Start recording</button>
     <div id="bed" hidden>
       <label class="field">Bedside sound<select id="noise"><option value="">Off</option><option value="white">White noise</option><option value="rain">Soft rain</option><option value="fan">Fan</option><option value="waves">Waves</option></select></label>
       <label class="field">Fade out after<select id="minutes"><option>15</option><option>30</option><option selected>60</option></select> minutes</label>
       <p id="noiseInfo" role="status"></p>
-      <p class="muted">Tap to brighten · Keep phone unlocked<br>Speaker sounds may appear in recordings.</p>
+      <p class="muted">Tap to brighten · Keep phone unlocked<br>Events mode filters steady sounds after a few seconds. Speaker audio may still be audible in saved clips.</p>
     </div>
     <button class="primary stop" id="stop" type="button" hidden>Stop &amp; save</button>
     <button class="quiet" id="timer" type="button">Track time without audio</button>

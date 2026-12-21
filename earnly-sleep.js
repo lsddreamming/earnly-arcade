@@ -97,7 +97,19 @@
     if(!$('bed').hidden)dimTimer=setTimeout(()=>card.classList.add('dim'),15000);
   }
   for(const event of ['pointerdown','keydown','change'])card.addEventListener(event,brighten);
+  let floorSamples=[], settleUntil=0;
+  function isEvent(db){
+    if(!noise)return performance.now()>=settleUntil && db>=eventThreshold;
+    if(performance.now()<settleUntil)return false;
+    // Track the median of the last six seconds, across segment boundaries.
+    const sorted=floorSamples.slice().sort((a,b)=>a-b);
+    const threshold=Math.max(eventThreshold,sorted[Math.floor(sorted.length/2)]+9);
+    floorSamples.push(db);
+    if(floorSamples.length>24)floorSamples.shift();
+    return sorted.length>=8 && db>=threshold;
+  }
   function silence(){
+    if(noise)settleUntil=performance.now()+500;
     clearTimeout(soundTimer);
     if(noise){noise.stop();noise.disconnect();noise=null;}
     $('noiseInfo').textContent='';
@@ -123,6 +135,7 @@
       gain.gain.linearRampToValueAtTime(0,now+seconds);
       noise=context.createBufferSource();noise.buffer=buffer;noise.loop=true;
       noise.connect(gain).connect(context.destination);noise.start();mask=true;
+      floorSamples=[];settleUntil=performance.now()+1100;
       $('noiseInfo').textContent='Ends at '+clock(Date.now()+seconds*1000);
       soundTimer=setTimeout(()=>{silence();$('noise').value='';},seconds*1000);
     }catch{$('noise').value='';$('noiseInfo').textContent='Sound unavailable on this device.';}
@@ -169,12 +182,13 @@
     let sum=0; for(const value of data)sum+=value*value;
     const db=20*Math.log10(Math.max(0.00001,Math.sqrt(sum/data.length)));
     samples++;
-    if(db>=eventThreshold){hits++;if(!above)bursts++;}
-    above=db>=eventThreshold;
+    const detectedNow=isEvent(db);
+    if(detectedNow){hits++;if(!above)bursts++;}
+    above=detectedNow;
     peak=Math.max(db,peak);
     const level=Math.round(Math.min(100,Math.max(0,(db+65)*100/65)));
     $('meterBar').style.width=level+'%';document.querySelector('.meter').setAttribute('aria-valuenow',String(level));
-    $('captureStatus').textContent=db>=eventThreshold?'Recording · sound detected':'Recording · listening';
+    $('captureStatus').textContent=noise&&(performance.now()<settleUntil||floorSamples.length<8)?'Recording · learning background sound':detectedNow?'Recording · sound detected':'Recording · listening';
   }
   function mime(){
     return ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(type=>MediaRecorder.isTypeSupported(type));
@@ -190,7 +204,7 @@
     r.onstop=()=>{
       const n=session;
       if(!n){segmentDone();return;}
-      const ended=Date.now(), starts=segmentStart, detected=peak>=eventThreshold;
+      const ended=Date.now(), starts=segmentStart, detected=hits>0;
       const blob=new Blob(nextChunk,{type:r.mimeType || nextChunk[0]?.type || 'application/octet-stream'});
       if(!blob.size){
         n.inputFailed=true;segmentDone();
@@ -239,7 +253,7 @@
     try {
       await db();
       if(mode!=='timer'){
-        stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+        stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
         if(document.hidden)throw Error('Return to Earnly Sleep to start recording.');
         context=new (window.AudioContext||window.webkitAudioContext)();
         await context.resume();source=context.createMediaStreamSource(stream);analyser=context.createAnalyser();analyser.fftSize=1024;source.connect(analyser);
@@ -249,7 +263,7 @@
       pending=Promise.resolve();await claimNight(session);lastCommitted={...session};
       if(mode!=='timer'){
         stream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(session&&!stopping)void stop('Microphone disconnected.',true);},{once:true}));
-        beginSegment();meterTimer=setInterval(sampleLevel,250);
+        settleUntil=0;beginSegment();meterTimer=setInterval(sampleLevel,250);
       }else $('captureStatus').textContent='Microphone off · timer only';
       setUI(true);updateClock();
       if(navigator.wakeLock && !document.hidden)navigator.wakeLock.request('screen').then(lock=>{if(session&&!stopping)wakeLock=lock;else lock.release().catch(()=>{});}).catch(()=>{});
