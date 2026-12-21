@@ -9,12 +9,12 @@ let careerMode=false, careerPinned=null, careerStorage=null, careerSavedSnapshot
 let quoteSaveStatus=null;
 let betaHistoryMarked=false;
 const saveMessages=Object.freeze({
-  disabled:'Session only. Reload clears test progress.',
-  empty:'Local test save enabled. Progress saves after completed activities, purchases or car selection.',
-  loaded:'Local test progress restored. Driving restarts at Dock Gate in your selected car.',
-  saved:'Local test progress saved on this browser. Reload restarts at Dock Gate.',
-  unchanged:'Local test progress saved on this browser. Reload restarts at Dock Gate.',
-  unavailable:'Local storage unavailable. Progress is session-only.',
+  disabled:'Saving is off. Reloading starts over.',
+  empty:'Saving on this device after each mission or car change.',
+  loaded:'Welcome back! Your car is at Dock Gate.',
+  saved:'Saved on this device.',
+  unchanged:'Saved on this device.',
+  unavailable:'Can’t save here. Reloading starts over.',
   'read-error':'Local test save could not be verified. Further progress is session-only.',
   invalid:'Existing local test save is invalid or incompatible. It is preserved; progress is session-only.',
   'invalid-save':'Local test progress could not be saved. Existing data was preserved.',
@@ -219,7 +219,7 @@ function drivingSettings() {
   const view={...settings,coastalAmbience:true,driftEffects};
   return careerMode&&!game.state.mission ? {...view,contacts:visibleContacts(game.career)} : view;
 }
-const sc = value => 'TEST SC '+Number(value).toLocaleString('en-US');
+const sc = value => Number(value).toLocaleString('en-US')+' Street Cash';
 
 function drawMap(state, cue, contract=null, offers=[], dealer=null, raceOffer=null) {
   // North up. Keep the current destination inside the rim, including after detours.
@@ -395,9 +395,10 @@ function updateHud() {
     const bearing = parking && cp.parking && separation(cp)<=cp.radius ? cp.parking.heading-s.heading : Math.atan2(aim.x - s.x,aim.z - s.z) - s.heading;
     $('bearing').style.transform = 'rotate(' + bearing + 'rad)';
     setText('task-label', racing ? (m.contract?'Pier Loop · AI · Lap ':m.title+' · Lap ') + m.lap + '/' + m.laps + ' · ' + m.place + '/4 · ' + formatTime(m.elapsed) : sprintRun ? 'Sprint · Gate '+m.index+'/'+m.total+' · '+Math.max(0,Math.ceil(m.limit-m.elapsed))+'s' : freight ? cargoText + ' · ' + m.index + '/' + (m.total-1) + ' · ' + Math.max(0,Math.ceil(m.limit-m.elapsed)) + 's' : parcel ? 'Parcels ' + m.parcels + '/3 · ' + Math.max(0,Math.ceil(m.limit-m.elapsed)) + 's' : discovery ? 'Landmarks '+m.discoveries+'/2 · Explore' : parking ? 'Bays ' + m.parked + '/2 · ' + Math.max(0,Math.ceil(m.limit-m.elapsed)) + 's' : m.contact + ' · ' + m.index + '/' + (m.contract ? m.total-1 : m.total) + ' · ' + formatTime(m.elapsed));
+    if(intro) setText('task-label','First mission · '+m.index+' of '+(m.total-1));
     setText('target', cp.name);
-    const objective = m.hold ? 'Hold still' : cp.requiresStop ? 'Stop inside the marker' : 'Drive through the marker';
-    setText('instruction', parking ? (m.hold?'Hold still — aligned':separation(cp)<=cp.radius?m.instruction:[m.instruction,cue?.text].filter(Boolean).join(' · ')) : guidedActivity ? (m.hold?'Hold still':m.instruction)+(cue?.text && !m.hold ? ' · '+cue.text:'') : m.reentry || cue?.text || objective);
+    const objective = m.hold ? 'Wait for the bar to fill' : cp.requiresStop ? 'Stop in the gold ring' : 'Drive through the gold ring';
+    setText('instruction', intro && (!cue || m.hold || separation(cp)<15) ? (m.reentry || objective) : parking ? (m.hold?'Hold still — aligned':separation(cp)<=cp.radius?m.instruction:[m.instruction,cue?.text].filter(Boolean).join(' · ')) : guidedActivity ? (m.hold?'Hold still':m.instruction)+(cue?.text && !m.hold ? ' · '+cue.text:'') : m.reentry || cue?.text || objective);
   } else if (!careerMode) {
     setText('distance','');
     $('bearing').style.visibility = 'visible';
@@ -416,13 +417,13 @@ function updateHud() {
   let contactCue=null;
   if(career && !m) {
     const open=touchEnabled()?'Tap here':'Click or press M';
-    setText('task-label','Local career · '+completedContracts(career)+'/'+contractIds.length+' contracts');
+    setText('task-label','Missions · '+completedContracts(career)+'/'+contractIds.length);
     if(pinned) {
       const waypoint={...pinned,id:pinned.startId,name:pinned.startName,radius:9,requiresStop:true};
       if(!pinned.eligible && settings.guidance==='on') contactCue=guidance({...s,checkpoint:waypoint,mission:{status:'active',hold:0,instruction:'Reach contact'}},world);
       setText('target',pinned.title);
       setText('distance',pinned.eligible?'':' · '+distance(contactCue?.metres??separation(pinned)));
-      const action=needsScout()?' to choose Scout':careerPinned===GARAGE_WAYPOINT?' to open menu':careerPinned===RACE_ID?' to open menu · Enter grid':', then Accept now';
+      const action=needsScout()?' to choose Scout':careerPinned===GARAGE_WAYPOINT?' to open menu':careerPinned===RACE_ID?' to race':' to start';
       setText('instruction',pinned.eligible?open+action:pinned.nearby?pinned.explanation:(contactCue?.text||'Drive to '+pinned.startName));
       $('bearing').style.visibility=contactCue?'visible':'hidden';
       const aim=contactCue?.aim||pinned;
@@ -430,7 +431,7 @@ function updateHud() {
     } else {
       const next=nextContract(career);
       setText('distance','');
-      setText('target','Discover contracts');
+      setText('target','Free drive');
       setText('instruction',open+' for '+(next?.title||'events and cars'));
       $('bearing').style.visibility='hidden';
     }
@@ -464,8 +465,8 @@ function harborAdvice({dealer,wallet,entries,race}) {
   if(gap<=0) return dealer.eligible?'You can afford Harbor. Preview the price before confirming.':
     'You can afford Harbor. Stop at Pier Garage to preview the purchase.';
   const tip=race.status==='locked'?'Complete First Freight to unlock Pier Loop.':
-    entries.some(e=>e.reward>0 && e.status==='completed')?'Check contracts for paid replays.':
-    entries.some(e=>e.reward>0)?'Look for unfinished contracts.':'Improve your best finish in Pier Loop.';
+    entries.some(e=>e.reward>0 && e.status==='completed')?'Replay a mission to earn more.':
+    entries.some(e=>e.reward>0)?'Try another mission.':'Improve your best finish in Pier Loop.';
   return 'Earn '+sc(gap)+' more for Harbor. '+tip;
 }
 function updateDealerMenu() {
@@ -484,13 +485,13 @@ function updateDealerMenu() {
     return 'Top speed '+top+' · Handling '+car.stats.handling+' · Acceleration '+car.stats.acceleration;
   }
   setText('dealer-scout-stats',stats(scout));setText('dealer-harbor-stats',stats(harbor));
-  setText('dealer-harbor-price',dealer.owned?'F-class · Owned':'F-class · '+sc(dealer.price));
+  setText('dealer-harbor-price',dealer.owned?'Owned':sc(dealer.price));
   $('dealer-scout').disabled=active||!dealer.eligible||selected==='CAR-001'||!!quote;
   $('dealer-scout').setAttribute('aria-pressed',String(selected==='CAR-001'));
   $('dealer-harbor').disabled=active||!!quote||(dealer.owned?(!dealer.eligible||selected==='CAR-002'):!dealer.canBuy);
   $('dealer-harbor').setAttribute('aria-pressed',String(selected==='CAR-002'));
   setText('dealer-scout',selected==='CAR-001'?'Driving Scout':'Select Scout');
-  setText('dealer-harbor',dealer.owned?(selected==='CAR-002'?'Driving Harbor':'Select Harbor'):'Preview purchase');
+  setText('dealer-harbor',dealer.owned?(selected==='CAR-002'?'Driving Harbor':'Select Harbor'):'Check price');
   setText('dealer-availability',harborAdvice(career));
   $('dealer-confirmation').hidden=!quote;
   $('dealer-confirm').disabled=!quote;
@@ -515,52 +516,77 @@ function chooseGarageCar(id) {
     updateHud();updateCareerMenu();
   } else { setText('dealer-message','Stop at Pier Garage and choose an owned car.');updateDealerMenu(); }
 }
-function careerBrief(career) {
-  const intro=career.entries.find(entry=>entry.id===ORIENTATION_ID);
-  if(careerPinned===ORIENTATION_ID && intro.eligible) {
-    const route=settings.guidance==='on'?'Follow the mint line to each gold marker.':'Drive to each gold marker.';
-    return 'Choose Dockside Orientation below. No time limit. '+route+' Accelerate, steer and brake while moving. Recovery ends the run.';
+const missionTips={
+  'MIS-HB-01':'Follow the gold rings. Stop when the game says Stop. Take your time!',
+  'MIS-HB-02':'Pick up the box. Deliver it without crashing in 60 seconds.',
+  'MIS-HB-03':'Pick up 3 packages. Bring them to the garage in 75 seconds.',
+  'MIS-HB-04':'Park in both spaces. Point your car the way the arrows face.',
+  'MIS-HB-05':'Stop at the lookout and the plaza. Take your time!',
+  'MIS-DT-01':'Follow the rings around town. Stop at the marked places.',
+  'MIS-DT-02':'Pick up the boxes. Get to Civic Circle in 75 seconds.',
+  'RACE-HB-01':'Race 3 cars. Finish 2 laps in 4 minutes.'
+};
+function showNextMission(career) {
+  const button=$('quick-mission');
+  button.hidden=true;
+  if(game.state.mission) {
+    setText('activity-title',game.state.mission.id===ORIENTATION_ID?'First mission':game.state.mission.title);
+    return;
   }
-  if(needsScout()) return career.dealer.eligible?
-    'Select Scout at Pier Garage below to continue to Pier Loop.':
-    'Stop at Pier Garage and select Scout to continue to Pier Loop.';
-  if(careerPinned===GARAGE_WAYPOINT) return career.dealer.eligible?
-    'Use Pier Garage to preview a purchase or change cars.':'Stop on the road at the violet square, then reopen this menu for Pier Garage.';
-  const next=activityEntries(career).find(entry=>entry.id===careerPinned) || nextContract(career);
-  if(!next) return 'Choose a replay or race. Check your next reward before setting out.';
-  if(careerPinned===RACE_ID && !next.eligible)
-    return 'Pier Loop is marked. Stop at Dock Gate in the Scout, then reopen this menu to enter the grid.';
-  if(next.eligible) return 'Choose '+next.title+' below to '+(next.id===RACE_ID?'enter the grid.':'accept the contract.');
-  return 'Choose '+next.title+' to set a waypoint. Stop on clear road at '+next.startName+', then reopen this menu.';
+  if(garagePinned()){
+    setText('activity-title','Pier Garage');
+    setText('brief',career.dealer.eligible?'Choose a car or buy a new one.':'Stop at the purple square to change cars.');
+    button.hidden=false;
+    button.textContent=career.dealer.eligible?'Choose a car':'Drive to garage';
+    button.onclick=()=>{if(career.dealer.eligible) openGarage(); else resume();};
+    return;
+  }
+  const next=activityEntries(career).find(e=>e.id===careerPinned)||nextContract(career);
+  if(!next){
+    setText('activity-title','All missions done!');
+    setText('brief','Pick a race or replay a mission below.');
+    return;
+  }
+  const first=next.id===ORIENTATION_ID;
+  setText('activity-title',first?'First mission':next.title);
+  setText('brief',next.eligible?missionTips[next.id]:'Drive to '+next.startName+'. Stop there and tap the goal at the top.');
+  button.hidden=false;
+  button.textContent=next.eligible?(first?'Start first mission':next.id===RACE_ID?'Start race':'Start mission'):'Show route to '+next.startName;
+  button.onclick=()=>chooseContract(next.id);
+}
+function openGarage(){
+  $('career-garage').open=true;
+  $('career-garage-title').focus();
+  $('career-garage').scrollIntoView({block:'start'});
 }
 function updateCareerMenu() {
   if(!careerMode) return;
   const career=game.career;
   const hasMission=!!game.state.mission;
-  if(!hasMission) setText('brief',careerBrief(career));
-  setText('career-progress',completedContracts(career)+' / '+contractIds.length+' contracts completed');
+  showNextMission(career);
+  $('mission-list').hidden=hasMission;
+  $('career-garage').hidden=hasMission;
+  setText('career-progress',completedContracts(career)+' / '+contractIds.length+' missions done');
   for(const entry of career.entries) {
     const button=$('contract-'+entry.id);
     const locked=entry.status==='locked';
     const spent=entry.status==='completed'&&!entry.repeatable;
     button.disabled=hasMission||locked||spent;
     button.setAttribute('aria-pressed',String(entry.id===careerPinned));
-    const status=locked?'Locked · '+entry.explanation:spent?'Completed':hasMission?'Return to free roam':
-      entry.eligible?'Accept now':entry.nearby?entry.explanation:'Set waypoint · '+distance(entry.distance);
-    const replay=entry.status==='completed'&&entry.repeatable;
-    const left=entry.repeatLimit-entry.paidRepeats;
-    const reward=entry.reward>0?sc(entry.reward)+' on completion'+(replay?' · '+left+' paid replay'+(left===1?'':'s')+' left':''):'No additional test reward';
-    setText('contract-info-'+entry.id,status+' · '+entry.contact+' · '+entry.startName+
-      (locked||spent?'':' · '+entry.description+' · '+(replay?'Completed · replay available · ':'')+reward));
+    const status=locked?'Locked · '+entry.explanation:spent?'Done':hasMission?'Finish your drive first':
+      entry.eligible?'Start now':entry.nearby?entry.explanation:'Show route to '+entry.startName+' · '+distance(entry.distance);
+    const prize=entry.reward>0?'Earn '+sc(entry.reward):'Play again for fun';
+    setText('contract-info-'+entry.id,locked||spent||hasMission?status:status+' · '+prize+' · '+missionTips[entry.id]);
   }
   const race=career.race;
   if(race) {
     const card=$('contract-'+RACE_ID);
     card.disabled=hasMission||race.status==='locked';
     card.setAttribute('aria-pressed',String(careerPinned===RACE_ID && !needsScout()));
-    const awardText=race.awards.map(v=>v.toLocaleString('en-US')).join(' / ');
-    const status=race.status==='locked'?'Locked · '+race.explanation:hasMission?'Return to free roam':game.state.carId!=='CAR-001'?'Bayline Scout required · '+(career.dealer?.eligible?'Select Scout at Pier Garage':'Set waypoint to Pier Garage'):race.eligible?'Enter grid':race.nearby?race.explanation:'Set waypoint · '+distance(race.distance);
-    setText('contract-info-'+RACE_ID,status+' · 2 laps · 3 non-contact AI rivals · 4 minute limit · '+race.description+' · Best: '+(race.bestPlace??'—')+' · Provisional TEST SC totals by place (1st–4th): '+awardText+'. Only improvement pays the difference ('+sc(race.reward)+' remaining).');
+    const status=race.status==='locked'?'Finish First Freight to unlock this race.':hasMission?'Finish your drive first':
+      game.state.carId!=='CAR-001'?'Choose the Scout at Pier Garage.':race.eligible?'Start race':'Show route to Dock Gate';
+    setText('contract-info-'+RACE_ID,card.disabled?status:status+' · 2 laps · 3 other cars · 4 minutes.'+
+      (race.bestPlace?' Best place: '+race.bestPlace+'.':'')+(race.reward?' Win up to '+sc(race.reward)+'.':' Play again for fun.'));
   }
   $('clear-contract').disabled=hasMission||!careerPinned;
   updateDealerMenu();
@@ -572,7 +598,7 @@ function chooseContract(id) {
   if(id===RACE_ID&&game.state.carId!=='CAR-001') {
     careerPinned=RACE_ID;
     setText('career-message','Pier Loop requires the Bayline Scout. Select it at Pier Garage.');
-    if(game.career.dealer?.eligible) updateCareerMenu();
+    if(game.career.dealer?.eligible) {updateCareerMenu();openGarage();}
     else resume();
     return;
   }
@@ -771,7 +797,7 @@ function pause() {
   const finished = m && m.status !== 'active';
   const race = m?.kind === 'race', freight=m?.kind==='freight', parcel=m?.kind==='parcel', parking=m?.kind==='parking', discovery=m?.kind==='discovery';
   setText('menu-title', finished ? race ? (m.status === 'complete' ? 'Race finished' : 'Race invalid or unfinished') : (m.status === 'complete' ? 'Route complete' : 'Route failed') : 'Paused');
-  setText('resume', finished ? 'Free roam' : 'Resume');
+  setText('resume', finished ? 'Keep driving' : 'Resume');
   if(!careerMode) setText('brief', finished
     ? m.title + ' · ' + formatTime(m.elapsed) + ' · ' + (race ? (m.status === 'complete' ? 'Place ' + m.place + ' of 4. ' : '') + m.instruction + ' Unranked practice; no rewards.' : m.status === 'complete' ? (freight?m.instruction+' No rewards.':parcel?'Three parcels handed in. No rewards.':parking?'Both bays parked. No rewards.':discovery?'Both shoreline landmarks discovered. No rewards.':'All markers reached.') : m.instruction)
     : (m ? m.instruction + '. ' : '') + (race ? 'Follow the gold marker. Race three non-contact 3D AI rivals; violet dots mark them on the minimap. Time limit: 4 minutes. Recovery invalidates the race.' : m?.id==='MIS-DT-02' ? 'Load boxes at Market Square, cross Skybridge and pass Neon Avenue. Stop at Civic Circle within 75 seconds. Loaded impacts or recovery end the run. No rewards.' : freight ? 'Collect the crate, follow the marked route and stop at the warehouse. Avoid impacts with cargo aboard. 60-second limit; recovery invalidates the run. No rewards.' : parcel ? 'Collect all three parcels in order, then stop at Pier Garage to hand them in. 75-second limit; recovery invalidates the run. No rewards.' : parking ? 'Park fully inside both marked bays, with the nose facing the arrow. Stop and hold for 0.75 seconds at each. 90-second limit; recovery invalidates the run. No rewards.' : discovery ? 'Explore the shoreline. Stop at Seawall Lookout and Ferry Plaza and hold still at each. No time limit or rewards. Recovery invalidates the run.' : 'Use the throttle, steering and brake while moving. Follow the gold marker.'));
@@ -795,26 +821,27 @@ function pause() {
     setText('dealer-message','');
     if(m?.contract) {
       const career=game.career,receipt=career.wallet?.receipt;
-      const completion=m.kind==='race'?'Offline AI race complete · Place '+m.place+' of 4 · '+formatTime(m.elapsed)+' · '+m.instruction+' · ':'Contract complete · ';
+      const completion=m.kind==='race'?'Offline AI race complete · Place '+m.place+' of 4 · '+formatTime(m.elapsed)+' · '+m.instruction+' · ':'Mission done! ';
       const complete=receipt?.contractId===m.id&&receipt.delta>0
         ? completion+'earned '+sc(receipt.delta)+' · balance '+sc(receipt.balance)+'.'
-        : completion+'no additional test reward.';
+        : completion+'No extra cash this time.';
       const next=nextContract(career);
-      const after=m.id===ORIENTATION_ID?' Choose Free roam, then reopen the menu to find First Freight at Pier Garage.':
-        m.id==='MIS-HB-02'?' Choose Free roam for Pier Pickup or race the Scout at Dock Gate in Pier Loop.':
-        next?' Choose Free roam, then look for '+next.title+' at '+next.startName+'.':'';
-      const failed=m.instruction+(!race&&!m.instruction.includes('Return to')&&!m.instruction.includes('Retry from')?' Return to the contact to try again.':'')+' No test reward.';
-      const active=m.instruction+(m.id===ORIENTATION_ID?'. At each stop, stay still until the bar fills. Recovery ends the run.':'');
-      setText('brief',m.title+' · '+(finished?(m.status==='complete'?complete+after:failed):active));
+      const after=m.id===ORIENTATION_ID?' Next up is First Freight at Pier Garage.':
+        m.id==='MIS-HB-02'?' You unlocked Pier Pickup and the Pier Loop race!':
+        next?' Next up is '+next.title+' at '+next.startName+'.':'';
+      const failed=m.instruction+(!race&&!m.instruction.includes('Return to')&&!m.instruction.includes('Retry from')?' Return to the contact to try again.':'')+' Try again to earn cash.';
+      const active=m.id===ORIENTATION_ID ? (game.state.checkpoint?.requiresStop?'Stop in the gold ring. Wait for the bar to fill.':'Drive through the next gold ring.') : m.instruction;
+      setText('brief',finished?(m.status==='complete'?complete+after:failed):active);
     }
     updateCareerMenu();
   }
-  $('roam').hidden = !m || finished;
+  $('roam').hidden = !m || finished || !!m.contract;
   $('reset').hidden = !!finished;
-  setText('reset', (m?.contract||race||freight||parcel||parking||discovery||m?.kind==='drift'||m?.kind==='sprint') && !finished ? (m?.contract&&!race?'End contract (invalid)':race?'End race (invalid)':m?.kind==='drift'?'End drift challenge':m?.kind==='sprint'?'End sprint':parcel?'End parcel run (invalid)':parking?'End parking run (invalid)':discovery?'End discovery run (invalid)':'End freight (invalid)') : 'Recover');
+  setText('reset', m && !finished ? (race?'End race':'End mission') : 'Reset car');
   updateVehicleChoices();
   updateWorkshop();
   showSound();
+  for(const panel of menu.querySelectorAll('details')) panel.open=false;
   menu.showModal();
   menu.scrollTop = 0;
 }
@@ -919,11 +946,14 @@ function bindControls() {
   $('task').onclick = $('pause').onclick = pause;
   $('sound-toggle').onclick = toggleSound;
   $('recover').onclick = $('reset').onclick = recover;
-  $('resume').onclick = resume;
+  $('resume').onclick = () => {
+    if(careerMode && !betaHistoryMarked && !game.state.mission && careerPinned===ORIENTATION_ID) careerPinned=null;
+    resume();
+  };
   $('roam').onclick = () => { game.cancelMission(); resume(); };
   $('retry').onclick = () => { if (!careerMode && game.state.mission && game.startMission(game.state.mission.id)) resume(); };
   for(const id of [...contractIds,RACE_ID]) $('contract-'+id).onclick=()=>chooseContract(id);
-  $('clear-contract').onclick=()=>{ if(careerMode&&!game.state.mission){careerPinned=null;setText('career-message','Waypoint cleared.');updateCareerMenu();} };
+  $('clear-contract').onclick=()=>{ if(careerMode&&!game.state.mission){careerPinned=null;setText('career-message','Route removed.');updateCareerMenu();} };
   $('dealer-waypoint').onclick=()=>{if(careerMode&&menu.open&&!game.state.mission){careerPinned=GARAGE_WAYPOINT;resume();}};
   $('dealer-scout').onclick=()=>chooseGarageCar('CAR-001');
   $('dealer-harbor').onclick=()=>{
@@ -1092,7 +1122,7 @@ async function boot() {
     if(!compatibilityMode){
       try {
         const candidate=graphics.createRenderer(canvas,map,options);
-        setText('graphics-status',candidate.mode==='software'?'Software graphics: bounded resolution, no mirror pass.':'WebGL graphics enabled. Balanced and Performance adapt resolution while driving. High uses a fixed budget.');
+        setText('graphics-status',candidate.mode==='software'?'Software graphics · Mirrors are off to help the game run smoothly.':'WebGL graphics enabled. Pick Performance if driving feels slow.');
         canvas.addEventListener('webglcontextlost',()=>{if(canvas===scene&&!compatibilityMode)fail(new Error('Graphics context lost. Reload to restart.'));},{once:true});
         return candidate;
       } catch(error){
@@ -1101,7 +1131,7 @@ async function boot() {
         compatibilityMode=true;
       }
     }
-    setText('graphics-status','Compatibility view · lightweight rendered driving when WebGL is unavailable.');
+    setText('graphics-status','Compatibility view · Simple graphics for this device.');
     return createFallbackRenderer(scene,map,options);
   };
   world = map.world;
@@ -1128,8 +1158,8 @@ async function boot() {
     careerPinned=game.career.completed.includes(ORIENTATION_ID)?null:ORIENTATION_ID;
     $('career-panel').hidden=$('career-garage').hidden=false;
     $('routes').hidden=$('practice-description').hidden=$('practice-vehicles').hidden=true;
-    setText('activity-title','Local career · Contracts');
-    setText('session-disclaimer',careerStorage?'Early access career · local TEST SC only. No real money, account sync or production payouts.':'Early access career · session TEST SC only. No real money, accounts, saves or production payouts.');
+    setText('activity-title','Your next mission');
+    setText('session-disclaimer',careerStorage?'Street Cash is play money. Your progress stays on this device.':'Street Cash is play money. This drive won’t save to your account.');
     $('radar').setAttribute('aria-label','North-up minimap. White arrow is your car, cyan marks contacts, violet square marks Pier Garage, violet diamond marks an AI race, gold marks the current objective.');
   } else {
     if(flags.get('workshop')==='1'){const workshop=await import('./street-racing-workshop.js');practiceFactory=workshop.createWorkshop();}
@@ -1160,8 +1190,9 @@ async function boot() {
   $('loading').hidden = true;
   hud.hidden = false;
   pause();
-  setText('menu-title','Welcome, driver');
-  setText('resume','Start driving');
+  setText('menu-title','Ready to drive?');
+  setText('resume',careerMode?'Just drive':'Start driving');
+  if(careerMode) $('reset').hidden=true;
   requestAnimationFrame(frame);
   // Optional module loading must not delay the driving view or create an AudioContext.
   void (async()=>{

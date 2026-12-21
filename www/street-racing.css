@@ -323,3 +323,39 @@ select { width: 53%; color: white }
 #neon-green .neon-chip {background:#42f276;box-shadow:0 0 9px #42f276}
 
 .beta-entry{margin:10px 0 16px;padding:12px;border:1px solid #3b687f;border-radius:12px;background:#142b3c}.beta-entry p{font-size:13px;color:#d2e5ed}.beta-links{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.beta-links a,.beta-back{font:600 13px system-ui;color:#a0ffec;background:#1d3c4c;text-decoration:none;border:1px solid #668c9d;border-radius:8px;padding:8px 10px;min-height:38px;display:inline-flex;align-items:center}.beta-links a:focus-visible,.beta-back:focus-visible{outline:2px solid #69f8df}.beta-back{margin-top:12px}
+
+/* Keep one choice and one goal in view on small screens. */
+#menu:has(#career-panel:not([hidden])) { width:min(490px,calc(100% - var(--left) - var(--right)));padding:clamp(14px,4vw,22px) }
+#menu:has(#career-panel:not([hidden])) .menu-grid {display:block;margin:14px 0 0}
+#menu-head {flex-wrap:wrap}
+#menu-head .eyebrow {font-size:10px;letter-spacing:.08em}
+#menu-head h2 {font-size:clamp(21px,5vw,27px)}
+#menu-head #resume {padding:10px 15px;min-height:46px}
+#menu:has(#quick-mission:not([hidden])) #resume {color:var(--mint);background:#123039;border-color:#418d88}
+#quick-mission {display:block;width:100%;min-height:52px;font-size:17px;margin:12px 0}
+#menu #activity-title {font-size:18px;color:var(--gold);margin:0}
+#menu #brief {font-size:15px;line-height:1.45;margin:5px 0}
+#menu details {border-top:var(--edge);margin:0;padding:0;scroll-margin-top:12px}
+#menu summary {display:flex;align-items:center;justify-content:space-between;min-height:49px;font-weight:680;cursor:pointer;list-style:none;gap:10px}
+#menu summary::-webkit-details-marker {display:none}
+#menu summary::after {content:'+';color:var(--mint);font:500 23px system-ui}
+#menu details[open]>summary::after {content:'−'}
+#menu summary:focus-visible,#quit-game:focus-visible {outline:2px solid var(--mint);outline-offset:-2px}
+#career-progress,#career-save-status {font-size:14px;margin:0 0 4px}
+#career-panel {margin:0}
+#mission-list {margin-top:12px!important}
+#menu #career-garage {margin-bottom:0}
+#menu #contracts button span,#menu #career-events button span {font-size:14px}
+#menu #actions {margin:0;gap:6px}
+#menu #actions button {margin:5px 0 10px}
+#menu #actions:has(#reset:not([hidden])) {margin-top:4px}
+#menu #settings label {gap:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+#menu #settings select {width:100%;min-width:0;font-size:16px}
+#menu #dealer-cars {grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+#menu .beta-links a,#quit-game {min-height:44px;font-size:14px}
+#quit-game {display:flex;align-items:center;color:var(--mist);border-top:var(--edge);text-decoration:none;font-weight:650}
+#site-links summary {font-size:13px;color:var(--mist)}
+#menu #how-to footer {padding:0 0 8px;border:0}
+#menu #how-to p {font-size:14px}
+#menu .menu-grid>section {min-width:0}
+@media(max-width:380px){#menu-head .eyebrow{font-size:9px}#menu-head #resume{padding:8px 10px}#menu-head h2{font-size:19px}}
