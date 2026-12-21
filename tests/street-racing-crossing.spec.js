@@ -370,3 +370,141 @@ for (const prefix of ['/', '/www/']) for (const forced of [false,true]) {
     expect(errors).toEqual([]);
   });
 }
+
+// Read the real pinned-contact HUD direction while returning from a junction.
+// Instrument only the localhost module, as for the crossing loops above.
+function contactTurn(mobile, returning, left) {
+  if (menu.open || !careerMode || careerStorage || stopped || game.state.mission)
+    throw Error('Expected unsaved career free drive');
+  const gl = scene.getContext('webgl');
+  if (compatibilityMode || !gl || gl.isContextLost()) throw Error('Live WebGL required for contact guidance');
+  const before = game.exportCareerSave();
+  const order = ['throttle','brake','left','right'];
+  const codes = ['KeyW','KeyS','KeyA','KeyD'];
+  const active = new Set();
+  let events = 0, ticks = 0;
+  const send = (i, down) => {
+    if (mobile) {
+      const pad = document.querySelector('[data-hold="'+order[i]+'"]');
+      const box = pad.getBoundingClientRect();
+      if (!box.width || !box.height) throw Error('Hidden control');
+      pad.dispatchEvent(new PointerEvent(down?'pointerdown':'pointerup',{
+        pointerType:'touch',pointerId:151+i,button:0,buttons:+down,bubbles:true,cancelable:true,
+        clientX:box.left+box.width/2,clientY:box.top+box.height/2
+      }));
+    } else window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{
+      code:codes[i],key:codes[i].slice(-1).toLowerCase(),bubbles:true,cancelable:true
+    }));
+    events++;
+  };
+  function press(gas, brake, steer) {
+    const want = [gas,brake,steer<0,steer>0];
+    for (const i of active) if (!want[i]) {send(i,false); active.delete(i);}
+    for (let i=0;i<4;i++) if (want[i]&&!active.has(i)) {send(i,true);active.add(i);}
+    const input=controls();
+    if(input.throttle!==+gas || input.brake!==+brake || input.steer!==steer || input.handbrake!==0)
+      throw Error('Unexpected steering input');
+    return input;
+  }
+  const cp = returning ? world.nodes.find(n=>n.id==='HB-1') :
+    left ? {x:228,z:-1} : {x:-1,z:180};
+  const cues=[];
+  let bearing;
+  try {
+    for (let t=0;t<3900;t++) {
+      const s=game.state,d=Math.hypot(cp.x-s.x,cp.z-s.z);
+      if(d<1 && s.speed===0) break;
+      if (returning && (t%3===0 || bearing===undefined)) {
+        updateHud();
+        const text=$('instruction').textContent;
+        if(cues.at(-1)!==text) cues.push(text);
+        bearing=Number.parseFloat($('bearing').style.transform.slice(7));
+      }
+      const e=returning?bearing:Math.atan2(cp.x-s.x,cp.z-s.z)-s.heading;
+      const a=Math.atan2(Math.sin(e),Math.cos(e));
+      const v=Math.min(Math.abs(a)>.3?5:19,Math.sqrt(Math.max(0,d-.2)*17));
+      const input=d<.85?press(false,s.speed>0,0):
+        press(v>s.speed+.2,s.speed>v+.5,Math.abs(a)<.035?0:Math.sign(a));
+      for(let i=0;i<4;i++) {
+        const step=game.step(1/120,input); ticks++;
+        if(step.collision||step.offroad||game.state.mission) throw Error('Contact drive hit an obstacle, left pavement, or started a mission');
+      }
+    }
+  } finally {press(false,false,0);}
+  const {x,z,speed}=game.state;
+  if(Math.hypot(cp.x-x,cp.z-z)>=1||speed!==0) throw Error('Contact drive did not stop');
+  if(game.exportCareerSave()!==before) throw Error('Career state changed during contact drive');
+  updateHud();
+  renderer.render(game.state,drivingSettings());
+  if (stopped || compatibilityMode || gl.isContextLost()) throw Error('Lost graphics during contact drive');
+  return {x,z,speed,ticks,events,cues};
+}
+
+for(const prefix of ['/','/www/']) {
+  test('Street Racing pinned junction return '+prefix, async ({page,context,baseURL,isMobile},info)=>{
+    test.setTimeout(90000);
+    expect(baseURL).toBe('http://127.0.0.1:4173');
+    const documentURL=baseURL+prefix+'street-racing.html';
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await context.route('**/*',async route=>{
+      const req=route.request(),url=new URL(req.url()),asset=url.pathname.slice(prefix.length);
+      const allowed=req.isNavigationRequest()?url.href===documentURL:
+        !url.search&&/^(?:street-racing\.css|street-racing-[a-z-]+\.js|public-info\.css|home-play-history\.js|earnly-icon\.svg)$/.test(asset);
+      if(!allowed||url.origin!==baseURL||!url.pathname.startsWith(prefix)||req.method()!=='GET'){
+        errors.push(req.method()+' '+url.pathname); return route.abort();
+      }
+      const response=await route.fetch({maxRedirects:0});
+      if(response.status()!==200){errors.push(asset+' '+response.status());return route.abort();}
+      if(asset!=='street-racing-main.js')return route.fulfill({response});
+      const body=await response.text()+'\nwindow.contactTurn = '+contactTurn.toString()+';\n';
+      return route.fulfill({status:200,body,contentType:'text/javascript; charset=utf-8'});
+    });
+    await page.goto(documentURL,{waitUntil:'commit'});
+    const menu=page.locator('#menu[open]');
+    const click=selector=>isMobile?page.locator(selector).tap():page.locator(selector).click();
+    await expect(menu).toBeVisible({timeout:45000});
+    await expect(page.locator('#resume')).toHaveText('Just drive');
+    await expect(page.locator('#graphics-status')).toHaveText(/^(WebGL|Software) graphics/);
+    if(isMobile){
+      await click('#drive-options > summary');
+      await page.locator('#settings select[name="steering"]').selectOption('buttons');
+      await click('#drive-options > summary');
+    }
+    await click('#resume');
+    await expect(menu).toHaveCount(0);
+    const left=prefix==='/www/';
+    const out=await page.evaluate(options=>window.contactTurn(options.mobile,false,options.left),{mobile:isMobile,left});
+    expect(out.speed).toBe(0);
+    expect(out.events).toBeGreaterThan(2);
+    await click('#pause');
+    await expect(menu).toBeVisible();
+    if(!(await page.locator('#mission-list').evaluate(el=>el.open))) await click('#mission-list > summary');
+    await click('#contract-MIS-HB-01');
+    await expect(menu).toHaveCount(0);
+    const direction=left?'left':'right';
+    const expected='Slow U-turn '+direction;
+    await expect(page.locator('#instruction')).toHaveText(expected);
+    await expect(page.locator('#bearing')).toBeVisible();
+    const angle=await page.locator('#bearing').evaluate(el=>{
+      const r=Number.parseFloat(el.style.transform.slice(7));
+      return Math.atan2(Math.sin(r),Math.cos(r));
+    });
+    expect(Math.sign(angle)).toBe(left?-1:1);
+    await info.attach('pinned-uturn.png',{body:await page.screenshot(),contentType:'image/png'});
+    const back=await page.evaluate(options=>window.contactTurn(options.mobile,true,options.left),{mobile:isMobile,left});
+    expect(back.speed).toBe(0);
+    expect(Math.hypot(back.x,back.z)).toBeLessThan(1);
+    expect(back.events).toBeGreaterThan(2);
+    expect(back.cues[0]).toBe(expected);
+    expect(back.cues).toContain('Turn '+direction+' now');
+    expect(back.cues).not.toContain('Return to the road');
+    await expect(page.locator('#instruction')).toHaveText(isMobile?'Tap here to start':'Click or press M to start');
+    await expect(page.locator('#session-tag')).toHaveText('0 Street Cash');
+    await click('#pause');
+    await expect(menu).toBeVisible();
+    expect(await page.evaluate(()=>localStorage.getItem('earnly-street-racing:early-access:local-career:v1'))).toBeNull();
+    expect(errors).toEqual([]);
+    await info.attach('pinned-turn.json',{body:JSON.stringify({direction,out,back}),contentType:'application/json'});
+  });
+}
