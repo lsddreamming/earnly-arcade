@@ -400,6 +400,67 @@ private final class RealmsCompanion: UIViewController {
         status.text = ai + "  •  " + room
     }
 
+    let sight = UIButton(type: .system)
+    var visualHistory = [(TimeInterval, String)]()
+    var visualBusy = false
+    var visualEpoch = 0
+
+    @objc func toggleSight() {
+        guard request == nil, talk.isEnabled else { return }
+        clearChat()
+        visualEpoch += 1
+        visualHistory.removeAll()
+        sight.isSelected.toggle()
+        hint.text = sight.isSelected ? "Aim the rear camera at your hands while you talk. Analysis stays on this phone." : "Vision off. Chat cleared."
+    }
+
+    func sampleView() {
+        guard sight.isSelected, !visualBusy, request != nil,
+              let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
+              let direction = view.window?.windowScene?.interfaceOrientation else { return }
+        let orientation: CGImagePropertyOrientation
+        switch direction {
+        case .landscapeLeft: orientation = .up
+        case .landscapeRight: orientation = .down
+        case .portraitUpsideDown: orientation = .left
+        default: orientation = .right
+        }
+        let buffer = frame.capturedImage
+        let epoch = visualEpoch
+        let time = ProcessInfo.processInfo.systemUptime
+        visualBusy = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let scene = VNClassifyImageRequest()
+            let hands = VNDetectHumanHandPoseRequest()
+            hands.maximumHandCount = 1
+            var cues = [String]()
+            do {
+                try VNImageRequestHandler(cvPixelBuffer: buffer, orientation: orientation, options: [:]).perform([scene,hands])
+                cues = (scene.results ?? []).filter { $0.confidence >= 0.55 }.prefix(3).map { $0.identifier }
+                if let hand = hands.results?.first, let points = try? hand.recognizedPoints(.all),
+                   let thumb = points[.thumbTip], let tip = points[.indexTip],
+                   let wrist = points[.wrist], let joint = points[.middleMCP],
+                   [thumb,tip,wrist,joint].allSatisfy({ $0.confidence > 0.65 }) {
+                    let scale = hypot(wrist.x - joint.x,wrist.y - joint.y)
+                    if scale > 0.04 {
+                        let gap = hypot(thumb.x - tip.x,thumb.y - tip.y) / scale
+                        cues.append(gap < 0.28 ? "thumb and index close together" : gap > 0.8 ? "thumb and index apart" : "hand visible")
+                    }
+                }
+            } catch { cues.removeAll() }
+            let observation = cues.isEmpty ? "unclear" : cues.joined(separator: ", ")
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.visualBusy = false
+                guard self.visualEpoch == epoch, self.request != nil else { return }
+                self.visualHistory.append((time,observation))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                    if self?.visualEpoch == epoch { self?.sampleView() }
+                }
+            }
+        }
+    }
+
     func reply(_ message: String) {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), aiReady {
@@ -413,11 +474,18 @@ private final class RealmsCompanion: UIViewController {
             let session = (conversation as? LanguageModelSession) ?? LanguageModelSession(instructions: """
             You are Mira, an adult virtual AI friend in Earnly Realms. Speak in a \(tone) tone.
             Answer naturally in one or two short sentences suitable for speech. No markdown.
-            You get only a transcript and app state. Never claim to see the room, screen or person,
-            or to have moved in response to a request. Movement is handled by the app.
+            Rear-camera observations are uncertain labels and hand cues in chronological order.
+            For visual questions describe only current evidence, including any gesture change.
+            Never assume whose hand it is, infer intent or invent actions or objects.
+            If unclear or off say so and ask for a better view. Older observations are not current.
+            Movement is handled by the app.
             """)
             conversation = session
-            let prompt = "Avatar is " + (seated ? "seated" : "standing") + ". User says: " + message
+            let now = ProcessInfo.processInfo.systemUptime
+            let recent = visualHistory.filter { now - $0.0 < 5 }
+            let usable = now - (recent.last?.0 ?? -100) < 2 && recent.last?.1 != "unclear"
+            let context = !sight.isSelected ? "off" : usable ? recent.map { $0.1 }.joined(separator: " then ") : "unclear"
+            let prompt = "Camera observations: " + context + ". Avatar is " + (seated ? "seated" : "standing") + ". User says: " + message
             hint.text = "Mira is thinking on this iPhone…"
             talk.isEnabled = false
             responseTask = Task { @MainActor [weak self] in
@@ -445,6 +513,7 @@ private final class RealmsCompanion: UIViewController {
     }
 
     func clearChat() {
+        visualHistory.removeAll()
         responseTask?.cancel()
         responseTask = nil
         conversation = nil
@@ -502,7 +571,12 @@ private final class RealmsCompanion: UIViewController {
         let row = UIStackView(arrangedSubviews: [talk, scan, reset, close])
         row.distribution = .fillEqually
         row.backgroundColor = .systemBackground
-        let stack = UIStackView(arrangedSubviews: [status, hint, personality, mode, row])
+        sight.setTitle("Camera observations OFF • Tap to enable during Talk", for: .normal)
+        sight.setTitle("Camera observations ON during Talk • Tap to disable", for: .selected)
+        sight.titleLabel?.font = .systemFont(ofSize: 12)
+        sight.backgroundColor = .systemBackground
+        sight.addTarget(self, action: #selector(toggleSight), for: .touchUpInside)
+        let stack = UIStackView(arrangedSubviews: [status, sight, hint, personality, mode, row])
         stack.axis = .vertical
         stack.spacing = 8
         view.addSubview(stack)
@@ -805,6 +879,8 @@ private final class RealmsCompanion: UIViewController {
             request = req
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in req.append(buffer) }
             try engine.start()
+            visualHistory.removeAll()
+            sampleView()
             let id = generation
             task = recognizer?.recognitionTask(with: req) { [weak self] result, error in
                 DispatchQueue.main.async {
@@ -828,6 +904,7 @@ private final class RealmsCompanion: UIViewController {
     }
 
     func stopListening() {
+        visualEpoch += 1
         generation += 1
         if request != nil {
             engine.stop()
@@ -863,6 +940,7 @@ private final class RealmsCompanion: UIViewController {
             mode.selectedSegmentIndex = 0
             say("Tap where you want me to walk.")
         } else { reply(words) }
+        visualHistory.removeAll()
     }
 }
 
