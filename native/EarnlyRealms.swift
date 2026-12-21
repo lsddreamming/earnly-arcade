@@ -359,6 +359,7 @@ private final class RealmsRecognitionController: UIViewController, RoomCaptureSe
 
 import SceneKit
 import Speech
+import PhotosUI
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
@@ -499,12 +500,13 @@ private final class RealmsCompanion: UIViewController {
         let time = ProcessInfo.processInfo.systemUptime
         visualBusy = true
         DispatchQueue.global(qos: .userInitiated).async {
+            let pets = VNRecognizeAnimalsRequest()
             let scene = VNClassifyImageRequest()
             let hands = VNDetectHumanHandPoseRequest()
             hands.maximumHandCount = 1
             var cues = [String]()
             do {
-                try VNImageRequestHandler(cvPixelBuffer: buffer, orientation: orientation, options: [:]).perform([scene,hands])
+                try VNImageRequestHandler(cvPixelBuffer: buffer, orientation: orientation, options: [:]).perform([scene,hands,pets])
                 cues = (scene.results ?? []).filter { $0.confidence >= 0.55 }.prefix(3).map { $0.identifier }
                 if let hand = hands.results?.first, let points = try? hand.recognizedPoints(.all),
                    let thumb = points[.thumbTip], let tip = points[.indexTip],
@@ -515,6 +517,9 @@ private final class RealmsCompanion: UIViewController {
                         let gap = hypot(thumb.x - tip.x,thumb.y - tip.y) / scale
                         cues.append(gap < 0.28 ? "thumb and index close together" : gap > 0.8 ? "thumb and index apart" : "hand visible")
                     }
+                }
+                if let animal = pets.results?.compactMap({ $0.labels.first }).first(where: { $0.confidence >= 0.75 }) {
+                    cues = ["possible " + animal.identifier + " in view"]
                 }
             } catch { cues.removeAll() }
             let observation = cues.isEmpty ? "unclear" : cues.joined(separator: ", ")
@@ -648,7 +653,15 @@ private final class RealmsCompanion: UIViewController {
         hands.setTitle("Start hands-free • Auto camera + mic", for: .normal)
         hands.backgroundColor = .systemBackground
         hands.addTarget(self, action: #selector(toggleHands), for: .touchUpInside)
-        let stack = UIStackView(arrangedSubviews: [status, hands, sight, hint, personality, mode, row])
+        let photo = UIButton(type: .system)
+        photo.setTitle("Test photo", for: .normal)
+        photo.addTarget(self, action: #selector(testPhoto), for: .touchUpInside)
+        roam.setTitle("Roam off", for: .normal)
+        roam.addTarget(self, action: #selector(toggleRoam), for: .touchUpInside)
+        let options = UIStackView(arrangedSubviews: [roam,photo])
+        options.distribution = .fillEqually
+        options.backgroundColor = .systemBackground
+        let stack = UIStackView(arrangedSubviews: [status, options, hands, sight, hint, personality, mode, row])
         stack.axis = .vertical
         stack.spacing = 8
         view.addSubview(stack)
@@ -671,13 +684,38 @@ private final class RealmsCompanion: UIViewController {
     }
 
     @objc func interrupted() {
+        stopRoam()
         if automatic && (request != nil || talk.isEnabled || responseTask != nil) { disableHands() }
+    }
+
+    let roam = UIButton(type: .system)
+    var roamID = 0
+    var couch: (Mark,Float)?
+    var nextWalk: TimeInterval = 0
+    var nearSince: TimeInterval?
+    var photoID = 0
+
+    @objc func testPhoto() {
+        guard !busy, scanner == nil, responseTask == nil, request == nil || automatic else { return }
+        stopRoam()
+        disableHands()
+        clearChat()
+        photoID += 1
+        var config = PHPickerConfiguration()
+        config.filter = .images
+        config.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: config)
+        picker.delegate = self
+        present(picker,animated: true)
     }
 
     func startTracking() {
         let config = ARWorldTrackingConfiguration()
         config.planeDetection = [.horizontal]
-        if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) {
+        if ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
+            config.frameSemantics.insert(.sceneDepth)
+        }
+        if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) && ARWorldTrackingConfiguration.supportsFrameSemantics(config.frameSemantics.union(.personSegmentationWithDepth)) {
             config.frameSemantics.insert(.personSegmentationWithDepth)
         }
         ar.session.run(config)
@@ -685,6 +723,9 @@ private final class RealmsCompanion: UIViewController {
 
     @objc func resetRoom() {
         guard !busy else { hint.text = "Wait until Mira stops."; return }
+        photoID += 1
+        stopRoam()
+        couch = nil
         disableHands()
         endScanIfNeeded()
         clearChat()
@@ -702,6 +743,9 @@ private final class RealmsCompanion: UIViewController {
 
     @objc func exitPreview() {
         active = false
+        photoID += 1
+        stopRoam()
+        couch = nil
         disableHands()
         endScanIfNeeded()
         clearChat()
@@ -1049,7 +1093,7 @@ extension RealmsCompanion: RoomCaptureSessionDelegate {
                   let floor = self.floorY, let frame = self.ar.session.currentFrame,
                   case .normal = frame.camera.trackingState else { return }
             let camera = frame.camera.transform
-            var best: (Mark, Float, String)?
+            var best: (Mark, Float, String, Float)?
             for item in room.objects {
                 let label: String
                 switch item.category {
@@ -1082,14 +1126,151 @@ extension RealmsCompanion: RoomCaptureSessionDelegate {
                 }
                 let score = distance + 4 * (1 - facing)
                 if score < (best?.1 ?? Float.infinity) {
-                    best = (Mark(point: point,yaw: atan2(front.x,front.y),height: height),score,label)
+                    best = (Mark(point: point,yaw: atan2(front.x,front.y),height: height),score,label,item.dimensions.x)
                 }
             }
-            guard let (seat,_,label) = best else { return }
+            guard let (seat,_,label,width) = best else { return }
             self.sofa = seat
+            self.couch = label == "Sofa" ? (seat,width) : nil
             self.endScanIfNeeded()
             self.refreshStatus()
-            self.hint.text = label + " detected. Check the path, then tap Talk and say “sit down”."
+            self.hint.text = label + " detected. Turn on Roam for automatic sofa visits."
+        }
+    }
+}
+
+extension RealmsCompanion: PHPickerViewControllerDelegate {
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true)
+        guard let provider = results.first?.itemProvider else { return }
+        let id = photoID
+        hint.text = "Checking photo locally…"
+        provider.loadObject(ofClass: UIImage.self) { [weak self] object, _ in
+            var summary = "Photo unavailable"
+            if let image = object as? UIImage, let ci = CIImage(image: image) {
+                let animals = VNRecognizeAnimalsRequest()
+                let people = VNDetectHumanRectanglesRequest()
+                let scene = VNClassifyImageRequest()
+                let orientations: [UIImage.Orientation:CGImagePropertyOrientation] = [.up:.up,.down:.down,.left:.left,.right:.right,.upMirrored:.upMirrored,.downMirrored:.downMirrored,.leftMirrored:.leftMirrored,.rightMirrored:.rightMirrored]
+                do {
+                    try VNImageRequestHandler(ciImage: ci,orientation: orientations[image.imageOrientation] ?? .up,options: [:]).perform([animals,people,scene])
+                    var cues = (animals.results ?? []).compactMap { $0.labels.first }.filter { $0.confidence >= 0.65 }.map { $0.identifier }
+                    if people.results?.contains(where: { $0.confidence > 0.65 }) == true { cues.append("person") }
+                    cues += (scene.results ?? []).filter { $0.confidence > 0.45 }.prefix(3).map { $0.identifier }
+                    summary = cues.isEmpty ? "Unclear" : cues.joined(separator: ", ")
+                } catch { summary = "Analysis failed" }
+            }
+            let line = "Photo test. Possible matches: " + summary + ". A photo alone cannot confirm an empty seat."
+            DispatchQueue.main.async {
+                guard let self = self, self.active, self.photoID == id, self.request == nil, !self.automatic else { return }
+                self.say(line)
+            }
+        }
+    }
+}
+
+extension RealmsCompanion {
+    func stopRoam() {
+        roamID += 1
+        roam.isSelected = false
+        roam.setTitle("Roam off", for: .normal)
+        nearSince = nil
+    }
+
+    @objc func toggleRoam() {
+        if roam.isSelected { stopRoam(); return }
+        guard floorY != nil, ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) else {
+            hint.text = "Roam needs LiDAR and a floor placement."
+            return
+        }
+        roam.isSelected = true
+        roam.setTitle("Pause roaming", for: .normal)
+        nextWalk = clock + 5
+        wander(roamID)
+    }
+
+    func wander(_ id: Int) {
+        guard active, id == roamID, roam.isSelected else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.wander(id) }
+        guard !busy, scanner == nil, presentedViewController == nil, responseTask == nil,
+              !voice.isSpeaking, talk.isEnabled, transcript.isEmpty, request == nil || automatic,
+              let floor = floorY, let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
+              let depth = frame.sceneDepth?.depthMap else { nearSince = nil; return }
+        let camera = frame.camera
+        let eye = camera.transform.columns.3
+        let phone = SIMD2<Float>(eye.x,eye.z)
+        let origin = SIMD2<Float>(avatar.position.x,avatar.position.z)
+        let inverse = camera.transform.inverse
+        let k = camera.intrinsics
+        let w = CVPixelBufferGetWidth(depth), h = CVPixelBufferGetHeight(depth)
+        guard CVPixelBufferLockBaseAddress(depth,.readOnly) == kCVReturnSuccess else { return }
+        defer { CVPixelBufferUnlockBaseAddress(depth,.readOnly) }
+        guard let data = CVPixelBufferGetBaseAddress(depth) else { return }
+        func visible(_ point: SIMD2<Float>, _ height: Float, surface: Bool) -> Bool {
+            let local = inverse * SIMD4<Float>(point.x,floor + height,point.y,1)
+            let z = -local.z
+            guard z > 0.25 && z < 4.5 else { return false }
+            let x = Int((k.columns.0.x * local.x / z + k.columns.2.x) * Float(w) / Float(camera.imageResolution.width))
+            let y = Int((k.columns.2.y - k.columns.1.y * local.y / z) * Float(h) / Float(camera.imageResolution.height))
+            guard x >= 0, y >= 0, x < w, y < h else { return false }
+            let measured = data.assumingMemoryBound(to: Float.self)[y * CVPixelBufferGetBytesPerRow(depth)/4 + x]
+            return measured.isFinite && (surface ? abs(measured-z) < 0.12 : measured > z + 0.025)
+        }
+        func clearPath(_ target: SIMD2<Float>) -> Bool {
+            let start = seated ? origin + SIMD2<Float>(sin(avatar.eulerAngles.y),cos(avatar.eulerAngles.y)) * 0.36 : origin
+            let delta = target - start
+            let count = max(1,Int(ceil(simd_length(delta)/0.12)))
+            let side = SIMD2<Float>(delta.y,-delta.x) / max(0.01,simd_length(delta))
+            for i in 1...count {
+                let center = start + delta * (Float(i)/Float(count))
+                if simd_distance(center,phone) < 0.48 { return false }
+                for offset: Float in [-0.13,0,0.13] {
+                    let p = center + side * offset
+                    if !visible(p,0,surface:true) || !visible(p,0.32,surface:false) { return false }
+                }
+            }
+            return true
+        }
+        if seated && simd_distance(origin,phone) < 1.6 { return }
+        if !seated, let (seat,width) = couch, width >= 1.25 {
+            let middle = SIMD2<Float>(seat.point.x,seat.point.z)
+            let front = SIMD2<Float>(sin(seat.yaw),cos(seat.yaw))
+            let side = SIMD2<Float>(front.y,-front.x)
+            let along = simd_dot(phone-middle,side)
+            let across = simd_dot(phone-middle,front)
+            if abs(along) < width/2 && abs(across) < 0.75 && (0.6...1.42).contains(eye.y-floor) {
+                if nearSince == nil { nearSince = clock }
+                guard clock - (nearSince ?? clock) >= 5 else { return }
+                for shift: Float in [0.66,-0.66,0.82,-0.82] {
+                    guard abs(along + shift) < width/2 - 0.28 else { continue }
+                    let candidate = middle + side * (along + shift)
+                    let approach = candidate + front * 0.36
+                    guard clearPath(approach) else { continue }
+                    let free = [Float(-0.16),0,0.16].allSatisfy { offset in
+                        let p = candidate + side * offset
+                        return visible(p,seat.height,surface:true) && visible(p,seat.height + 0.14,surface:false) && visible(p,seat.height + 0.32,surface:false)
+                    }
+                    if free {
+                        if request != nil { stopListening() }
+                        nextWalk = clock + 75
+                        travel(to: Mark(point: SCNVector3(candidate.x,floor,candidate.y),yaw: seat.yaw,height: seat.height))
+                        return
+                    }
+                }
+                return
+            }
+        }
+        nearSince = nil
+        guard clock >= nextWalk else { return }
+        nextWalk = clock + 4
+        for _ in 0..<16 {
+            let angle = Float.random(in: 0...6.283)
+            let p = origin + SIMD2<Float>(sin(angle),cos(angle)) * Float.random(in: 0.65...1.55)
+            guard clearPath(p) else { continue }
+            if request != nil { stopListening() }
+            nextWalk = clock + Double.random(in: 16...38)
+            travel(to: Mark(point: SCNVector3(p.x,floor,p.y),yaw: atan2(phone.x-p.x,phone.y-p.y),height: 0))
+            return
         }
     }
 }
