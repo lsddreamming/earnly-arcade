@@ -2885,9 +2885,15 @@ void main(){
   vec3 sun=normalize(vec3(.69,.55,.53));
   vec2 uv=gl_FragCoord.xy/env.xy;
   if(mode.x>2.5){
-    vec2 rain=vec2(uv.x-uv.y*.093,uv.y)*vec2(119.,4.);
+    // Use the same wind angle and streak proportions as the 16:9 view.
+    // At small render heights, spread each thin trail over at least a
+    // pixel on either side, conserving its integrated brightness.
+    float stretch=(env.x/env.y)*(9./16.);
+    vec2 rain=vec2(uv.x*stretch-uv.y*.093,uv.y)*vec2(119.,4.);
+    float radius=max(1./11.,(119.*9./16.)/env.y);
+    float streak=max(0.,1.-abs(fract(rain.x)-.5)/radius)/(11.*radius);
     rain.y+=t*(4.+hash(vec2(floor(rain.x),1.))*3.);
-    float amt=step(.75,hash(floor(rain))) * max(0.,1.-abs(fract(rain.x)-.5)*11.) * max(0.,1.-fract(rain.y)*5.);
+    float amt=step(.75,hash(floor(rain))) * streak * max(0.,1.-fract(rain.y)*5.);
     gl_FragColor=vec4(.84,.93,1.,amt*.36);return;
   }
   if(mode.x>1.5){
