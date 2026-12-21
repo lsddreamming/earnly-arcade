@@ -45,7 +45,8 @@ jobs:
 
   smoke:
     name: smoke (${{ matrix.project }}, shard ${{ matrix.shard }})
-    # Use the Intel Mac pool: ARM hosted runners repeatedly failed acquisition.
+    # Keep shards 1 and 2 on Intel for capacity. Shard 3 needs working WebGL
+    # for the Street Racing context loss tests on mobile WebKit.
     # WebKit and all three mobile shards remain required.
     runs-on: ${{ matrix.os }}
     # Include browser installation and the growing regression suite, including
@@ -72,9 +73,12 @@ jobs:
             artifact_suffix: -2
           - project: mobile-webkit
             browser: webkit
-            os: macos-15-intel
+            os: macos-15
             shard: 3/3
             artifact_suffix: -3
+            # Avoid competing browser workers during timing-sensitive input checks
+            # on ARM. Keep every test and its original deadlines.
+            smoke_workers: --workers=1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -243,7 +247,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Run smoke suite
-        run: npx playwright test tests/spuddy-turf.spec.js tests/tower-lifetime.spec.js tests/neon-slice.spec.js tests/owner.spec.js tests/apple-coins.spec.js tests/coin-shop.spec.js tests/arcade-chat.spec.js tests/account-surfaces.spec.js tests/coin-sandbox.spec.js tests/avatar-studio.spec.js tests/avatar-shop-finish.spec.js tests/smoke.spec.js tests/daily-results.spec.js tests/page-polish.spec.js tests/mobile-density.spec.js tests/home-continue.spec.js tests/home-discovery.spec.js tests/neonbreach.spec.js tests/neondrift.spec.js tests/dodger-style.spec.js tests/merge-rush.spec.js tests/taprush-polish.spec.js tests/junglehopper-polish.spec.js tests/crystal-command.spec.js tests/crystal-relay.spec.js tests/crystal-factions.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test tests/spuddy-turf.spec.js tests/tower-lifetime.spec.js tests/neon-slice.spec.js tests/owner.spec.js tests/apple-coins.spec.js tests/coin-shop.spec.js tests/arcade-chat.spec.js tests/account-surfaces.spec.js tests/coin-sandbox.spec.js tests/avatar-studio.spec.js tests/avatar-shop-finish.spec.js tests/smoke.spec.js tests/daily-results.spec.js tests/page-polish.spec.js tests/mobile-density.spec.js tests/home-continue.spec.js tests/home-discovery.spec.js tests/neonbreach.spec.js tests/neondrift.spec.js tests/dodger-style.spec.js tests/merge-rush.spec.js tests/taprush-polish.spec.js tests/junglehopper-polish.spec.js tests/crystal-command.spec.js tests/crystal-relay.spec.js tests/crystal-factions.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }} ${{ matrix.smoke_workers }}
       - name: Upload smoke failure report
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4
