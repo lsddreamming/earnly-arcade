@@ -1,5 +1,34 @@
 const {test, expect} = require('@playwright/test');
 
+// Only probe after a required WebGL assertion has already failed. Never
+// substitute a fresh context for the game's canvas or change its settings.
+async function reportGraphicsFailure(page, startup) {
+  const probes = await page.evaluate(() => {
+    const options = {alpha:false, antialias:false, failIfMajorPerformanceCaveat:true};
+    const probe = (type, attributes) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 8;
+      try {
+        const gl = canvas.getContext(type, attributes);
+        if (!gl) return 'unavailable';
+        if (gl.isContextLost()) return 'lost';
+        const ext = gl.getExtension('WEBGL_lose_context');
+        if (!ext) return 'missing loss extension';
+        ext.loseContext();
+        return 'available';
+      } catch (error) { return error.name; }
+    };
+    return {
+      gameOptions: probe('webgl', {...options, powerPreference:'high-performance'}),
+      defaultPower: probe('webgl', options),
+      lowPower: probe('webgl', {...options, powerPreference:'low-power'}),
+      defaults: probe('webgl', {}),
+      webgl2Defaults: probe('webgl2', {})
+    };
+  });
+  console.log('Street Racing WebGL diagnostics', JSON.stringify({startup, probes}));
+}
+
 test.describe('Street Racing graphics', () => {
   test.use({serviceWorkers:'block'});
   for (const prefix of ['/', '/www/']) {
@@ -8,6 +37,19 @@ test.describe('Street Racing graphics', () => {
         // Match the startup and driving budgets in home-continue.spec.js.
         test.setTimeout(60000);
         expect(baseURL).toBe('http://127.0.0.1:4173');
+        const startup = [];
+        page.on('console', message => {
+          if (message.type() === 'warning' && /^(WebGL initialization unsuccessful|Street Racing context event:)/.test(message.text())) {
+            startup.push(message.text().slice(0, 500));
+          }
+        });
+        await page.addInitScript(() => {
+          for (const type of ['webglcontextcreationerror', 'webglcontextlost']) {
+            document.addEventListener(type, event => {
+              if (event.target.id === 'scene') console.warn('Street Racing context event:', type, event.statusMessage);
+            }, {capture:true, passive:true});
+          }
+        });
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         let games = false;
@@ -56,8 +98,13 @@ test.describe('Street Racing graphics', () => {
         await expect(scene).toBeVisible();
         if (mode === 'no WebGL') await expect(status).toContainText('Compatibility view');
         else {
-          await expect(status).toHaveText(/^(WebGL|Software) graphics/);
-          expect(await scene.evaluate(c => c.getContext('webgl')?.isContextLost())).toBe(false);
+          try {
+            await expect(status).toHaveText(/^(WebGL|Software) graphics/);
+            expect(await scene.evaluate(c => c.getContext('webgl')?.isContextLost())).toBe(false);
+          } catch (error) {
+            await reportGraphicsFailure(page, startup).catch(() => console.log('Street Racing WebGL probe failed', startup));
+            throw error;
+          }
         }
 
         async function lose(driving) {
