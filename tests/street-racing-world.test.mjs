@@ -84,3 +84,44 @@ test('canal-edge rails are visible-sized fixtures fully covered by existing cana
   }
   assert.ok(!(meridianWorld.quayFixtures||[]).some(o=>o.kind==='causeway-rail'));
 });
+for (const carId of ['CAR-001','CAR-002']) test(carId+' has room to turn back at Skybridge and take the Seawall causeway',()=>{
+  const link=road('DT-2/DT-3');
+  const fixtures=world.roadside.filter(o=>o.x>615 && o.x<624 && o.z>347 && o.z<351);
+  assert.deepEqual(fixtures.map(o=>o.kind).sort(),['lamp','palm']);
+  for(const hz of [30,60,120]){
+    const g=createGame(world,{carId});
+    travel(g,hz,'HB-2','HB-5','DT-1','DT-2','DT-3','HB-4');
+    assert.ok(Math.hypot(g.state.x-node('HB-4').x,g.state.z-node('HB-4').z)<1);
+    assert.equal(g.state.speed,0);
+  }
+  for(const o of fixtures)assert.ok(link.b[1]-link.width/2-o.z-o.d/2>=1.25);
+  // Keep both fixtures solid even though they sit farther back.
+  for(const o of fixtures){
+    const g=createGame(world,{carId});
+    Object.assign(g.state,{x:o.x,z:link.b[1],heading:Math.PI});
+    g.reset({stopInPlace:true});
+    for(let i=0;i<360&&!g.state.collision;i++)g.step(1/120,{throttle:1});
+    assert.ok(g.state.collision);
+    const gap=g.state.z-o.z-o.d/2-2.14;
+    assert.ok(gap>=0&&gap<.12);
+  }
+});
+
+test('a longer inbound route clears the lamp behind the Skybridge palm',()=>{
+  // Approach angle depends on earlier stops. The Scout can pass the palm
+  // yet catch the lamp 25 ticks later if only the palm is set back.
+  const path=[
+    'HB-2','HB-3','DT-2',
+    'DT-1','DT-4','DT-3','HB-3',
+    'HB-2','HB-5','HB-4','DT-3',
+    'DT-4','DT-1','DT-2','HB-4',
+    'HB-5','HB-2','HB-3','DT-3',
+    'DT-4','DT-1','DT-2','DT-3','HB-4'
+  ];
+  for(const carId of ['CAR-001','CAR-002']){
+    const g=createGame(world,{carId});
+    travel(g,120,...path);
+    assert.equal(g.state.speed,0);
+    assert.ok(Math.hypot(g.state.x-node('HB-4').x,g.state.z-node('HB-4').z)<1);
+  }
+});

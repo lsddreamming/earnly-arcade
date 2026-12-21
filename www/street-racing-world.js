@@ -129,7 +129,11 @@ for(const road of roads){
   const yaw=Math.atan2(b[0]-a[0],b[1]-a[1])
   const L=hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(L/5)
   for(const side of [-1,1])for(let t=side===1?2:6;t<n;t+=8){
-    const k=(t+.5)*L/n, lateral=side*(width/2+1.1)
+    // Leave the inside corner at Skybridge clear for the turn back
+    // toward Seawall. Move both the visible posts and their colliders.
+    const k=(t+.5)*L/n
+    const setback=road.id==='DT-2/DT-3' && side===1 && L-k<20 ? 1.6 : 1.1
+    const lateral=side*(width/2+setback)
     const x=a[0]+sin(yaw)*k+cos(yaw)*lateral
     const z=a[1]+cos(yaw)*k-sin(yaw)*lateral
     const px=x-side*2*cos(yaw)
