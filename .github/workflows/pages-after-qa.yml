@@ -201,6 +201,8 @@ jobs:
           files += ['studio-owner-preview/' + name for name in ['index.html', 'preview.css', 'preview.js', 'auth.mjs']]
           retired = [prefix + name for prefix in ['', 'www/'] for name in
                      ['earnly-studio.html', 'earnly-studio-admin.html', 'earnly-studio.js',
+                      'earnly-studio-admin.js', 'earnly-studio-billing.js', 'earnly-studio.css',
+                      'studio-departments.webp', 'studio-layout.css',
                       'studio-ready-notice.js', 'studio-reef-study.mp4',
                       'earnly-realms.html', 'realms.js', 'realms-camera.js']]
           retired += ['www/studio-owner-preview/' + name for name in ['index.html', 'preview.css', 'preview.js', 'auth.mjs']]
