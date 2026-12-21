@@ -142,7 +142,12 @@
         if (output) node.append(el('p','Generated output'),output);
         if (job.state!=='uncertain') {
           const actions=el('div');actions.className='actions';
-          for (const action of ['approve','reject']) actions.append(btn(action==='approve'?'Approve':'Reject and refund',{action,id:job.id,stage:job.state}));
+          if (job.state!=='output_review'||(job.release_ready===true&&output)) {
+            actions.append(btn(job.state==='output_review'?'Approve reviewed output':'Approve',{action:'approve',id:job.id,stage:job.state}));
+          } else {
+            node.append(el('p','Output approval is locked until the provider receipt, bill and private media record reconcile and the preview is available.'));
+          }
+          actions.append(btn('Reject and refund',{action:'reject',id:job.id,stage:job.state}));
           node.append(actions);
         }
         queue.append(node);
