@@ -1118,21 +1118,59 @@ async function boot() {
   practiceWorlds={bayglass:map.world,meridian:map.meridianWorld};
   practiceFactory=gameplay.createPracticeGame;
   const {createFallbackRenderer}=await import('./street-racing-fallback.js');
-  rendererFactory=(canvas,map,options)=>{
+  function compatibilityRenderer(canvas,map,options){
     if(!compatibilityMode){
-      try {
-        const candidate=graphics.createRenderer(canvas,map,options);
-        setText('graphics-status',candidate.mode==='software'?'Software graphics · Mirrors are off to help the game run smoothly.':'WebGL graphics enabled. Pick Performance if driving feels slow.');
-        canvas.addEventListener('webglcontextlost',()=>{if(canvas===scene&&!compatibilityMode)fail(new Error('Graphics context lost. Reload to restart.'));},{once:true});
-        return candidate;
-      } catch(error){
-        console.warn('WebGL initialization unsuccessful; switching to compatibility view.',error.message);
-        const replacement=canvas.cloneNode(false); canvas.replaceWith(replacement); scene=replacement;
-        compatibilityMode=true;
-      }
+      // A WebGL canvas cannot be rebound to 2D. Retire it permanently.
+      const replacement=canvas.cloneNode(false);
+      canvas.replaceWith(replacement);
+      scene=replacement;
+      compatibilityMode=true;
     }
     setText('graphics-status','Compatibility view · Simple graphics for this device.');
     return createFallbackRenderer(scene,map,options);
+  }
+  rendererFactory=(canvas,map,options)=>{
+    if(compatibilityMode)return compatibilityRenderer(canvas,map,options);
+    let candidate;
+    try {
+      candidate=graphics.createRenderer(canvas,map,options);
+    } catch(error){
+      console.warn('WebGL initialization unsuccessful; switching to compatibility view.',error.message);
+      return compatibilityRenderer(canvas,map,options);
+    }
+    setText('graphics-status',candidate.mode==='software'?'Software graphics · Mirrors are off to help the game run smoothly.':'WebGL graphics enabled. Pick Performance if driving feels slow.');
+    const current=()=>candidate && !stopped && canvas===scene && !compatibilityMode;
+    function dispose(){
+      if(!candidate)return;
+      canvas.removeEventListener('webglcontextlost',onLoss);
+      const old=candidate;
+      candidate=null;
+      old.dispose();
+    }
+    function switchView(){
+      try{dispose();}catch(error){console.warn('Lost WebGL cleanup failed.',error);}
+      renderer=compatibilityRenderer(canvas,map,options);
+    }
+    function onLoss(){
+      if(!current())return;
+      // Leave restoration disabled. The original RAF and controls stay bound.
+      try{
+        switchView();
+        if(inspecting)drawInspection();
+        else renderer.render(game.state,drivingSettings());
+      }catch(error){fail(error);}
+    }
+    function submit(method,...args){
+      try{return candidate[method](...args);}
+      catch(error){
+        // Resize or drawing can fail before the browser dispatches the loss event.
+        if(!current() || !canvas.getContext('webgl')?.isContextLost())throw error;
+        switchView();
+        return renderer[method](...args);
+      }
+    }
+    canvas.addEventListener('webglcontextlost',onLoss,{once:true});
+    return {...candidate,dispose,resize:()=>submit('resize'),render:(...args)=>submit('render',...args)};
   };
   world = map.world;
   const flags=new URLSearchParams(location.search || '');
