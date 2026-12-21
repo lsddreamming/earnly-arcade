@@ -126,6 +126,16 @@ test('night report shows actual sound events and paginates stored clips',async({
   await page.getByRole('button',{name:'Load & play'}).first().click();
   await expect(page.locator('#clips audio')).toHaveCount(1);
   await expect(page.locator('#clips audio')).toHaveAttribute('src',/^blob:/);
+  await expect(page.getByRole('slider',{name:'Seek in clip'})).toBeVisible();
+  await page.locator('#clips select').first().selectOption('Talking');
+  await page.getByRole('button',{name:'Talking · 1'}).click();
+  await expect(page.locator('#clips .clip')).toHaveCount(1);
+  await expect(page.locator('#clips select')).toHaveValue('Talking');
+  await page.locator('#closeReport').click();
+  await page.locator('#dates button').first().click();
+  await page.getByRole('button',{name:'Talking · 1'}).click();
+  await expect(page.locator('#clips .clip')).toHaveCount(1);
+  await page.getByRole('button',{name:'Sound events',exact:true}).click();
   await page.getByRole('button',{name:'All clips',exact:true}).click();
   await expect(page.locator('#clips .clip')).toHaveCount(30);
 });
