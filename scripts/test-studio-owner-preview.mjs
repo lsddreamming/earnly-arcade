@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
+import {isPrivatePreviewAsset} from './private-preview-assets.mjs';
 import {ORIGIN,PROJECT,STORAGE_KEY,verifyOwner,verifyReviewAccess} from '../studio-owner-preview/auth.mjs';
 
 const owner={id:'fixture-owner',is_anonymous:false,email_confirmed_at:'2026-01-01T00:00:00Z',app_metadata:{studio_admin:true}};
@@ -73,6 +74,20 @@ assert.doesNotMatch(script,/\bfetch\s*\(|\.innerHTML\s*=|localStorage\.setItem|s
 const pages=await readFile('.github/workflows/pages-after-qa.yml','utf8');
 assert.match(pages,/install -m 644 studio-owner-preview\/\{index.html,preview.css,preview.js,auth.mjs\} _pages\/studio-owner-preview\//);
 assert.match(pages,/test ! -e _pages\/www\/studio-owner-preview/);
+// Every Studio file removed from the root or native web mirror must also be
+// explicitly checked for a 404/410 on both deployed origins. Keep the check
+// scoped to the retired-list declaration, not unrelated workflow comments.
+const retiredStart=pages.indexOf('retired = [prefix + name');
+const retiredEnd=pages.indexOf('for host in hosts:',retiredStart);
+assert.ok(retiredStart>=0&&retiredEnd>retiredStart,'Missing live retired asset list');
+const retired=pages.slice(retiredStart,retiredEnd);
+for(const dir of ['.','www']) {
+  for(const entry of await readdir(dir,{withFileTypes:true})) {
+    if(entry.isFile()&&/^(?:earnly-studio[.-]|studio-)/.test(entry.name)&&isPrivatePreviewAsset(entry.name)) {
+      assert.ok(retired.includes("'" + entry.name + "'"),'Missing live private Studio asset check: '+dir+'/'+entry.name);
+    }
+  }
+}
 const native=await readFile('scripts/build-native-web.mjs','utf8');
 assert.match(native,/if \(!entry.isFile\(\)\) continue;/);
 for(const file of ['index.html','games.html','www/index.html','www/games.html'])assert.doesNotMatch(await readFile(file,'utf8'),/studio-owner-preview/);
