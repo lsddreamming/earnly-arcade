@@ -75,10 +75,9 @@
   </section>
   <dialog id="menu" aria-labelledby="menu-title" aria-describedby="brief">
     <div id="menu-head">
-      <div><span class="eyebrow">Earnly Street Racing · Early access</span><h2 id="menu-title">Paused</h2></div>
+      <div><span class="eyebrow">Street Racing · Early access</span><h2 id="menu-title">Paused</h2></div>
       <button id="resume" class="primary" autofocus>Resume</button>
     </div>
-    <section class="beta-entry" aria-label="Early access options"><p>Early access · explore Bayglass Coast and Neon Meridian (separate maps), run missions and unranked races. No account sync, real money, Arcade Coins or online rankings.</p><div class="beta-links"><a href="street-racing.html?career=1&amp;save=1">Career · save on this device</a><a href="street-racing.html?career=1">Career · session only</a><a href="street-racing.html?workshop=1&amp;city=meridian">Neon Meridian &amp; tuning</a><a href="street-racing.html?workshop=1">Bayglass free drive &amp; tuning</a><a href="games.html" id="quit-game">Back to Games</a></div><p>Switching modes ends your current drive. Only the opted-in local career saves completed progress.</p></section>
     <div class="menu-grid">
       <section>
         <section id="city-select" aria-label="City destinations">
@@ -92,9 +91,11 @@
         <button id="garage-jump" hidden>Performance garage</button>
         <h3 id="activity-title">Practice routes and race</h3>
         <p id="brief" role="status"></p>
+        <button id="quick-mission" class="primary" hidden></button>
         <section id="career-panel" aria-labelledby="activity-title" hidden>
           <p id="career-progress" role="status"></p>
           <p id="career-save-status" role="status">Session-only test progress.</p>
+          <details id="mission-list"><summary>All missions &amp; races</summary>
           <div id="contracts">
             <button id="contract-MIS-HB-01"><strong>Dockside Orientation</strong><span id="contract-info-MIS-HB-01"></span></button>
             <button id="contract-MIS-HB-02"><strong>First Freight</strong><span id="contract-info-MIS-HB-02"></span></button>
@@ -105,10 +106,10 @@
             <button id="contract-MIS-DT-02"><strong>Market Morning</strong><span id="contract-info-MIS-DT-02"></span></button>
           </div>
           <h3>Racing events</h3>
-          <div id="career-events"><button id="contract-RACE-HB-01"><strong>Pier Loop · Offline AI</strong><span id="contract-info-RACE-HB-01"></span></button></div>
-          <button id="clear-contract">Clear waypoint</button>
+          <div id="career-events"><button id="contract-RACE-HB-01"><strong>Pier Loop</strong><span id="contract-info-RACE-HB-01"></span></button></div>
+          <button id="clear-contract">Remove route</button>
           <p id="career-message" role="status"></p>
-          <p id="map-key">The white arrow is your car. Cyan dots mark contacts, the violet square marks Pier Garage and the violet diamond marks a race. Gold marks your next objective.</p>
+          </details>
         </section>
         <div id="routes">
           <button data-route="MIS-HB-01"><span>Harbor · Dock Gate</span>Dockside Orientation</button>
@@ -166,14 +167,14 @@
           </div>
           <p id="tuning-status" role="status">Parts are per car. Installing a part returns you to the city start. Free roam only.</p>
         </section>
-        <section id="career-garage" aria-labelledby="career-garage-title" hidden>
-          <h3 id="career-garage-title">Pier Garage · Dealership</h3>
+        <details id="career-garage" hidden>
+          <summary id="career-garage-title">My cars &amp; garage</summary>
           <p id="wallet-total" role="status"></p>
-          <p>Test Street Cash only — no real money, Arcade Coins or account sync. See local save status under Contracts.</p>
+          <p>Street Cash is play money. Use it here to buy cars.</p>
           <p id="dealer-location"></p>
-          <button id="dealer-waypoint">Set waypoint to Pier Garage</button>
+          <button id="dealer-waypoint">Show me the garage</button>
           <div id="dealer-cars">
-            <article><h4>Bayline Scout</h4><p>F-class · Free starter</p><p id="dealer-scout-stats"></p><button id="dealer-scout">Select Scout</button></article>
+            <article><h4>Bayline Scout</h4><p>Your first car · Free</p><p id="dealer-scout-stats"></p><button id="dealer-scout">Select Scout</button></article>
             <article><h4>Bayline Harbor</h4><p id="dealer-harbor-price"></p><p id="dealer-harbor-stats"></p><button id="dealer-harbor">Preview purchase</button></article>
           </div>
           <p id="dealer-availability"></p>
@@ -182,15 +183,15 @@
             <div id="dealer-actions"><button id="dealer-confirm" aria-describedby="dealer-quote">Confirm purchase</button><button id="dealer-cancel">Cancel</button></div>
           </div>
           <p id="dealer-message" role="status"></p>
-        </section>
-        <h3>Drive settings</h3>
+        </details>
+        <details id="drive-options"><summary>Settings &amp; sound</summary>
         <p id="graphics-status" role="status">Automatic graphics selection.</p>
         <form id="settings">
           <label>Light<select name="time"><option value="day">Day</option><option value="night">Night</option></select></label>
           <label>Weather<select name="weather"><option value="clear">Clear</option><option value="rain">Rain</option></select></label>
           <label>Quality<select name="quality"><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high">High</option></select></label>
-          <label>Tire &amp; exhaust effects<select name="tireEffects"><option value="auto">Automatic (device preference)</option><option value="on">Full effects</option><option value="off">Off</option></select></label>
-          <label>Route guidance<select name="guidance"><option value="on">Turns and map</option><option value="off">Objective only</option></select></label>
+          <label>Tire smoke<select name="tireEffects"><option value="auto">Auto</option><option value="on">Full effects</option><option value="off">Off</option></select></label>
+          <label>Directions<select name="guidance"><option value="on">Turns and map</option><option value="off">Objective only</option></select></label>
           <label>Units<select name="units"><option value="metric">km/h</option><option value="imperial">mph</option></select></label>
           <label>Steering<select name="steering"><option value="stick">Thumbstick</option><option value="buttons">Arrow buttons</option></select></label>
           <label>Touch controls<select name="touch"><option value="auto">Automatic</option><option value="on">On</option><option value="off">Off</option></select></label>
@@ -198,15 +199,34 @@
         </form>
         <button id="sound-toggle" type="button" aria-pressed="false" aria-describedby="sound-status">Enable sound</button>
         <p id="sound-status" role="status">Sound is off. Enable it to hear the car and surroundings. Driving sound pauses in menus and inspection.</p>
+        </details>
       </section>
     </div>
+    <details id="how-to"><summary>How to drive</summary>
     <footer>
-      <strong>Menu</strong> · Tap or click the objective, or press <strong>M</strong> or <strong>Esc</strong>. Use Tab to move, Enter to choose and Esc to close.
-      <p><strong>WASD or arrow keys</strong> to drive. <strong>Space</strong> for handbrake. On touchscreens, steer with your left thumb and hold Gas on the right. Use Drift to slide. Brake to a stop, release, then brake again to reverse.</p>
-      <p><strong>R</strong> recovers the car. Recovery ends any accepted contract, timed activity or race without reward.</p>
-      <p id="session-disclaimer">Offline practice only. No accounts, saves or payouts.</p>
+      <p><strong>Go</strong> · Hold Gas. Steer with your left thumb.</p>
+      <p><strong>Stop</strong> · Hold Brake. Let go and press it again to back up.</p>
+      <p><strong>Drift</strong> · Turn and hold Drift to slide.</p>
+      <p><strong>Map</strong> · You’re the white arrow. Follow the gold rings. The purple square is the garage.</p>
+      <p><strong>Pause</strong> · Tap the goal at the top. Resetting your car ends your mission.</p>
+      <p><strong>Keyboard</strong> · Arrow keys or WASD to drive. Space to drift. Esc to pause. R to reset.</p>
     </footer>
+    </details>
+    <details id="play-options"><summary>Saving &amp; other maps</summary>
+      <p>Switching starts a new drive. You lose any progress you haven’t saved.</p>
+      <div class="beta-links">
+        <a href="street-racing.html?career=1&amp;save=1">Play with saves on this device</a>
+        <a href="street-racing.html?career=1">Play without saving</a>
+        <a href="street-racing.html?workshop=1&amp;city=meridian">Try Neon Meridian · Night city</a>
+        <a href="street-racing.html?workshop=1">Try Bayglass · Coast</a>
+      </div>
+      <p>Both practice maps let you change your car. Practice resets when you leave.</p>
+      <p id="session-disclaimer"></p>
+    </details>
+    <a href="games.html" id="quit-game">Back to Games</a>
+    <details id="site-links"><summary>More links</summary>
     <footer class="public-footer" aria-label="Site information"><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer>
+    </details>
   </dialog>
   <section id="inspection" aria-label="Paused vehicle inspection" hidden>
     <div><h2 id="inspect-name"></h2><p id="inspect-location">Dock Gate · Local test drive</p></div>
