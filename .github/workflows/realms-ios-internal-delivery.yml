@@ -1,0 +1,91 @@
+name: Earnly Realms owner-only TestFlight delivery
+
+# One isolated Mira candidate in the existing Arcade app.
+# Default preflight does not sign or upload. Explicit owner approval is required
+# for delivery; never assign a group automatically or publish an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_upload:
+        description: 'Only with explicit owner approval: deliver 1.14.3 (1310) as TestFlight Internal Only; no tester assignment'
+        required: true
+        type: boolean
+        default: false
+      preflight_run_id:
+        description: 'For upload only: successful read-only preflight run ID on this exact main commit'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: earnly-realms-internal-delivery
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'lsddreamming/earnly-arcade'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      EARNLY_BACKEND_ENVIRONMENT: sandbox
+      EARNLY_ADMOB_TEST_MODE: '1'
+      EARNLY_REALMS_PREVIEW: '1'
+      EARNLY_IOS_MARKETING_VERSION: '1.14.3'
+      EARNLY_IOS_BUILD_NUMBER: '1310'
+      REALMS_BUILD_NUMBER: '1310'
+      REALMS_DELIVERY_MODE: '1'
+      REALMS_CONFIRM_UPLOAD: ${{ inputs.confirm_upload }}
+      REALMS_DELIVERY_PREFLIGHT_RUN: ${{ inputs.preflight_run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify exact main and read-only Apple prerequisites
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_API_PRIVATE_KEY }}
+          ASC_OWNER_EMAIL: ${{ secrets.ASC_APPLE_ID }}
+        run: node scripts/realms-ios-archive-gate.mjs
+      - name: Prepare sandbox-only project without signing resources
+        run: |
+          npm ci
+          node --test scripts/realms-delivery.test.mjs
+          python3 scripts/test-realms-ios-archive.py
+          node scripts/realms-ios-preview.mjs
+      - name: Recheck exact main and Apple immediately before profile validation
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_API_PRIVATE_KEY }}
+          ASC_OWNER_EMAIL: ${{ secrets.ASC_APPLE_ID }}
+        run: node scripts/realms-ios-archive-gate.mjs
+      - name: Validate delivery readiness without signing or upload
+        if: inputs.confirm_upload == false
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          PROVISIONING_PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+        run: python3 scripts/realms-ios-archive.py delivery-preflight
+      - name: Deliver one owner-only build
+        if: inputs.confirm_upload == true
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          PROVISIONING_PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_API_PRIVATE_KEY }}
+          ASC_OWNER_EMAIL: ${{ secrets.ASC_APPLE_ID }}
+        run: python3 scripts/realms-ios-archive.py delivery

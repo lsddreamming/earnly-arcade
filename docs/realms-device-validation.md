@@ -1,8 +1,16 @@
 # Mira private iPhone validation
 
-This is a development-device check before any TestFlight upload. Keep the preview on a dedicated checkout and use a consenting adult tester in a private space. Leave other people, private screens and sensitive documents outside the camera view. No photos, audio, transcripts, Apple IDs or private keys belong in the test report.
+The owner authorized private TestFlight for the first physical iPhone test. Use a consenting adult tester in a private space. Leave other people, private screens and sensitive documents outside the camera view. No photos, audio, transcripts, Apple IDs or private keys belong in the test report.
 
-## Prepare the preview
+## Owner-only TestFlight
+
+The candidate is Earnly Arcade 1.14.3 (1310) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog stays unchanged.
+
+Follow AGENTS.md and docs/testflight-release.md. Verify the exact PR checks, main QA, Realms iPhone compile and successful Pages publication. Manually run Earnly Realms owner-only TestFlight delivery on that main commit with confirmation off. Verify its successful read-only preflight, recheck main and competing uploads, then use its run ID with confirmation on once. Never retry an attempted delivery without reconciling Apple build and upload history.
+
+After processing, verify the exact version, build, internal-only audience and compliance in App Store Connect. Confirm Early Internal Testers - Manual remains private with only the account holder before assigning the build there. Verify the owner's install access. Never use the Studio group or external testing. Open Meet Mira and perform the device checks below. Record the build and commit from the delivery run.
+
+## Local development alternative
 
 1. Record the full commit from `git rev-parse HEAD`, device model, iOS version, Xcode version and iPhoneOS SDK. Use a LiDAR iPhone with iOS 26 or later, Apple Intelligence ready and on-device English speech recognition. Verify the actual capability messages on the phone.
 2. On a Mac, in a fresh checkout with dependencies from `npm ci`, run `node scripts/realms-ios-preview.mjs`. This runs the packaging and geometry tests, enables `EARNLY_REALMS_PREVIEW=1` for the entire native generation or sync, checks the copied launch files, bridge and permissions, and builds unsigned for the device SDK. Keep Studio and Alien AR preview flags off. Stop on any failure or skipped geometry test.
@@ -25,4 +33,4 @@ This is a development-device check before any TestFlight upload. Keep the previe
 | Sofa visit | Scan the sofa, sit with phone near one side, and keep the open cushion and approach in view. Verify an unprompted adjacent visit. Repeat with cushions obstructed, including a newly blocked cushion during approach. Phone proximity alone must not select an occupied seat. |
 | Cancellation | Pause during walking and during seating. Repeat with spoken stop walking, Reset and backgrounding. No late movement completion, seat memory from a cancelled move, or unsolicited arrival speech. Reset must allow fresh placement. |
 
-Record unresolved failures against the exact commit. Keep TestFlight on hold until every required device result is verified and the repository release checklist is satisfied. Any eventual distribution is limited to the owner's internal tester access.
+Record unresolved failures against the exact commit. Physical iPhone results and the owner's review of motion are required before treating any of these capabilities as verified. No wider distribution is authorized.
