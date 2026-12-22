@@ -14,6 +14,16 @@ const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'au
 const response=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
 function checked<T>({data,error}:{data:T,error:unknown}):T {if(error)throw error; return data;}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const reviewPageSize=30;
+// Preserve database microseconds for stable keyset pagination. Never pass an
+// arbitrary client string into PostgREST's raw logical filter grammar.
+function reviewCursor(value:unknown):value is {created_at:string,id:string} {
+  if(!value||typeof value!=='object'||Array.isArray(value))return false;
+  const cursor=value as {created_at?:unknown,id?:unknown};
+  return typeof cursor.id==='string'&&cursor.id.length===36&&uuid.test(cursor.id)&&
+    typeof cursor.created_at==='string'&&cursor.created_at.trim()===cursor.created_at&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(cursor.created_at)&&
+    Number.isFinite(Date.parse(cursor.created_at));
+}
 type ReviewEvidence = {
   id:string; kind:string; state:string; hidden:boolean;
   private_path:string|null; reference_path:string|null; provider_request:string|null;
@@ -173,10 +183,17 @@ Deno.serve(async req=>{
       return response({ok:true});
     }
     if(admin && b.action==='admin') {
+      const cursor=b.queue_cursor;
+      if(cursor!=null&&!reviewCursor(cursor))return response({error:'Invalid review cursor'},400);
       const config=checked(await db.from('studio_control').select('*').single());
       const totals=checked(await db.rpc('studio_overview'));
-      const jobs=checked(await db.from('studio_jobs').select('id,kind,prompt,state,created_at,private_path,reference_path,hidden,provider_request,reserved_usd_micro,billed_usd_micro').in('state',['review','output_review','uncertain']).eq('hidden',false).order('created_at').limit(30));
-      return response({models:checked(await db.from('studio_models').select('kind,credits,enabled')),config,totals,jobs:await Promise.all(jobs.map(async job=>{
+      let query=db.from('studio_jobs').select('id,kind,prompt,state,created_at,private_path,reference_path,hidden,provider_request,reserved_usd_micro,billed_usd_micro').in('state',['review','output_review','uncertain']).eq('hidden',false);
+      if(cursor!=null)query=query.or(`created_at.gt."${cursor.created_at}",and(created_at.eq."${cursor.created_at}",id.gt.${cursor.id})`);
+      const rows=checked(await query.order('created_at',{ascending:true}).order('id',{ascending:true}).limit(reviewPageSize+1));
+      const jobs=rows.slice(0,reviewPageSize);
+      const last=jobs.at(-1);
+      const next_cursor=rows.length>reviewPageSize&&last?{created_at:last.created_at,id:last.id}:null;
+      return response({models:checked(await db.from('studio_models').select('kind,credits,enabled')),config,totals,next_cursor,jobs:await Promise.all(jobs.map(async job=>{
         const {id,kind,prompt,state,created_at,private_path,reference_path}=job;
         const [url,reference_url]=await Promise.all([privateReviewPreview(private_path),privateReviewPreview(reference_path)]);
         return {id,kind,prompt,state,created_at,release_ready:outputReviewReady(job)&&!!url,

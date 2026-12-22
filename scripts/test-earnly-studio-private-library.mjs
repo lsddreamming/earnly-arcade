@@ -93,11 +93,16 @@ const reviewId='00000000-0000-4000-8000-000000000123';
 const evidence={id:reviewId,kind:'video',state:'output_review',hidden:false,
   private_path:reviewId+'.mp4',reference_path:null,provider_request:'fixture-receipt',
   reserved_usd_micro:30000,billed_usd_micro:26000,prompt:'An original paper boat',created_at:'2026-12-16T12:00:00Z'};
-let reviewRow,reviewIdentity,reviewHandle,race,storageUnavailable,reviewEvents,queueRows,unavailablePaths,throwPaths;
+let reviewRow,reviewIdentity,reviewHandle,race,storageUnavailable,reviewEvents,queueRows,unavailablePaths,throwPaths,queueReads;
 const resetReview=(overrides={})=>{
   reviewRow={...evidence,...overrides};
   reviewIdentity={id:'moderator',app_metadata:{studio_admin:true},is_anonymous:false};
-  race=null;storageUnavailable=false;reviewEvents=[];queueRows=null;unavailablePaths=new Set();throwPaths=new Set();
+  race=null;storageUnavailable=false;reviewEvents=[];queueRows=null;unavailablePaths=new Set();throwPaths=new Set();queueReads=0;
+};
+const microTime=value=>BigInt(Date.parse(value))*1000n+BigInt((value.match(/\.(\d+)/)?.[1]??'').padEnd(6,'0').slice(3)||0);
+const reviewOrder=(a,b)=>{
+  const delta=microTime(a.created_at)-microTime(b.created_at);
+  return delta<0n?-1:delta>0n?1:a.id.localeCompare(b.id);
 };
 const unavailable=()=>({data:null,error:new Error('Fixture row unavailable')});
 const reviewDb={
@@ -105,16 +110,28 @@ const reviewDb={
   rpc:async name=>{assert.equal(name,'studio_overview');return ok({});},
   from(table){
     const filters={},sets={};
-    let write=null,approvedReference=false;
+    let write=null,approvedReference=false,after=null;
+    const ordering=[];
     const matches=(row=reviewRow)=>Object.entries(filters).every(([name,value])=>row[name]===value)
       &&Object.entries(sets).every(([name,values])=>values.includes(row[name]))
       &&(!approvedReference||row.kind!=='animation'||row.reference_path!=null);
     const chain={
       select(){return this;},eq(name,value){filters[name]=value;return this;},
-      in(name,values){sets[name]=values;return this;},order(){return this;},
-      or(expression){assert.equal(expression,'kind.neq.animation,reference_path.not.is.null');approvedReference=true;return this;},
+      in(name,values){sets[name]=values;return this;},order(name,options){assert.equal(options.ascending,true);ordering.push(name);return this;},
+      or(expression){
+        if(expression==='kind.neq.animation,reference_path.not.is.null')approvedReference=true;
+        else {
+          const parts=expression.match(/^created_at\.gt\."([^"]+)",and\(created_at\.eq\."([^"]+)",id\.gt\.([0-9a-f-]+)\)$/i);
+          assert.ok(parts,'only the fixed keyset filter is accepted');assert.equal(parts[1],parts[2]);
+          after={created_at:parts[1],id:parts[3]};
+        }
+        return this;
+      },
       update(values){assert.equal(table,'studio_jobs');write=values;return this;},
-      limit(max){assert.equal(table,'studio_jobs');assert.equal(max,30);return ok((queueRows??[reviewRow]).filter(row=>matches(row)).map(row=>({...row})));},
+      limit(max){
+        assert.equal(table,'studio_jobs');assert.equal(max,31);assert.deepEqual(ordering,['created_at','id']);queueReads++;
+        return ok((queueRows??[reviewRow]).filter(row=>matches(row)&&(!after||reviewOrder(row,after)>0)).sort(reviewOrder).slice(0,max).map(row=>({...row})));
+      },
       single(){
         if(table==='studio_control')return ok({enabled:false,public_enabled:false,community_enabled:false});
         assert.equal(table,'studio_jobs');
@@ -149,7 +166,7 @@ const reviewAction=body=>reviewHandle(new Request('https://fixture.invalid/studi
   method:'POST',headers:{authorization:'Bearer fixture-token'},body:JSON.stringify(body)
 }));
 const approveOutput=()=>reviewAction({action:'approve',id:reviewId,stage:'output_review'});
-const adminQueue=()=>reviewAction({action:'admin'});
+const adminQueue=(cursor=null)=>reviewAction({action:'admin',queue_cursor:cursor});
 
 resetReview();
 const readyQueue=await (await adminQueue()).json();
@@ -241,3 +258,75 @@ assert.notEqual((await approveOutput()).status,200);
 assert.equal(reviewRow.state,'output_review');
 assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
 console.log('PASS Studio output release requires reconciled bill, matching private media and receipt, trusted moderator and unchanged evidence');
+
+// The oldest 30 uncertain jobs cannot strand later actionable reviews.
+// Preserve microseconds and use UUID as a deterministic tie breaker.
+resetReview();
+const pagedRows=Array.from({length:62},(_,index)=>{
+  const id=`00000000-0000-4000-8000-${String(index+200).padStart(12,'0')}`;
+  return {...evidence,id,private_path:id+'.mp4',state:index<35?'uncertain':'output_review',
+    created_at:index<31?'2026-12-17T12:00:00.123456+00:00':'2026-12-17T12:00:00.123457+00:00'};
+});
+queueRows=[...pagedRows].reverse();
+queueRows.push({...pagedRows[0],id:'00000000-0000-4000-8000-000000000999',hidden:true});
+const firstPage=await (await adminQueue()).json();
+assert.deepEqual(firstPage.jobs.map(j=>j.id),pagedRows.slice(0,30).map(j=>j.id));
+assert.deepEqual(firstPage.next_cursor,{created_at:pagedRows[29].created_at,id:pagedRows[29].id});
+assert.equal(reviewEvents.filter(e=>e[0]==='sign-preview').length,30,'do not sign lookahead row');
+const secondPage=await (await adminQueue(firstPage.next_cursor)).json();
+assert.deepEqual(secondPage.jobs.map(j=>j.id),pagedRows.slice(30,60).map(j=>j.id));
+assert.ok(secondPage.jobs.some(j=>j.release_ready===true));
+const thirdPage=await (await adminQueue(secondPage.next_cursor)).json();
+assert.deepEqual(thirdPage.jobs.map(j=>j.id),pagedRows.slice(60).map(j=>j.id));
+assert.equal(thirdPage.next_cursor,null);
+assert.equal(reviewEvents.filter(e=>e[0]==='sign-preview').length,62);
+assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
+for(const bad of [[],0,{}, {created_at:'2026-12-17T12:00:00Z',id:'bad'},
+  {created_at:'2026-12-17T12:00:00Z',id:reviewId+'\n'},
+  {created_at:'2026-12-17T12:00:00Z\n',id:reviewId},
+  {created_at:'2026-12-17T12:00:00Z",hidden.eq.true',id:reviewId},
+  {created_at:'2026-99-99T12:00:00Z',id:reviewId}]) {
+  const reads=queueReads;
+  assert.equal((await adminQueue(bad)).status,400);
+  assert.equal(queueReads,reads);
+}
+reviewIdentity={id:'ordinary',app_metadata:{},is_anonymous:false};
+assert.equal((await adminQueue(firstPage.next_cursor)).status,403);
+assert.equal(queueReads,3);
+console.log('PASS Studio moderation pages reach later eligible rows without duplicate, hidden, or lookahead preview exposure');
+
+// Exercise the real moderator page's navigation with a minimal DOM and
+// mocked function responses. No real browser, storage or backend is used.
+const adminSource=await readFile(new URL('../earnly-studio-admin.js',import.meta.url),'utf8');
+assert.equal(adminSource,await readFile(new URL('../www/earnly-studio-admin.js',import.meta.url),'utf8'));
+const makeNode=tag=>({tag,children:[],textContent:'',value:'',disabled:false,
+  append(...children){this.children.push(...children);},replaceChildren(...children){this.children=[...children];}});
+const nodes=new Map();
+const getNode=id=>{if(!nodes.has(id))nodes.set(id,makeNode('fixture'));return nodes.get(id);};
+getNode('setting').value='daily_limit';
+const invocations=[];
+compileFunction(adminSource,['document','window','location'])({createElement:makeNode,getElementById:getNode},
+  {EarnlyCloud:{client:{functions:{async invoke(name,{body}){
+    assert.equal(name,'earnly-studio');invocations.push(body);
+    if(body.action==='community_queue')return ok({posts:[],comments:[],reports:[]});
+    if(body.action==='approve')return ok({ok:true});
+    assert.equal(body.action,'admin');
+    if(body.queue_cursor){assert.deepEqual(body.queue_cursor,firstPage.next_cursor);return ok(secondPage);}
+    return ok(firstPage);
+  }}}}}, {protocol:'https:',hostname:'fixture.invalid',search:''});
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+const walk=node=>[node,...node.children.flatMap(walk)];
+const findButton=label=>walk(getNode('queue')).find(n=>n.tag==='button'&&n.textContent===label);
+await settle();
+assert.equal(invocations[0].action,'admin');
+assert.equal(findButton('Back to oldest jobs'),undefined);
+await findButton('Next 30 jobs').onclick();
+assert.deepEqual(invocations.filter(b=>b.action==='admin').at(-1).queue_cursor,firstPage.next_cursor);
+assert.ok(findButton('Back to oldest jobs'));
+await findButton('Approve reviewed output').onclick();
+assert.ok(invocations.some(b=>b.action==='approve'&&b.stage==='output_review'));
+assert.deepEqual(invocations.filter(b=>b.action==='admin').at(-1).queue_cursor,firstPage.next_cursor,'moderation keeps the current page');
+await findButton('Back to oldest jobs').onclick();
+assert.deepEqual(invocations.filter(b=>b.action==='admin').at(-1),{action:'admin'});
+assert.equal(findButton('Back to oldest jobs'),undefined);
+console.log('PASS Studio moderator navigation uses server cursor and can restart at the oldest review');
