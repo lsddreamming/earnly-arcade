@@ -194,7 +194,7 @@ const catalogRows=[
 ];
 const scopedOwn={...ownRun,workflow_id:204,status:'in_progress'};
 const scopedCompetitor={...competingRun,path:catalogRows[1].path,workflow_id:202,status:'in_progress'};
-function scopedFixture({catalog=catalogRows,byId={[204]:[scopedOwn]},alterCatalog=p=>p,alterRuns=p=>p}={}) {
+function scopedFixture({catalog=catalogRows,byId={[204]:[scopedOwn]},alterCatalog=p=>p,alterRuns=p=>p,status='in_progress'}={}) {
   let catalogCalls=0;
   return {
     catalog:route=>{
@@ -205,7 +205,7 @@ function scopedFixture({catalog=catalogRows,byId={[204]:[scopedOwn]},alterCatalo
     runs:route=>{
       const id=Number(route.match(/\/workflows\/(\d+)\/runs/)[1]);
       const params=new URLSearchParams(route.split('?')[1]),page=Number(params.get('page'));
-      assert.equal(params.get('status'),'in_progress'); assert.equal(params.get('per_page'),'100');
+      assert.equal(params.get('status'),status); assert.equal(params.get('per_page'),'100');
       const runs=byId[id]??[];
       return alterRuns({total_count:runs.length,workflow_runs:runs.slice((page-1)*100,page*100)},id,page);
     },
@@ -214,6 +214,23 @@ function scopedFixture({catalog=catalogRows,byId={[204]:[scopedOwn]},alterCatalo
 const discrepancy=scope=>checkGitHub(activeGitHub([ownRun],62,p=>p,scope),sha,'99');
 await discrepancy(scopedFixture());
 await assert.rejects(discrepancy(scopedFixture({byId:{204:[scopedOwn],202:[scopedCompetitor]}})),/Competing archive/);
+// A queued total of 12 with 11 rows must still inspect the generated
+// Pages workflow, including when it is on the second catalog page.
+const pagesWorkflow={id:397,name:'pages-build-deployment',path:'dynamic/pages/pages-build-deployment'};
+const queuedQA=otherRuns.slice(0,11).map(r=>({...r,status:'queued',workflow_id:300,path:catalogRows[4].path}));
+const queuedPages={...pagesWorkflow,id:2000,status:'queued',workflow_id:397};
+const queuedCheck=(pages=pagesWorkflow,run=queuedPages)=>{
+  const scope=scopedFixture({catalog:[...catalogRows,pages],status:'queued',byId:{300:queuedQA,397:[run]}});
+  const normal=activeGitHub([ownRun],1,p=>p,scope);
+  return checkGitHub(route=>route.includes('/actions/runs?')&&route.includes('status=queued')
+    ?{total_count:12,workflow_runs:queuedQA}:normal(route),sha,'99');
+};
+await queuedCheck();
+await assert.rejects(queuedCheck(pagesWorkflow,{...queuedPages,name:'Another archive'}),/Competing archive/);
+await assert.rejects(queuedCheck(pagesWorkflow,{...queuedPages,workflow_id:300}),/Scoped active workflow identity/);
+for(const invalid of [{name:'Other'}, {path:'dynamic/pages/other'}, {id:201}]) {
+  await assert.rejects(queuedCheck({...pagesWorkflow,...invalid}),/duplicate workflow catalog/);
+}
 // A renamed run in an ordinary catalog entry is still detected, including the
 // last entry on catalog page two.
 await assert.rejects(discrepancy(scopedFixture({byId:{204:[scopedOwn],396:[{id:101,name:'Renamed release',path:catalogRows.at(-1).path,workflow_id:396,status:'in_progress'}]}})),/Competing archive/);
