@@ -3,7 +3,7 @@ import {join} from 'node:path';
 
 const script = '<script defer src="realms-preview.js"></script>';
 const homeButton = '<button type="button" id="meetMira" style="position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));right:16px;background:#85ecff;color:#051b36;border:0;border-radius:24px;padding:16px;font:bold 16px system-ui;z-index:100000">Meet Mira · Realms preview</button>';
-const status = '<span class="apps-status">Coming soon</span>';
+const webEntry = '<div class="apps-actions"><a class="apps-launch" href="mira.html" aria-label="Open Earnly Realms preview">Meet Mira</a></div>';
 const controls = `<span class="apps-status">Private preview</span>
           <div class="apps-actions">
             <button class="apps-launch" type="button" id="meetMira">Meet Mira</button>
@@ -37,11 +37,13 @@ export async function installRealmsLaunchers(directory) {
   const cards = catalog.match(/<article class="apps-card apps-realms">[\s\S]*?<\/article>/g);
   if ([html,catalog].some(page => page.split('</body>').length !== 2 || /realms-preview\.js|id="meetMira"/.test(page))
       || [...catalog.matchAll(heading)].length !== 1 || cards?.length !== 1
-      || cards[0].split(status).length !== 2 || /<(?:button|a|script)\b/.test(cards[0])) {
+      || cards[0].split(webEntry).length !== 2 || /<(?:button|a|script)\b/.test(cards[0].replace(webEntry,''))) {
     throw new Error('Missing or ambiguous Realms launch location');
   }
-  const card = cards[0].replace(status,controls);
-  const preview = catalog.replace(cards[0],'').replace(heading,match => match + '\n      ' + card);
+  const face = await readFile(new URL('../native/MiraFace.jpg',import.meta.url));
+  await writeFile(join(directory,'realms-mira-face.jpg'),face);
+  const card = cards[0].replace(webEntry,controls);
+  const preview = catalog.replace(cards[0],card);
   await writeFile(home,html.replace('</body>',homeButton + script + '</body>'));
   await writeFile(apps,preview.replace('</body>',script + '</body>'));
   await writeFile(join(directory,'realms-preview.js'),launcher);
