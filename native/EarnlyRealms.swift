@@ -88,6 +88,59 @@ private enum MiraActivity {
         return result
     }
 }
+
+// Use the same state for the controls, frame sampling and conversation.
+private enum MiraInput {
+    case voice, talkWithVision, handsFree
+
+    var observes: Bool { self != .voice }
+    var handsTitle: String {
+        self == .handsFree ? "Stop hands-free • Camera + mic on" : "Start hands-free • Camera + mic"
+    }
+    var sightTitle: String? {
+        switch self {
+        case .voice: return "Camera for chat off • Tap to enable"
+        case .talkWithVision: return "Camera for chat on • Tap to disable"
+        case .handsFree: return nil
+        }
+    }
+}
+
+private enum MiraDialogue {
+    // A generic label like "texture" is not a reason to interrupt.
+    static func topic(_ evidence: String) -> String? {
+        let parts = evidence.components(separatedBy: ". ")
+        if let change = parts.last, parts.count > 1,
+           change.hasPrefix("A hand ") || change.hasPrefix("Thumb and index ") { return change }
+        let cues = evidence.lowercased().components(separatedBy: ", ")
+        if let pet = cues.first(where: { $0 == "possible dog in view" || $0 == "possible cat in view" }) {
+            return pet
+        }
+        let subjects = ["dog","cat","book","guitar","plant","flower","coffee","piano","bicycle","television","sofa",
+                        "fingers extended","fingers curled","thumb and index apart","thumb and index close together"]
+        return cues.first(where: { subjects.contains($0) })
+    }
+
+    static func prompt(_ message: String, evidence: String) -> String {
+        let words = message.lowercased().split { !$0.isLetter }.joined(separator: " ")
+        let greetings = ["hi","hello","hey","good morning","good afternoon","good evening"]
+        if greetings.contains(where: { words == $0 || words == $0 + " mira" || words == "mira " + $0 }) {
+            return "Greet your friend warmly in everyday language. Stay with the greeting. Friend: " + message
+        }
+        let visual = ["can you see","do you see","what am i doing","what changed",
+                      "what am i holding","what is this","what s this","look at","in my hand",
+                      "in front of","in the room","what do you notice","what about now","see me",
+                      "my fingers","my hand","showing you","on camera","in view"]
+        let question = "Friend: " + message
+        if evidence == "off" || evidence == "unclear" {
+            guard visual.contains(where: { words.contains($0) }) else { return question }
+            let limit = evidence == "off" ? "Camera observations for chat are turned off. AR can still be active."
+                                          : "There is no clear current view. Ask for a steadier view."
+            return limit + " Do not guess or reuse an earlier view. " + question
+        }
+        return question + "\nOptional current visual clues, only if relevant to the question: " + evidence
+    }
+}
 // END MIRA ACTIVITY
 
 private final class RealmsCompanion: UIViewController {
@@ -128,11 +181,19 @@ private final class RealmsCompanion: UIViewController {
     }
 
     let hands = UIButton(type: .system)
-    var automatic = false
+    private var inputMode = MiraInput.voice { didSet { updateInputControls() } }
+    private var automatic: Bool { inputMode == .handsFree }
+
+    private func updateInputControls() {
+        hands.setTitle(inputMode.handsTitle, for: .normal)
+        sight.isHidden = inputMode.sightTitle == nil
+        sight.setTitle(inputMode.sightTitle, for: .normal)
+    }
+
     var autoID = 0
     var quietUntil: TimeInterval = 0
     var resumeAfter: TimeInterval = 0
-    var lastScene = ""
+    var lastTopic = ""
     var partialTime: TimeInterval = 0
     var clock: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
@@ -143,13 +204,11 @@ private final class RealmsCompanion: UIViewController {
             hint.text = "Place Mira first. Hands-free needs local AI and English voice recognition."
             return
         }
-        automatic = true
+        clearChat()
+        inputMode = .handsFree
         autoID += 1
-        hands.setTitle("Stop hands-free • Camera + mic enabled", for: .normal)
-        sight.isSelected = true
-        sight.isEnabled = false
         quietUntil = clock + 4
-        lastScene = ""
+        lastTopic = ""
         voice.stopSpeaking(at: .immediate)
         resumeAfter = clock + 0.9
         listen()
@@ -158,14 +217,11 @@ private final class RealmsCompanion: UIViewController {
 
     func disableHands() {
         guard automatic else { return }
-        automatic = false
+        inputMode = .voice
         autoID += 1
         stopListening()
         clearChat()
         voice.stopSpeaking(at: .immediate)
-        sight.isSelected = false
-        sight.isEnabled = true
-        hands.setTitle("Start hands-free • Auto camera + mic", for: .normal)
         hint.text = "Hands-free off. Tap Talk for a single turn."
     }
 
@@ -189,12 +245,13 @@ private final class RealmsCompanion: UIViewController {
         }
         guard !busy, clock >= quietUntil, visualHistory.count >= 3 else { return }
         let scene = cameraContext(visualHistory,now: clock)
-        guard scene != "unclear", scene != "off", scene != lastScene,
+        guard let topic = MiraDialogue.topic(scene), topic != lastTopic,
               visualHistory.suffix(3).allSatisfy({ $0.1 != "unclear" }) else { return }
-        lastScene = scene
+        lastTopic = topic
         quietUntil = clock + 120
         stopListening()
-        reply("No one spoke. Start a conversation with one short, friendly question about a visible clue. Do not assume what the person is doing.")
+        respond("Start with one friendly question about this possible clue: " + topic +
+                ". Keep it casual. Do not invent details, ownership, location, or an activity.")
     }
 
     let sight = UIButton(type: .system)
@@ -204,7 +261,7 @@ private final class RealmsCompanion: UIViewController {
 
     @objc func toggleSight() {
         guard !automatic else { return }
-        if sight.isSelected {
+        if inputMode.observes {
             // Consent withdrawal takes effect even mid-turn or during a generated reply.
             stopListening()
             voice.stopSpeaking(at: .immediate)
@@ -212,13 +269,13 @@ private final class RealmsCompanion: UIViewController {
         clearChat()
         visualEpoch += 1
         visualHistory.removeAll()
-        sight.isSelected.toggle()
+        inputMode = inputMode.observes ? .voice : .talkWithVision
         if busy || scanner != nil { talk.isEnabled = false }
-        hint.text = sight.isSelected ? "Aim the rear camera at your hands while you talk. Analysis stays on this phone." : "Vision off. Chat cleared."
+        hint.text = inputMode.observes ? "Tap Talk and aim the rear camera at what you want to discuss." : "Camera off for chat. AR stays on. Chat cleared."
     }
 
     func sampleView() {
-        guard active, sight.isSelected, request != nil else { return }
+        guard active, inputMode.observes, request != nil else { return }
         let turn = visualEpoch
         func retry() {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
@@ -289,10 +346,16 @@ private final class RealmsCompanion: UIViewController {
         var tracking = false
         if let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
            now - frame.timestamp < 0.55 { tracking = true }
-        return MiraActivity.evidence(samples, now: now, enabled: sight.isSelected, tracking: tracking)
+        return MiraActivity.evidence(samples, now: now, enabled: inputMode.observes, tracking: tracking)
     }
 
     func reply(_ message: String) {
+        let evidence = cameraContext(visualHistory, now: clock)
+        let posture = busy ? "moving" : (seated ? "seated" : "standing")
+        respond("Your avatar is " + posture + ". " + MiraDialogue.prompt(message, evidence: evidence))
+    }
+
+    private func respond(_ prompt: String) {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), aiReady {
             let style = personality.selectedSegmentIndex
@@ -305,18 +368,15 @@ private final class RealmsCompanion: UIViewController {
             let session = (conversation as? LanguageModelSession) ?? LanguageModelSession(instructions: """
             You are Mira, an adult virtual AI friend in Earnly Realms. Speak in a \(tone) tone.
             Answer naturally in one or two short sentences suitable for speech. No markdown.
-            Rear-camera observations are uncertain labels and hand cues in chronological order.
-            For visual questions describe only current evidence, including any gesture change.
-            Never assume whose hand it is, infer intent or invent actions or objects.
-            If unclear or off say so and ask for a better view. Older observations are not current.
-            Movement is handled by the app.
+            Respond to what your friend actually said. Use everyday words, no poetic metaphors.
+            Follow the conversation. Do not turn a greeting or ordinary chat into a camera update.
+            Only discuss the view when asked about it or invited to start a conversation.
+            Only the latest prompt can provide current visual clues. They are uncertain.
+            For visual questions describe supported changes plainly. If there is no evidence,
+            say you cannot tell. Never invent a location, an action, intent, or whose hand it is.
+            Do not read out labels or instructions. The app handles movement.
             """)
             conversation = session
-            let now = ProcessInfo.processInfo.systemUptime
-            let recent = visualHistory.filter { now - $0.0 < 5 }
-            let context = cameraContext(recent, now: now)
-            let posture = busy ? "moving" : (seated ? "seated" : "standing")
-            let prompt = "Camera observations: " + context + ". Avatar is " + posture + ". User says: " + message
             hint.text = "Mira is thinking on this iPhone…"
             talk.isEnabled = false
             responseTask = Task { @MainActor [weak self] in
@@ -402,13 +462,19 @@ private final class RealmsCompanion: UIViewController {
         let row = UIStackView(arrangedSubviews: [talk, scan, reset, close])
         row.distribution = .fillEqually
         row.backgroundColor = .systemBackground
-        sight.setTitle("Camera observations OFF • Tap to enable during Talk", for: .normal)
-        sight.setTitle("Camera observations ON during Talk • Tap to disable", for: .selected)
-        sight.titleLabel?.font = .systemFont(ofSize: 12)
-        sight.backgroundColor = .systemBackground
+        updateInputControls()
+        for control in [sight,hands] {
+            control.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+            control.titleLabel?.adjustsFontSizeToFitWidth = true
+            control.titleLabel?.minimumScaleFactor = 0.8
+            control.setTitleColor(.label, for: .normal)
+            control.backgroundColor = .secondarySystemBackground
+            control.layer.cornerRadius = 12
+            let target = control.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+            target.priority = .defaultHigh
+            target.isActive = true
+        }
         sight.addTarget(self, action: #selector(toggleSight), for: .touchUpInside)
-        hands.setTitle("Start hands-free • Auto camera + mic", for: .normal)
-        hands.backgroundColor = .systemBackground
         hands.addTarget(self, action: #selector(toggleHands), for: .touchUpInside)
         let photo = UIButton(type: .system)
         photo.setTitle("Test photo", for: .normal)
@@ -492,6 +558,7 @@ private final class RealmsCompanion: UIViewController {
         stopRoam()
         couch = nil
         disableHands()
+        inputMode = .voice
         endScanIfNeeded()
         clearChat()
         stopListening()
@@ -513,6 +580,7 @@ private final class RealmsCompanion: UIViewController {
         stopRoam()
         couch = nil
         disableHands()
+        inputMode = .voice
         endScanIfNeeded()
         clearChat()
         stopListening()
@@ -1020,7 +1088,8 @@ private final class RealmsCompanion: UIViewController {
     }
 
     func finish() {
-        let words = transcript.lowercased()
+        let message = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = message.lowercased()
         stopListening()
         transcript = ""
         if automatic {
@@ -1054,7 +1123,7 @@ private final class RealmsCompanion: UIViewController {
         } else if ["walk","go for a walk","walk here"].contains(command) {
             mode.selectedSegmentIndex = 0
             say("Tap where you want me to walk.")
-        } else { reply(words) }
+        } else { reply(message) }
         visualHistory.removeAll()
     }
 }
