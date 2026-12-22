@@ -24,7 +24,7 @@ DELIVERY_VERSION = "1.14.4"
 DELIVERY_NUMBER = "1311"
 DELIVERY_WORKFLOW = "Earnly Realms owner-only TestFlight delivery"
 DEMO = "ca-app-pub-3940256099942544~1458002511"
-ASSETS = ("index.html", "apps.html", "native-build-environment.json", "realms-preview.js", "cloud.js", "native-ads.js", "native-purchases.js")
+ASSETS = ("index.html", "apps.html", "native-build-environment.json", "realms-preview.js", "realms-mira-face.jpg", "cloud.js", "native-ads.js", "native-purchases.js")
 
 
 class GateError(Exception):

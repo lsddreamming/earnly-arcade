@@ -15,6 +15,9 @@ export function checkPreview(directory='ios/App/App') {
   }
   assert.match(plist,/<key>EarnlyRealmsPreview<\/key>\s*<true\s*\/>/);
   assert.match(plist,/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\s*\/>/);
+  const portrait = readFileSync(resolve(directory,'public/realms-mira-face.jpg'));
+  assert.ok(portrait.equals(readFileSync(new URL('../native/MiraFace.jpg',import.meta.url))),
+    'Unexpected Mira portrait in iPhone preview');
   const home = read('public/index.html');
   const apps = read('public/apps.html');
   for (const page of [home,apps]) {

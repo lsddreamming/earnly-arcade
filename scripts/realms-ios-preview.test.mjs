@@ -55,6 +55,12 @@ test('Realms sync requires matching preview assets and does not leak into a regu
     checkPreview(app);
   }
   assert.notEqual(configure('0').status,0);
+  write('public/realms-mira-face.jpg','substitution');
+  assert.throws(()=>checkPreview(app),/Unexpected Mira portrait/);
+  rmSync(join(app,'public/realms-mira-face.jpg'));
+  assert.throws(()=>checkPreview(app),/ENOENT/);
+  write('public/realms-mira-face.jpg',readFileSync(new URL('../native/MiraFace.jpg',import.meta.url)));
+  checkPreview(app);
   write('public/apps.html',catalog);
   assert.throws(()=>checkPreview(app));
   write('public/apps.html',apps);

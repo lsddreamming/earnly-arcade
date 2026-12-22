@@ -40,6 +40,8 @@ export async function installRealmsLaunchers(directory) {
       || cards[0].split(status).length !== 2 || /<(?:button|a|script)\b/.test(cards[0])) {
     throw new Error('Missing or ambiguous Realms launch location');
   }
+  const face = await readFile(new URL('../native/MiraFace.jpg',import.meta.url));
+  await writeFile(join(directory,'realms-mira-face.jpg'),face);
   const card = cards[0].replace(status,controls);
   const preview = catalog.replace(cards[0],'').replace(heading,match => match + '\n      ' + card);
   await writeFile(home,html.replace('</body>',homeButton + script + '</body>'));
