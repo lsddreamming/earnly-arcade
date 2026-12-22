@@ -10,6 +10,10 @@ Follow AGENTS.md and docs/testflight-release.md. Verify the exact PR checks, mai
 
 After processing, verify the exact version, build, internal-only audience and compliance in App Store Connect. Confirm Early Internal Testers - Manual remains private with only the account holder before assigning the build there. Verify the owner's install access. Never use the Studio group or external testing. Open Meet Mira and perform the device checks below. Record the build and commit from the delivery run.
 
+## Apps shortcut in subsequent private previews
+
+Build 1310 opens Mira from Home. On a newer preview with the Apps shortcut, open Apps → Earnly Realms → Meet Mira. Check that browsing Apps alone never requests camera access. Tap twice quickly and verify one companion opens, then close Mira and confirm you return to Apps. Reopen from Home and verify the same companion controls. If camera access is denied, verify the button works again after permission is restored. Do not repeat the build 1310 delivery.
+
 ## Local development alternative
 
 1. Record the full commit from `git rev-parse HEAD`, device model, iOS version, Xcode version and iPhoneOS SDK. Use a LiDAR iPhone with iOS 26 or later, Apple Intelligence ready and on-device English speech recognition. Verify the actual capability messages on the phone.

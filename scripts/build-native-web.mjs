@@ -84,18 +84,6 @@ if (process.env.EARNLY_ALIEN_AR_PREVIEW === '1') {
 }
 
 if (process.env.EARNLY_REALMS_PREVIEW === '1' && !internalStudio && !studioPreview) {
-  const home = path.join(outDir,'index.html');
-  const html = await readFile(home,'utf8');
-  if (!html.includes('</body>')) throw Error('Missing native home');
-  await writeFile(home,html.replace('</body>','<script defer src="realms-preview.js"></script></body>'));
-  await writeFile(path.join(outDir,'realms-preview.js'),`
-    const miraButton = document.createElement('button');
-    miraButton.textContent = 'Meet Mira · Realms preview';
-    miraButton.style.cssText = 'position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));right:16px;background:#85ecff;color:#051b36;border:0;border-radius:24px;padding:16px;font: bold 16px system-ui;z-index:100000';
-    miraButton.onclick = async () => {
-      try { await window.Capacitor.Plugins.EarnlyRealms.companion(); }
-      catch(error) { alert(error.message); }
-    };
-    document.body.appendChild(miraButton);
-  `);
+  const {installRealmsLaunchers} = await import('./realms-launch.mjs');
+  await installRealmsLaunchers(outDir);
 }
