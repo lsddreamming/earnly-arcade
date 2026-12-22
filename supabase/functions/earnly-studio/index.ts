@@ -32,6 +32,18 @@ function outputReviewReady(job:ReviewEvidence) {
     job.billed_usd_micro>=0 && job.billed_usd_micro<=job.reserved_usd_micro &&
     (job.kind!=='animation' || !!job.reference_path);
 }
+// A missing or temporarily unavailable private object must quarantine that
+// item without preventing moderation of other queued jobs. Approval still
+// independently requires the exact reconciled output and a signed preview.
+async function privateReviewPreview(path:string|null):Promise<string|null> {
+  if(!path)return null;
+  try {
+    const preview=checked(await db.storage.from('studio-private').createSignedUrl(path,180));
+    return typeof preview?.signedUrl==='string'&&preview.signedUrl?preview.signedUrl:null;
+  } catch {
+    return null;
+  }
+}
 Deno.serve(async req=>{
   if(req.method==='OPTIONS')return new Response(null,{headers:cors});
   if(req.method==='GET' && adConfigured){
@@ -166,9 +178,9 @@ Deno.serve(async req=>{
       const jobs=checked(await db.from('studio_jobs').select('id,kind,prompt,state,created_at,private_path,reference_path,hidden,provider_request,reserved_usd_micro,billed_usd_micro').in('state',['review','output_review','uncertain']).eq('hidden',false).order('created_at').limit(30));
       return response({models:checked(await db.from('studio_models').select('kind,credits,enabled')),config,totals,jobs:await Promise.all(jobs.map(async job=>{
         const {id,kind,prompt,state,created_at,private_path,reference_path}=job;
-        const url=private_path?checked(await db.storage.from('studio-private').createSignedUrl(private_path,180)).signedUrl:null;
+        const [url,reference_url]=await Promise.all([privateReviewPreview(private_path),privateReviewPreview(reference_path)]);
         return {id,kind,prompt,state,created_at,release_ready:outputReviewReady(job)&&!!url,
-          reference_url:reference_path?checked(await db.storage.from('studio-private').createSignedUrl(reference_path,180)).signedUrl:null,url};
+          reference_url,url};
       }))});
     }
     if(admin && b.action==='pause'){
