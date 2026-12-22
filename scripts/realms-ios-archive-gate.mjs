@@ -174,9 +174,12 @@ async function workflowCatalog(get, base) {
     requireGate(count===total&&rows.length===Math.min(100,Math.max(0,total-(page-1)*100)),
       'Incomplete workflow catalog page');
     for(const w of rows) {
+      // GitHub supplies its own Pages workflow outside .github/workflows.
+      // Keep it in both catalog snapshots and query all its runs by ID.
+      const builtInPages=w?.name==='pages-build-deployment'&&w.path==='dynamic/pages/pages-build-deployment';
       requireGate(w&&Number.isSafeInteger(w.id)&&w.id>0&&!workflows.has(w.id)&&
         typeof w.name==='string'&&w.name.trim()&&typeof w.path==='string'&&
-        /^\.github\/workflows\/[^/]+\.ya?ml$/.test(w.path)&&!paths.has(w.path),
+        (builtInPages||/^\.github\/workflows\/[^/]+\.ya?ml$/.test(w.path))&&!paths.has(w.path),
         'Incomplete or duplicate workflow catalog identity');
       workflows.set(w.id,{id:w.id,name:w.name,path:w.path}); paths.add(w.path);
     }
