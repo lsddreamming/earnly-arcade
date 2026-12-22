@@ -1,0 +1,61 @@
+name: Mira browser checks
+on:
+  push:
+    branches: [tools/mira-voice-render-dec22]
+    paths: ['.github/workflows/mira-browser-checks.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 73309f38f649812f790d1c23f22533f396fd41a3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit chromium
+      - name: Check both sites and camera fixtures
+        run: npx playwright test tests/mobile-density.spec.js --grep 'Mira' --workers=1 --retries=0
+      - name: Decode the bundled voice with each browser engine
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &
+          node <<'NODE'
+          const { chromium,webkit }=require('playwright');
+          (async()=>{
+            for(const engine of [chromium,webkit]){
+              const b=await engine.launch();
+              try {
+                const p=await b.newPage({viewport:{width:390,height:844}});
+                await p.goto('http://127.0.0.1:4173/mira.html');
+                await p.click('#bubble');
+                const result=await p.evaluate(async()=>{
+                  const audio=new AudioContext();
+                  let total=0;
+                  for(const [text,b64] of Object.values(window.miraLines)){
+                    const buffer=await audio.decodeAudioData(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer);
+                    if(buffer.duration<.4)throw Error('Short audio');
+                    total++;
+                  }
+                  return [total,document.querySelector('#status').textContent];
+                });
+                console.log(engine.name(),result);
+                if(result[0]!==53)throw Error('incomplete pack');
+                await p.screenshot({path:engine.name()+'.png'});
+              }finally{ await b.close(); }
+            }
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mira-mobile
+          path: |
+            chromium.png
+            webkit.png
+            test-results/**/*.png
+          retention-days: 2
