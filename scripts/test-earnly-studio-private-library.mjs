@@ -93,11 +93,11 @@ const reviewId='00000000-0000-4000-8000-000000000123';
 const evidence={id:reviewId,kind:'video',state:'output_review',hidden:false,
   private_path:reviewId+'.mp4',reference_path:null,provider_request:'fixture-receipt',
   reserved_usd_micro:30000,billed_usd_micro:26000,prompt:'An original paper boat',created_at:'2026-12-16T12:00:00Z'};
-let reviewRow,reviewIdentity,reviewHandle,race,storageUnavailable,reviewEvents;
+let reviewRow,reviewIdentity,reviewHandle,race,storageUnavailable,reviewEvents,queueRows,unavailablePaths,throwPaths;
 const resetReview=(overrides={})=>{
   reviewRow={...evidence,...overrides};
   reviewIdentity={id:'moderator',app_metadata:{studio_admin:true},is_anonymous:false};
-  race=null;storageUnavailable=false;reviewEvents=[];
+  race=null;storageUnavailable=false;reviewEvents=[];queueRows=null;unavailablePaths=new Set();throwPaths=new Set();
 };
 const unavailable=()=>({data:null,error:new Error('Fixture row unavailable')});
 const reviewDb={
@@ -106,15 +106,15 @@ const reviewDb={
   from(table){
     const filters={},sets={};
     let write=null,approvedReference=false;
-    const matches=()=>Object.entries(filters).every(([name,value])=>reviewRow[name]===value)
-      &&Object.entries(sets).every(([name,values])=>values.includes(reviewRow[name]))
-      &&(!approvedReference||reviewRow.kind!=='animation'||reviewRow.reference_path!=null);
+    const matches=(row=reviewRow)=>Object.entries(filters).every(([name,value])=>row[name]===value)
+      &&Object.entries(sets).every(([name,values])=>values.includes(row[name]))
+      &&(!approvedReference||row.kind!=='animation'||row.reference_path!=null);
     const chain={
       select(){return this;},eq(name,value){filters[name]=value;return this;},
       in(name,values){sets[name]=values;return this;},order(){return this;},
       or(expression){assert.equal(expression,'kind.neq.animation,reference_path.not.is.null');approvedReference=true;return this;},
       update(values){assert.equal(table,'studio_jobs');write=values;return this;},
-      limit(max){assert.equal(table,'studio_jobs');assert.equal(max,30);return ok(matches()?[{...reviewRow}]:[]);},
+      limit(max){assert.equal(table,'studio_jobs');assert.equal(max,30);return ok((queueRows??[reviewRow]).filter(row=>matches(row)).map(row=>({...row})));},
       single(){
         if(table==='studio_control')return ok({enabled:false,public_enabled:false,community_enabled:false});
         assert.equal(table,'studio_jobs');
@@ -135,10 +135,11 @@ const reviewDb={
   storage:{from(bucket){
     assert.equal(bucket,'studio-private');
     return {async createSignedUrl(path,seconds){
-      assert.equal(path,reviewRow.private_path);
+      assert.ok((queueRows??[reviewRow]).some(row=>path===row.private_path||path===row.reference_path));
       assert.ok([30,180].includes(seconds));
       reviewEvents.push(['sign-preview',seconds]);
-      return storageUnavailable?unavailable():ok({signedUrl:'https://fixture.invalid/private-preview'});
+      if(throwPaths.has(path))throw Error('Fixture signing transport failed');
+      return storageUnavailable||unavailablePaths.has(path)?unavailable():ok({signedUrl:'https://fixture.invalid/private-preview'});
     }};
   }}
 };
@@ -218,4 +219,25 @@ resetReview();
 reviewIdentity={id:'guest',app_metadata:{studio_admin:true},is_anonymous:true};
 assert.equal((await approveOutput()).status,403);
 assert.deepEqual(reviewEvents,[]);
+// Missing media in one row (including signing transport failures) must not
+// strand unrelated jobs in the moderation queue. Never release the bad item.
+resetReview();
+const goodId='00000000-0000-4000-8000-000000000124';
+const promptId='00000000-0000-4000-8000-000000000125';
+const hiddenId='00000000-0000-4000-8000-000000000126';
+queueRows=[reviewRow,{...evidence,id:goodId,private_path:goodId+'.mp4'},
+  {...evidence,id:promptId,state:'review',kind:'animation',private_path:null,reference_path:promptId+'-reference.jpg'},
+  {...evidence,id:hiddenId,private_path:hiddenId+'.mp4',hidden:true}];
+unavailablePaths.add(reviewRow.private_path);
+throwPaths.add(promptId+'-reference.jpg');
+const isolatedResponse=await adminQueue();
+assert.equal(isolatedResponse.status,200);
+const isolatedJobs=(await isolatedResponse.json()).jobs;
+assert.deepEqual(isolatedJobs.map(({id,release_ready,url,reference_url})=>[id,release_ready,!!url,!!reference_url]),
+  [[reviewId,false,false,false],[goodId,true,true,false],[promptId,false,false,false]]);
+assert.ok(isolatedJobs.every(job=>!Object.hasOwn(job,'private_path')&&!Object.hasOwn(job,'reference_path')&&!Object.hasOwn(job,'provider_request')));
+assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
+assert.notEqual((await approveOutput()).status,200);
+assert.equal(reviewRow.state,'output_review');
+assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
 console.log('PASS Studio output release requires reconciled bill, matching private media and receipt, trusted moderator and unchanged evidence');
