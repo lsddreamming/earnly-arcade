@@ -150,6 +150,15 @@ private enum MiraVoice {
 }
 
 private enum MiraPose {
+    // Fitted to a palm just above the kneecap, with the fingertips over its front.
+    // Anchor the arms to cushion height, independent of the phone position.
+    static func seatedReach(hipHeight: Float) -> (lean: Float, shoulder: Float, elbow: Float, wrist: Float) {
+        let delta = min(0.16,max(-0.17,hipHeight - 0.537))
+        let tall = max(0, delta - 0.11)
+        let lean = min(0.39, 0.245 + 1.22*delta + 0.7*delta*delta)
+        return (lean, 0.498 + 1.95*tall, 0.753 - 1.86*delta - 4.15*tall, max(0.06,0.345 - 2.57*delta))
+    }
+
     static func seatedBend(hipHeight: Float) -> Float {
         // Match the 415 mm thigh, 413 mm shin and 42 mm sole in the rig.
         acos(min(0.6,max(-0.25,(hipHeight - 0.455)/0.415)))
@@ -707,8 +716,9 @@ private final class RealmsCompanion: UIViewController {
     }
 
     let headPivot = SCNNode()
-    var elbows = [SCNNode](), wrists = [SCNNode](), feet = [SCNNode]()
+    var elbows = [SCNNode](), wrists = [SCNNode](), palms = [SCNNode](), feet = [SCNNode]()
 
+    private let neck = SCNNode()
     private let portrait = SCNNode()
     private func buildPortrait() {
         let width = MiraPortrait.columns + 1
@@ -819,15 +829,15 @@ private final class RealmsCompanion: UIViewController {
         float rib = sin(uv.x*301.5929 + sin(uv.y*56.0));
         float weft = sin(uv.y*870.0 + rib*0.6);
         float fold = sin(uv.y*72.0 + 1.8*sin(uv.x*18.8496 + uv.y*21.0));
-        _surface.diffuse.rgb *= 0.98 + 0.026*weft + 0.035*rib + 0.076*fold;
+        _surface.diffuse.rgb *= 0.94 + 0.032*weft + 0.038*rib + 0.094*fold;
         """
         let strands = """
         float2 uv = _surface.diffuseTexcoord;
         float flow = uv.x*6.283185 + 0.11*sin(uv.y*38.0);
         float fiber = sin(17.0*flow) + 0.6*sin(39.0*flow + 0.3*cos(uv.y*64.0));
         float sheen = pow(max(0.0,1.0-abs(n.y+0.18)),4.0);
-        _surface.diffuse.rgb *= 0.84 + 0.14*fiber + 0.10*sin(4.0*flow);
-        _surface.diffuse.rgb += float3(0.06,0.20,0.30)*sheen*(1.0+0.32*fiber);
+        _surface.diffuse.rgb *= 0.87 + 0.095*fiber + 0.085*sin(4.0*flow);
+        _surface.diffuse.rgb += float3(0.06,0.18,0.27)*sheen*(1.0+0.32*fiber);
         """
         let knit = light(0.83,0.81,texture:fabric), denim = light(0.70,0.83,texture:fabric)
         let trim = light(1.18,0.87), skin = light(1.08,0.91)
@@ -873,15 +883,19 @@ private final class RealmsCompanion: UIViewController {
         hips.addChildNode(torso)
         loft(hips,denim,[(-87,34,46,-25),(-67,126,93,-15),(-40,163,111,-7),(4,178,118,0),(87,165,99,0)])
         loft(torso,knit,[
-            (-14,173,123,0),(19,176,125,0),(34,191,135,1),(61,183,131,0),
-            (100,173,124,0),(115,177,125,0),(151,165,118,0),(240,155,117,2),
-            (329,169,135,9),(408,188,119,6),(448,222,103,0),(471,219,94,0),(484,198,86,0),
-            (499,147,75,0),(518,90,68,0),(526,58,54,0)],folds:0.032)
-        loft(torso,denim,[(-21,173,123,0),(-17,176,126,0),(13,180,129,0),(18,176,125,0)],folds:0.015)
-        loft(torso,highlight,[(504,94,72,3),(518,92,73,3),(530,80,65,3),(533,55,55,0)])
-        loft(torso,skin,[(509,65,60,0),(537,49,51,0),(586,44,49,2),(613,48,56,4),(638,47,54,4)])
-        torso.addChildNode(headPivot)
-        headPivot.position = SCNVector3(0,0.552,0.008)
+            (-14,168,124,0),(16,178,131,0),(29,187,139,3),(44,190,140,4),
+            (72,178,128,1),(86,181,133,3),(110,168,121,1),(136,172,125,2),
+            (160,165,120,3),(205,161,119,3),(244,165,125,5),(286,168,129,9),
+            (334,171,133,12),(375,178,131,8),(408,193,114,5),(441,226,98,0),
+            (465,216,94,0),(481,191,88,0),(497,146,79,0),(512,94,71,0),
+            (521,57,55,0)],folds:0.043)
+        loft(torso,knit,[(-24,171,123,0),(-17,176,126,0),(12,182,133,0),(20,177,127,0)],folds:0.015)
+        loft(torso,knit,[(497,96,77,9),(505,97,79,8),(519,88,72,5),(526,55,54,0)])
+        loft(torso,highlight,[(516,85,74,4),(519,87,74,4),(522,83,71,4)])
+        loft(torso,skin,[(505,76,60,0),(535,54,52,0),(570,45,49,2),(601,49,56,4),(621,47,54,4)])
+        torso.addChildNode(neck)
+        neck.position = SCNVector3(0,0.535,0.008)
+        neck.addChildNode(headPivot)
         // Connect the underside of the mandible to the turning head and neck.
         loft(headPivot,skin,[(29,11,18,54),(33,26,34,41),(41,41,50,27),
             (58,53,67,12),(80,60,72,6),(126,68,76,0),(180,70,78,0),(223,60,70,0)])
@@ -893,26 +907,26 @@ private final class RealmsCompanion: UIViewController {
         for side: Float in [-1,1] {
             for index in 0..<8 {
                 let lane = Float(index)
-                let phase = lane * 1.14 + side
-                let bottom = -72 + 32 * sin(phase) + 5 * lane
+                let phase = lane * 0.76 + side
+                let bottom = -55 + 25 * sin(phase) + 3 * lane
                 var rows = [Ring]()
                 var edge = [Ring]()
                 for row in 0...24 {
                     let t = Float(row)/24
                     let y = bottom + (278-bottom)*t
                     let crown: Float = max(0,(y-173)/105)
-                    let base: Float = 1.5 + 19 * min(1, t*5)
+                    let base: Float = 0.65 + 18 * min(1, t*4.8)
                     let w = base * (1 - 0.6 * pow(crown,5))
-                    let ripple = 13 * sin(t*13+phase)
-                    let z = (58 - lane*22 + ripple) * (1 - crown*crown*0.9)
+                    let ripple = 16 * sin(t*13+phase)
+                    let z = (51 - lane*21 + ripple) * (1 - crown*crown*0.9)
                     rows.append((y,w,w*1.03,z))
                     edge.append((y,0.74,0.85,z+w))
                 }
                 func wave(_ y: Float) -> Float {
                     let crown: Float = max(0,(y-173)/105)
                     let fall = max(0, (115-y)/200)
-                    let bend = 14*sin(y*0.044 + phase*0.64) + 6*cos(y*0.061+phase)
-                    let width = 93 + 21*fall + bend + 9*sin(lane*0.67)
+                    let bend = 16*sin(y*0.042 + phase*0.74) + 6*cos(y*0.064+phase)
+                    let width = 94 + 11*fall + bend + 9*sin(lane*0.67)
                     return side * width * sqrt(max(0.01,1-crown*crown)) + 12*crown
                 }
                 loft(headPivot,hair,rows,folds:0.06,offset:wave)
@@ -924,19 +938,20 @@ private final class RealmsCompanion: UIViewController {
             // Fan the part over the crown, then tuck the ends into the side waves.
             for lane in 0...4 {
                 let layer = Float(lane)
-                let start: Float = 158 + 9*layer
-                let span: Float = 100 - 3*layer
+                let start: Float = 127 + 9*layer + 5*side
+                let span: Float = 127 - 4*layer - 5*side
                 var lock = [Ring]()
                 for j in 0...24 {
                     let t = Float(j)/24
-                    let z: Float = 69 + 30*sin(2.36*t) - 9*layer - 15*pow(t,5)
-                    let width: Float = 1 + 14*sin(Float.pi*t) + 5*t
+                    let z: Float = 52 + 46*sin(2.16*t) - 8*layer - 17*pow(t,6)
+                    let width: Float = 0.5 + 13*sin(Float.pi*t) + 7*t
                     lock.append((start+span*t,width,width*0.76,z))
                 }
                 loft(headPivot,hair,lock) { y in
                     let t = (y-start)/span
-                    let part: Float = 12 + side*(7 + layer*1.5)
-                    return part*t + side*(96+2*layer)*(1-pow(t,1.65))
+                    let part: Float = 16 + side*(3 + layer)
+                    let wave = 7*sin(t*9.5 + 0.60*layer + 0.7*side) * sin(t*Float.pi)
+                    return part*t + side*((93+2*layer)*(1-pow(t,1.95)) + wave)
                 }
             }
             for lane in 0...2 {
@@ -963,7 +978,7 @@ private final class RealmsCompanion: UIViewController {
             thigh.addChildNode(knee)
             knee.position.y = -0.415
             torso.addChildNode(arm)
-            arm.position = SCNVector3(side * 0.188,0.443,0)
+            arm.position = SCNVector3(side * 0.183,0.441,0)
             arm.eulerAngles.z = side * 0.085
             loft(thigh,denim,[
                 (-490,24,29,0),(-473,57,59,3),(-445,74,76,4),(-407,76,82,3),(-375,74,81,2),
@@ -990,24 +1005,30 @@ private final class RealmsCompanion: UIViewController {
             }
             loft(arm,knit,[
                 (-343,33,37,0),(-324,57,60,0),(-294,70,69,0),(-265,66,69,0),(-239,63,64,0),
-                (-215,69,70,0),(-129,68,71,0),(-35,76,79,0),(6,72,74,0),
-                (31,58,60,0),(42,38,42,0),(46,15,20,0)],folds:0.04)
+                (-218,72,72,0),(-199,66,70,0),(-179,71,72,1),(-132,65,69,1),
+                (-75,68,72,0),(-35,70,75,0),(-7,68,74,0),(17,58,68,0),
+                (32,40,51,0),(38,17,22,0)],folds:0.047)
             loft(elbow,knit,[
                 (-252,38,40,18),(-231,48,49,16),(-213,61,58,14),(-194,55,55,13),
                 (-172,62,60,12),(-147,57,57,11),(-120,65,65,10),
                 (-48,67,69,4),(-16,70,70,0),(24,63,65,0),(49,41,43,0)],folds:0.046)
             loft(elbow,highlight,[(-265,34,38,20),(-259,38,41,20),(-228,44,45,16),(-221,40,43,16)])
-            loft(elbow,trim,[(-303,21,34,29),(-277,22,31,25),(-244,25,28,20)])
+            loft(elbow,skin,[(-306,20,22,26),(-287,24,26,26),(-270,26,29,24),(-244,27,32,20)])
             let wrist = SCNNode()
             wrist.position = SCNVector3(0,-0.269,0.026)
             elbow.addChildNode(wrist)
             wrists.append(wrist)
-            shape(wrist,0,-0.033,0.006,0.024,0.055,0.039)
-            shape(wrist,-side*0.016,-0.059,0.040,0.011,0.035,0.012)
+            let palm = SCNNode()
+            wrist.addChildNode(palm)
+            palms.append(palm)
+            loft(palm,skin,[(-91,7,24,3),(-76,16,37,3),(-60,19,39,4),
+                (-34,20,36,3),(-11,21,30,1),(18,22,25,0)])
+            shape(palm,-side*0.016,-0.052,0.039,0.012,0.037,0.012)
+            palm.childNodes.last?.eulerAngles.x = -0.36
             for finger in 0..<4 {
                 let length: Float = [0.031,0.038,0.04,0.036][finger]
-                shape(wrist,-side*0.006,-0.069-length,-0.020+0.017*Float(finger),0.009,length,0.009)
-                wrist.childNodes.last?.eulerAngles.z = -side*0.18
+                shape(palm,-side*0.006,-0.066-length,-0.022+0.018*Float(finger),0.009,length,0.0085)
+                palm.childNodes.last?.eulerAngles.z = -side*0.20
             }
             thighs.append(thigh); knees.append(knee); arms.append(arm)
         }
@@ -1028,6 +1049,10 @@ private final class RealmsCompanion: UIViewController {
     }
 
     func pose(_ sit: Float, _ stride: Float) {
+        let reach = MiraPose.seatedReach(hipHeight: hips.position.y)
+        torso.eulerAngles = SCNVector3(0.20 * sin(sit * .pi) + reach.lean * sit,0,0)
+        neck.eulerAngles.x = -reach.lean * sit * 0.88
+        hips.position.x = 0
         for i in 0...1 {
             let swing = i == 0 ? stride : -stride
             let bend = MiraPose.seatedBend(hipHeight: hips.position.y) * sit
@@ -1035,14 +1060,12 @@ private final class RealmsCompanion: UIViewController {
             knees[i].eulerAngles.x = bend + max(0,swing) * 0.52
             feet[i].eulerAngles.x = 0
             let side: Float = i == 0 ? -1 : 1
-            // Follow the thighs down so the hands settle toward the knees.
-            elbows[i].eulerAngles.x = -0.14 - sit * (0.87 + bend - 1.57)
-            wrists[i].eulerAngles.x = 0.37 * sit
-            arms[i].eulerAngles.x = -0.375 * sit - swing * 0.75
-            arms[i].eulerAngles.y = -side * 0.19 * sit
-            arms[i].eulerAngles.z = side * (0.085 - 0.19 * sit)
-            torso.eulerAngles = SCNVector3(0.28 * sin(sit * .pi) + 0.115 * sit,0,0)
-            hips.position.x = 0
+            elbows[i].eulerAngles.x = -0.14 + sit * (0.14 - reach.elbow)
+            wrists[i].eulerAngles = SCNVector3(reach.wrist * sit,0,0)
+            palms[i].eulerAngles.y = -side * 1.23 * sit
+            arms[i].eulerAngles.x = -reach.shoulder * sit - swing * 0.75
+            arms[i].eulerAngles.y = -side * 0.16 * sit
+            arms[i].eulerAngles.z = side * (0.085 - 0.175 * sit)
         }
     }
 

@@ -78,10 +78,16 @@ precondition(MiraVoice.rank(premium: true, enhanced: false, american: false) > M
 precondition(MiraVoice.rank(premium: false, enhanced: true, american: false) > MiraVoice.rank(premium: false, enhanced: false, american: true))
 for height: Float in [0.32,0.41,0.46,0.54,0.60] {
     let hip = height + 0.087
+    let reach = MiraPose.seatedReach(hipHeight: hip)
+    precondition((0...0.4).contains(reach.lean) && (0...0.9).contains(reach.wrist))
+    precondition((0.4...0.7).contains(reach.shoulder) && (0...1.2).contains(reach.elbow))
     let angle = MiraPose.seatedBend(hipHeight: hip)
     let sole = hip - 0.415*cos(angle) - 0.413 - 0.042
     precondition(angle.isFinite && abs(sole) < 0.001)
 }
+let low = MiraPose.seatedReach(hipHeight: 0.42)
+let high = MiraPose.seatedReach(hipHeight: 0.62)
+precondition(low.lean < high.lean && high.elbow < low.elbow && high.wrist < low.wrist)
 print("Mira dialogue checks passed")
 `;
   assert.match(execFileSync('xcrun',['swift','-'],{input:suite,encoding:'utf8'}),/Mira dialogue checks passed/);
