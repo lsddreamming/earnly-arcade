@@ -289,6 +289,71 @@ test('Studio explains an early ad dismissal and waits for the server after compl
 });
 
 
+test('Studio discards stale ad offers and completion messages after account changes', async ({page}) => {
+  const path = require('node:path');
+  const {readFile} = require('node:fs/promises');
+  const types = {html:'text/html',js:'text/javascript',css:'text/css'};
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    const file=path.basename(url.pathname);
+    if(url.origin!=='https://earnlyarcade.com'||!/^(earnly-studio\.(html|js|css)|studio-layout\.css)$/.test(file))return route.abort();
+    return route.fulfill({contentType:types[file.split('.').at(-1)],body:await readFile(path.join(__dirname,'..',file))});
+  });
+  await page.addInitScript(()=>{
+    let owner='fixture-owner';
+    window.fixturePresentations=[];
+    window.fixtureActions=[];
+    window.switchFixtureOwner=id=>{owner=id;window.dispatchEvent(new Event('earnly-cloud-auth-change'));};
+    window.EarnlyNativeAds={isNative:true,testMode:false,
+      showStudioReward:ticket=>new Promise(resolve=>{
+        window.fixturePresentations.push(ticket.ticket);
+        window.finishFixtureAd=()=>resolve({presented:true,completed:true});
+      })};
+    window.EarnlyCloud={user:async()=>({id:owner}),client:{functions:{
+      invoke:async (_name,{body})=>{
+        window.fixtureActions.push(body.action);
+        if(body.action==='library')return {data:{jobs:[],credits:owner==='fixture-owner'?0:7,adOffer:true,prices:{image:1,video:10},enabled:true}};
+        if(body.action==='ad_ticket'){
+          const ticket=owner+'-ticket';
+          return new Promise(resolve=>{window.finishFixtureOffer=()=>resolve({data:{ticket,credits:1}});});
+        }
+        throw Error('Unexpected fixture request');
+      }
+    }}};
+  });
+  await page.goto('https://earnlyarcade.com/earnly-studio.html#premium');
+  const offer=page.getByRole('button',{name:'Earn Studio Credits'});
+  const watch=page.getByRole('button',{name:'Watch ad'});
+  const status=page.locator('#rewardStatus');
+  const balance=page.locator('#balance');
+  await offer.click();
+  await expect.poll(()=>page.evaluate(()=>typeof window.finishFixtureOffer)).toBe('function');
+  // Switching away and back to the same ID must not restore a stale ticket.
+  await page.evaluate(()=>window.switchFixtureOwner('other-owner'));
+  await expect(balance).toHaveText('Studio balance · 7 credits');
+  await page.evaluate(()=>window.switchFixtureOwner('fixture-owner'));
+  await expect(balance).toHaveText('Studio balance · 0 credits');
+  await page.evaluate(()=>window.finishFixtureOffer());
+  await expect(offer).toBeEnabled();
+  await expect(watch).toBeHidden();
+  await expect(status).toHaveText('');
+
+  await offer.click();
+  await page.evaluate(()=>window.finishFixtureOffer());
+  await expect(watch).toBeEnabled();
+  await watch.click();
+  await expect.poll(()=>page.evaluate(()=>typeof window.finishFixtureAd)).toBe('function');
+  await page.evaluate(()=>window.switchFixtureOwner('other-owner'));
+  await expect(balance).toHaveText('Studio balance · 7 credits');
+  await page.evaluate(()=>window.finishFixtureAd());
+  await expect(offer).toBeEnabled();
+  await expect(watch).toBeHidden();
+  await expect(status).toHaveText('');
+  await expect(balance).toHaveText('Studio balance · 7 credits');
+  expect(await page.evaluate(()=>window.fixturePresentations)).toEqual(['fixture-owner-ticket']);
+  expect(await page.evaluate(()=>window.fixtureActions.every(action=>['library','ad_ticket'].includes(action)))).toBe(true);
+});
+
 test('Studio sandbox demo ad never requests a credit ticket or updates the wallet', async ({page}) => {
   const path = require('node:path');
   const {readFile} = require('node:fs/promises');

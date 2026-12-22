@@ -462,24 +462,31 @@
     if (byId('reward').hidden || adBusy) return;
     adBusy = true; refreshControls();
     const owner = userId;
+    const sequence = accountSequence;
+    const sameOwner = () => owner === userId && sequence === accountSequence;
     try {
       const {data,error} = await window.EarnlyCloud.client.functions.invoke('earnly-studio',{body:{action:'ad_ticket'}});
+      if (!sameOwner()) return;
       if (error || !data?.ticket || !Number.isInteger(data.credits) || data.credits < 1) throw Error();
-      if (owner !== userId) return;
       adTicket = {...data,owner};
       byId('rewardDescription').textContent = 'Finish this optional rewarded ad to earn ' + data.credits +
         (data.credits === 1 ? ' nontransferable Studio Credit' : ' nontransferable Studio Credits') +
         ' after verification. Save credits toward an image or video, or cancel without watching.';
       byId('rewardStatus').textContent = '';
-    } catch { byId('rewardStatus').textContent = 'A reward is unavailable right now.'; }
+    } catch { if(sameOwner()) byId('rewardStatus').textContent = 'A reward is unavailable right now.'; }
     finally { adBusy = false; refreshControls(); }
   });
   byId('cancelAd').addEventListener('click',() => { adTicket = null; refreshControls(); });
   byId('watch').addEventListener('click',async () => {
     if (!adTicket || adBusy || adTicket.owner !== userId || byId('reward').hidden) return;
+    const ticket = adTicket;
+    const owner = userId;
+    const sequence = accountSequence;
+    const sameOwner = () => owner === userId && sequence === accountSequence;
     adBusy = true; refreshControls();
     try {
-      const result = await window.EarnlyNativeAds.showStudioReward(adTicket);
+      const result = await window.EarnlyNativeAds.showStudioReward(ticket);
+      if (!sameOwner()) return;
       let status = 'The ad could not be shown.';
       if (result?.presented) {
         status = result.completed === false ? 'Ad closed early. No reward was earned.' :
@@ -487,8 +494,8 @@
       }
       byId('rewardStatus').textContent = status;
       await refreshLibrary();
-    } catch { byId('rewardStatus').textContent = 'Ad unavailable. Check your Studio balance before trying again.'; }
-    finally { adTicket = null; adBusy = false; refreshControls(); }
+    } catch { if(sameOwner()) byId('rewardStatus').textContent = 'Ad unavailable. Check your Studio balance before trying again.'; }
+    finally { if(adTicket === ticket) adTicket = null; adBusy = false; refreshControls(); }
   });
   byId('studioTestWatch')?.addEventListener('click',async () => {
     const ads = window.EarnlyNativeAds;
