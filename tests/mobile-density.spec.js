@@ -562,6 +562,12 @@ for (const prefix of ['', 'www/']) {
     }
     await expect.poll(()=>available.locator('.apps-poop-clock-art img').evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
     await expect(page.getByRole('region',{name:'Coming soon'}).getByRole('heading',{name:'Earnly Studio'})).toBeVisible();
+    const realms=page.getByRole('region',{name:'Coming soon'}).locator('.apps-realms');
+    await expect(realms.getByRole('heading',{name:'Earnly Realms'})).toBeVisible();
+    await expect(realms.locator('.apps-status')).toHaveText('Coming soon');
+    await expect(realms.locator('button,a,[role=button],[onclick]')).toHaveCount(0);
+    await expect(page.locator('#meetMira,script[src*="realms-preview"]')).toHaveCount(0);
+    await expect(available.locator('.apps-realms')).toHaveCount(0);
     await expect(available.getByRole('link',{name:'Open Earnly Sleep preview'})).toHaveAttribute('href','earnly-sleep.html');
     await expect(page.locator('a[href*="studio"], a[href*="realms"]')).toHaveCount(0);
     for (const width of [320,390,440]) {

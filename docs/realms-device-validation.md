@@ -4,7 +4,7 @@ The owner authorized private TestFlight for the first physical iPhone test. Use 
 
 ## Owner-only TestFlight
 
-The candidate is Earnly Arcade 1.14.3 (1310) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog stays unchanged.
+The candidate is Earnly Arcade 1.14.3 (1310) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog lists Earnly Realms under Coming soon without a launcher.
 
 Follow AGENTS.md and docs/testflight-release.md. Verify the exact PR checks, main QA, Realms iPhone compile and successful Pages publication. Manually run Earnly Realms owner-only TestFlight delivery on that main commit with confirmation off. Verify its successful read-only preflight, recheck main and competing uploads, then use its run ID with confirmation on once. Never retry an attempted delivery without reconciling Apple build and upload history.
 
