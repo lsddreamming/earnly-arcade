@@ -39,7 +39,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   assert.ok(Number.parseInt(sdk,10)>=26,'Need iOS 26 SDK for FoundationModels');
   const run = (program,args) => execFileSync(program,args,{env,stdio:'inherit'});
   run('xcodebuild',['-version']);
-  run(process.execPath,['--test','scripts/realms-ios-preview.test.mjs','scripts/realms-route.test.mjs']);
+  run(process.execPath,['--test','scripts/realms-ios-preview.test.mjs','scripts/realms-route.test.mjs','scripts/realms-activity.test.mjs']);
   run('npm',['run',existsSync('ios/App/App.xcodeproj')?'native:ios:sync':'native:ios:generate']);
   checkPreview();
   run('plutil',['-lint','ios/App/App/Info.plist']);

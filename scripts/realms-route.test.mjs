@@ -19,7 +19,7 @@ test('autonomous walk and sofa routes use the live monitor and invalidate cancel
 });
 
 test('Mira route depth and mapped-floor scenarios', {skip: process.platform !== 'darwin' && 'Requires Apple simd and Xcode'},()=>{
-  const suite = 'import simd\n' + policy[1] + `
+  const suite = 'import Foundation\nimport simd\n' + policy[1] + `
 typealias P = SIMD2<Float>
 let square: [P] = [P(-1,-1),P(1,-1),P(1,1),P(-1,1)]
 let open: (P,Float,Bool) -> Bool = { _,_,_ in true }

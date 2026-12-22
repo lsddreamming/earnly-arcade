@@ -42,6 +42,54 @@ import PhotosUI
 import FoundationModels
 #endif
 
+// BEGIN MIRA ACTIVITY
+private enum MiraActivity {
+    static func posture(_ distances: [Double]) -> String? {
+        guard distances.count == 4, distances.allSatisfy({ $0.isFinite && $0 >= 0 }) else { return nil }
+        if distances.filter({ $0 >= 1.55 }).count >= 3 { return "fingers extended" }
+        if distances.filter({ $0 <= 1.10 }).count >= 3 { return "fingers curled" }
+        return nil
+    }
+
+    static func evidence(_ samples: [(TimeInterval,String)], now: TimeInterval, enabled: Bool,
+                         tracking: Bool) -> String {
+        guard enabled else { return "off" }
+        guard tracking else { return "unclear" }
+        var previous = now
+        var history = [[String]]()
+        for (time,label) in samples.reversed() {
+            guard time.isFinite, time <= previous, previous - time < 2, now - time < 5,
+                  label != "unclear", !label.isEmpty else { break }
+            if !history.isEmpty && time == previous { break }
+            history.append(label.components(separatedBy: ", "))
+            previous = time
+        }
+        // Withhold single-frame guesses and require sustained endpoints.
+        guard history.count >= 2 else { return "unclear" }
+        let stable = history[0].filter { history[1].contains($0) }.sorted()
+        guard !stable.isEmpty else { return "unclear" }
+        var result = stable.joined(separator: ", ")
+        guard history.count >= 4 else { return result }
+        func change(_ before: String, _ after: String) -> Bool {
+            guard stable.contains(after) else { return false }
+            var prior = false
+            for cues in history.dropFirst(2) {
+                guard cues.contains(where: { $0.hasPrefix("thumb and index") || $0 == "hand visible" ||
+                                              $0 == "fingers curled" || $0 == "fingers extended" }) else { break }
+                if cues.contains(before) && prior { return true }
+                prior = cues.contains(before)
+            }
+            return false
+        }
+        if change("fingers curled","fingers extended") { result += ". A hand opened." }
+        else if change("fingers extended","fingers curled") { result += ". A hand closed." }
+        else if change("thumb and index apart","thumb and index close together") { result += ". Thumb and index moved together." }
+        else if change("thumb and index close together","thumb and index apart") { result += ". Thumb and index moved apart." }
+        return result
+    }
+}
+// END MIRA ACTIVITY
+
 private final class RealmsCompanion: UIViewController {
     let ar = ARSCNView()
     let avatar = SCNNode(), hips = SCNNode(), torso = SCNNode()
@@ -139,11 +187,11 @@ private final class RealmsCompanion: UIViewController {
             if clock - partialTime > 1.55 { finish() }
             return
         }
-        guard !busy, clock >= quietUntil, visualHistory.count >= 3, let latest = visualHistory.last,
-              let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
-              clock - latest.0 < 1.8, latest.1 != "unclear", latest.1 != lastScene,
-              visualHistory.suffix(3).allSatisfy({ $0.1 == latest.1 }) else { return }
-        lastScene = latest.1
+        guard !busy, clock >= quietUntil, visualHistory.count >= 3 else { return }
+        let scene = cameraContext(visualHistory,now: clock)
+        guard scene != "unclear", scene != "off", scene != lastScene,
+              visualHistory.suffix(3).allSatisfy({ $0.1 != "unclear" }) else { return }
+        lastScene = scene
         quietUntil = clock + 120
         stopListening()
         reply("No one spoke. Start a conversation with one short, friendly question about a visible clue. Do not assume what the person is doing.")
@@ -155,11 +203,17 @@ private final class RealmsCompanion: UIViewController {
     var visualEpoch = 0
 
     @objc func toggleSight() {
-        guard request == nil, talk.isEnabled else { return }
+        guard !automatic else { return }
+        if sight.isSelected {
+            // Consent withdrawal takes effect even mid-turn or during a generated reply.
+            stopListening()
+            voice.stopSpeaking(at: .immediate)
+        } else if request != nil || !talk.isEnabled { return }
         clearChat()
         visualEpoch += 1
         visualHistory.removeAll()
         sight.isSelected.toggle()
+        if busy || scanner != nil { talk.isEnabled = false }
         hint.text = sight.isSelected ? "Aim the rear camera at your hands while you talk. Analysis stays on this phone." : "Vision off. Chat cleared."
     }
 
@@ -172,6 +226,7 @@ private final class RealmsCompanion: UIViewController {
             }
         }
         guard !visualBusy, let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
+              clock - frame.timestamp < 0.55, frame.timestamp > (visualHistory.last?.0 ?? -1),
               let direction = view.window?.windowScene?.interfaceOrientation else {
             visualHistory.removeAll()
             retry()
@@ -186,7 +241,7 @@ private final class RealmsCompanion: UIViewController {
         }
         let buffer = frame.capturedImage
         let epoch = visualEpoch
-        let time = ProcessInfo.processInfo.systemUptime
+        let time = frame.timestamp
         visualBusy = true
         DispatchQueue.global(qos: .userInitiated).async {
             let pets = VNRecognizeAnimalsRequest()
@@ -203,6 +258,12 @@ private final class RealmsCompanion: UIViewController {
                    [thumb,tip,wrist,joint].allSatisfy({ $0.confidence > 0.65 }) {
                     let scale = hypot(wrist.x - joint.x,wrist.y - joint.y)
                     if scale > 0.04 {
+                        let fingers = [points[.indexTip],points[.middleTip],points[.ringTip],points[.littleTip]]
+                        let distances = fingers.compactMap { point -> Double? in
+                            guard let point = point, point.confidence > 0.65 else { return nil }
+                            return Double(hypot(point.x - wrist.x,point.y - wrist.y) / scale)
+                        }
+                        if let posture = MiraActivity.posture(distances) { cues.append(posture) }
                         let gap = hypot(thumb.x - tip.x,thumb.y - tip.y) / scale
                         cues.append(gap < 0.28 ? "thumb and index close together" : gap > 0.8 ? "thumb and index apart" : "hand visible")
                     }
@@ -225,32 +286,10 @@ private final class RealmsCompanion: UIViewController {
     }
 
     private func cameraContext(_ samples: [(TimeInterval, String)], now: TimeInterval) -> String {
-        guard sight.isSelected else { return "off" }
-        guard let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
-              let last = samples.last, now - last.0 < 2, last.1 != "unclear" else { return "unclear" }
-        // Never infer an action across an occlusion or a gap in tracking.
-        var recent = [(TimeInterval,String)]()
-        var previous = now
-        for item in samples.reversed() {
-            if item.1 == "unclear" || previous - item.0 > 2 { break }
-            recent.append(item)
-            previous = item.0
-        }
-        let frames = recent.reversed().map { $0.1 }
-        var evidence = frames.joined(separator: " then ")
-        // Only describe a change after two consecutive samples at each endpoint.
-        let hand = frames.map { label in
-            label.contains("thumb and index apart") ? 1 :
-            label.contains("thumb and index close together") ? -1 : 0
-        }
-        if hand.count >= 4 && frames.allSatisfy({ $0.contains("thumb and index") || $0.contains("hand visible") }) {
-            if hand.starts(with: [1,1]) && hand.suffix(2).elementsEqual([-1,-1]) {
-                evidence += ". Observed fingers moving together."
-            } else if hand.starts(with: [-1,-1]) && hand.suffix(2).elementsEqual([1,1]) {
-                evidence += ". Observed fingers moving apart."
-            }
-        }
-        return evidence
+        var tracking = false
+        if let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
+           now - frame.timestamp < 0.55 { tracking = true }
+        return MiraActivity.evidence(samples, now: now, enabled: sight.isSelected, tracking: tracking)
     }
 
     func reply(_ message: String) {
@@ -891,7 +930,7 @@ private final class RealmsCompanion: UIViewController {
 
     @objc func listen() {
         if request != nil { finish(); return }
-        if voice.isSpeaking || responseTask != nil { return }
+        if (!automatic && voice.isSpeaking) || responseTask != nil { return }
         guard floorY != nil else { hint.text = "Place Mira on the floor first."; return }
         guard recognizer?.supportsOnDeviceRecognition == true else {
             hint.text = "On-device English speech recognition is unavailable."
