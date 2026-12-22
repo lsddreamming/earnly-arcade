@@ -24,6 +24,7 @@
   }
   let config;
   let sequence = 0;
+  let queueCursor = null;
   async function call(body) {
     const {data,error} = await client.functions.invoke('earnly-studio',{body});
     if (error || !data || data.error) throw Error('Studio could not complete this request. Check your account or refresh.');
@@ -97,11 +98,12 @@
     const submit=byId('limits').querySelector('button');submit.disabled=true;
     try {await mutate({action:'limits',setting:field,value});} finally {submit.disabled=false;}
   };
-  async function refresh() {
+  async function refresh(cursor=null) {
     const current=++sequence;
     try {
-      const result=await call({action:'admin'});
+      const result=await call(cursor?{action:'admin',queue_cursor:cursor}:{action:'admin'});
       if (current!==sequence) return;
+      queueCursor=cursor;
       config=result.config;
       const {totals,jobs}=result;
       const models=byId('models');models.replaceChildren();
@@ -152,6 +154,18 @@
         }
         queue.append(node);
       }
+      if (cursor||result.next_cursor) {
+        const pages=el('div');pages.className='actions';
+        if (cursor) {
+          const first=el('button','Back to oldest jobs');first.type='button';
+          first.onclick=()=>{first.disabled=true;return refresh();};pages.append(first);
+        }
+        if (result.next_cursor) {
+          const next=el('button','Next 30 jobs');next.type='button';
+          next.onclick=()=>{next.disabled=true;return refresh(result.next_cursor);};pages.append(next);
+        }
+        queue.append(pages);
+      }
       byId('publicQueue').textContent='Loading community review…';
       try {
         const community=await call({action:'community_queue'});
@@ -163,10 +177,10 @@
     }
   }
   async function mutate(body) {
-    try {await call(body);await refresh();}
+    try {await call(body);await refresh(queueCursor);}
     catch (error) {byId('message').textContent=error.message;}
   }
   byId('pause').onclick=()=>mutate({action:'pause'});
-  byId('refresh').onclick=refresh;
+  byId('refresh').onclick=()=>refresh();
   refresh();
 })();
