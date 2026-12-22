@@ -4,7 +4,7 @@ The owner authorized one new internal TestFlight build after the first iPhone te
 
 ## Owner-only TestFlight
 
-The new owner-only candidate is Earnly Arcade 1.14.4 (1311) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog lists Earnly Realms under Coming soon without a launcher.
+The new owner-only candidate is Earnly Arcade 1.14.4 (1311) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog links to the separate browser preview. It uses manual on-screen placement. Only the Realms native build replaces that link with the private iOS companion launcher.
 
 Follow AGENTS.md and docs/testflight-release.md. Verify the exact PR checks, main QA, Realms iPhone compile and successful Pages publication. Manually run Earnly Realms owner-only TestFlight delivery on that main commit with confirmation off. Verify its successful read-only preflight, recheck main and competing uploads, then use its run ID with confirmation on once. Never retry an attempted delivery without reconciling Apple build and upload history.
 

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081224">
+  <meta name="referrer" content="no-referrer">
+  <title>Mira · Earnly Realms</title>
+  <link rel="stylesheet" href="mira.css">
+  <link rel="icon" href="earnly-icon.svg">
+  <script defer src="mira-model.js"></script>
+  <script defer src="mira.js"></script>
+</head>
+<body>
+<main>
+  <div id="stage">
+    <video muted playsinline id="feed" hidden></video>
+    <div id="shadow"></div>
+    <canvas width="738" height="1140" aria-label="Mira, a blue holographic companion"></canvas>
+    <img id="portrait" alt="Mira" src="mira-face.webp">
+  </div>
+  <header>
+    <a href="apps.html" aria-label="Back to Apps"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></a>
+    <div><span>Earnly Realms</span><h1>Mira</h1></div>
+    <button id="camera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>Camera</span></button>
+    <button id="options" aria-label="Settings and privacy"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button>
+  </header>
+  <footer>
+    <div id="bubble" aria-live="polite"><span id="reply">Hey, I’m Mira. Come sit with me for a minute?</span></div>
+    <div id="status" role="status">Web preview · Tap the floor to walk</div>
+    <div id="actions">
+      <button id="walk">Walk</button><button id="sit">Sit</button>
+      <button id="roam" aria-pressed="false">Roam</button><button id="stop">Stop</button>
+    </div>
+    <form>
+      <button type="button" id="talk" aria-label="Talk to Mira" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg></button>
+      <input id="message" autocomplete="off" placeholder="Say something to Mira…" aria-label="Message Mira" maxlength="360" required>
+      <button id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+    </form>
+  </footer>
+</main>
+<dialog id="settings">
+  <h2>Mira settings</h2>
+  <label>Personality<select id="tone"><option>Calm</option><option>Playful</option><option>Curious</option></select></label>
+  <label>Size<input type="range" min="55" max="125" value="100" id="size"></label>
+  <label>Speak replies<input type="checkbox" id="sound" checked></label>
+  <label>Voice<select id="voice"><option value="">Automatic</option></select></label>
+  <button id="sample">Hear a sample</button>
+  <p>Web preview uses short, scripted replies and voice commands. Try “walk over here,” “sit down,” or “how are you?”</p>
+  <p>Camera shows a live background only. Tap the floor to walk or pick Sit and tap a cushion. Placement moves with your screen. Roam moves across the screen without checking obstacles.</p>
+  <p>The page never saves or uploads camera images. Your browser may process speech online. Stop turns off the camera, voice and movement.</p>
+  <button id="done">Done</button>
+</dialog>
+<dialog id="notice"><h2>Talk to Mira</h2><p>Your browser may send audio to its speech service. Each tap listens for one phrase. You can also type.</p><button id="listen">Start listening</button><button id="cancel">Keep typing</button></dialog>
+</body></html>

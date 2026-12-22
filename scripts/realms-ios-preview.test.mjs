@@ -35,7 +35,7 @@ test('Realms sync requires matching preview assets and does not leak into a regu
   assert.notEqual(configure('1').status,0);
   const catalog = readFileSync(new URL('../apps.html',import.meta.url),'utf8');
   assert.doesNotMatch(catalog,/meetMira|realms-preview\.js|EarnlyRealms/);
-  assert.match(catalog,/id="coming-soon-title"[\s\S]*?<h3>Earnly Realms<\/h3>/);
+  assert.match(catalog,/id="available-apps-title"[\s\S]*?<h3>Earnly Realms<\/h3>[\s\S]*?href="mira\.html"/);
   write('public/index.html','<body></body>');
   write('public/apps.html',catalog);
   const directory = join(app,'public');
@@ -44,6 +44,7 @@ test('Realms sync requires matching preview assets and does not leak into a regu
   const apps = read('public/apps.html');
   assert.match(apps,/id="available-apps-title"[^>]*>[^<]*<\/h2>\s*<article class="apps-card apps-realms">/);
   assert.equal(apps.split('<h3>Earnly Realms</h3>').length,2);
+  assert.doesNotMatch(apps,/href="mira\.html"/);
   const withoutCard = page => page.replace(/<article class="apps-card apps-realms">[\s\S]*?<\/article>/,'').replace(/>\s+</g,'><');
   assert.equal(withoutCard(apps.replace('<script defer src="realms-preview.js"></script>','')),withoutCard(catalog));
   for(const key of ['EARNLY_STUDIO_PREVIEW','EARNLY_STUDIO_INTERNAL_TESTFLIGHT','EARNLY_ALIEN_AR_PREVIEW']) {
