@@ -20,6 +20,10 @@ const allowedExtensions = new Set([
   '.html', '.css', '.js', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.ico', '.webmanifest', '.woff2', '.usdz'
 ]);
 const excluded = new Set([
+  // Reserve Mira's runtime files for the explicit Realms installer below.
+  'MiraFace.jpg',
+  'realms-mira-face.jpg',
+  'realms-preview.js',
   'coin-sandbox.html',
   'coin-sandbox.js',
   'native-ads-entry.js',
