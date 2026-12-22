@@ -4,7 +4,7 @@ The owner authorized one new internal TestFlight build after the first iPhone te
 
 ## Owner-only TestFlight
 
-The new owner-only candidate is Earnly Arcade 1.14.4 (1311) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog lists Earnly Realms under Coming soon without a launcher.
+The new owner-only candidate is Earnly Arcade 1.14.4 (1311) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog links to the separate browser preview. It uses manual on-screen placement. Only the Realms native build replaces that link with the private iOS companion launcher.
 
 Follow AGENTS.md and docs/testflight-release.md. Verify the exact PR checks, main QA, Realms iPhone compile and successful Pages publication. Manually run Earnly Realms owner-only TestFlight delivery on that main commit with confirmation off. Verify its successful read-only preflight, recheck main and competing uploads, then use its run ID with confirmation on once. Never retry an attempted delivery without reconciling Apple build and upload history.
 
@@ -28,6 +28,7 @@ Build 1310 opens Mira from Home. On build 1311, open Apps → Earnly Realms → 
 | Permissions | Denying camera, speech or mic has a recoverable explanation. No voice capture before opt-in. With vision off AR placement still uses the camera but no scene cues go into conversation. |
 | Voice picker | With hands-free off, open Voice and sample the installed voices. Check that speech is intelligible, the mouth moves with speech and the choice persists after reopening. Compare a question, a greeting and a sympathetic reply. Check the fallback on a device without a downloaded high-quality voice. |
 | Appearance | Compare front and side views, standing and seated. Check the blue translucent outline, hair, sleeve and knee seams, hands over the lap, sneaker contact with the ground, and face during a reply. |
+| Face | Check for upright features and a continuous jawline in profile and during turns. Move closer and back away. Watch for natural blinks, relaxed shoulders and lip movement during speech, then a closed mouth when quiet. Reject visible seams, a flat face or a missing texture. |
 | Camera controls | Start hands-free and check for one camera and microphone indicator with a Stop action. Stop it. Confirm chat observations are off while AR remains visible. Enable camera for chat, tap Talk, turn observations off mid-turn and confirm no late reply. Reset must restore voice only. |
 | Greeting and scene | Say “Hello” with observations off, on and with a busy background. Expect an ordinary spoken greeting. Ask a nonvisual follow-up. A generic texture alone must not prompt an unsolicited remark. Show a clear pet or a sustained gesture change for a hands-free topic. |
 | Live activity | With permission, show fingers apart then together, holding each for at least two seconds. Ask what changed without naming the action. Reverse the action. Mira must describe the actual direction aloud each time. Repeat with a different visible activity and record what she can actually discern. |

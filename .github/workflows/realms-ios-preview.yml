@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths: &preview
       - 'native/EarnlyRealms.swift'
+      - 'native/MiraFace.jpg'
       - 'scripts/realms-*.mjs'
       - 'scripts/*realms*.py'
       - 'scripts/build-native-web.mjs'

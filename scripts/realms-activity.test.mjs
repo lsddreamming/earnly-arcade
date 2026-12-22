@@ -78,11 +78,49 @@ precondition(MiraVoice.rank(premium: true, enhanced: false, american: false) > M
 precondition(MiraVoice.rank(premium: false, enhanced: true, american: false) > MiraVoice.rank(premium: false, enhanced: false, american: true))
 for height: Float in [0.32,0.41,0.46,0.54,0.60] {
     let hip = height + 0.087
+    let reach = MiraPose.seatedReach(hipHeight: hip)
+    precondition((0...0.4).contains(reach.lean) && (0...0.9).contains(reach.wrist))
+    precondition((0.4...0.7).contains(reach.shoulder) && (0...1.2).contains(reach.elbow))
     let angle = MiraPose.seatedBend(hipHeight: hip)
     let sole = hip - 0.415*cos(angle) - 0.413 - 0.042
     precondition(angle.isFinite && abs(sole) < 0.001)
 }
+let low = MiraPose.seatedReach(hipHeight: 0.42)
+let high = MiraPose.seatedReach(hipHeight: 0.62)
+precondition(low.lean < high.lean && high.elbow < low.elbow && high.wrist < low.wrist)
 print("Mira dialogue checks passed")
 `;
   assert.match(execFileSync('xcrun',['swift','-'],{input:suite,encoding:'utf8'}),/Mira dialogue checks passed/);
+});
+
+test('portrait has bounded UVs, depth, stable brows and separate eyelid and jaw motion',
+    {skip:process.platform !== 'darwin' && 'Requires Mac Swift toolchain'},()=>{
+  const profile = source.match(/\/\/ BEGIN MIRA PORTRAIT([\s\S]*?)\/\/ END MIRA PORTRAIT/);
+  assert.ok(profile);
+  const suite = 'import Foundation\n' + profile[1] + `
+func verifyPortrait() {
+    let mid = MiraPortrait.columns / 2
+    var lid: Float = 0, jaw: Float = 0
+    for row in 0...MiraPortrait.rows {
+        for column in 0...MiraPortrait.columns {
+            let p = MiraPortrait.vertex(row,column)
+            precondition((0...1).contains(p.u) && (0...1).contains(p.v))
+            for q in [p.point,p.blink,p.speech] {
+                precondition(q.x.isFinite && q.y.isFinite && q.z.isFinite)
+            }
+            if p.point.y > 0.17 { precondition(p.blink == p.point && p.speech == p.point) }
+            lid = max(lid,p.point.y - p.blink.y)
+            jaw = max(jaw,p.point.y - p.speech.y)
+        }
+    }
+    let tip = MiraPortrait.vertex(59,mid)
+    precondition(tip.u == 0.5 && tip.point.z > 0.118)
+    precondition(MiraPortrait.vertex(59,0).point.z < 0.025)
+    precondition(MiraPortrait.vertex(0,mid).v > MiraPortrait.vertex(152,mid).v)
+    precondition(lid > 0.006 && jaw > 0.008)
+}
+verifyPortrait()
+print("Mira portrait passed")
+`;
+  assert.match(execFileSync('xcrun',['swift','-'],{input:suite,encoding:'utf8'}),/Mira portrait passed/);
 });

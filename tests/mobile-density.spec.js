@@ -562,12 +562,12 @@ for (const prefix of ['', 'www/']) {
     }
     await expect.poll(()=>available.locator('.apps-poop-clock-art img').evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
     await expect(page.getByRole('region',{name:'Coming soon'}).getByRole('heading',{name:'Earnly Studio'})).toBeVisible();
-    const realms=page.getByRole('region',{name:'Coming soon'}).locator('.apps-realms');
+    const realms=available.locator('.apps-realms');
     await expect(realms.getByRole('heading',{name:'Earnly Realms'})).toBeVisible();
-    await expect(realms.locator('.apps-status')).toHaveText('Coming soon');
-    await expect(realms.locator('button,a,[role=button],[onclick]')).toHaveCount(0);
+    await expect(realms.getByRole('link',{name:'Open Earnly Realms preview'})).toHaveAttribute('href','mira.html');
+    await expect(page.getByRole('region',{name:'Coming soon'}).locator('.apps-realms')).toHaveCount(0);
     await expect(page.locator('#meetMira,script[src*="realms-preview"]')).toHaveCount(0);
-    await expect(available.locator('.apps-realms')).toHaveCount(0);
+    await expect(available.locator('.apps-realms')).toHaveCount(1);
     await expect(available.getByRole('link',{name:'Open Earnly Sleep preview'})).toHaveAttribute('href','earnly-sleep.html');
     await expect(page.locator('a[href*="studio"], a[href*="realms"]')).toHaveCount(0);
     for (const width of [320,390,440]) {
@@ -626,3 +626,32 @@ for (const prefix of ['', 'www/']) {
 
 // Run the browser preview checks in the standard mobile and desktop smoke matrix.
 require('./earnly-sleep-web.cases.js');
+
+for (const prefix of ['', 'www/']) {
+  test('Public Mira preview with optional camera '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(()=>{
+      window.cameraCalls=0;
+      Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
+        window.cameraCalls++;
+        throw new Error('permission denied');
+      }}});
+    });
+    await page.goto('/'+prefix+'mira.html');
+    await expect(page.locator('#camera')).toHaveAttribute('aria-pressed','false');
+    await expect(page.locator('#stage')).toHaveAttribute('data-view',/^(3d|frames)$/);
+    await page.locator('#sit').click();
+    await expect(page.locator('#sit')).toHaveText('Stand');
+    await page.locator('#walk').click();
+    await expect(page.locator('#sit')).toHaveText('Sit');
+    expect(await page.evaluate(()=>window.cameraCalls)).toBe(0);
+    await page.locator('#camera').click();
+    await expect(page.locator('#status')).toContainText('camera', {ignoreCase:true});
+    await expect(page.locator('#camera')).toHaveAttribute('aria-pressed','false');
+    expect(await page.evaluate(()=>window.cameraCalls)).toBe(1);
+    await page.locator('#message').fill('sit down');
+    await page.locator('#send').click();
+    await expect(page.locator('#sit')).toHaveText('Stand');
+    await expect(page.locator('a[href="apps.html"]')).toBeVisible();
+  });
+}
