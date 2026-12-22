@@ -1,14 +1,18 @@
 # Mira private iPhone validation
 
-The owner authorized private TestFlight for the first physical iPhone test. Use a consenting adult tester in a private space. Leave other people, private screens and sensitive documents outside the camera view. No photos, audio, transcripts, Apple IDs or private keys belong in the test report.
+The owner authorized one new internal TestFlight build after the first iPhone test. The prior 1.14.3 (1310) upload succeeded in run 50996196952. Verify this receipt and Apple history. Any additional attempted delivery blocks the new release. Use a consenting adult tester in a private space. Leave other people, private screens and sensitive documents outside the camera view. No photos, audio, transcripts, Apple IDs or private keys belong in the test report.
 
 ## Owner-only TestFlight
 
-The candidate is Earnly Arcade 1.14.3 (1310) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog stays unchanged.
+The new owner-only candidate is Earnly Arcade 1.14.4 (1311) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog lists Earnly Realms under Coming soon without a launcher.
 
 Follow AGENTS.md and docs/testflight-release.md. Verify the exact PR checks, main QA, Realms iPhone compile and successful Pages publication. Manually run Earnly Realms owner-only TestFlight delivery on that main commit with confirmation off. Verify its successful read-only preflight, recheck main and competing uploads, then use its run ID with confirmation on once. Never retry an attempted delivery without reconciling Apple build and upload history.
 
 After processing, verify the exact version, build, internal-only audience and compliance in App Store Connect. Confirm Early Internal Testers - Manual remains private with only the account holder before assigning the build there. Verify the owner's install access. Never use the Studio group or external testing. Open Meet Mira and perform the device checks below. Record the build and commit from the delivery run.
+
+## Apps shortcut in 1.14.4 (1311)
+
+Build 1310 opens Mira from Home. On build 1311, open Apps → Earnly Realms → Meet Mira. Check that browsing Apps alone never requests camera access. Tap twice quickly and verify one companion opens, then close Mira and confirm you return to Apps. Reopen from Home and verify the same companion controls. If camera access is denied, verify the button works again after permission is restored. Do not repeat the build 1310 delivery.
 
 ## Local development alternative
 
@@ -22,6 +26,10 @@ After processing, verify the exact version, build, internal-only audience and co
 | Scenario | Expected observation |
 | --- | --- |
 | Permissions | Denying camera, speech or mic has a recoverable explanation. No voice capture before opt-in. With vision off AR placement still uses the camera but no scene cues go into conversation. |
+| Voice picker | With hands-free off, open Voice and sample the installed voices. Check that speech is intelligible, the mouth moves with speech and the choice persists after reopening. Compare a question, a greeting and a sympathetic reply. Check the fallback on a device without a downloaded high-quality voice. |
+| Appearance | Compare front and side views, standing and seated. Check the blue translucent outline, hair, sleeve and knee seams, hands over the lap, sneaker contact with the ground, and face during a reply. |
+| Camera controls | Start hands-free and check for one camera and microphone indicator with a Stop action. Stop it. Confirm chat observations are off while AR remains visible. Enable camera for chat, tap Talk, turn observations off mid-turn and confirm no late reply. Reset must restore voice only. |
+| Greeting and scene | Say “Hello” with observations off, on and with a busy background. Expect an ordinary spoken greeting. Ask a nonvisual follow-up. A generic texture alone must not prompt an unsolicited remark. Show a clear pet or a sustained gesture change for a hands-free topic. |
 | Live activity | With permission, show fingers apart then together, holding each for at least two seconds. Ask what changed without naming the action. Reverse the action. Mira must describe the actual direction aloud each time. Repeat with a different visible activity and record what she can actually discern. |
 | Ambiguity and off | Obscure or point away from the activity, then disable observations. Ask about the current view after each change. No invented details, stale cues or claims to see when disabled. |
 | Conversation | Ask a novel question and a spoken follow-up referring to the prior answer. Verify context and an audible answer. Change personality and verify tone. |

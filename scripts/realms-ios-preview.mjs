@@ -16,8 +16,13 @@ export function checkPreview(directory='ios/App/App') {
   assert.match(plist,/<key>EarnlyRealmsPreview<\/key>\s*<true\s*\/>/);
   assert.match(plist,/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\s*\/>/);
   const home = read('public/index.html');
-  assert.equal(home.split('src="realms-preview.js"').length,2);
-  assert.doesNotMatch(home,/studioNativeSandboxPreview|alienARPreviewEntry/);
+  const apps = read('public/apps.html');
+  for (const page of [home,apps]) {
+    assert.equal(page.split('src="realms-preview.js"').length,2);
+    assert.equal(page.split('id="meetMira"').length,2);
+    assert.doesNotMatch(page,/studioNativeSandboxPreview|alienARPreviewEntry/);
+  }
+  assert.match(apps,/<h3>Earnly Realms<\/h3>/);
   assert.match(read('public/realms-preview.js'),/EarnlyRealms\.companion\(\)/);
   assert.match(read('SceneDelegate.swift'),/= EarnlyBridgeViewController\(\)/);
   const source = read('AppDelegate.swift');

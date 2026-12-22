@@ -46,3 +46,43 @@ print("19 Mira activity checks passed")
 `;
   assert.match(execFileSync('xcrun',['swift','-'],{input:suite,encoding:'utf8'}),/19 Mira activity checks passed/);
 });
+
+test('camera controls and frame sampling share the same consent state',()=>{
+  assert.match(source,/sight\.isHidden = inputMode\.sightTitle == nil/);
+  assert.match(source,/guard active, inputMode\.observes, request != nil/);
+  assert.match(source,/func disableHands\(\)[\s\S]*?inputMode = \.voice[\s\S]*?stopListening\(\)[\s\S]*?clearChat\(\)/);
+  assert.match(source,/func resetRoom\(\)[\s\S]*?inputMode = \.voice/);
+  assert.doesNotMatch(source,/sight\.isSelected/);
+});
+
+test('greetings, unavailable vision and hands-free topics', {skip:process.platform !== 'darwin' && 'Requires Mac Swift toolchain'},()=>{
+  const suite = 'import Foundation\n' + helper[1] + `
+precondition(!MiraInput.voice.observes && MiraInput.voice.sightTitle?.contains("off") == true)
+precondition(MiraInput.talkWithVision.observes && MiraInput.talkWithVision.sightTitle?.contains("on") == true)
+precondition(MiraInput.handsFree.observes && MiraInput.handsFree.sightTitle == nil)
+precondition(MiraInput.handsFree.handsTitle.hasPrefix("Stop hands-free"))
+for cue in ["off","unclear","texture","possible Dog in view"] {
+    let prompt = MiraDialogue.prompt("Hello, Mira!", evidence: cue)
+    precondition(prompt.contains("Greet") && !prompt.contains(cue))
+}
+precondition(MiraDialogue.prompt("Tell me a story", evidence: "off") == "Friend: Tell me a story")
+precondition(MiraDialogue.prompt("What can you see?", evidence: "off").contains("turned off"))
+precondition(MiraDialogue.prompt("What am I doing?", evidence: "unclear").contains("no clear current view"))
+precondition(MiraDialogue.prompt("What changed?", evidence: "A hand opened.").contains("A hand opened."))
+for cue in ["off","unclear","texture","indoor, textile, surface"] {
+    precondition(MiraDialogue.topic(cue) == nil)
+}
+precondition(MiraDialogue.topic("texture, possible Dog in view") == "possible dog in view")
+precondition(MiraDialogue.topic("fingers extended. A hand opened.") == "A hand opened.")
+precondition(MiraVoice.rank(premium: true, enhanced: false, american: false) > MiraVoice.rank(premium: false, enhanced: true, american: true))
+precondition(MiraVoice.rank(premium: false, enhanced: true, american: false) > MiraVoice.rank(premium: false, enhanced: false, american: true))
+for height: Float in [0.32,0.41,0.46,0.54,0.60] {
+    let hip = height + 0.087
+    let angle = MiraPose.seatedBend(hipHeight: hip)
+    let sole = hip - 0.415*cos(angle) - 0.413 - 0.042
+    precondition(angle.isFinite && abs(sole) < 0.001)
+}
+print("Mira dialogue checks passed")
+`;
+  assert.match(execFileSync('xcrun',['swift','-'],{input:suite,encoding:'utf8'}),/Mira dialogue checks passed/);
+});

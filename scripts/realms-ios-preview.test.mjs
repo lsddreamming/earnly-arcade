@@ -1,3 +1,4 @@
+import {runInNewContext} from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -5,9 +6,10 @@ import {mkdtempSync, mkdirSync,readFileSync,rmSync,writeFileSync,cpSync} from 'n
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {installRealmsLaunchers} from './realms-launch.mjs';
 import {checkPreview} from './realms-ios-preview.mjs';
 
-test('Realms sync requires matching preview assets and does not leak into a regular build', t => {
+test('Realms sync requires matching preview assets and does not leak into a regular build', async t => {
   const root = mkdtempSync(join(tmpdir(),'mira-qa-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const app = join(root,'ios/App/App');
@@ -31,8 +33,19 @@ test('Realms sync requires matching preview assets and does not leak into a regu
   assert.equal(configure('0').status,0);
   assert.doesNotMatch(read('Info.plist'),/EarnlyRealmsPreview|NSMicrophoneUsageDescription/);
   assert.notEqual(configure('1').status,0);
-  write('public/index.html','<script defer src="realms-preview.js"></script>');
-  write('public/realms-preview.js','window.Capacitor.Plugins.EarnlyRealms.companion();');
+  const catalog = readFileSync(new URL('../apps.html',import.meta.url),'utf8');
+  assert.doesNotMatch(catalog,/meetMira|realms-preview\.js|EarnlyRealms/);
+  assert.match(catalog,/id="coming-soon-title"[\s\S]*?<h3>Earnly Realms<\/h3>/);
+  write('public/index.html','<body></body>');
+  write('public/apps.html',catalog);
+  const directory = join(app,'public');
+  await installRealmsLaunchers(directory);
+  await assert.rejects(installRealmsLaunchers(directory),/ambiguous/);
+  const apps = read('public/apps.html');
+  assert.match(apps,/id="available-apps-title"[^>]*>[^<]*<\/h2>\s*<article class="apps-card apps-realms">/);
+  assert.equal(apps.split('<h3>Earnly Realms</h3>').length,2);
+  const withoutCard = page => page.replace(/<article class="apps-card apps-realms">[\s\S]*?<\/article>/,'').replace(/>\s+</g,'><');
+  assert.equal(withoutCard(apps.replace('<script defer src="realms-preview.js"></script>','')),withoutCard(catalog));
   for(const key of ['EARNLY_STUDIO_PREVIEW','EARNLY_STUDIO_INTERNAL_TESTFLIGHT','EARNLY_ALIEN_AR_PREVIEW']) {
     assert.notEqual(configure('1',{[key]:'1'}).status,0);
   }
@@ -42,7 +55,45 @@ test('Realms sync requires matching preview assets and does not leak into a regu
     checkPreview(app);
   }
   assert.notEqual(configure('0').status,0);
+  write('public/apps.html',catalog);
+  assert.throws(()=>checkPreview(app));
+  write('public/apps.html',apps);
   write('public/index.html','<html></html>');
   assert.throws(()=>checkPreview(app));
   assert.notEqual(configure('1').status,0);
+});
+
+test('Meet Mira opens only on tap, ignores repeat taps and recovers after denial', async t => {
+  const root = mkdtempSync(join(tmpdir(),'mira-launch-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  for (const name of ['index.html','apps.html']) {
+    cpSync(new URL('../'+name,import.meta.url),join(root,name));
+  }
+  await installRealmsLaunchers(root);
+  let tap, failure, finish, calls = 0;
+  const button = {addEventListener(event,listener) {
+    assert.equal(event,'click');
+    tap = listener;
+  }};
+  const window = {};
+  runInNewContext(readFileSync(join(root,'realms-preview.js'),'utf8'),{
+    document:{getElementById(id) {assert.equal(id,'meetMira'); return button;}},
+    window, alert: message => {failure = message;}
+  });
+  assert.equal(failure,undefined);
+  await tap();
+  assert.match(failure,/iPhone preview/);
+  const plugin = {companion: async () => {throw new Error('Check camera access in Settings.');}};
+  window.Capacitor = {Plugins:{EarnlyRealms:plugin}};
+  await tap();
+  assert.equal(failure,'Check camera access in Settings.');
+  assert.equal(button.disabled,false);
+  plugin.companion = () => new Promise(resolve => {calls++; finish = resolve;});
+  const opened = tap();
+  assert.equal(button.disabled,true);
+  await tap();
+  assert.equal(calls,1);
+  finish();
+  await opened;
+  assert.equal(button.disabled,false);
 });

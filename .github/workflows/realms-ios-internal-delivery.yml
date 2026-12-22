@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_upload:
-        description: 'Only with explicit owner approval: deliver 1.14.3 (1310) as TestFlight Internal Only; no tester assignment'
+        description: 'Only with explicit owner approval: deliver 1.14.4 (1311) as TestFlight Internal Only; no tester assignment'
         required: true
         type: boolean
         default: false
@@ -34,9 +34,9 @@ jobs:
       EARNLY_BACKEND_ENVIRONMENT: sandbox
       EARNLY_ADMOB_TEST_MODE: '1'
       EARNLY_REALMS_PREVIEW: '1'
-      EARNLY_IOS_MARKETING_VERSION: '1.14.3'
-      EARNLY_IOS_BUILD_NUMBER: '1310'
-      REALMS_BUILD_NUMBER: '1310'
+      EARNLY_IOS_MARKETING_VERSION: '1.14.4'
+      EARNLY_IOS_BUILD_NUMBER: '1311'
+      REALMS_BUILD_NUMBER: '1311'
       REALMS_DELIVERY_MODE: '1'
       REALMS_CONFIRM_UPLOAD: ${{ inputs.confirm_upload }}
       REALMS_DELIVERY_PREFLIGHT_RUN: ${{ inputs.preflight_run_id }}

@@ -132,20 +132,26 @@ await assert.rejects(checkGitHub(gh({skipped:true}),sha),/jobs incomplete/);
 // final concurrent workflow check for replacement owner-only delivery.
 const trainRoute='/v1/apps/app/preReleaseVersions',storeRoute='/v1/apps/app/appStoreVersions';
 const uploadRoute='/v1/apps/app/buildUploads';
-const deliveryFixture={...both,[trainRoute]:[item('train',{version:'1.14',platform:'IOS'}),item('studioTrain',{version:'1.14.1',platform:'IOS'})],
+const deliveryFixture={...both,
+  '/v1/apps/app/builds':[item('mira',{version:'1310'})],
+  [trainRoute]:[item('train',{version:'1.14',platform:'IOS'}),item('studioTrain',{version:'1.14.1',platform:'IOS'})],
   [storeRoute]:[item('store',{versionString:'1.13',platform:'IOS'})],
-  [uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1231',platform:'IOS'}),item('studioUpload',{cfBundleShortVersionString:'1.14.1',cfBundleVersion:'1300',platform:'IOS'})]};
+  [uploadRoute]:[item('miraUpload',{cfBundleShortVersionString:'1.14.3',cfBundleVersion:'1310',platform:'IOS'}),
+    item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1231',platform:'IOS'}),item('studioUpload',{cfBundleShortVersionString:'1.14.1',cfBundleVersion:'1300',platform:'IOS'})]};
 const owner='test@example.invalid';
-assert.deepEqual(await checkApple(apple(deliveryFixture),'1310',owner,()=>{},true),{buildNumber:1310});
+assert.deepEqual(await checkApple(apple(deliveryFixture),'1311',owner,()=>{},true),{buildNumber:1311});
 for(const [number,mail,changes,err] of [
   ['1205',owner,{},/Fixed delivery/],
   ['1300',owner,{},/Fixed delivery/],
-  ['1310','',{},/Fixed delivery/],
-  ['1310',owner,{[trainRoute]:[item('t',{version:'1.14.3',platform:'IOS'})]},/already exists/],
-  ['1310',owner,{[storeRoute]:[item('s',{versionString:'1.14.03',platform:'IOS'})]},/already exists/],
-  ['1310',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14.3',cfBundleVersion:'1231',platform:'IOS'})]},/already exists/],
-  ['1310',owner,{[uploadRoute]:[item('u',{cfBundleVersion:'1231',platform:'IOS'})]},/Complete marketing-version/],
-  ['1310',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1310',platform:'IOS'})]},/Build number/],
+  ['1310',owner,{},/Fixed delivery/],
+  ['1311',owner,{'/v1/apps/app/builds':[]},/Prior Mira delivery/],
+  ['1311',owner,{[uploadRoute]:[]},/Prior Mira delivery/],
+  ['1311','',{},/Fixed delivery/],
+  ['1311',owner,{[trainRoute]:[item('t',{version:'1.14.4',platform:'IOS'})]},/already exists/],
+  ['1311',owner,{[storeRoute]:[item('s',{versionString:'1.14.04',platform:'IOS'})]},/already exists/],
+  ['1311',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14.4',cfBundleVersion:'1231',platform:'IOS'})]},/already exists/],
+  ['1311',owner,{[uploadRoute]:[item('u',{cfBundleVersion:'1231',platform:'IOS'})]},/Complete marketing-version/],
+  ['1311',owner,{[uploadRoute]:[item('u',{cfBundleShortVersionString:'1.14',cfBundleVersion:'1311',platform:'IOS'})]},/Build number/],
 ]) await assert.rejects(checkApple(apple({...deliveryFixture,...changes}),number,mail,()=>{},true),err);
 const ownRun={id:99,name:'Earnly Realms owner-only TestFlight delivery',path:'.github/workflows/realms-ios-internal-delivery.yml'};
 const competingRun={id:100,name:'Earnly 1.15 archive prep',path:'.github/workflows/ios-v1-15.yml'};
@@ -243,7 +249,7 @@ await assert.rejects(checkDeliveryPreflight(async route=>{
 },sha,'98','99','1'),/did not prove/);
 console.log('PASS: read-only exact-main, ASC identity, pagination, collision, group and delivery-version gates.');
 
-await assert.rejects(checkApple(apple({...deliveryFixture,[betaGroups]:[preview]}),'1310',owner,()=>{},true),/Manual owner group missing/);
+await assert.rejects(checkApple(apple({...deliveryFixture,[betaGroups]:[preview]}),'1311',owner,()=>{},true),/Manual owner group missing/);
 const publication=({source=sha,deploy='success',live='success'}={})=>async route=>{
   if(route.includes('/workflows/pages-after-qa.yml/runs?'))return {total_count:1,workflow_runs:[
     {id:37,event:'workflow_run',head_branch:'main',head_sha:source,status:'completed',conclusion:'success'}]};
@@ -256,9 +262,22 @@ await checkPublication(publication(),sha);
 for(const bad of [{source:'a0'},{live:'failure'},{deploy:'skipped'}]) {
   await assert.rejects(checkPublication(publication(bad),sha),/Pages deployment/);
 }
-const history=(conclusion,run_attempt=1)=>async route=>route.includes('/workflows/')?
-  {total_count:2,workflow_runs:[{id:99},{id:98,status:'completed',run_attempt}]}:
-  {total_count:1,jobs:[{steps:[{name:'Deliver one owner-only build',conclusion}]}]};
+const receipt={id:50996196952,status:'completed',run_attempt:1,conclusion:'success',
+  head_sha:'659ef5a019228d546306774122e0afdb6fcbc558',head_branch:'main',event:'workflow_dispatch',
+  path:'.github/workflows/realms-ios-internal-delivery.yml'};
+const history=(conclusion,run_attempt=1,old=receipt)=>async route=>{
+  if(route.includes('/workflows/')) {
+    const rows=[{id:99},{id:98,status:'completed',run_attempt}];
+    if(old)rows.push(old);
+    return {total_count:rows.length,workflow_runs:rows};
+  }
+  const previous=route.includes('/runs/50996196952/');
+  return {total_count:1,jobs:[{name:'verify',id:previous?157438169398:1,conclusion:'success',
+    steps:[{name:'Deliver one owner-only build',conclusion:previous?'success':conclusion}]}]};
+};
 await checkPriorAttempts(history('skipped'),'99');
 for(const prior of ['success','failure','cancelled',null]) await assert.rejects(checkPriorAttempts(history(prior),'99'),/Prior delivery/);
 await assert.rejects(checkPriorAttempts(history('skipped',2),'99'),/reconciliation/);
+for(const bad of [null,{...receipt,head_sha:sha},{...receipt,conclusion:'failure'},{...receipt,run_attempt:2}]) {
+  await assert.rejects(checkPriorAttempts(history('skipped',1,bad),'99'),/Prior Mira delivery|reconciliation/);
+}
