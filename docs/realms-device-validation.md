@@ -26,6 +26,8 @@ Build 1310 opens Mira from Home. On a newer preview with the Apps shortcut, open
 | Scenario | Expected observation |
 | --- | --- |
 | Permissions | Denying camera, speech or mic has a recoverable explanation. No voice capture before opt-in. With vision off AR placement still uses the camera but no scene cues go into conversation. |
+| Voice picker | With hands-free off, open Voice and sample the installed voices. Check that speech is intelligible, the mouth moves with speech and the choice persists after reopening. Compare a question, a greeting and a sympathetic reply. Check the fallback on a device without a downloaded high-quality voice. |
+| Appearance | Compare front and side views, standing and seated. Check the blue translucent outline, hair, sleeve and knee seams, hands over the lap, sneaker contact with the ground, and face during a reply. |
 | Camera controls | Start hands-free and check for one camera and microphone indicator with a Stop action. Stop it. Confirm chat observations are off while AR remains visible. Enable camera for chat, tap Talk, turn observations off mid-turn and confirm no late reply. Reset must restore voice only. |
 | Greeting and scene | Say “Hello” with observations off, on and with a busy background. Expect an ordinary spoken greeting. Ask a nonvisual follow-up. A generic texture alone must not prompt an unsolicited remark. Show a clear pet or a sustained gesture change for a hands-free topic. |
 | Live activity | With permission, show fingers apart then together, holding each for at least two seconds. Ask what changed without naming the action. Reverse the action. Mira must describe the actual direction aloud each time. Repeat with a different visible activity and record what she can actually discern. |

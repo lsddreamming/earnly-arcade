@@ -141,6 +141,19 @@ private enum MiraDialogue {
         return question + "\nOptional current visual clues, only if relevant to the question: " + evidence
     }
 }
+private enum MiraVoice {
+    static func rank(premium: Bool, enhanced: Bool, american: Bool) -> Int {
+        let level = premium ? 4 : (enhanced ? 2 : 0)
+        return level + (american ? 1 : 0)
+    }
+}
+
+private enum MiraPose {
+    static func seatedBend(hipHeight: Float) -> Float {
+        // Match the 415 mm thigh, 413 mm shin and 42 mm sole in the rig.
+        acos(min(0.6,max(-0.25,(hipHeight - 0.455)/0.415)))
+    }
+}
 // END MIRA ACTIVITY
 
 private final class RealmsCompanion: UIViewController {
@@ -369,6 +382,9 @@ private final class RealmsCompanion: UIViewController {
             You are Mira, an adult virtual AI friend in Earnly Realms. Speak in a \(tone) tone.
             Answer naturally in one or two short sentences suitable for speech. No markdown.
             Respond to what your friend actually said. Use everyday words, no poetic metaphors.
+            Sound like a friend, use contractions and vary sentence length. Respond to the feeling
+            before offering advice. Sometimes just listen. Avoid repeating what was said or ending
+            every reply with a question. Never claim to be human or physically present.
             Follow the conversation. Do not turn a greeting or ordinary chat into a camera update.
             Only discuss the view when asked about it or invited to start a conversation.
             Only the latest prompt can provide current visual clues. They are uncertain.
@@ -481,7 +497,8 @@ private final class RealmsCompanion: UIViewController {
         photo.addTarget(self, action: #selector(testPhoto), for: .touchUpInside)
         roam.setTitle("Roam off", for: .normal)
         roam.addTarget(self, action: #selector(toggleRoam), for: .touchUpInside)
-        let options = UIStackView(arrangedSubviews: [roam,photo])
+        setupVoices()
+        let options = UIStackView(arrangedSubviews: [roam,voicePicker,photo])
         options.distribution = .fillEqually
         options.backgroundColor = .systemBackground
         let stack = UIStackView(arrangedSubviews: [status, options, hands, sight, hint, personality, mode, row])
@@ -653,39 +670,73 @@ private final class RealmsCompanion: UIViewController {
             node.position = SCNVector3(x,y,z)
             parent.addChildNode(node)
         }
-        avatar.addChildNode(hips)
-        hips.addChildNode(torso)
-        shape(hips,0,0,0,0.175,0.127,0.115)
-        // Continuous waist, rib cage and shoulder contour.
-        let rings: [(Float, Float, Float)] = [
-            (0,0.157,0.108),(0.09,0.151,0.102),(0.17,0.126,0.089),
-            (0.24,0.133,0.096),(0.34,0.156,0.116),(0.41,0.169,0.11),
-            (0.455,0.195,0.084),(0.487,0.167,0.077),(0.522,0.069,0.062),(0.54,0.05,0.05)]
-        var vertices = [SCNVector3](), normals = [SCNVector3](), indices = [Int32]()
-        for (row,ring) in rings.enumerated() {
-            let before = rings[max(0,row-1)], after = rings[min(rings.count-1,row+1)]
-            for j in 0..<32 {
-                let a = Float(j) * .pi / 16
-                let x = sin(a), z = cos(a)
-                vertices.append(SCNVector3(x*ring.1,ring.0,z*ring.2))
-                let sideSlope = (after.1-before.1)*x*x/ring.1
-                let depthSlope = (after.2-before.2)*z*z/ring.2
-                let slope = (sideSlope + depthSlope)/(after.0-before.0)
-                let n = simd_normalize(SIMD3<Float>(x/ring.1,-slope,z/ring.2))
-                normals.append(SCNVector3(n.x,n.y,n.z))
-                if row > 0 {
-                    let l = Int32((row-1)*32+j), r = Int32((row-1)*32+(j+1)%32)
-                    indices += [l,r,l+32,r,r+32,l+32]
+        // Horizontal sections in millimeters: height, half width, half depth, forward offset.
+        // Use continuous silhouettes instead of overlapping transparent balls at the joints.
+        typealias Ring = (Float, Float, Float, Float)
+        func light(_ blue: CGFloat, _ opacity: CGFloat) -> SCNMaterial {
+            let m = SCNMaterial()
+            m.lightingModel = .constant
+            m.diffuse.contents = UIColor(red: 0.045 * blue, green: 0.51 * blue, blue: min(1,blue), alpha: 1)
+            m.transparency = opacity
+            m.writesToDepthBuffer = true
+            m.shaderModifiers = [.surface: """
+            float3 n = normalize(_surface.normal);
+            float rim = pow(max(0.0,1.0 - abs(dot(n, normalize(_surface.view)))), 2.25);
+            float lambert = max(0.0,dot(n,normalize(float3(-0.45,0.75,0.55))));
+            _surface.diffuse.rgb *= 0.52 + 0.55 * lambert;
+            _surface.diffuse.rgb += float3(0.19,0.64,0.77) * rim;
+            """]
+            return m
+        }
+        let knit = light(0.87,0.81), denim = light(0.74,0.83), trim = light(1.18,0.87)
+        let hair = light(0.69,0.92), highlight = light(1.05,0.78)
+        @discardableResult
+        func loft(_ parent: SCNNode, _ material: SCNMaterial, _ rows: [Ring],
+                  folds: Float = 0, offset: (Float) -> Float = { _ in 0 }) -> SCNNode {
+            let count = 32
+            var points = [SIMD3<Float>](), normals = [SCNVector3](), indices = [Int32]()
+            for (y,w,d,z) in rows {
+                let center = offset(y)
+                for j in 0..<count {
+                    let a = Float(j) * Float.pi / 16
+                    let wave = sin(5*a + y*0.018) + 0.45 * sin(9*a - y*0.024)
+                    let f: Float = 1 + folds * wave
+                    points.append(SIMD3<Float>(center + w*f*sin(a),y,z + d*f*cos(a)) * 0.001)
                 }
             }
+            for i in points.indices {
+                let row = i/count, start = row*count, col = i%count
+                let across = points[start+(col+1)%count] - points[start+(col+count-1)%count]
+                let up = points[min(rows.count-1,row+1)*count+col] - points[max(0,row-1)*count+col]
+                let n = simd_normalize(simd_cross(across,up))
+                normals.append(SCNVector3(n.x,n.y,n.z))
+                if row > 0 {
+                    let l = Int32(i-count), r = Int32(start-count+(col+1)%count), k = Int32(count)
+                    indices += [l,r,l+k,r,r+k,l+k]
+                }
+            }
+            let vertices = points.map { SCNVector3($0.x,$0.y,$0.z) }
+            let mesh = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices),SCNGeometrySource(normals: normals)],
+                                   elements: [SCNGeometryElement(indices: indices,primitiveType: .triangles)])
+            mesh.materials = [material]
+            let node = SCNNode(geometry: mesh)
+            parent.addChildNode(node)
+            return node
         }
-        let body = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices),SCNGeometrySource(normals: normals)],
-                               elements: [SCNGeometryElement(indices: indices,primitiveType: .triangles)])
-        body.materials = hips.childNodes.last?.geometry?.materials ?? []
-        torso.addChildNode(SCNNode(geometry: body))
+
+        avatar.addChildNode(hips)
+        hips.addChildNode(torso)
+        loft(hips,denim,[(-87,34,46,-25),(-67,126,93,-15),(-40,163,111,-7),(4,178,118,0),(87,165,99,0)])
+        loft(torso,knit,[
+            (-14,173,123,0),(19,176,125,0),(34,191,135,1),(61,183,131,0),
+            (100,173,124,0),(115,177,125,0),(151,165,118,0),(240,155,117,2),
+            (329,169,135,9),(408,182,117,6),(448,219,98,0),(475,209,89,0),
+            (499,147,75,0),(518,90,68,0),(526,58,54,0)],folds:0.032)
+        loft(torso,denim,[(-21,173,123,0),(-17,176,126,0),(13,180,129,0),(18,176,125,0)],folds:0.015)
+        loft(torso,highlight,[(504,94,72,3),(518,92,73,3),(530,80,65,3),(533,55,55,0)])
+        loft(torso,trim,[(509,58,52,0),(537,48,48,0),(595,46,51,1),(641,54,60,1)])
         torso.addChildNode(headPivot)
         headPivot.position.y = 0.56
-        shape(torso,0,0.55,0,0.057,0.106,0.06)
         // Sculpt the front hemisphere in meters. Use the same profile for facial details.
         func surface(_ x: Float, _ y: Float) -> Float {
             let v = (y - 0.145) / 0.122
@@ -721,10 +772,10 @@ private final class RealmsCompanion: UIViewController {
         }
         let face = SCNGeometry(sources: [SCNGeometrySource(vertices: facePoints),SCNGeometrySource(normals: faceNormals)],
                                elements: [SCNGeometryElement(indices: triangles,primitiveType: .triangles)])
-        face.materials = body.materials
+        face.materials = [light(1.08,0.92)]
         headPivot.addChildNode(SCNNode(geometry: face))
         let deep = UIColor(red: 0.02,green: 0.14,blue: 0.42,alpha: 1)
-        let ice = UIColor(red: 0.45,green: 0.94,blue: 1,alpha: 1)
+        let ice = UIColor(red: 0.36,green: 0.71,blue: 0.98,alpha: 1)
         func detail(_ x: Float, _ y: Float, _ w: Float, _ h: Float, _ color: UIColor) -> SCNNode {
             shape(headPivot,x,y,surface(x,y)+0.002,w,h,0.003)
             let node = headPivot.childNodes.last!
@@ -733,14 +784,71 @@ private final class RealmsCompanion: UIViewController {
             node.geometry?.firstMaterial?.transparency = 0.88
             return node
         }
-        shape(headPivot,0,0.157,-0.032,0.099,0.133,0.095)
-        shape(headPivot,0,0.054,-0.092,0.107,0.166,0.052)
-        shape(headPivot,-0.037,0.241,0.042,0.068,0.042,0.055)
-        headPivot.childNodes.last?.eulerAngles.z = 0.38
-        for index in -6...6 {
-            let u = Float(index)/6
-            _ = detail(0.021*u,0.084+0.005*u*u,0.0025,0.0018,deep)
+        // Hair follows the skull at the crown and falls in asymmetric locks past the shoulders.
+        loft(headPivot,hair,[(-103,65,22,-87),(-68,101,45,-76),(10,111,60,-69),
+            (96,108,75,-51),(173,99,88,-19),(215,95,93,-6),(247,78,76,3),
+            (266,57,57,1),(276,37,37,1),(281,14,18,3),(282,0.5,0.5,3)],folds:0.03)
+        for side: Float in [-1,1] {
+            for index in 0..<6 {
+                let lane = Float(index)
+                let phase = lane * 1.14 + side
+                let bottom = -89 + 28 * sin(phase) + 7 * lane
+                var rows = [Ring]()
+                var edge = [Ring]()
+                for row in 0...24 {
+                    let t = Float(row)/24
+                    let y = bottom + (278-bottom)*t
+                    let crown: Float = max(0,(y-173)/105)
+                    let base: Float = 3 + 21 * min(1, t*6)
+                    let w = base * (1 - 0.6 * pow(crown,5))
+                    let ripple = 10 * sin(t*12+phase)
+                    let z = (68 - lane*31 + ripple) * (1 - crown*crown*0.9)
+                    rows.append((y,w,w*1.03,z))
+                    edge.append((y,1.65,1.8,z+w))
+                }
+                func wave(_ y: Float) -> Float {
+                    let crown: Float = max(0,(y-173)/105)
+                    let fall = max(0, (115-y)/200)
+                    let bend = 9*sin(y*0.036 + phase*0.58) + 4*cos(y*0.058+phase)
+                    let width = 92 + 14*fall + bend + 9*sin(lane*0.67)
+                    return side * width * sqrt(max(0.01,1-crown*crown)) + 12*crown
+                }
+                loft(headPivot,hair,rows,folds:0.06,offset:wave)
+                if index < 3 { loft(headPivot,highlight,edge,offset:wave) }
+            }
         }
+        // Side-swept, overlapping locks follow the curve of the forehead.
+        for side: Float in [-1,1] {
+            for lane in 0...2 {
+                let k = Float(lane)
+                var sweep = [Ring]()
+                for j in 0...14 {
+                    let t = Float(j)/14
+                    let y = 158 + 109*t + k*4
+                    let z = 56 + 36*sin(t * .pi) - 8*k - 11*t
+                    let radius = 5 + 12*sin(t * .pi)
+                    sweep.append((y,radius,radius * 0.75,z))
+                }
+                loft(headPivot,lane == 0 ? hair : knit,sweep) { y in
+                    let t = (y - 158 - k*4)/109
+                    return 12*t + side*(88 + 5*k)*(1 - t*t)
+                }
+            }
+        }
+        headPivot.addChildNode(mouth)
+        mouth.position = SCNVector3(0,0.084,surface(0,0.084)+0.002)
+        for index in -9...9 {
+            let u = Float(index)/9
+            let x = 0.023*u, y = 0.084 + 0.004*u*u
+            let depth = surface(x,y) - mouth.position.z + 0.003
+            shape(mouth,x,y-0.084,depth,0.0027,0.0025-0.0013*abs(u),0.0017)
+            let lip = mouth.childNodes.last?.geometry?.firstMaterial
+            lip?.diffuse.contents = deep
+            lip?.shaderModifiers = nil
+            lip?.transparency = 0.92
+        }
+        let lowerLip = detail(0,0.080,0.016,0.0028,UIColor(red:0.18,green:0.5,blue:0.84,alpha:1))
+        lowerLip.position.z += 0.002
         for side: Float in [-1,1] {
             let eye = detail(side*0.031,0.146,0.013,0.005,ice)
             eye.eulerAngles.y = side*0.41
@@ -752,22 +860,36 @@ private final class RealmsCompanion: UIViewController {
                 }
                 node.runAction(.repeatForever(.sequence([.wait(duration: 4.1),blink])))
             }
-            let brow = detail(side*0.032,0.164,0.017,0.0024,deep)
-            brow.eulerAngles.y = side*0.46
-            brow.eulerAngles.z = -side*0.14
-            shape(headPivot,side*0.087,0.131,0.009,0.023,0.111,0.06)
-            shape(headPivot,side*0.091,0.008,-0.033,0.032,0.116,0.049)
-            headPivot.childNodes.last?.eulerAngles.z = side*0.12
+            for j in 0...8 {
+                let t = Float(j)/8
+                let x = side * (0.015 + 0.036*t)
+                let browY: Float = 0.162 + 0.005*sin(t * .pi) - 0.002*t
+                let brow = detail(x,browY,0.0038,0.0026-t*0.0014,deep)
+                brow.eulerAngles.y = side*0.46
+            }
+            let lid = detail(side*0.032,0.151,0.014,0.0015,deep)
+            lid.eulerAngles.y = side*0.41
+            lid.eulerAngles.z = side*0.08
+            let glint = detail(side*0.031-0.001,0.148,0.0012,0.0012,.white)
+            glint.position.z += 0.006
+            glint.runAction(.repeatForever(.sequence([.wait(duration:4.1),.fadeOut(duration:0.07),
+                                                      .wait(duration:0.05),.fadeIn(duration:0.07)])))
             let thigh = SCNNode(), knee = SCNNode(), arm = SCNNode()
             hips.addChildNode(thigh)
             thigh.position.x = side * 0.087
             thigh.addChildNode(knee)
             knee.position.y = -0.415
             torso.addChildNode(arm)
-            arm.position = SCNVector3(side * 0.19,0.454,0)
+            arm.position = SCNVector3(side * 0.188,0.443,0)
             arm.eulerAngles.z = side * 0.085
-            shape(thigh,0,-0.18,0,0.083,0.257,0.09)
-            shape(knee,0,-0.19,0,0.056,0.235,0.061)
+            loft(thigh,denim,[
+                (-460,28,35,0),(-442,65,62,3),(-407,73,82,3),(-375,74,81,2),
+                (-348,79,80,0),(-312,74,77,0),(-220,80,85,0),(-88,91,99,0),
+                (-15,91,101,0),(37,70,72,0)],folds:0.032)
+            loft(knee,denim,[
+                (-405,62,62,1),(-380,67,64,0),(-360,74,72,0),(-343,66,63,-1),
+                (-317,71,67,-3),(-238,66,68,-6),(-143,72,72,-8),(-68,69,70,-3),
+                (-42,74,76,0),(-17,73,78,0),(28,57,63,0)],folds:0.04)
             let ankle = SCNNode(), elbow = SCNNode()
             knee.addChildNode(ankle)
             ankle.position.y = -0.413
@@ -775,10 +897,25 @@ private final class RealmsCompanion: UIViewController {
             arm.addChildNode(elbow)
             elbow.position.y = -0.28
             elbows.append(elbow)
-            shape(ankle,0,0,0.052,0.054,0.042,0.122)
-            shape(arm,0,-0.134,0,0.057,0.192,0.061)
-            shape(elbow,0,-0.132,0.02,0.043,0.175,0.045)
-            shape(elbow,0,-0.304,0.032,0.023,0.053,0.039)
+            loft(ankle,trim,[(-42,51,122,64),(-39,56,128,64),(-20,56,128,64),(-16,55,127,64)])
+            loft(ankle,knit,[(-17,55,126,64),(6,53,121,62),(23,52,111,55),
+                (31,50,87,34),(53,49,61,10),(68,49,58,4),(72,40,47,3)])
+            for i in 0..<4 {
+                let step = Float(i)
+                shape(ankle,0,0.052-step*0.007,0.067+step*0.016,0.037,0.003,0.005)
+                ankle.childNodes.last?.geometry?.materials = [trim]
+            }
+            loft(arm,knit,[
+                (-322,37,39,0),(-294,62,62,0),(-265,66,69,0),(-239,63,64,0),
+                (-215,69,70,0),(-129,68,71,0),(-35,76,79,0),(6,72,74,0),
+                (31,55,56,0),(43,15,20,0)],folds:0.04)
+            loft(elbow,knit,[
+                (-252,38,40,18),(-231,48,49,16),(-213,61,58,14),(-194,55,55,13),
+                (-172,62,60,12),(-147,57,57,11),(-120,65,65,10),
+                (-48,67,69,4),(-16,66,66,0),(28,48,47,0)],folds:0.046)
+            loft(elbow,highlight,[(-265,34,38,20),(-259,38,41,20),(-228,44,45,16),(-221,40,43,16)])
+            loft(elbow,trim,[(-303,21,34,29),(-277,22,31,25),(-244,25,28,20)])
+            shape(elbow,0,-0.302,0.032,0.024,0.055,0.039)
             shape(elbow,-side*0.016,-0.328,0.066,0.011,0.035,0.012)
             for finger in 0..<4 {
                 let length: Float = [0.031,0.038,0.04,0.036][finger]
@@ -794,6 +931,7 @@ private final class RealmsCompanion: UIViewController {
             let t = Float(elapsed) * 2 * Float.pi / 14
             node.eulerAngles.y = 0.14 * sin(t) + 0.045 * sin(3*t)
             node.eulerAngles.x = 0.036 * sin(2*t)
+            node.eulerAngles.z = 0.052 * sin(t+0.42) - 0.07
         }
         headPivot.runAction(.repeatForever(glance))
     }
@@ -805,13 +943,17 @@ private final class RealmsCompanion: UIViewController {
     func pose(_ sit: Float, _ stride: Float) {
         for i in 0...1 {
             let swing = i == 0 ? stride : -stride
-            thighs[i].eulerAngles.x = -1.57 * sit + swing
-            knees[i].eulerAngles.x = 1.57 * sit + max(0,swing) * 0.52
+            let bend = MiraPose.seatedBend(hipHeight: hips.position.y) * sit
+            thighs[i].eulerAngles.x = -bend + swing
+            knees[i].eulerAngles.x = bend + max(0,swing) * 0.52
             feet[i].eulerAngles.x = 0
-            elbows[i].eulerAngles.x = -0.14 - 1.08 * sit
-            arms[i].eulerAngles.x = -0.23 * sit - swing * 0.75
-            arms[i].eulerAngles.z = (i == 0 ? -1 : 1) * (0.085 - 0.16 * sit)
-            torso.eulerAngles = SCNVector3(0.28 * sin(sit * .pi) - 0.045 * sit,0,0)
+            let side: Float = i == 0 ? -1 : 1
+            // Follow the thighs down so the hands settle toward the knees.
+            elbows[i].eulerAngles.x = -0.14 - sit * (0.82 + bend - 1.57)
+            arms[i].eulerAngles.x = -0.32 * sit - swing * 0.75
+            arms[i].eulerAngles.y = -side * 0.19 * sit
+            arms[i].eulerAngles.z = side * (0.085 - 0.19 * sit)
+            torso.eulerAngles = SCNVector3(0.28 * sin(sit * .pi) + 0.08 * sit,0,0)
             hips.position.x = 0
         }
     }
@@ -952,7 +1094,7 @@ private final class RealmsCompanion: UIViewController {
         let settle = SCNAction.customAction(duration: 0.65) { [weak self] _, t in
             guard self?.movementID == moveID else { return }
             let f = sit ? min(1,Float(t)/0.65) : 0
-            self?.hips.position.y = 0.87 + f * (height + 0.095 - 0.87)
+            self?.hips.position.y = 0.87 + f * (height + 0.087 - 0.87)
             self?.pose(f,0)
         }
         stand.timingMode = .easeInEaseOut
@@ -986,13 +1128,66 @@ private final class RealmsCompanion: UIViewController {
         }
     }
 
+    private let voicePicker = UIButton(type: .system)
+    private var selectedVoice: AVSpeechSynthesisVoice?
+    private let mouth = SCNNode()
+
+    private func setupVoices() {
+        let defaults = UserDefaults.standard
+        let key = "realms.mira.voice"
+        let available = AVSpeechSynthesisVoice.speechVoices().filter { candidate in
+            if #available(iOS 17.0, *) {
+                if candidate.voiceTraits.contains(.isPersonalVoice) || candidate.voiceTraits.contains(.isNoveltyVoice) {
+                    return false
+                }
+            }
+            return candidate.language.hasPrefix("en-") && candidate.gender == .female
+        }
+        func rank(_ candidate: AVSpeechSynthesisVoice) -> Int {
+            var premium = false
+            if #available(iOS 16.0, *) { premium = candidate.quality == .premium }
+            return MiraVoice.rank(premium: premium, enhanced: candidate.quality == .enhanced,
+                                  american: candidate.language == "en-US")
+        }
+        let choices = available.sorted { lhs, rhs in
+            let a = rank(lhs), b = rank(rhs)
+            return a == b ? lhs.identifier < rhs.identifier : a > b
+        }
+        selectedVoice = choices.first { $0.identifier == defaults.string(forKey: key) } ?? choices.first
+        voicePicker.setTitle("Voice", for: .normal)
+        voicePicker.showsMenuAsPrimaryAction = true
+        voice.delegate = self
+        let samples = choices.map { candidate -> UIAction in
+            let level = ["Standard","Enhanced","Premium"][rank(candidate)/2]
+            let title = "\(candidate.name) · \(candidate.language) · \(level)"
+            return UIAction(title: title, state: selectedVoice?.identifier == candidate.identifier ? .on : .off) { [weak self] _ in
+                guard let self = self, self.active, self.scanner == nil, !self.busy else { return }
+                self.disableHands()
+                self.stopListening()
+                if self.responseTask != nil { self.clearChat() }
+                self.talk.isEnabled = true
+                self.selectedVoice = candidate
+                defaults.set(candidate.identifier,forKey: key)
+                self.setupVoices()
+                self.say("Hey, it's Mira. How does this sound to you?")
+            }
+        }
+        let help = UIAction(title: "About voice quality") { [weak self] _ in
+            self?.hint.text = "For a smoother voice, download a Premium or Enhanced English voice in iPhone Accessibility settings, then reopen Mira."
+        }
+        voicePicker.menu = UIMenu(title: "Choose and hear Mira", children: samples + [help])
+    }
+
     func say(_ line: String) {
         resumeAfter = clock + 1
         hint.text = "Mira • " + line
         voice.stopSpeaking(at: .immediate)
         let speech = AVSpeechUtterance(string: line)
-        speech.voice = AVSpeechSynthesisVoice(language: "en-US")
-        speech.rate = personality.selectedSegmentIndex == 0 ? 0.45 : 0.51
+        speech.voice = selectedVoice ?? AVSpeechSynthesisVoice(language: "en-US")
+        let tone = personality.selectedSegmentIndex
+        let question = line.hasSuffix("?")
+        speech.rate = tone == 0 ? 0.46 : (tone == 1 ? 0.51 : 0.49)
+        speech.pitchMultiplier = question ? 1.035 : (tone == 0 ? 0.98 : 1.0)
         voice.speak(speech)
     }
 
@@ -1125,6 +1320,22 @@ private final class RealmsCompanion: UIViewController {
             say("Tap where you want me to walk.")
         } else { reply(message) }
         visualHistory.removeAll()
+    }
+}
+
+
+extension RealmsCompanion: AVSpeechSynthesizerDelegate {
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString range: NSRange,
+                           utterance: AVSpeechUtterance) {
+        let duration = min(0.16, 0.05 + Double(range.length) * 0.012)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.active, self.voice.isSpeaking else { return }
+            let syllable = SCNAction.customAction(duration: duration + 0.09) { node, elapsed in
+                let t = min(1, Float(elapsed) / Float(duration + 0.09))
+                node.scale.y = 1 + 1.5 * sin(.pi * t)
+            }
+            self.mouth.runAction(syllable, forKey: "speaking")
+        }
     }
 }
 
