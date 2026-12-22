@@ -28,7 +28,7 @@ concurrency:
 jobs:
   verify:
     if: github.ref == 'refs/heads/main' && github.repository == 'lsddreamming/earnly-arcade'
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
     env:
       EARNLY_BACKEND_ENVIRONMENT: sandbox
