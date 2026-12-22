@@ -1,0 +1,44 @@
+name: Realms unsigned iPhone preview
+on:
+  push:
+    branches: [main]
+    paths: &preview
+      - 'native/EarnlyRealms.swift'
+      - 'scripts/realms-*.mjs'
+      - 'scripts/*realms*.py'
+      - 'scripts/build-native-web.mjs'
+      - 'scripts/configure-ios.mjs'
+      - '.github/workflows/realms-ios-preview.yml'
+      - '.github/workflows/realms-ios-internal-delivery.yml'
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths: *preview
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-preview:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Test delivery safeguards with fixtures only
+        run: |
+          node --test scripts/realms-delivery.test.mjs
+          python3 scripts/test-realms-ios-archive.py
+      - name: Test activity and movement, sync Mira and compile without signing
+        env:
+          EARNLY_BACKEND_ENVIRONMENT: sandbox
+          EARNLY_IOS_MARKETING_VERSION: '1.14.3'
+          EARNLY_IOS_BUILD_NUMBER: '1310'
+          EARNLY_REALMS_PREVIEW: '1'
+          EARNLY_ADMOB_TEST_MODE: '1'
+        run: node scripts/realms-ios-preview.mjs

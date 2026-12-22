@@ -11,6 +11,9 @@ const internalStudio = internalStudioRequested(process.env);
 const environment = nativeEnvironment(process.env.EARNLY_BACKEND_ENVIRONMENT);
 const studioPreview = studioNativePreviewRequested(process.env.EARNLY_STUDIO_PREVIEW,environment.name,process.env.EARNLY_ADMOB_TEST_MODE !== '0');
 
+if (process.env.EARNLY_REALMS_PREVIEW === '1' && (internalStudio || studioPreview || process.env.EARNLY_ALIEN_AR_PREVIEW === '1')) {
+  throw new Error('Build the Realms preview separately from Studio and Alien AR.');
+}
 const root = process.cwd();
 const outDir = path.join(root, 'www');
 const allowedExtensions = new Set([
@@ -78,4 +81,21 @@ if (process.env.EARNLY_ALIEN_AR_PREVIEW === '1') {
   if(!index.includes('</body>'))throw new Error('Earnly home body missing; AR preview entry not installed.');
   index=index.replace('</body>',entry+'\n</body>');
   await writeFile(indexPath,index);
+}
+
+if (process.env.EARNLY_REALMS_PREVIEW === '1' && !internalStudio && !studioPreview) {
+  const home = path.join(outDir,'index.html');
+  const html = await readFile(home,'utf8');
+  if (!html.includes('</body>')) throw Error('Missing native home');
+  await writeFile(home,html.replace('</body>','<script defer src="realms-preview.js"></script></body>'));
+  await writeFile(path.join(outDir,'realms-preview.js'),`
+    const miraButton = document.createElement('button');
+    miraButton.textContent = 'Meet Mira · Realms preview';
+    miraButton.style.cssText = 'position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));right:16px;background:#85ecff;color:#051b36;border:0;border-radius:24px;padding:16px;font: bold 16px system-ui;z-index:100000';
+    miraButton.onclick = async () => {
+      try { await window.Capacitor.Plugins.EarnlyRealms.companion(); }
+      catch(error) { alert(error.message); }
+    };
+    document.body.appendChild(miraButton);
+  `);
 }
