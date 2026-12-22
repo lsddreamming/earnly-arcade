@@ -413,6 +413,9 @@ private final class RealmsCompanion: UIViewController {
 
     let roam = UIButton(type: .system)
     var roamID = 0
+    private var movementID = 0
+    private var route: (mark: Mark, start: SIMD2<Float>, end: SIMD2<Float>)?
+    private var nearPhone: SIMD2<Float>?
     var couch: (Mark,Float)?
     var nextWalk: TimeInterval = 0
     var nearSince: TimeInterval?
@@ -445,7 +448,7 @@ private final class RealmsCompanion: UIViewController {
     }
 
     @objc func resetRoom() {
-        guard !busy else { hint.text = "Wait until Mira stops."; return }
+        cancelMovement()
         photoID += 1
         stopRoam()
         couch = nil
@@ -466,6 +469,7 @@ private final class RealmsCompanion: UIViewController {
 
     @objc func exitPreview() {
         active = false
+        cancelMovement()
         photoID += 1
         stopRoam()
         couch = nil
@@ -492,6 +496,7 @@ private final class RealmsCompanion: UIViewController {
     @objc func toggleScan() {
         guard !busy else { return }
         if automatic { disableHands() }
+        stopRoam()
         if scanner != nil { endScanIfNeeded(); instruct(); return }
         guard #available(iOS 17.0, *), RoomCaptureSession.isSupported else {
             hint.text = "Automatic scanning needs a LiDAR iPhone. Use Sofa to place manually."
@@ -501,6 +506,9 @@ private final class RealmsCompanion: UIViewController {
             hint.text = "Place Mira standing on the floor and finish talking before scanning."
             return
         }
+        sofa = nil
+        couch = nil
+        refreshStatus()
         let capture = RoomCaptureSession(arSession: ar.session)
         capture.delegate = self
         scanner = capture
@@ -750,7 +758,34 @@ private final class RealmsCompanion: UIViewController {
         travel(to: mark)
     }
 
-    func travel(to mark: Mark) {
+    // A stopped walk must not queue the old arrival, seat memory or speech.
+    private func cancelMovement() {
+        guard busy else { return }
+        movementID += 1
+        let point = avatar.presentation.position
+        let yaw = avatar.presentation.eulerAngles.y
+        let destination = route
+        avatar.removeAllActions()
+        if let path = destination {
+            let p = Self.project(SIMD2<Float>(point.x,point.z), onto: path.start, end: path.end)
+            avatar.position = SCNVector3(p.x,path.mark.point.y,p.y)
+            avatar.eulerAngles.y = yaw
+        }
+        route = nil
+        busy = false
+        seated = false
+        hips.position = SCNVector3(0,0.87,0)
+        pose(0,0)
+        talk.isEnabled = responseTask == nil
+    }
+
+    private static func project(_ p: SIMD2<Float>, onto start: SIMD2<Float>, end: SIMD2<Float>) -> SIMD2<Float> {
+        let delta = end - start
+        let fraction = simd_dot(p-start,delta) / max(0.000001,simd_dot(delta,delta))
+        return start + delta * min(1,max(0,fraction))
+    }
+
+    func travel(to mark: Mark, roaming: Bool = false) {
         guard !busy, let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState else {
             hint.text = "Wait for tracking and movement to finish."
             return
@@ -766,7 +801,11 @@ private final class RealmsCompanion: UIViewController {
         let dx = approach.x - start.x, dz = approach.z - start.z
         let distance = hypot(dx,dz)
         guard distance < 6 else { hint.text = "Choose a nearer spot within six meters."; return }
-        if sit { sofa = mark; refreshStatus() } else { previousFloor = mark }
+        movementID += 1
+        let moveID = movementID
+        if roaming {
+            route = (mark,SIMD2<Float>(start.x,start.z),SIMD2<Float>(approach.x,approach.z))
+        }
         let cycles = max(1,Int((distance / 1.1).rounded()))
         let duration = Double(max(0.12,distance / 0.95))
         let startHeight = hips.position.y
@@ -774,12 +813,13 @@ private final class RealmsCompanion: UIViewController {
         busy = true
         talk.isEnabled = automatic
         let stand = SCNAction.customAction(duration: wasSitting ? 0.55 : 0.01) { [weak self] _, t in
+            guard self?.movementID == moveID else { return }
             let f = wasSitting ? max(0,1 - Float(t)/0.55) : 0
             self?.hips.position.y = 0.87 + f * (startHeight - 0.87)
             self?.pose(f,0)
         }
         let steps = SCNAction.customAction(duration: duration) { [weak self] _, t in
-            guard let self = self else { return }
+            guard let self = self, self.movementID == moveID else { return }
             let progress = min(1,Float(t)/Float(duration))
             let phase = progress * Float(cycles) * 2 * Float.pi
             let blend = min(1,min(progress,1-progress)*8) * min(1,distance/0.5)
@@ -803,6 +843,7 @@ private final class RealmsCompanion: UIViewController {
             }
         }
         let settle = SCNAction.customAction(duration: 0.65) { [weak self] _, t in
+            guard self?.movementID == moveID else { return }
             let f = sit ? min(1,Float(t)/0.65) : 0
             self?.hips.position.y = 0.87 + f * (height + 0.095 - 0.87)
             self?.pose(f,0)
@@ -823,13 +864,16 @@ private final class RealmsCompanion: UIViewController {
             .group([.move(to: approach,duration: duration),steps]),
             turn(yaw),.group([settle,lower])])) { [weak self] in
             DispatchQueue.main.async {
-                guard let self = self, self.active else { return }
+                guard let self = self, self.active, self.movementID == moveID else { return }
+                self.route = nil
+                if sit { self.sofa = mark; self.refreshStatus() }
+                else { self.previousFloor = mark }
                 self.busy = false
                 self.talk.isEnabled = self.responseTask == nil
                 self.seated = sit
                 self.pose(sit ? 1 : 0,0)
                 guard self.request == nil, self.responseTask == nil, !self.voice.isSpeaking else { return }
-                if sit && !self.automatic { self.say("I'm settled in. What are we watching?") }
+                if sit && !roaming && !self.automatic { self.say("I'm settled in. What are we watching?") }
                 else { self.instruct() }
             }
         }
@@ -952,7 +996,11 @@ private final class RealmsCompanion: UIViewController {
         }
         guard !words.isEmpty else { hint.text = "I missed that. Tap Talk to retry."; return }
         let command = words.split { !$0.isLetter }.filter { !["please","mira"].contains(String($0)) }.joined(separator: " ")
-        if ["sit","sit down","take a seat","sit on the sofa","sit on the couch","can you sit down"].contains(command) {
+        if ["stop roaming","pause roaming","stop walking"].contains(command) {
+            stopRoam()
+            if command == "stop walking" { cancelMovement() }
+            hint.text = "Roaming paused."
+        } else if ["sit","sit down","take a seat","sit on the sofa","sit on the couch","can you sit down"].contains(command) {
             if seated { say("I'm already sitting.") }
             else if let spot = sofa { travel(to: spot) }
             else {
@@ -1021,7 +1069,7 @@ extension RealmsCompanion: RoomCaptureSessionDelegate {
             self.couch = label == "Sofa" ? (seat,width) : nil
             self.endScanIfNeeded()
             self.refreshStatus()
-            self.hint.text = label + " detected. Turn on Roam for automatic sofa visits."
+            self.hint.text = label == "Sofa" ? "Sofa detected. Enable Roam for visits." : "Chair detected. Say “sit down” to use it."
         }
     }
 }
@@ -1058,6 +1106,8 @@ extension RealmsCompanion: PHPickerViewControllerDelegate {
 
 extension RealmsCompanion {
     func stopRoam() {
+        if route != nil { cancelMovement() }
+        nearPhone = nil
         roamID += 1
         roam.isSelected = false
         roam.setTitle("Roam off", for: .normal)
@@ -1065,8 +1115,8 @@ extension RealmsCompanion {
     }
 
     @objc func toggleRoam() {
-        if roam.isSelected { stopRoam(); return }
-        guard floorY != nil, ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) else {
+        if roam.isSelected { stopRoam(); hint.text = "Roaming paused."; return }
+        guard scanner == nil, floorY != nil, ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) else {
             hint.text = "Roam needs LiDAR and a floor placement."
             return
         }
@@ -1078,11 +1128,37 @@ extension RealmsCompanion {
 
     func wander(_ id: Int) {
         guard active, id == roamID, roam.isSelected else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.wander(id) }
-        guard !busy, scanner == nil, presentedViewController == nil, responseTask == nil,
-              !voice.isSpeaking, talk.isEnabled, transcript.isEmpty, request == nil || automatic,
+        defer {
+            let interval = route == nil ? 1.0 : 0.18
+            DispatchQueue.main.asyncAfter(deadline: .now() + interval) { [weak self] in self?.wander(id) }
+        }
+        if route == nil && (busy || responseTask != nil || voice.isSpeaking || !talk.isEnabled ||
+                            !transcript.isEmpty || (request != nil && !automatic)) {
+            nearSince = nil
+            return
+        }
+        func blocked() {
+            nearSince = nil
+            if route != nil {
+                cancelMovement()
+                nextWalk = clock + 5
+                if request == nil && responseTask == nil { hint.text = "Path unclear. Waiting for open floor." }
+            }
+        }
+        guard UIApplication.shared.applicationState == .active, scanner == nil, presentedViewController == nil,
               let floor = floorY, let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
-              let depth = frame.sceneDepth?.depthMap else { nearSince = nil; return }
+              clock - frame.timestamp < 0.55, let depth = frame.sceneDepth?.depthMap,
+              CVPixelBufferGetPixelFormatType(depth) == kCVPixelFormatType_DepthFloat32 else { blocked(); return }
+        let floors: [[SIMD2<Float>]] = frame.anchors.compactMap { anchor in
+            guard let plane = anchor as? ARPlaneAnchor,
+                  abs(plane.transform.columns.3.y - floor) < 0.10,
+                  usableFloor(plane,drop: frame.camera.transform.columns.3.y - floor) else { return nil }
+            return plane.geometry.boundaryVertices.map { v in
+                let p = plane.transform * SIMD4<Float>(v.x,v.y,v.z,1)
+                return SIMD2<Float>(p.x,p.z)
+            }
+        }
+        guard !floors.isEmpty else { blocked(); return }
         let camera = frame.camera
         let eye = camera.transform.columns.3
         let phone = SIMD2<Float>(eye.x,eye.z)
@@ -1090,10 +1166,10 @@ extension RealmsCompanion {
         let inverse = camera.transform.inverse
         let k = camera.intrinsics
         let w = CVPixelBufferGetWidth(depth), h = CVPixelBufferGetHeight(depth)
-        guard CVPixelBufferLockBaseAddress(depth,.readOnly) == kCVReturnSuccess else { return }
+        guard CVPixelBufferLockBaseAddress(depth,.readOnly) == kCVReturnSuccess else { blocked(); return }
         defer { CVPixelBufferUnlockBaseAddress(depth,.readOnly) }
-        guard let data = CVPixelBufferGetBaseAddress(depth) else { return }
-        func visible(_ point: SIMD2<Float>, _ height: Float, surface: Bool) -> Bool {
+        guard let data = CVPixelBufferGetBaseAddress(depth) else { blocked(); return }
+        func visible(_ point: SIMD2<Float>, _ height: Float, _ surface: Bool) -> Bool {
             let local = inverse * SIMD4<Float>(point.x,floor + height,point.y,1)
             let z = -local.z
             guard z > 0.25 && z < 4.5 else { return false }
@@ -1103,20 +1179,26 @@ extension RealmsCompanion {
             let measured = data.assumingMemoryBound(to: Float.self)[y * CVPixelBufferGetBytesPerRow(depth)/4 + x]
             return measured.isFinite && (surface ? abs(measured-z) < 0.12 : measured > z + 0.025)
         }
+        if let path = route {
+            let p = avatar.presentation.position
+            let projected = Self.project(SIMD2<Float>(p.x,p.z), onto: path.start, end: path.end)
+            // Retain the approach direction when turning or sitting at the end.
+            let start = simd_distance(projected,path.end) < 0.03 ? path.end + (path.start-path.end) * 0.08 : projected
+            guard MiraRoute.clear(from: start,to: path.end,phone: phone,floors: floors,visible: visible) else {
+                blocked(); return
+            }
+            let m = path.mark
+            if m.height > 0 {
+                let front = SIMD2<Float>(sin(m.yaw),cos(m.yaw))
+                guard (0.6...1.42).contains(eye.y-floor),
+                      MiraRoute.freeSeat(SIMD2<Float>(m.point.x,m.point.z),front: front,
+                                         height: m.height,phone: phone,visible: visible) else { blocked(); return }
+            }
+            return
+        }
         func clearPath(_ target: SIMD2<Float>) -> Bool {
             let start = seated ? origin + SIMD2<Float>(sin(avatar.eulerAngles.y),cos(avatar.eulerAngles.y)) * 0.36 : origin
-            let delta = target - start
-            let count = max(1,Int(ceil(simd_length(delta)/0.12)))
-            let side = SIMD2<Float>(delta.y,-delta.x) / max(0.01,simd_length(delta))
-            for i in 1...count {
-                let center = start + delta * (Float(i)/Float(count))
-                if simd_distance(center,phone) < 0.48 { return false }
-                for offset: Float in [-0.13,0,0.13] {
-                    let p = center + side * offset
-                    if !visible(p,0,surface:true) || !visible(p,0.32,surface:false) { return false }
-                }
-            }
-            return true
+            return MiraRoute.clear(from: start,to: target,phone: phone,floors: floors,visible: visible)
         }
         if seated && simd_distance(origin,phone) < 1.6 { return }
         if !seated, let (seat,width) = couch, width >= 1.25 {
@@ -1126,20 +1208,19 @@ extension RealmsCompanion {
             let along = simd_dot(phone-middle,side)
             let across = simd_dot(phone-middle,front)
             if abs(along) < width/2 && abs(across) < 0.75 && (0.6...1.42).contains(eye.y-floor) {
-                if nearSince == nil { nearSince = clock }
+                if nearSince == nil || simd_distance(nearPhone ?? phone,phone) > 0.24 {
+                    nearSince = clock
+                    nearPhone = phone
+                }
                 guard clock - (nearSince ?? clock) >= 5 else { return }
                 for shift: Float in [0.66,-0.66,0.82,-0.82] {
                     guard abs(along + shift) < width/2 - 0.28 else { continue }
                     let candidate = middle + side * (along + shift)
                     let approach = candidate + front * 0.36
                     guard clearPath(approach) else { continue }
-                    let free = [Float(-0.16),0,0.16].allSatisfy { offset in
-                        let p = candidate + side * offset
-                        return visible(p,seat.height,surface:true) && visible(p,seat.height + 0.14,surface:false) && visible(p,seat.height + 0.32,surface:false)
-                    }
-                    if free {
+                    if MiraRoute.freeSeat(candidate,front: front,height: seat.height,phone: phone,visible: visible) {
                         nextWalk = clock + 75
-                        travel(to: Mark(point: SCNVector3(candidate.x,floor,candidate.y),yaw: seat.yaw,height: seat.height))
+                        travel(to: Mark(point: SCNVector3(candidate.x,floor,candidate.y),yaw: seat.yaw,height: seat.height),roaming: true)
                         return
                     }
                 }
@@ -1154,8 +1235,63 @@ extension RealmsCompanion {
             let p = origin + SIMD2<Float>(sin(angle),cos(angle)) * Float.random(in: 0.65...1.55)
             guard clearPath(p) else { continue }
             nextWalk = clock + Double.random(in: 16...38)
-            travel(to: Mark(point: SCNVector3(p.x,floor,p.y),yaw: atan2(phone.x-p.x,phone.y-p.y),height: 0))
+            travel(to: Mark(point: SCNVector3(p.x,floor,p.y),yaw: atan2(phone.x-p.x,phone.y-p.y),height: 0),roaming: true)
             return
         }
     }
 }
+
+// BEGIN REALMS ROUTE POLICY
+// Deterministic geometry shared with the unsigned device preflight.
+private enum MiraRoute {
+    typealias Point = SIMD2<Float>
+
+    static func contains(_ p: Point, in boundary: [Point]) -> Bool {
+        guard boundary.count >= 3, var previous = boundary.last else { return false }
+        var inside = false
+        for next in boundary {
+            if (next.y > p.y) != (previous.y > p.y) {
+                let t = (p.y - previous.y) / (next.y - previous.y)
+                if p.x < previous.x + t * (next.x - previous.x) { inside.toggle() }
+            }
+            previous = next
+        }
+        return inside
+    }
+
+    static func clear(from start: Point, to target: Point, phone: Point,
+                      floors: [[Point]], visible: (Point,Float,Bool) -> Bool) -> Bool {
+        let delta = target - start
+        let length = simd_length(delta)
+        guard length.isFinite, length < 6, !floors.isEmpty else { return false }
+        let count = max(1,Int(ceil(length / 0.12)))
+        let side = length > 0.01 ? Point(delta.y,-delta.x) / length : Point(1,0)
+        for i in 0...count {
+            let center = start + delta * (Float(i) / Float(count))
+            guard simd_distance(center,phone) >= 0.48 else { return false }
+            for offset: Float in [-0.16,0,0.16] {
+                let p = center + side * offset
+                guard floors.contains(where: { contains(p,in: $0) }),
+                      visible(p,0,true), visible(p,0.32,false), visible(p,0.84,false) else { return false }
+            }
+        }
+        return true
+    }
+
+    static func freeSeat(_ point: Point, front: Point, height: Float, phone: Point,
+                         visible: (Point,Float,Bool) -> Bool) -> Bool {
+        let side = Point(front.y,-front.x)
+        let offset = abs(simd_dot(point - phone,side))
+        guard (0.48...1.05).contains(offset), abs(simd_dot(point - phone,front)) < 0.75,
+              (0.28...0.65).contains(height) else { return false }
+        for lateral: Float in [-0.16,0,0.16] {
+            for depth: Float in [-0.07,0.07] {
+                let p = point + side * lateral + front * depth
+                guard visible(p,height,true), visible(p,height + 0.14,false),
+                      visible(p,height + 0.32,false) else { return false }
+            }
+        }
+        return true
+    }
+}
+// END REALMS ROUTE POLICY

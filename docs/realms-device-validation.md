@@ -1,0 +1,28 @@
+# Mira private iPhone validation
+
+This is a development-device check before any TestFlight upload. Keep the preview on a dedicated checkout and use a consenting adult tester in a private space. Leave other people, private screens and sensitive documents outside the camera view. No photos, audio, transcripts, Apple IDs or private keys belong in the test report.
+
+## Prepare the preview
+
+1. Record the full commit from `git rev-parse HEAD`, device model, iOS version, Xcode version and iPhoneOS SDK. Use a LiDAR iPhone with iOS 26 or later, Apple Intelligence ready and on-device English speech recognition. Verify the actual capability messages on the phone.
+2. On a Mac, in a fresh checkout with dependencies from `npm ci`, run `node scripts/realms-ios-preview.mjs`. This runs the packaging and geometry tests, enables `EARNLY_REALMS_PREVIEW=1` for the entire native generation or sync, checks the copied launch files, bridge and permissions, and builds unsigned for the device SDK. Keep Studio and Alien AR preview flags off. Stop on any failure or skipped geometry test.
+3. Use the generated App project in Xcode with the owner's authorized development signing team and a paired development iPhone. Use Run on that device. Do not archive or distribute. Avoid replacing a personal install with unsynced local progress. Confirm that Meet Mira opens the companion directly and that the ordinary site and Studio have no Mira launcher.
+4. Record pass, fail or untested and the observed behavior for every row below. A simulator, source inspection, mock response, concept picture or offline label does not count as device evidence.
+
+## Required device checks
+
+| Scenario | Expected observation |
+| --- | --- |
+| Permissions | Denying camera, speech or mic has a recoverable explanation. No voice capture before opt-in. With vision off AR placement still uses the camera but no scene cues go into conversation. |
+| Live activity | With permission, show fingers apart then together, holding each for at least two seconds. Ask what changed without naming the action. Reverse the action. Mira must describe the actual direction aloud each time. Repeat with a different visible activity and record what she can actually discern. |
+| Ambiguity and off | Obscure or point away from the activity, then disable observations. Ask about the current view after each change. No invented details, stale cues or claims to see when disabled. |
+| Conversation | Ask a novel question and a spoken follow-up referring to the prior answer. Verify context and an audible answer. Change personality and verify tone. |
+| Hands-free | Opt in, show a stable new scene and wait without pressing Talk. Verify a relevant spontaneous question, automatic reply listening and a second turn while walking. Leave only speaker audio and check for self-replies. Confirm the two-minute quiet interval and no repeat on the same scene. |
+| Stop and background | Say stop listening, repeat with the stop button, interrupt with screen lock and background the app during a reply. No automatic mic restart, delayed speech or observation after closing. Reopen only by explicit action. |
+| Scan and memory | Scan a sofa and chair separately. Check both classifications and seat heights. Say sit down, stand up, sit down again. Verify the saved location, then reset and confirm the old seat cannot be recalled. |
+| Natural movement | Inspect the actual blue silhouette, face, fingers, turns, foot contact and seated posture from the front and side. Reject sliding, visible mesh gaps, clipping or floating. |
+| Autonomous movement | Opt into Roam on mapped open floor. Check that no command is needed. Put a soft object in a planned path before a walk and during a walk. Also pan away and interrupt tracking. Mira should stop when the route cannot be confirmed. |
+| Sofa visit | Scan the sofa, sit with phone near one side, and keep the open cushion and approach in view. Verify an unprompted adjacent visit. Repeat with cushions obstructed, including a newly blocked cushion during approach. Phone proximity alone must not select an occupied seat. |
+| Cancellation | Pause during walking and during seating. Repeat with spoken stop walking, Reset and backgrounding. No late movement completion, seat memory from a cancelled move, or unsolicited arrival speech. Reset must allow fresh placement. |
+
+Record unresolved failures against the exact commit. Keep TestFlight on hold until every required device result is verified and the repository release checklist is satisfied. Any eventual distribution is limited to the owner's internal tester access.
