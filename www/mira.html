@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#081224">
   <meta name="referrer" content="no-referrer">
   <title>Mira · Earnly Realms</title>
+  <link rel="stylesheet" href="public-info.css">
   <link rel="stylesheet" href="mira.css">
   <link rel="icon" href="earnly-icon.svg">
   <script defer src="mira-model.js"></script>
@@ -25,7 +26,7 @@
     <button id="camera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>Camera</span></button>
     <button id="options" aria-label="Settings and privacy"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button>
   </header>
-  <footer>
+  <div id="dock">
     <div id="bubble" aria-live="polite"><span id="reply">Hey, I’m Mira. Come sit with me for a minute?</span></div>
     <div id="status" role="status">Web preview · Tap the floor to walk</div>
     <div id="actions">
@@ -37,8 +38,15 @@
       <input id="message" autocomplete="off" placeholder="Say something to Mira…" aria-label="Message Mira" maxlength="360" required>
       <button id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
     </form>
-  </footer>
+  </div>
 </main>
+<footer class="public-footer" aria-label="Earnly site information">
+  <nav aria-label="Site information">
+    <a href="index.html">Home</a><a href="games.html">Games</a>
+    <a href="about.html">About</a><a href="game-guides.html">Game Guides</a>
+    <a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+  </nav>
+</footer>
 <dialog id="settings">
   <h2>Mira settings</h2>
   <label>Personality<select id="tone"><option>Calm</option><option>Playful</option><option>Curious</option></select></label>
