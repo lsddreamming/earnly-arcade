@@ -1,18 +1,18 @@
 # Mira private iPhone validation
 
-The owner authorized private TestFlight for the first physical iPhone test. Use a consenting adult tester in a private space. Leave other people, private screens and sensitive documents outside the camera view. No photos, audio, transcripts, Apple IDs or private keys belong in the test report.
+The owner authorized one new internal TestFlight build after the first iPhone test. The prior 1.14.3 (1310) upload succeeded in run 50996196952. Verify this receipt and Apple history. Any additional attempted delivery blocks the new release. Use a consenting adult tester in a private space. Leave other people, private screens and sensitive documents outside the camera view. No photos, audio, transcripts, Apple IDs or private keys belong in the test report.
 
 ## Owner-only TestFlight
 
-The candidate is Earnly Arcade 1.14.3 (1310) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog lists Earnly Realms under Coming soon without a launcher.
+The new owner-only candidate is Earnly Arcade 1.14.4 (1311) with the Meet Mira entry, sandbox services and test ads. Installing a beta can replace an existing install of the same app. Preserve unsynced progress before installing. The public Apps catalog lists Earnly Realms under Coming soon without a launcher.
 
 Follow AGENTS.md and docs/testflight-release.md. Verify the exact PR checks, main QA, Realms iPhone compile and successful Pages publication. Manually run Earnly Realms owner-only TestFlight delivery on that main commit with confirmation off. Verify its successful read-only preflight, recheck main and competing uploads, then use its run ID with confirmation on once. Never retry an attempted delivery without reconciling Apple build and upload history.
 
 After processing, verify the exact version, build, internal-only audience and compliance in App Store Connect. Confirm Early Internal Testers - Manual remains private with only the account holder before assigning the build there. Verify the owner's install access. Never use the Studio group or external testing. Open Meet Mira and perform the device checks below. Record the build and commit from the delivery run.
 
-## Apps shortcut in subsequent private previews
+## Apps shortcut in 1.14.4 (1311)
 
-Build 1310 opens Mira from Home. On a newer preview with the Apps shortcut, open Apps → Earnly Realms → Meet Mira. Check that browsing Apps alone never requests camera access. Tap twice quickly and verify one companion opens, then close Mira and confirm you return to Apps. Reopen from Home and verify the same companion controls. If camera access is denied, verify the button works again after permission is restored. Do not repeat the build 1310 delivery.
+Build 1310 opens Mira from Home. On build 1311, open Apps → Earnly Realms → Meet Mira. Check that browsing Apps alone never requests camera access. Tap twice quickly and verify one companion opens, then close Mira and confirm you return to Apps. Reopen from Home and verify the same companion controls. If camera access is denied, verify the button works again after permission is restored. Do not repeat the build 1310 delivery.
 
 ## Local development alternative
 

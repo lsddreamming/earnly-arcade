@@ -6,8 +6,8 @@ const bundle = 'com.earnly.arcade';
 const repo = 'lsddreamming/earnly-arcade';
 const ascOrigin = 'https://api.appstoreconnect.apple.com';
 const ghOrigin = 'https://api.github.com';
-export const deliveryVersion = '1.14.3';
-export const deliveryBuild = '1310';
+export const deliveryVersion = '1.14.4';
+export const deliveryBuild = '1311';
 export const qaNames = [
   'Earnly automated tests', 'Earnly Studio private iOS QA', 'Spuddy Turf QA',
   'Safari save clarity QA', 'Tower architecture QA', 'Memory polish QA',
@@ -113,6 +113,11 @@ export async function checkApple(get, number, ownerEmail, setPhase=()=>{}, deliv
     requireGate(!trains.some(x=>sameVersion(x.attributes.version))&&
       !storeVersions.some(x=>sameVersion(x.attributes.versionString))&&
       !uploads.some(x=>sameVersion(x.attributes.cfBundleShortVersionString)), 'Delivery version already exists; do not reuse or retry');
+    // Reconcile the first, completed owner beta before allowing a second candidate.
+    requireGate(builds.filter(b=>b.attributes.version==='1310').length===1&&
+      uploads.filter(u=>u.attributes.platform==='IOS'&&u.attributes.cfBundleShortVersionString==='1.14.3'&&
+        u.attributes.cfBundleVersion==='1310').length===1,
+      'Prior Mira delivery missing from Apple build or iOS upload history');
   }
   setPhase('Apple account holder');
   const owners=await list('/v1/users',{'filter[roles]':'ACCOUNT_HOLDER','fields[users]':'username,roles'});
@@ -321,15 +326,30 @@ export async function checkPriorAttempts(get, currentRun) {
   const report=await get(base+'/workflows/realms-ios-internal-delivery.yml/runs?per_page=100');
   requireGate(Array.isArray(report.workflow_runs)&&report.total_count===report.workflow_runs.length&&
     report.workflow_runs.filter(r=>String(r.id)===currentRun).length===1,'Incomplete Realms delivery history');
+  const previousDelivery=50996196952;
+  requireGate(report.workflow_runs.filter(r=>r.id===previousDelivery).length===1&&
+    currentRun!==String(previousDelivery),'Prior Mira delivery history is incomplete');
   for(const run of report.workflow_runs) {
     if(String(run.id)===currentRun) continue;
     requireGate(run.status==='completed'&&run.run_attempt===1&&Number.isSafeInteger(run.id),
       'Another Realms run or rerun requires reconciliation');
     const result=await get(base+'/runs/'+run.id+'/jobs?filter=latest&per_page=100');
     const steps=result.jobs?.[0]?.steps;
-    requireGate(result.total_count===1&&result.jobs?.length===1&&Array.isArray(steps)&&
-      steps.filter(s=>s.name==='Deliver one owner-only build'&&s.conclusion==='skipped').length===1,
-      'Prior delivery may have started. Check Apple history before any further action');
+    requireGate(result.total_count===1&&result.jobs?.length===1&&Array.isArray(steps),
+      'Incomplete prior delivery job history');
+    const deliveries=steps.filter(s=>s.name==='Deliver one owner-only build');
+    if(run.id===previousDelivery) {
+      // Only the reconciled, successful 1.14.3 (1310) delivery may have uploaded.
+      // checkApple independently requires the matching Apple receipt on every check.
+      requireGate(run.head_sha==='659ef5a019228d546306774122e0afdb6fcbc558'&&
+        run.event==='workflow_dispatch'&&run.head_branch==='main'&&run.conclusion==='success'&&
+        run.path==='.github/workflows/realms-ios-internal-delivery.yml'&&
+        result.jobs[0].id===157438169398&&result.jobs[0].name==='verify'&&result.jobs[0].conclusion==='success'&&
+        deliveries.length===1&&deliveries[0].conclusion==='success','Prior Mira delivery receipt mismatch');
+    } else {
+      requireGate(deliveries.length===1&&deliveries[0].conclusion==='skipped',
+        'Prior delivery may have started. Check Apple history before any further action');
+    }
   }
 }
 
@@ -359,9 +379,10 @@ async function run() {
     await checkGitHub(github,process.env.GITHUB_SHA,delivery?process.env.GITHUB_RUN_ID:null);
     phase='Pages publication';
     await checkPublication(github,process.env.GITHUB_SHA);
+    phase='Delivery attempt history';
+    requireGate(process.env.GITHUB_RUN_ATTEMPT==='1','Rerun not authorized');
+    await checkPriorAttempts(github,process.env.GITHUB_RUN_ID);
     if(delivery&&process.env.REALMS_CONFIRM_UPLOAD==='true') {
-      phase='Delivery attempt history';
-      await checkPriorAttempts(github,process.env.GITHUB_RUN_ID);
       phase='GitHub delivery preflight';
       await checkDeliveryPreflight(github,process.env.GITHUB_SHA,process.env.REALMS_DELIVERY_PREFLIGHT_RUN,process.env.GITHUB_RUN_ID,process.env.GITHUB_RUN_ATTEMPT);
       console.log('PASS: exact-source read-only delivery preflight and first attempt verified.');
@@ -372,7 +393,7 @@ async function run() {
     if(delivery) requireGate(process.env.GITHUB_WORKFLOW==='Earnly Realms owner-only TestFlight delivery'&&process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&process.env.EARNLY_IOS_MARKETING_VERSION===deliveryVersion,'Invalid delivery workflow or version');
     await checkApple(client(ascOrigin,token),process.env.REALMS_BUILD_NUMBER,process.env.ASC_OWNER_EMAIL,step=>{phase=step;},delivery);
     console.log('PASS: existing bundle, fresh collision check, owner-only manual group, Studio isolation and automatic distribution flags.');
-    if(delivery) console.log('PASS: isolated 1.14.3 (1310) delivery version unused and above all existing build/upload records.');
+    if(delivery) console.log('PASS: isolated 1.14.4 (1311) delivery version unused and above all existing build/upload records.');
   } catch (error) {
     // Do not print API bodies, IDs, email, tokens, exception objects, or raw diagnostics.
     console.error('BLOCKED: '+phase+'; '+(error instanceof GateError?error.message:'unavailable or malformed evidence'));

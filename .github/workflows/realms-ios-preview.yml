@@ -37,8 +37,8 @@ jobs:
       - name: Test activity and movement, sync Mira and compile without signing
         env:
           EARNLY_BACKEND_ENVIRONMENT: sandbox
-          EARNLY_IOS_MARKETING_VERSION: '1.14.3'
-          EARNLY_IOS_BUILD_NUMBER: '1310'
+          EARNLY_IOS_MARKETING_VERSION: '1.14.4'
+          EARNLY_IOS_BUILD_NUMBER: '1311'
           EARNLY_REALMS_PREVIEW: '1'
           EARNLY_ADMOB_TEST_MODE: '1'
         run: node scripts/realms-ios-preview.mjs

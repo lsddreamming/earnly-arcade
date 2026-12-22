@@ -20,11 +20,11 @@ import zipfile
 
 BUNDLE = "com.earnly.arcade"
 TEAM = "27R798NCMZ"
-DELIVERY_VERSION = "1.14.3"
-DELIVERY_NUMBER = "1310"
+DELIVERY_VERSION = "1.14.4"
+DELIVERY_NUMBER = "1311"
 DELIVERY_WORKFLOW = "Earnly Realms owner-only TestFlight delivery"
 DEMO = "ca-app-pub-3940256099942544~1458002511"
-ASSETS = ("index.html", "native-build-environment.json", "realms-preview.js", "cloud.js", "native-ads.js", "native-purchases.js")
+ASSETS = ("index.html", "apps.html", "native-build-environment.json", "realms-preview.js", "cloud.js", "native-ads.js", "native-purchases.js")
 
 
 class GateError(Exception):
@@ -87,6 +87,9 @@ def validate_mira(info, public):
         require(re.search(r"Mira|Realms",info.get(key,"")), "Permission purpose missing: "+key)
     env=json.loads((public/"native-build-environment.json").read_text())
     require(env.get("environment")=="sandbox" and env.get("purchaseEnvironment")=="Sandbox","Unexpected backend")
+    apps=(public/"apps.html").read_text()
+    require(apps.count('id="meetMira"')==1 and apps.count('src="realms-preview.js"')==1 and
+            apps.count('<h3>Earnly Realms</h3>')==1, "Mira Apps entry missing or duplicated")
     home=(public/"index.html").read_text()
     require(home.count('src="realms-preview.js"')==1 and
             "studioNativeSandboxPreview" not in home and "alienARPreviewEntry" not in home and

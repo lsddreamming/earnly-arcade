@@ -39,7 +39,7 @@ for key,value in [("destination","upload"),("testFlightInternalTestingOnly",Fals
 # The archive test's approval cannot trigger delivery. The real version and
 # build are fixed, separate from regular release numbers.
 env={"REALMS_DELIVERY_MODE":"1","GITHUB_WORKFLOW":m.DELIVERY_WORKFLOW,
-     "REALMS_BUILD_NUMBER":"1310","REALMS_CONFIRM_UPLOAD":"true",
+     "REALMS_BUILD_NUMBER":"1311","REALMS_CONFIRM_UPLOAD":"true",
      "GITHUB_RUN_ATTEMPT":"1","REALMS_DELIVERY_PREFLIGHT_RUN":"98"}
 assert m.delivery_mode("delivery",env)
 assert m.delivery_mode("delivery-preflight",{**env,"REALMS_CONFIRM_UPLOAD":"false"})
@@ -86,13 +86,13 @@ with tempfile.TemporaryDirectory() as folder:
         return b""
     with patch.dict(m.os.environ,{"REALMS_CONFIRM_UPLOAD":"true"}),patch.object(m,"run",side_effect=fake_run):
         with redirect_stdout(StringIO()):
-            m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1310")
+            m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1311")
         assert len(calls)==2 and not (dest/"delivery-auth.p8").exists()
     with patch.dict(m.os.environ,{"REALMS_CONFIRM_UPLOAD":"false"}),patch.object(m,"run") as blocked:
-        rejected(lambda:m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1310"))
+        rejected(lambda:m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1311"))
         blocked.assert_not_called()
     with patch.dict(m.os.environ,{"REALMS_CONFIRM_UPLOAD":"true"}),patch.object(m,"run",side_effect=m.GateError("blocked")) as blocked:
-        rejected(lambda:m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1310"))
+        rejected(lambda:m.upload_internal(dest/"fixture.xcarchive",dest,options,auth,"1311"))
         assert blocked.call_count==1 and not (dest/"delivery-auth.p8").exists()
 print("PASS: exact App Store profile, team, cert binding, expiry and mocked internal-only delivery guards.")
 
@@ -103,6 +103,10 @@ with tempfile.TemporaryDirectory() as folder:
     (public/"native-build-environment.json").write_text('{"environment":"sandbox","purchaseEnvironment":"Sandbox"}')
     (public/"index.html").write_text('<script src="realms-preview.js"></script>')
     (public/"realms-preview.js").write_text('EarnlyRealms.companion()')
+    apps='<h3>Earnly Realms</h3><button id="meetMira"></button><script src="realms-preview.js"></script>'
+    (public/"apps.html").write_text(apps+apps)
+    rejected(lambda:m.validate_mira(info,public))
+    (public/"apps.html").write_text(apps)
     m.validate_mira(info,public)
     for key in info:
         rejected(lambda:m.validate_mira({k:v for k,v in info.items() if k!=key},public))
