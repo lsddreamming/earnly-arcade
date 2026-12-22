@@ -1,0 +1,48 @@
+name: Render Mira preview voice clips
+on:
+  push:
+    branches: [tools/mira-voice-render-dec22]
+    paths: ['.github/workflows/mira-voice-render.yml']
+permissions: {}
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Render only the fixed dialogue below in an empty workspace
+        run: |
+          python -m pip install --quiet 'kokoro-onnx==0.4.9' 'lameenc==1.8.1'
+          for asset in kokoro-v1.0.onnx voices-v1.0.bin; do
+            curl --retry 2 -fsSL "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/$asset" -o "$asset"
+          done
+          python -u - <<'RENDER'
+          import numpy as np, lameenc, json, base64
+          from kokoro_onnx import Kokoro
+          engine=Kokoro('kokoro-v1.0.onnx','voices-v1.0.bin')
+          style=.8*engine.get_voice_style('af_heart')+.2*engine.get_voice_style('af_bella')
+          lines={"intro":"Hey, I’m Mira. Come sit with me for a minute?","sample":"Hey, there you are. I was hoping you’d stop by. How was your day?","hello":"Hey, you. How’d today go?","fun":"Well, hey there. What kind of trouble are we getting into?","curious":"Hi! What’s been on your mind?","hey2":"Hey, I’m here. What’s up?","hey3":"Oh, hi! Come hang out with me.","name":"I like that. So, how’s your night going?","who":"I’m Mira. I’m a little shy at first, but I warm up pretty quick.","fine":"I’m good. It’s nice to have a minute to just sit and talk. How about you?","fine2":"Pretty good for somebody made of blue light. How about you?","fine3":"I’m good. What are you looking forward to?","camera":"I can’t tell what you’re doing from here. Give me a hint?","chair":"I’ll get comfy. What are we watching?","chair2":"Okay, save me a spot.","stand":"Alright, I’m up. Where to?","walk":"Okay, I’m coming.","roam":"I’ll take a little stroll.","stay":"Right here? Okay, I’ll stay put.","movie":"I vote for a comedy. What’s the last one that really made you laugh?","movie2":"Alright, movie night. Are we going for funny or scary?","funny":"You know what makes me laugh? When somebody tries so hard to keep a straight face, and just loses it.","scary":"Okay, but if I jump, you’re not allowed to laugh.","laugh":"Okay, now you’ve got me smiling.","dog":"Aw, tell me about your dog. What’s their name?","cat":"I’m guessing the cat runs the house. Am I right?","rough":"Oof. That sounds like a long day. Want to talk about it, or just hang out?","tired":"Let’s take it easy for a bit. You want some company?","lonely":"I’m here with you right now. We can talk, or we can just sit for a while.","good":"Oh, good. What was the best part?","win":"Wait, that’s exciting! Tell me how it happened.","work":"How was work? Did you get a chance to catch your breath today?","music":"If you had the whole place to yourself, what song would you put on?","food":"Okay, now I’m curious. What’s on the menu?","yes":"Alright, I’m listening.","no":"That’s okay. We can change the subject.","thanks":"Of course. I’m glad you told me.","bye":"See you later. Take it easy, okay?","sorry":"Hey, you’re okay. We can start over.","night":"Sleep well. I hope tomorrow’s a good one.","voice":"I’m trying out a new voice. Does this sound a little more like me?","hear":"I got that. Go ahead.","compliment":"Aw, that’s sweet of you to say.","q1":"Wait, what happened next?","q2":"Tell me a little more about that.","q3":"And how do you feel about it?","q4":"I might’ve missed part of that. What do you mean?","q5":"Hmm. What do you think?","q6":"I’m still figuring out what to say to that one.","joke":"I tried to tell a joke about a sofa. It didn’t land, but at least it had a soft place to fall.","bored":"Want to play a quick game? Beach house or mountain cabin?","beach":"Beach house for me, too. I’d sit out there and listen to the waves all night.","cabin":"A cabin, a fireplace, and no alarm in the morning. I could get used to that."}
+          clips={}
+          for key,text in lines.items():
+              spoken=text.replace('Mira','Meera').replace('’',"'")
+              samples,hz=engine.create(spoken,voice=style,speed=1.01,lang='en-us')
+              peak=np.max(np.abs(samples))
+              assert .01<peak and hz==24000 and .4<len(samples)/hz<16, key
+              pcm=(samples*27000/peak).astype('<i2')
+              enc=lameenc.Encoder()
+              enc.set_bit_rate(64)
+              enc.set_in_sample_rate(hz)
+              enc.set_channels(1)
+              enc.set_quality(2)
+              data=bytes(enc.encode(pcm.tobytes())+enc.flush())
+              print(key,len(data),round(len(samples)/hz,2))
+              clips[key]=[text,base64.b64encode(data).decode('ascii')]
+          with open('mira-voice.json','w') as f: json.dump(clips,f,separators=(',',':'))
+          RENDER
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mira-voice-pack
+          path: mira-voice.json
+          retention-days: 3
