@@ -834,12 +834,29 @@ for (const prefix of ['', 'www/']) {
     });
     await page.addInitScript(()=>{
       window.starts=0;
+      window.audioTime=5;
+      // Each decoded clip is quiet then loud, or loud then quiet, by turns,
+      // so a mouth that follows the wrong clip is caught.
+      let decoded=0;
       Object.defineProperty(window,'AudioContext',{configurable:true,value:class {
         state='running';
-        decodeAudioData(buf){window.audioSize=buf.byteLength;return Promise.resolve({});}
+        get currentTime(){return window.audioTime;}
+        decodeAudioData(buf){
+          window.audioSize=buf.byteLength;
+          const rate=6000, loudFirst=decoded++%2===0;
+          const samples=Float32Array.from({length:rate},(_,i)=>(i<rate/2)===loudFirst?.5*Math.sin(i):0);
+          return Promise.resolve({sampleRate:rate,getChannelData:()=>samples});
+        }
         createBufferSource(){return {connect(){},disconnect(){},start(){window.starts++},stop(){}};}
       }});
     });
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      `function createMira(canvas){return (time,sit,walk,yaw,speaking)=>{window.mouth=speaking;};}`}));
+    const mouthAt=async seconds=>{
+      await page.evaluate(seconds=>{window.audioTime=5+seconds;window.mouth=null;},seconds);
+      await page.waitForFunction(()=>window.mouth!==null);
+      return page.evaluate(()=>window.mouth);
+    };
     try{
       await page.goto('/'+prefix+'mira.html',{waitUntil:'domcontentloaded'});
       await expect.poll(()=>requested).toBe(1);
@@ -847,6 +864,9 @@ for (const prefix of ['', 'www/']) {
       await page.locator('#bubble').click();
       await expect.poll(()=>page.evaluate(()=>window.starts)).toBe(1);
       expect(await page.evaluate(()=>window.audioSize)).toBeGreaterThan(1000);
+      expect(await mouthAt(.25)).toBeGreaterThan(.9);
+      expect(await mouthAt(.75)).toBe(0);
+      await page.evaluate(()=>{window.audioTime=5;});
       await page.locator('#message').fill('sit down');
       await page.locator('#send').click();
       await expect(page.locator('#sit')).toHaveText('Stand');
@@ -855,6 +875,12 @@ for (const prefix of ['', 'www/']) {
     }finally{release();}
     await expect.poll(()=>page.evaluate(()=>!!window.miraLines)).toBe(true);
     expect(await page.evaluate(()=>window.starts)).toBe(1);
+    // A reply from the pack that has just arrived drives the mouth with its own audio.
+    await page.locator('#message').fill('tell me a joke');
+    await page.locator('#send').click();
+    await expect.poll(()=>page.evaluate(()=>window.starts)).toBe(2);
+    expect(await mouthAt(.25)).toBe(0);
+    expect(await mouthAt(.75)).toBeGreaterThan(.9);
     expect(await page.evaluate(()=>Object.entries(window.miraLines).every(([key,line])=>
       window.miraStart[key][0]===line[0] && (key!=='intro'||window.miraStart[key][1]===line[1])))).toBe(true);
     await page.locator('#options').click();
