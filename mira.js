@@ -11,6 +11,21 @@
   let recognition, opted=false, speaking=false;
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 
+  const prefsKey='earnly.mira.preferences.v1';
+  try{
+    const prefs=JSON.parse(localStorage.getItem(prefsKey)||'{}');
+    if(['Calm','Playful','Curious'].includes(prefs.tone))$('tone').value=prefs.tone;
+    if(Number.isInteger(prefs.size)&&prefs.size>=55&&prefs.size<=125)$('size').value=prefs.size;
+    if(typeof prefs.sound==='boolean')$('sound').checked=prefs.sound;
+  }catch{} // Storage can be unavailable in private browsing.
+  function savePreferences(){
+    try{
+      localStorage.setItem(prefsKey,JSON.stringify({
+        tone:$('tone').value,size:Number($('size').value),sound:$('sound').checked
+      }));
+    }catch{}
+  }
+  for(const id of ['tone','size','sound'])$(id).addEventListener('change',savePreferences);
   function init(){
     try {
       render=createMira(canvas,face);
@@ -314,10 +329,28 @@
     }
   };
 
-  // Only bundled synthetic audio. One public pack for all lines, no request
-  // revealing which response was chosen and no device speech synthesis.
-  let context,source,generation=0,lastKey='intro';
-  const lines=window.miraLines||{};
+  // The starter includes all captions and the first spoken greeting. The
+  // remaining audio has one shared URL, independent of the chosen reply.
+  let context,source,generation=0,lastKey='intro',loading;
+  function loadVoices(){
+    if(window.miraLines)return Promise.resolve(window.miraLines);
+    if(loading)return loading;
+    loading=new Promise(resolve=>{
+      const script=document.createElement('script');
+      script.src='mira-voice.js';script.async=true;script.fetchPriority='low';
+      script.onload=script.onerror=()=>{
+        loading=null;
+        script.remove();
+        resolve(window.miraLines);
+      };
+      document.head.append(script);
+    });
+    return loading;
+  }
+  // Do not block controls or the first animation frame on the full pack.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!document.hidden&&$('sound').checked)loadVoices();
+  }));
   function unlock(){
     if(!$('sound').checked)return;
     try{
@@ -335,7 +368,7 @@
   }
   async function reply(key){
     cancelListen();quiet();
-    const line=lines[key];
+    const line=window.miraLines?.[key]||window.miraStart?.[key];
     if(!line){status('Voice pack unavailable · Reload the page');return;}
     lastKey=key;
     $('reply').textContent=line[0];
@@ -343,7 +376,10 @@
     unlock();
     const turn=generation;
     try{
-      const data=Uint8Array.from(atob(line[1]),c=>c.charCodeAt(0));
+      const clip=line[1]||(await loadVoices())?.[key]?.[1];
+      if(turn!==generation||document.hidden)return;
+      if(!clip){status('Audio unavailable · Tap the bubble to try again');return;}
+      const data=Uint8Array.from(atob(clip),c=>c.charCodeAt(0));
       const audio=await context.decodeAudioData(data.buffer);
       if(turn!==generation||document.hidden)return;
       if(context.state!=='running')throw Error();
@@ -355,7 +391,7 @@
       if(turn===generation)status('Tap the speech bubble to play Mira’s voice.');
     }
   }
-  $('bubble').onclick=()=>{$('sound').checked=true;reply(lastKey);};
+  $('bubble').onclick=()=>{$('sound').checked=true;savePreferences();reply(lastKey);};
   function stop(){
     closeCamera(); cancelListen(); quiet(); roam(false);
     tx=x;ty=y;paused=true;
@@ -431,7 +467,7 @@
   $('listen').onclick=()=>{opted=true;$('notice').close();listen();};
   $('cancel').onclick=()=>$('notice').close();
   $('options').onclick=()=>{cancelListen();$('settings').showModal();};
-  $('sample').onclick=()=>{$('sound').checked=true;reply('sample');};
+  $('sample').onclick=()=>{$('sound').checked=true;savePreferences();reply('sample');};
   $('sound').onchange=quiet;
   $('done').onclick=()=>$('settings').close();
 })();

@@ -8,10 +8,14 @@
   <title>Mira · Earnly Realms</title>
   <link rel="stylesheet" href="public-info.css">
   <link rel="stylesheet" href="mira.css?v=2">
-  <link rel="icon" href="earnly-icon.svg">
+  <meta name="apple-mobile-web-app-title" content="Mira">
+  <link rel="manifest" href="mira.webmanifest">
+  <link rel="apple-touch-icon" href="mira-icon.png">
+  <link rel="icon" href="mira-icon.png">
+  <link rel="preload" href="mira-face.webp" as="image" fetchpriority="high">
   <script defer src="mira-model.js?v=2"></script>
-  <script defer src="mira-voice.js"></script>
-  <script defer src="mira.js?v=6"></script>
+  <script defer src="mira-start.js"></script>
+  <script defer src="mira.js?v=7"></script>
 </head>
 <body>
 <main>
@@ -53,11 +57,13 @@
   <label>Personality<select id="tone"><option>Calm</option><option>Playful</option><option>Curious</option></select></label>
   <label>Size<input type="range" min="55" max="125" value="100" id="size"></label>
   <label>Speak replies<input type="checkbox" id="sound" checked></label>
+  <p>Size, personality and sound are remembered on this device. Camera and microphone start off.</p>
   <p>Mira uses a synthetic voice made in advance for these lines. Tap her words to replay them.</p>
   <button id="sample">Hear a sample</button>
   <p>Web preview uses short, scripted replies and voice commands. Try “walk over here,” “sit down,” or “how are you?”</p>
   <p>Camera shows a live background only. Tap the floor to walk or pick Sit and tap a cushion. Pin tracks one visible detail on your device. Unpin before choosing a new spot. Roam moves across the screen without checking obstacles.</p>
   <p>The page never saves or uploads camera images. Your browser may process speech online. Stop turns off the camera, voice and movement.</p>
+  <p>On iPhone, open this page in Safari and choose Share → Add to Home Screen to launch Mira directly.</p>
   <button id="done">Done</button>
 </dialog>
 <dialog id="pinNotice">
