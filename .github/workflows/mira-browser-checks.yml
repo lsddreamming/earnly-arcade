@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 73309f38f649812f790d1c23f22533f396fd41a3
+          ref: cd027d1020e77435e33eff672be5357ef7128ea0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -33,6 +33,7 @@ jobs:
                 const p=await b.newPage({viewport:{width:390,height:844}});
                 await p.goto('http://127.0.0.1:4173/mira.html');
                 await p.click('#bubble');
+                await p.waitForFunction(()=>!!window.miraLines);
                 const result=await p.evaluate(async()=>{
                   const audio=new AudioContext();
                   let total=0;
