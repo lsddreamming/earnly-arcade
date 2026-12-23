@@ -961,3 +961,41 @@ for (const prefix of ['', 'www/']) {
     await expect(page.locator('a[href="apps.html"]')).toBeVisible();
   });
 }
+
+for (const prefix of ['', 'www/']) {
+  test('Mira stays put and answers when tapped '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      `window.drawn={};function createMira(canvas){return (time,sit,walk)=>{
+        drawn={sit,walk,x:parseFloat(canvas.style.left),y:parseFloat(canvas.style.top),h:canvas.offsetHeight};};}`}));
+    await page.goto('/'+prefix+'mira.html');
+    await page.locator('#sound').evaluate(el=>{el.checked=false;});
+    const drawn=()=>page.evaluate(()=>window.drawn);
+    await expect.poll(async()=>(await drawn()).h).toBeGreaterThan(0);
+    // Taps a point given in rig units up from her feet and across from her middle.
+    const tap=async(up,across=0)=>{
+      const her=await drawn(), stage=await page.locator('#stage').boundingBox();
+      const unit=her.h/1900;
+      await page.locator('#stage').click({position:{
+        x:her.x/100*stage.width+across*unit, y:her.y/100*stage.height-up*unit}});
+    };
+    const reply=page.locator('#reply');
+    const start=await drawn(), intro=await reply.textContent();
+    await tap(1400,150); // Beside her nose, off centre.
+    await expect(reply).not.toHaveText(intro);
+    await page.waitForTimeout(300);
+    expect(await drawn()).toEqual(start);
+    // Seated, her face is lower and a tap on it does not stand her up.
+    await page.locator('#sit').click();
+    await expect.poll(async()=>(await drawn()).sit).toBe(1);
+    const seated=await drawn(), greeting=await reply.textContent();
+    await tap(1100);
+    await expect(reply).not.toHaveText(greeting);
+    await page.waitForTimeout(300);
+    expect(await drawn()).toEqual(seated);
+    await expect(page.locator('#sit')).toHaveText('Stand');
+    // A tap on the floor beside her still walks her there.
+    await page.locator('#stage').click({position:{x:80,y:600}});
+    await expect.poll(async()=>(await drawn()).x).toBeLessThan(30);
+  });
+}
