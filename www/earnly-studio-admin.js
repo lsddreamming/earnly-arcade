@@ -25,15 +25,32 @@
   let config;
   let sequence = 0;
   let queueCursor = null;
-  async function call(body) {
-    const {data,error} = await client.functions.invoke('earnly-studio',{body});
+  let session = null;
+  let authEpoch = 0;
+  let renderedEpoch = null;
+  const sameSession = epoch => session !== null && epoch === authEpoch;
+  function clearPanel() {
+    renderedEpoch=null;config=null;queueCursor=null;
+    byId('panel').hidden=true;
+    for (const id of ['queue','publicQueue','metrics','models']) byId(id).replaceChildren();
+    byId('value').value='';
+  }
+  async function call(body,epoch) {
+    if (!sameSession(epoch)) throw Error('Moderator session changed.');
+    // Bind requests to this session, not whichever session the shared SDK
+    // might acquire while the network request is being prepared.
+    const {data,error} = await client.functions.invoke('earnly-studio',{
+      body,headers:{Authorization:'Bearer '+session.token}
+    });
+    if (!sameSession(epoch)) throw Error('Moderator session changed.');
     if (error || !data || data.error) throw Error('Studio could not complete this request. Check your account or refresh.');
     return data;
   }
   function btn(label,body) {
     const button=el('button',label);
     button.type='button';
-    button.onclick=async () => {button.disabled=true; try {await mutate(body);} finally {button.disabled=false;}};
+    const epoch=authEpoch;
+    button.onclick=async () => {button.disabled=true; try {await mutate(body,epoch);} finally {button.disabled=false;}};
     return button;
   }
   function media(url,video,alt) {
@@ -96,13 +113,14 @@
     const value=Math.round(byId('value').valueAsNumber*(setting.dollars?1000000:1));
     if (!Number.isSafeInteger(value) || value<0 || !byId('limits').reportValidity()) return;
     const submit=byId('limits').querySelector('button');submit.disabled=true;
-    try {await mutate({action:'limits',setting:field,value});} finally {submit.disabled=false;}
+    try {await mutate({action:'limits',setting:field,value},authEpoch);} finally {submit.disabled=false;}
   };
-  async function refresh(cursor=null) {
+  async function refresh(cursor=null,epoch=authEpoch) {
+    if (!sameSession(epoch)) return;
     const current=++sequence;
     try {
-      const result=await call(cursor?{action:'admin',queue_cursor:cursor}:{action:'admin'});
-      if (current!==sequence) return;
+      const result=await call(cursor?{action:'admin',queue_cursor:cursor}:{action:'admin'},epoch);
+      if (current!==sequence||!sameSession(epoch)) return;
       queueCursor=cursor;
       config=result.config;
       const {totals,jobs}=result;
@@ -114,10 +132,10 @@
         const enabled=el('input');enabled.type='checkbox';enabled.checked=model.enabled;
         const active=el('label','Available ');active.append(enabled);
         const save=el('button','Save');form.append(label,active,save);
-        form.onsubmit=async event=>{event.preventDefault();save.disabled=true;try{await mutate({action:'model',kind:model.kind,credits:count.valueAsNumber,enabled:enabled.checked});}finally{save.disabled=false;}};
+        form.onsubmit=async event=>{event.preventDefault();save.disabled=true;try{await mutate({action:'model',kind:model.kind,credits:count.valueAsNumber,enabled:enabled.checked},epoch);}finally{save.disabled=false;}};
         models.append(form);
       }
-      byId('panel').hidden=false;
+      renderedEpoch=epoch;byId('panel').hidden=false;
       byId('message').textContent=config.enabled?'Pilot enabled':'Paid generation paused';
       const metrics=byId('metrics');metrics.replaceChildren();
       for (const [label,value] of Object.entries({
@@ -158,29 +176,46 @@
         const pages=el('div');pages.className='actions';
         if (cursor) {
           const first=el('button','Back to oldest jobs');first.type='button';
-          first.onclick=()=>{first.disabled=true;return refresh();};pages.append(first);
+          first.onclick=()=>{first.disabled=true;return refresh(null,epoch);};pages.append(first);
         }
         if (result.next_cursor) {
           const next=el('button','Next 30 jobs');next.type='button';
-          next.onclick=()=>{next.disabled=true;return refresh(result.next_cursor);};pages.append(next);
+          next.onclick=()=>{next.disabled=true;return refresh(result.next_cursor,epoch);};pages.append(next);
         }
         queue.append(pages);
       }
       byId('publicQueue').textContent='Loading community review…';
       try {
-        const community=await call({action:'community_queue'});
-        if (current===sequence) renderCommunity(community);
-      } catch { if (current===sequence) byId('publicQueue').textContent='Community review is unavailable.'; }
+        const community=await call({action:'community_queue'},epoch);
+        if (current===sequence&&sameSession(epoch)) renderCommunity(community);
+      } catch { if (current===sequence&&sameSession(epoch)) byId('publicQueue').textContent='Community review is unavailable.'; }
     } catch (error) {
-      if (current!==sequence) return;
-      byId('panel').hidden=true;byId('message').textContent=error.message;
+      if (current!==sequence||!sameSession(epoch)) return;
+      clearPanel();byId('message').textContent=error.message;
     }
   }
-  async function mutate(body) {
-    try {await call(body);await refresh(queueCursor);}
-    catch (error) {byId('message').textContent=error.message;}
+  async function mutate(body,epoch) {
+    if (!sameSession(epoch)||renderedEpoch!==epoch) return;
+    try {
+      await call(body,epoch);
+      if (sameSession(epoch)) await refresh(queueCursor,epoch);
+    } catch (error) {
+      if (sameSession(epoch)) byId('message').textContent=error.message;
+    }
   }
-  byId('pause').onclick=()=>mutate({action:'pause'});
+  byId('pause').onclick=()=>mutate({action:'pause'},authEpoch);
   byId('refresh').onclick=()=>refresh();
-  refresh();
+  // Stay synchronous inside the SDK auth callback. On a changed session,
+  // erase sensitive content immediately; defer new requests outside it.
+  client.auth.onAuthStateChange((event,next) => {
+    const id=next?.user?.id,token=next?.access_token;
+    const valid=event!=='SIGNED_OUT'&&typeof id==='string'&&id&&typeof token==='string'&&token;
+    if (valid&&session?.id===id&&session.token===token) return;
+    const epoch=++authEpoch;
+    ++sequence;
+    session=valid?{id,token}:null;
+    clearPanel();
+    byId('message').textContent=session?'Checking admin access…':'Sign in with a moderator account.';
+    if (session) setTimeout(()=>{if(sameSession(epoch)) void refresh(null,epoch);},0);
+  });
 })();
