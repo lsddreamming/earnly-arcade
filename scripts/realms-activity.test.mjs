@@ -124,3 +124,53 @@ print("Mira portrait passed")
 `;
   assert.match(execFileSync('xcrun',['swift','-'],{input:suite,encoding:'utf8'}),/Mira portrait passed/);
 });
+
+test('resting anchor ownership follows placement, walking, cancellation and reset',()=>{
+  const section=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)+a.length));
+  assert.match(section('func holdPosition()', 'func configurePlacement()'),/clearAnchor\(\)[\s\S]*?ARAnchor\(name: "Mira", transform: avatar\.simdWorldTransform\)[\s\S]*?session\.add/);
+  assert.match(section('func place(_', 'func cancelMovement()'),/floorY = ground[\s\S]*?holdPosition\(\)/);
+  assert.match(section('func travel(to', 'private let voicePicker'),/clearAnchor\(\)[\s\S]*?avatar\.runAction[\s\S]*?movementID == moveID[\s\S]*?self\.holdPosition\(\)/);
+  assert.match(section('func cancelMovement()', 'func project('),/avatar\.removeAllActions\(\)[\s\S]*?holdPosition\(\)/);
+  for(const fn of ['func resetRoom()', 'func exitPreview()']){
+    assert.match(section(fn,'\n    }'),/clearAnchor\(\)[\s\S]*?survey = MiraSurvey\(\)/);
+  }
+  const presence=section('func updatePresence()', 'var sofa: Mark?');
+  assert.match(presence,/case \.normal[\s\S]*?avatar\.isHidden = true[\s\S]*?identifier == anchor\.identifier/);
+  assert.doesNotMatch(presence,/avatar\.(position|simdPosition) = .*camera/);
+  assert.match(source,/if !inputMode\.observes[\s\S]*?else if survey\.labels\.isEmpty/);
+});
+
+test('gaze remains bounded and room labels require repeated observations of the same object',
+  {skip:process.platform !== 'darwin' && 'Requires Mac Swift toolchain'},()=>{
+  const suite = 'import Foundation\n' + helper[1] + `
+func gaze(_ x: Float, _ y: Float, _ z: Float, walking: Bool = false) -> SIMD3<Float> {
+    MiraAttention.target(x:x,y:y,z:z,engaged:true,walking:walking,speaking:false,time:0)
+}
+precondition(gaze(0,0,2) == .zero)
+precondition(gaze(1,0,2).y > 0 && gaze(-1,0,2).y < 0)
+precondition(gaze(0,1,2).x < 0 && gaze(0,-1,2).x > 0)
+precondition(gaze(1,0,-2) == .zero && gaze(1,0,1,walking:true) == .zero)
+precondition(gaze(0,0,0) == .zero && gaze(.nan,0,1) == .zero)
+let side = gaze(2,5,1)
+precondition(abs(side.y) <= 0.95 && abs(side.x) <= 0.36)
+let eased = MiraAttention.ease(.zero,toward:side,dt:1)
+precondition(eased.y > 0 && eased.y < side.y)
+private var survey = MiraSurvey()
+let seat = UUID(), other = UUID(), tv = UUID()
+survey.sample([seat:"chair"],at:0)
+survey.sample([seat:"chair"],at:0.1)
+precondition(survey.labels.isEmpty)
+survey.sample([other:"chair",tv:"TV"],at:0.5)
+precondition(survey.labels.isEmpty)
+survey.sample([other:"sofa",tv:"TV"],at:0.9)
+precondition(survey.description == "TV" && !survey.confirmed.contains(other))
+survey.sample([other:"sofa"],at:1.2)
+precondition(survey.labels == ["TV","sofa"] && survey.confirmed.contains(other))
+survey.sample([other:"sofa"],at:5)
+precondition(survey.confirmed.isEmpty)
+survey = MiraSurvey()
+precondition(survey.description.isEmpty)
+print("Mira presence checks passed")
+`;
+  assert.match(execFileSync('xcrun',['swift','-'],{input:suite,encoding:'utf8'}),/Mira presence checks passed/);
+});
