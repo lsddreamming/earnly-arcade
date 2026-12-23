@@ -77,6 +77,7 @@
         const corr=dot/Math.sqrt(energy*variance);
         if(corr>.68)candidates.push([i,j,corr]);
         if(corr>best){best=corr;bx=i;by=j;bz=grid.scale;}
+        return corr;
       }
       // Reacquire only a strong, unique match when the original point reappears.
       const range=lost?Math.max(w,h):17;
@@ -85,13 +86,28 @@
         for(let i=Math.max(8,px-range);i<=Math.min(w-9,px+range);i++)
           score(i,j,current);
       const cx=bx,cy=by;
+      let held=-1,hx=0,hy=0;
       if(best>0)for(const grid of grids)
-        for(let j=cy-2;j<=cy+2;j++)for(let i=cx-2;i<=cx+2;i++)score(i,j,grid);
+        for(let j=cy-2;j<=cy+2;j++)for(let i=cx-2;i<=cx+2;i++){
+          const corr=score(i,j,grid);
+          if(grid.scale===zoom&&corr>held){held=corr;hx=i;hy=j;}
+        }
       if(best<(lost?.89:.78)||candidates.some(([i,j,v])=>v>best-.065&&Math.hypot(i-bx,j-by)>4)){
         lost=true;return null;
       }
+      // Keep the current size unless another is clearly better, so noise
+      // cannot make her grow and shrink while the view is still.
+      if(held>best-.01){best=held;bx=hx;by=hy;bz=zoom;}
       lost=false;px=bx;py=by;zoom=bz;
-      return {x:bx+x-sx,y:by+y-sy,scale:zoom};
+      // Fit the peak between pixels: one sensor pixel is several on screen.
+      const grid=grids.find(g=>g.scale===zoom);
+      const between=(a,b)=>{
+        const curve=a-2*best+b;
+        return curve<0?bound((a-b)/(2*curve),-.5,.5):0;
+      };
+      const fx=between(score(bx-1,by,grid),score(bx+1,by,grid))||0;
+      const fy=between(score(bx,by-1,grid),score(bx,by+1,grid))||0;
+      return {x:bx+fx+x-sx,y:by+fy+y-sy,scale:zoom};
     };
   }
   let pin=null,armed=false,locked=false,depth=1,scanAt=0,lostAt=0;

@@ -627,6 +627,34 @@ for (const prefix of ['', 'www/']) {
 // Run the browser preview checks in the standard mobile and desktop smoke matrix.
 require('./earnly-sleep-web.cases.js');
 
+// Exercises the pin tracker alone on a generated pattern, with no camera or page.
+test('Mira camera pin holds its size and follows movement between pixels',async ()=>{
+  const source=require('fs').readFileSync(require('path').join(__dirname,'../mira.js'),'utf8');
+  const body=source.slice(source.indexOf('function createMiraPin'),source.indexOf('let pin=null'));
+  const createPin=Function('bound',body+';return createMiraPin')((x,a,b)=>Math.max(a,Math.min(x,b)));
+  let seed=1;
+  const random=()=>(seed=seed*16807%2147483647)/2147483647;
+  const cells=Array.from({length:64*64},()=>40+170*random());
+  const texture=(x,y)=>{
+    x=x/9+20;y=y/9+20;
+    const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
+    const at=(u,v)=>cells[v*64+u];
+    return (at(i,j)*(1-a)+at(i+1,j)*a)*(1-b)+(at(i,j+1)*(1-a)+at(i+1,j+1)*a)*b;
+  };
+  const view=(dx,zoom=1,noise=14)=>Uint8Array.from({length:102*220},(_,k)=>Math.max(0,Math.min(255,
+    texture((k%102-50-dx)/zoom+50,(Math.floor(k/102)-150)/zoom+150)+(random()-.5)*noise)));
+  const track=createPin(view(0),102,220,50,150);
+  // A still view that sits between two sizes must not make her pulse.
+  const sizes=new Set();
+  for(let k=0;k<40;k++)sizes.add(track(view(0,1.05)).scale);
+  expect(sizes.size).toBe(1);
+  // A real change of distance must still resize her.
+  expect(track(view(0,1.2)).scale).toBe(1.2);
+  expect(track(view(0,1)).scale).toBe(1);
+  // Slow movement is followed between whole sensor pixels.
+  for(let k=1;k<=12;k++)expect(Math.abs(track(view(k*.25,1,0)).x-50-k*.25)).toBeLessThan(.2);
+});
+
 for (const prefix of ['', 'www/']) {
   test('Mira local voice and camera pin '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
