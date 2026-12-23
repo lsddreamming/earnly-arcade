@@ -197,7 +197,7 @@ jobs:
           files += [prefix + name for prefix in ['', 'www/'] for name in ['spuddy-evolution.html', 'spuddy-evolution.css', 'spuddy-evolution-engine.js', 'spuddy-evolution-3d.js', 'spuddy-evolution.js']]
           files += [prefix + name for prefix in ['', 'www/'] for name in
                     ['index.html', 'home-compact.css', 'home-header.js', 'home-featured.js', 'home-continue.js', 'home-play-history.js']]
-          files += [prefix + name for prefix in ['', 'www/'] for name in ['apps.html', 'apps-hub.css', 'app-icon-poop-clock.webp', 'mira.html', 'mira.css', 'mira.js', 'mira-model.js', 'mira-voice.js', 'mira-face.webp', 'mira-room.webp', 'mira-motion.webp']]
+          files += [prefix + name for prefix in ['', 'www/'] for name in ['apps.html', 'apps-hub.css', 'app-icon-poop-clock.webp', 'mira.html', 'mira.css', 'mira.js', 'mira-model.js', 'mira-start.js', 'mira.webmanifest', 'mira-icon.png', 'mira-voice.js', 'mira-face.webp', 'mira-room.webp', 'mira-motion.webp']]
           files += ['studio-owner-preview/' + name for name in ['index.html', 'preview.css', 'preview.js', 'auth.mjs']]
           retired = [prefix + name for prefix in ['', 'www/'] for name in
                      ['earnly-studio.html', 'earnly-studio-admin.html', 'earnly-studio.js',

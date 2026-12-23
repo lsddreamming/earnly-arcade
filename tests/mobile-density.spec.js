@@ -656,6 +656,57 @@ test('Mira camera pin holds its size and follows movement between pixels',async 
 });
 
 for (const prefix of ['', 'www/']) {
+  test('Mira starts with the full voice download blocked '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    let release;
+    const wait=new Promise(resolve=>{release=resolve;});
+    let requested=0;
+    await page.route('**/mira-voice.js',async route=>{
+      requested++;
+      await wait;
+      await route.continue();
+    });
+    await page.addInitScript(()=>{
+      window.starts=0;
+      Object.defineProperty(window,'AudioContext',{configurable:true,value:class {
+        state='running';
+        decodeAudioData(buf){window.audioSize=buf.byteLength;return Promise.resolve({});}
+        createBufferSource(){return {connect(){},disconnect(){},start(){window.starts++},stop(){}};}
+      }});
+    });
+    try{
+      await page.goto('/'+prefix+'mira.html',{waitUntil:'domcontentloaded'});
+      await expect.poll(()=>requested).toBe(1);
+      await expect(page.locator('#stage')).toHaveAttribute('data-view',/^(3d|frames)$/);
+      await page.locator('#bubble').click();
+      await expect.poll(()=>page.evaluate(()=>window.starts)).toBe(1);
+      expect(await page.evaluate(()=>window.audioSize)).toBeGreaterThan(1000);
+      await page.locator('#message').fill('sit down');
+      await page.locator('#send').click();
+      await expect(page.locator('#sit')).toHaveText('Stand');
+      await expect(page.locator('#reply')).toContainText('comfy');
+      await page.locator('#stop').click();
+    }finally{release();}
+    await expect.poll(()=>page.evaluate(()=>!!window.miraLines)).toBe(true);
+    expect(await page.evaluate(()=>window.starts)).toBe(1);
+    expect(await page.evaluate(()=>Object.entries(window.miraLines).every(([key,line])=>
+      window.miraStart[key][0]===line[0] && (key!=='intro'||window.miraStart[key][1]===line[1])))).toBe(true);
+    await page.locator('#options').click();
+    await page.locator('#tone').selectOption({label:'Curious'});
+    await page.locator('#size').press('ArrowLeft');
+    await page.locator('#sound').uncheck();
+    await page.locator('#done').click();
+    await page.reload();
+    await expect(page.locator('#tone')).toHaveValue('Curious');
+    await expect(page.locator('#size')).toHaveValue('99');
+    await expect(page.locator('#sound')).not.toBeChecked();
+    for(const control of ['camera','talk','roam','pin'])
+      await expect(page.locator('#'+control)).toHaveAttribute('aria-pressed','false');
+    const manifest=await page.evaluate(async()=>await (await fetch(document.querySelector('link[rel=manifest]').href)).json());
+    expect(manifest.start_url).toBe('./mira.html');
+    expect(manifest.short_name).toBe('Mira');
+    expect(requested).toBe(1);
+  });
   test('Mira local voice and camera pin '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
     await page.addInitScript(()=>{
