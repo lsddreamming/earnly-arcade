@@ -11,6 +11,21 @@
   let recognition, opted=false, speaking=false;
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 
+  const prefsKey='earnly.mira.preferences.v1';
+  try{
+    const prefs=JSON.parse(localStorage.getItem(prefsKey)||'{}');
+    if(['Calm','Playful','Curious'].includes(prefs.tone))$('tone').value=prefs.tone;
+    if(Number.isInteger(prefs.size)&&prefs.size>=55&&prefs.size<=125)$('size').value=prefs.size;
+    if(typeof prefs.sound==='boolean')$('sound').checked=prefs.sound;
+  }catch{} // Storage can be unavailable in private browsing.
+  function savePreferences(){
+    try{
+      localStorage.setItem(prefsKey,JSON.stringify({
+        tone:$('tone').value,size:Number($('size').value),sound:$('sound').checked
+      }));
+    }catch{}
+  }
+  for(const id of ['tone','size','sound'])$(id).addEventListener('change',savePreferences);
   function init(){
     try {
       render=createMira(canvas,face);
@@ -156,7 +171,9 @@
       if(track&&!track(data))track=null;
     }catch{track=null;}
     if(!track){sensor.width=0;status('Try a distinct edge or pattern away from the border.');return;}
-    pin={track,ratio,seat:sitting,x:nx,y:ny};
+    // She keeps the facing she had when pinned. Panning moves her across the
+    // screen, and turning her with it would swing her feet off the spot.
+    pin={track,ratio,seat:sitting,x:nx,y:ny,face:nx};
     x=tx=nx;y=ty=ny+(sitting?.245*scale(1):0);
     paused=false;armed=false;locked=true;
     pinState('Unpin');status('Pinned · Unpin to move');
@@ -258,7 +275,7 @@
     bend+=bound(target-bend,-dt*1.55,dt*1.55);
     const walking=moving&&bend<.01;
     const amount=walking?Math.min(1,d*12):0;
-    const yaw=amount*Math.sign(tx-x)*1.16+(x-.5)*-.68+.29*bend;
+    const yaw=amount*Math.sign(tx-x)*1.16+((pin?pin.face:x)-.5)*-.68+.29*bend;
     if(!paused)turn+=bound(yaw-turn,-dt*3.5,dt*3.5);
     const h=scale();
     if(walking){
@@ -275,7 +292,7 @@
     canvas.style.height=h*100+'%';
     canvas.style.left=$('shadow').style.left=x*100+'%';
     canvas.style.top=$('shadow').style.top=y*100+'%';
-    render(paused?0:t,bend,amount,turn,speaking,stride);
+    render(paused?0:t,bend,amount,turn,voice(),stride);
   }
   requestAnimationFrame(frame);
 
@@ -312,10 +329,47 @@
     }
   };
 
-  // Only bundled synthetic audio. One public pack for all lines, no request
-  // revealing which response was chosen and no device speech synthesis.
-  let context,source,generation=0,lastKey='intro';
-  const lines=window.miraLines||{};
+  // The starter includes all captions and the first spoken greeting. The
+  // remaining audio has one shared URL, independent of the chosen reply.
+  let context,source,generation=0,lastKey='intro',loading,envelope=null,startedAt=0;
+  function loadVoices(){
+    if(window.miraLines)return Promise.resolve(window.miraLines);
+    if(loading)return loading;
+    loading=new Promise(resolve=>{
+      const script=document.createElement('script');
+      script.src='mira-voice.js';script.async=true;script.fetchPriority='low';
+      script.onload=script.onerror=()=>{
+        loading=null;
+        script.remove();
+        resolve(window.miraLines);
+      };
+      document.head.append(script);
+    });
+    return loading;
+  }
+  // Do not block controls or the first animation frame on the full pack.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!document.hidden&&$('sound').checked)loadVoices();
+  }));
+  // Loudness of a clip in 60ths of a second, relative to its own loud parts,
+  // so her mouth opens with the words and shuts in the pauses.
+  function createMiraEnvelope(samples,rate){
+    const size=Math.round(rate/60), out=new Float32Array(Math.ceil(samples.length/size));
+    for(let i=0;i<out.length;i++){
+      const from=i*size, to=Math.min(samples.length,from+size);
+      let sum=0;
+      for(let k=from;k<to;k++)sum+=samples[k]*samples[k];
+      out[i]=Math.sqrt(sum/(to-from));
+    }
+    const loud=out.slice().sort()[Math.floor(out.length*.95)];
+    if(!(loud>.001))return null;
+    return out.map(v=>bound((v/loud-.08)/.92,0,1));
+  }
+  // What the model's mouth follows: loudness now, or just true when unknown.
+  function voice(){
+    if(!speaking||!envelope)return speaking;
+    return envelope[Math.floor((context.currentTime-startedAt)*60)]||0;
+  }
   function unlock(){
     if(!$('sound').checked)return;
     try{
@@ -333,7 +387,7 @@
   }
   async function reply(key){
     cancelListen();quiet();
-    const line=lines[key];
+    const line=window.miraLines?.[key]||window.miraStart?.[key];
     if(!line){status('Voice pack unavailable · Reload the page');return;}
     lastKey=key;
     $('reply').textContent=line[0];
@@ -341,19 +395,23 @@
     unlock();
     const turn=generation;
     try{
-      const data=Uint8Array.from(atob(line[1]),c=>c.charCodeAt(0));
+      const clip=line[1]||(await loadVoices())?.[key]?.[1];
+      if(turn!==generation||document.hidden)return;
+      if(!clip){status('Audio unavailable · Tap the bubble to try again');return;}
+      const data=Uint8Array.from(atob(clip),c=>c.charCodeAt(0));
       const audio=await context.decodeAudioData(data.buffer);
       if(turn!==generation||document.hidden)return;
       if(context.state!=='running')throw Error();
       const next=context.createBufferSource();next.buffer=audio;
       next.connect(context.destination);
       next.onended=()=>{next.disconnect();if(source===next){speaking=false;source=null;}};
-      next.start();source=next;speaking=true;
+      try{envelope=createMiraEnvelope(audio.getChannelData(0),audio.sampleRate);}catch{envelope=null;}
+      next.start();startedAt=context.currentTime;source=next;speaking=true;
     }catch{
       if(turn===generation)status('Tap the speech bubble to play Mira’s voice.');
     }
   }
-  $('bubble').onclick=()=>{$('sound').checked=true;reply(lastKey);};
+  $('bubble').onclick=()=>{$('sound').checked=true;savePreferences();reply(lastKey);};
   function stop(){
     closeCamera(); cancelListen(); quiet(); roam(false);
     tx=x;ty=y;paused=true;
@@ -429,7 +487,7 @@
   $('listen').onclick=()=>{opted=true;$('notice').close();listen();};
   $('cancel').onclick=()=>$('notice').close();
   $('options').onclick=()=>{cancelListen();$('settings').showModal();};
-  $('sample').onclick=()=>{$('sound').checked=true;reply('sample');};
+  $('sample').onclick=()=>{$('sound').checked=true;savePreferences();reply('sample');};
   $('sound').onchange=quiet;
   $('done').onclick=()=>$('settings').close();
 })();
