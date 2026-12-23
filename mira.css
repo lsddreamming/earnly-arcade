@@ -39,3 +39,10 @@ dialog button{width:100%;margin-top:6px}
 @media(max-height:720px){#dock{padding:8px 10px max(6px,env(safe-area-inset-bottom));gap:4px}#bubble{font-size:14px;padding:7px 11px}header{padding:8px 10px}#status{font-size:11px}}
 @media(max-width:355px){header{padding-inline:8px;gap:6px}#camera{padding:0 9px}#dock{padding-inline:9px}#actions button{font-size:13px}}
 @media(orientation:landscape) and (max-height:540px){main{max-width:none}#stage{right:48%}header,#dock{left:52%;padding:5px}header div span,#status{font-size:10px}h1{font-size:18px}#bubble{font-size:13px;max-height:20dvh}#camera span{display:none}}
+
+#stage[data-lost] canvas,#stage[data-lost] #shadow,#stage[data-lost] #portrait{visibility:hidden}
+#bubble{font-weight:400;cursor:pointer}
+#bubble svg{width:17px;height:17px;flex:none;color:#8cddff}
+#actions button{min-width:0;padding-inline:2px;font-size:clamp(12px,3.7vw,14px)}
+#enablePin{background:#a4eeff;color:#05213d}
+@media(max-width:355px),(orientation:landscape) and (max-height:540px){#actions{gap:3px}#actions button{font-size:12px}}

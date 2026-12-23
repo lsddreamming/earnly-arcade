@@ -628,6 +628,71 @@ for (const prefix of ['', 'www/']) {
 require('./earnly-sleep-web.cases.js');
 
 for (const prefix of ['', 'www/']) {
+  test('Mira local voice and camera pin '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(()=>{
+      window.fixture={plays:0,reads:0,dx:0,flat:false,ended:false};
+      const state=window.fixture;
+      Object.defineProperty(window,'AudioContext',{configurable:true,value:class {
+        state='running';
+        decodeAudioData(buf){state.bytes=buf.byteLength;return Promise.resolve({});}
+        createBufferSource(){return {connect(){},disconnect(){},start(){state.plays++},stop(){state.stopped=true}};}
+      }});
+      const track={stop(){state.ended=true}};
+      Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>({
+        getTracks:()=>[track],getVideoTracks:()=>[track]
+      })}});
+      const proto=HTMLVideoElement.prototype;
+      Object.defineProperties(proto,{
+        srcObject:{set(){}},videoWidth:{get:()=>390},videoHeight:{get:()=>844},
+        play:{value:()=>Promise.resolve()}
+      });
+      const ctx=CanvasRenderingContext2D.prototype;
+      const draw=ctx.drawImage,read=ctx.getImageData;
+      ctx.drawImage=function(src,...args){
+        if(src.id==='feed'){this.isFeed=true;return;}
+        return draw.call(this,src,...args);
+      };
+      ctx.getImageData=function(x,y,w,h){
+        if(!this.isFeed)return read.call(this,x,y,w,h);
+        state.reads++;
+        const data=new Uint8ClampedArray(w*h*4);
+        if(!state.flat)for(let i=0;i<w*h;i++){
+          const a=i%w-state.dx,b=Math.floor(i/w);
+          const v=50+((a*381+b*97+a*b*13)%151);
+          data[4*i]=data[4*i+1]=data[4*i+2]=v;
+        }
+        return {data};
+      };
+    });
+    await page.goto('/'+prefix+'mira.html');
+    await expect(page.locator('#stage')).toHaveAttribute('data-view',/^(3d|frames)$/);
+    await page.locator('#bubble').click();
+    await expect.poll(()=>page.evaluate(()=>window.fixture.plays)).toBe(1);
+    expect(await page.evaluate(()=>window.fixture.bytes)).toBeGreaterThan(1000);
+    await page.locator('#camera').click();
+    await expect(page.locator('#camera')).toHaveAttribute('aria-pressed','true');
+    await page.locator('#sit').click();
+    await page.locator('#pin').click();
+    expect(await page.evaluate(()=>window.fixture.reads)).toBe(0);
+    await page.locator('#enablePin').click();
+    await page.locator('#stage').click({position:{x:195,y:410}});
+    await expect(page.locator('#pin')).toHaveText('Unpin');
+    const position=()=>page.locator('canvas').evaluate(el=>parseFloat(el.style.left));
+    await expect.poll(position).toBeCloseTo(50,0);
+    await page.evaluate(()=>{window.fixture.dx=9});
+    await expect.poll(position).toBeGreaterThan(57);
+    await page.locator('#stage').click({position:{x:110,y:390}});
+    await expect(page.locator('#pin')).toHaveText('Unpin');
+    expect(await position()).toBeGreaterThan(57);
+    await page.evaluate(()=>{window.fixture.flat=true});
+    await expect(page.locator('#stage')).toHaveAttribute('data-lost','yes');
+    await page.evaluate(()=>{window.fixture.flat=false});
+    await expect(page.locator('#stage')).not.toHaveAttribute('data-lost','yes');
+    await page.locator('#stop').click();
+    await expect(page.locator('#pin')).toHaveText('Pin');
+    expect(await page.evaluate(()=>window.fixture.ended&&window.fixture.stopped)).toBe(true);
+  });
   test('Public Mira preview with optional camera '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
     await page.addInitScript(()=>{

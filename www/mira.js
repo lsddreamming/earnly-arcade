@@ -8,8 +8,7 @@
   const bound=(x,a,b)=>Math.max(a,Math.min(x,b));
   let render, x=.5, y=.715, tx=x, ty=y, sitting=false, bend=0, turn=0;
   let stream, cameraEpoch=0, starting=false, auto=false, next=0, paused=false;
-  let recognition, opted=false, utterance, speaking=false, nickname='';
-  const synth=window.speechSynthesis;
+  let recognition, opted=false, speaking=false;
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 
   function init(){
@@ -41,6 +40,140 @@
   if(face.complete)init(); else {face.onload=init; face.onerror=init;}
   canvas.onwebglcontextlost=e=>{e.preventDefault();render=null;face.hidden=false;status('3D paused. Reload to resume.');};
   canvas.onwebglcontextrestored=init;
+  // Short-range visual lock for the Safari preview. No world map or depth.
+  // Track the original patch, never a rolling copy that can accumulate drift.
+  function createMiraPin(frame,w,h,x,y){
+    const radius=10, stride=2, side=11, samples=side*side;
+    const inside=(i,j,r)=>i>=r&&j>=r&&i<w-r&&j<h-r;
+    const sx=Math.round(x),sy=Math.round(y);
+    if(!inside(sx,sy,radius))return null;
+    const ref=new Float32Array(samples);
+    let mean=0,n=0,energy=0;
+    for(let j=-radius;j<=radius;j+=stride)for(let i=-radius;i<=radius;i+=stride){
+      const v=frame[(sy+j)*w+sx+i];ref[n++]=v;mean+=v;
+    }
+    for(let i=0;i<n;i++){ref[i]-=mean/n;energy+=ref[i]*ref[i];}
+    if(energy<n*36)return null;
+    const grids=[1,.9,1.1,.8,1.2].map(scale=>{
+      const offsets=[];
+      for(let j=-radius;j<=radius;j+=stride)for(let i=-radius;i<=radius;i+=stride)
+        offsets.push(Math.round(j*scale)*w+Math.round(i*scale));
+      return {scale,offsets,r:Math.round(radius*scale)};
+    });
+    let px=sx,py=sy,zoom=1,lost=false;
+    return function track(data){
+      let best=-1,bx=0,by=0,bz=1;
+      const candidates=[];
+      function score(i,j,grid){
+        if(!inside(i,j,grid.r))return;
+        let sum=0,sq=0,dot=0;
+        const center=j*w+i;
+        for(let k=0;k<n;k++){
+          const v=data[center+grid.offsets[k]];
+          sum+=v;sq+=v*v;dot+=v*ref[k];
+        }
+        const variance=sq-sum*sum/n;
+        if(variance<16*n)return;
+        const corr=dot/Math.sqrt(energy*variance);
+        if(corr>.68)candidates.push([i,j,corr]);
+        if(corr>best){best=corr;bx=i;by=j;bz=grid.scale;}
+      }
+      // Reacquire only a strong, unique match when the original point reappears.
+      const range=lost?Math.max(w,h):17;
+      const current=grids.find(g=>g.scale===zoom);
+      for(let j=Math.max(8,py-range);j<=Math.min(h-9,py+range);j++)
+        for(let i=Math.max(8,px-range);i<=Math.min(w-9,px+range);i++)
+          score(i,j,current);
+      const cx=bx,cy=by;
+      if(best>0)for(const grid of grids)
+        for(let j=cy-2;j<=cy+2;j++)for(let i=cx-2;i<=cx+2;i++)score(i,j,grid);
+      if(best<(lost?.89:.78)||candidates.some(([i,j,v])=>v>best-.065&&Math.hypot(i-bx,j-by)>4)){
+        lost=true;return null;
+      }
+      lost=false;px=bx;py=by;zoom=bz;
+      return {x:bx+x-sx,y:by+y-sy,scale:zoom};
+    };
+  }
+  let pin=null,armed=false,locked=false,depth=1,scanAt=0,lostAt=0;
+  const sensor=document.createElement('canvas');
+  const pixels=sensor.getContext('2d',{willReadFrequently:true});
+  function pinState(label){
+    $('pin').textContent=label;pressed('pin',armed||locked);
+  }
+  function clearPin(){
+    if($('pinNotice').open)$('pinNotice').close();
+    pin=null;armed=locked=false;depth=1;lostAt=0;scanAt=0;
+    stage.removeAttribute('data-lost');
+    sensor.width=0;pinState('Pin');
+  }
+  function readPatch(){
+    const feed=$('feed'),w=sensor.width,h=sensor.height;
+    const fit=Math.max(w/feed.videoWidth,h/feed.videoHeight);
+    const vw=fit*feed.videoWidth,vh=fit*feed.videoHeight;
+    pixels.drawImage(feed,(w-vw)/2,(h-vh)/2,vw,vh);
+    const rgba=pixels.getImageData(0,0,w,h).data;
+    const gray=new Uint8Array(w*h);
+    for(let k=0;k<gray.length;k++)gray[k]=(rgba[4*k]+2*rgba[4*k+1]+rgba[4*k+2])>>2;
+    return gray;
+  }
+  function arm(){
+    clearPin();roam(false);tx=x;ty=y;
+    if(!stream){locked=true;pinState('Unpin');status('Held here · Unpin to move');return;}
+    armed=true;pinState('Cancel');
+    status(sitting?'Tap a cushion seam to pin her seat':'Tap a floor detail to pin her feet');
+  }
+  $('pin').onclick=()=>{
+    if(locked||armed){clearPin();status('Free to move');return;}
+    if(starting)return;
+    if(stream)$('pinNotice').showModal();else arm();
+  };
+  $('enablePin').onclick=()=>{$('pinNotice').close();if(stream)arm();};
+  $('cancelPin').onclick=()=>$('pinNotice').close();
+  function placePin(nx,ny){
+    const ratio=stage.clientWidth/stage.clientHeight;
+    const h=Math.round(220/Math.max(1,ratio)),w=Math.round(h*ratio);
+    sensor.width=w;sensor.height=h;
+    let track;
+    try{
+      const data=readPatch();
+      track=createMiraPin(data,w,h,nx*w,ny*h);
+      if(track&&!track(data))track=null;
+    }catch{track=null;}
+    if(!track){sensor.width=0;status('Try a distinct edge or pattern away from the border.');return;}
+    pin={track,ratio,seat:sitting,x:nx,y:ny};
+    x=tx=nx;y=ty=ny+(sitting?.245*scale(1):0);
+    paused=false;armed=false;locked=true;
+    pinState('Unpin');status('Pinned · Unpin to move');
+  }
+  function follow(ms){
+    if(!pin||!stream||ms<scanAt)return;
+    scanAt=ms+(lostAt?300:80);
+    const ratio=stage.clientWidth/stage.clientHeight;
+    if(Math.abs(ratio/pin.ratio-1)>.14){
+      clearPin();arm();status('View changed · Tap the spot again');return;
+    }
+    let p;
+    try {p=pin.track(readPatch());}catch{p=null;}
+    if(!p){
+      if(!lostAt)lostAt=ms;
+      if(ms-lostAt>260&&!stage.dataset.lost){
+        stage.dataset.lost='yes';status('Spot lost · Point back or unpin');
+      }
+      return;
+    }
+    if(lostAt){lostAt=0;stage.removeAttribute('data-lost');status('Pinned · Unpin to move');}
+    pin.x=p.x/sensor.width;pin.y=p.y/sensor.height;
+    depth+=(p.scale-depth)*.35;
+  }
+  function releaseForMove(){
+    clearPin();roam(false);paused=false;
+  }
+  function stay(){
+    roam(false);tx=x;ty=y;
+    if(locked)return;
+    if(stream){$('pinNotice').showModal();return;}
+    arm();
+  }
   function roam(on){
     auto=on; next=0; pressed('roam',on);
     if(on)status('Roaming on screen · Stop to pause');
@@ -55,32 +188,35 @@
     pose(seat);
     tx=bound(toX,.14,.86);
     ty=bound(toY,.36,.89);
-    if(stream)status(seat?'Tap a cushion to adjust the seat.':'Camera on · Tap to place her feet');
+    if(stream)status(seat?'Tap a cushion · Pin to stay there':'Tap the floor · Pin to stay there');
     else status(seat?'Tap Stand to get up':'Tap the floor to walk');
   }
   function sit(){
     roam(false);
+    if(locked){paused=false;pose(!sitting);return;}
     if(sitting)move(x,y);
     else move(stream?x:.5,stream?y:.686,true);
   }
   function walk(){
-    roam(false);
+    releaseForMove();
     move(x>=.5?.22:.78,.71);
   }
   $('sit').onclick=sit;
   $('walk').onclick=walk;
-  $('roam').onclick=()=>{paused=false;roam(!auto);if(!auto){tx=x;ty=y;status('Roam off');}};
-  function scale(){
+  $('roam').onclick=()=>{clearPin();paused=false;roam(!auto);if(!auto){tx=x;ty=y;status('Roam off');}};
+  function scale(posture=bend){
     const target=+($('size').value)/100;
-    return Math.min(target*(.68+.105*bend),stage.clientWidth*1.72/stage.clientHeight);
+    return Math.min(target*depth*(.68+.105*posture),stage.clientWidth*1.72/stage.clientHeight);
   }
   stage.onclick=e=>{
-    if(!render)return;
+    if(!render||starting)return;
     const rect=stage.getBoundingClientRect();
     roam(false);
     const nx=(e.clientX-rect.left)/rect.width, ny=(e.clientY-rect.top)/rect.height;
-    if(stream) move(nx,ny+(sitting?.25*scale():0),sitting);
-    else if(ny>.46&&ny<.55) move(bound(nx,.28,.72),.49+.25*scale(),true);
+    if(armed&&stream)return placePin(nx,ny);
+    if(locked)return status('Pinned · Unpin to move');
+    if(stream) move(nx,ny+(sitting?.245*scale(1):0),sitting);
+    else if(ny>.46&&ny<.55) move(bound(nx,.28,.72),.49+.245*scale(1),true);
     else move(nx,bound(ny,.64,.76));
   };
   let last=0;
@@ -93,6 +229,11 @@
       move(sitting||x>.5?.22:.78,.71);
       if(Math.random()<.33)move(.5,.686,true);
       next=ms+5600;
+    }
+    follow(ms);
+    if(pin){
+      x=tx=pin.x;
+      y=ty=pin.y+(pin.seat?.245*scale(1):0);
     }
     const d=Math.hypot(tx-x,ty-y), moving=d>.001;
     const target=paused?bend:(sitting&&!moving?1:0);
@@ -114,6 +255,7 @@
   requestAnimationFrame(frame);
 
   function closeCamera(){
+    clearPin();
     cameraEpoch++; starting=false;
     const current=stream;stream=null;
     current?.getTracks().forEach(track=>track.stop());
@@ -123,6 +265,7 @@
   }
   $('camera').onclick=async()=>{
     if(stream||starting){closeCamera();status('Camera off · Demo room');return;}
+    releaseForMove();tx=x;ty=y;
     const token=++cameraEpoch;
     starting=true;
     $('camera').querySelector('span').textContent='Cancel';
@@ -137,46 +280,55 @@
       if(token!==cameraEpoch)return;
       feed.hidden=false;starting=false;pressed('camera',true);
       $('camera').querySelector('span').textContent='Turn off';
-      status('Camera on · Tap to place Mira. No scene recognition.');
+      status('Tap to place · Pin to keep her on one spot');
       result.getVideoTracks()[0].onended=()=>{if(stream===result){closeCamera();status('Camera stopped');}};
     } catch {
       if(token===cameraEpoch){closeCamera();status('Camera unavailable. Open in Safari and allow camera access.');}
     }
   };
 
-  function voices(){
-    const previous=$('voice').value;
-    const list=(synth?.getVoices()||[]).filter(v=>v.lang.startsWith('en'));
-    list.sort((a,b)=>Number(b.localService)-Number(a.localService));
-    $('voice').replaceChildren(new Option('Automatic',''),...list.map(v=>new Option(v.name,v.voiceURI)));
-    $('voice').value=previous;
-    return list;
+  // Only bundled synthetic audio. One public pack for all lines, no request
+  // revealing which response was chosen and no device speech synthesis.
+  let context,source,generation=0,lastKey='intro';
+  const lines=window.miraLines||{};
+  function unlock(){
+    if(!$('sound').checked)return;
+    try{
+      context ||= new (window.AudioContext||window.webkitAudioContext)();
+      if(context.state!=='running')context.resume().catch(()=>{});
+    }catch{}
   }
-  voices();
-  synth?.addEventListener?.('voiceschanged',voices);
   function quiet(){
-    utterance=null;speaking=false;synth?.cancel();
+    generation++;speaking=false;
+    if(source){source.onended=null;source.stop();source.disconnect();source=null;}
   }
   function cancelListen(){
     const task=recognition;recognition=null;
     task?.abort();pressed('talk',false);
   }
-  function reply(line){
+  async function reply(key){
     cancelListen();quiet();
-    $('reply').textContent=line;
-    if(!synth||!$('sound').checked||document.hidden)return;
-    const u=new SpeechSynthesisUtterance(line);
-    const list=voices();
-    const choice=list.find(v=>v.voiceURI===$('voice').value)||list.find(v=>/Samantha|Ava|Serena|Zoe|Aria|Jenny|Karen/i.test(v.name));
-    if(choice)u.voice=choice;
-    u.lang=choice?.lang||'en-US';
-    u.rate=[.94,1.04,.99][$('tone').selectedIndex];
-    u.pitch=[1,1.06,1.02][$('tone').selectedIndex];
-    utterance=u;
-    u.onstart=()=>{if(utterance===u)speaking=true;};
-    u.onend=u.onerror=()=>{if(utterance===u)speaking=false;};
-    synth.speak(u);
+    const line=lines[key];
+    if(!line){status('Voice pack unavailable · Reload the page');return;}
+    lastKey=key;
+    $('reply').textContent=line[0];
+    if(!$('sound').checked||document.hidden)return;
+    unlock();
+    const turn=generation;
+    try{
+      const data=Uint8Array.from(atob(line[1]),c=>c.charCodeAt(0));
+      const audio=await context.decodeAudioData(data.buffer);
+      if(turn!==generation||document.hidden)return;
+      if(context.state!=='running')throw Error();
+      const next=context.createBufferSource();next.buffer=audio;
+      next.connect(context.destination);
+      next.onended=()=>{next.disconnect();if(source===next){speaking=false;source=null;}};
+      next.start();source=next;speaking=true;
+    }catch{
+      if(turn===generation)status('Tap the speech bubble to play Mira’s voice.');
+    }
   }
+  $('bubble').onclick=()=>{$('sound').checked=true;reply(lastKey);};
   function stop(){
     closeCamera(); cancelListen(); quiet(); roam(false);
     tx=x;ty=y;paused=true;
@@ -185,37 +337,52 @@
   $('stop').onclick=stop;
   window.addEventListener('pagehide',stop);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
-  let lastQuestion=0;
+  let lastQuestion=0,greetings=0,topic='';
   function respond(raw){
-    const msg=raw.trim().toLowerCase().replace(/[!.?]+$/,'');
+    const msg=raw.trim().toLowerCase().replace(/’/g,"'").replace(/[!.?]+$/,'');
     if(!msg)return;
     const tone=$('tone').selectedIndex;
     if(/^(?:mira,? )?(?:please )?stop\b/.test(msg)){stop();return;}
     if(/\b(camera off|turn off (the )?camera)\b/.test(msg)){closeCamera();status('Camera off');return;}
-    if(/\b(see|looking at|what am i doing|watch me)\b/.test(msg))return reply("I can’t see what’s happening through the web camera. Tell me what you’re up to.");
-    if(/^(?:mira,? )?(?:(?:can|could) you |please )?(sit|stand|walk|roam)\b/.test(msg)){
+    if(/\b(stay (here|there|put|still)|don't move|hold still|pin here)\b/.test(msg)){stay();return reply('stay');}
+    if(/\b(see|looking at|what am i doing|watch me)\b/.test(msg))return reply('camera');
+    const command=msg.match(/^(?:mira,? )?(?:(?:can|could) you |please )?(sit|stand|walk|roam)\b/);
+    if(command){
       if(!render)return status('3D unavailable · Try Safari with WebGL.');
-      if(/\bsit\b/.test(msg)){if(!sitting)sit();return reply("I’ll settle in here. What are we watching?");}
-      if(/\bstand\b/.test(msg)){roam(false);move(x,y);return reply("I’m up. Where to?");}
-      if(/\broam\b/.test(msg)){roam(true);return reply("I’ll take a little stroll.");}
-      walk();return reply("On my way.");
+      if(command[1]==='sit'){if(!sitting)sit();return reply(tone===1?'chair2':'chair');}
+      if(command[1]==='stand'){if(sitting)sit();return reply('stand');}
+      if(command[1]==='roam'){releaseForMove();roam(true);return reply('roam');}
+      walk();return reply('walk');
     }
-    const name=msg.match(/^(?:call me|my name is) ([a-z'-]{1,24})$/);
-    if(name){nickname=name[1][0].toUpperCase()+name[1].slice(1);return reply('Nice to meet you, '+nickname+'. How’s your night going?');}
-    if(/\b(hi|hey|hello|howdy)\b/.test(msg))return reply(['Hey','Well, hey there','Hi'][tone]+(nickname?', '+nickname:'')+'. '+['How was your day?','What kind of trouble are we getting into?','What’s been on your mind?'][tone]);
-    if(/how are you|how’s it going/.test(msg))return reply(['I’m enjoying the quiet. How are you doing?','Pretty good for someone made of blue light! How about you?','I’m good. What’s something you’re excited about?'][tone]);
-    if(/\b(movie|watch|tv|show)\b/.test(msg))return reply("I’m voting for a comedy. What’s the last one that really made you laugh?");
-    if(/\b(stressed|tired|hard|rough|lonely|bad|sad)\b/.test(msg))return reply("That sounds like a lot. Want to talk about it or just sit together?");
-    if(/\b(great|good|happy|awesome|amazing)\b/.test(msg))return reply("I’m glad. What was the best part?");
-    if(/who are you|your name/.test(msg))return reply("I’m Mira. This web preview knows a few phrases. Try asking me to walk or sit.");
-    const questions=['What was that like for you?','Tell me a little more.','How do you feel about that?','What happened next?'];
-    reply(questions[lastQuestion++%questions.length]);
+    if(/^(?:call me|my name is) /.test(msg))return reply('name');
+    if(/how are you|how's it going|how are things/.test(msg))return reply(['fine','fine2','fine3'][tone]);
+    if(/who are you|your name/.test(msg))return reply('who');
+    if(/\b(voice|sound|robot|robotic)\b/.test(msg))return reply('voice');
+    if(/can you hear/.test(msg))return reply('hear');
+    if(/\b(hi|hey|hello|howdy)\b/.test(msg))return reply([[ 'hello','fun','curious'][tone],'hey2','hey3'][greetings++%3]);
+    if(/\b(movie|watch|tv|show|film)\b/.test(msg)){topic='movie';return reply(tone===1?'movie2':'movie');}
+    if(topic==='movie'&&/comedy|funny|hangover/.test(msg))return reply('funny');
+    if(topic==='movie'&&/scary|horror/.test(msg))return reply('scary');
+    if(/\b(bored|boredom)\b/.test(msg)){topic='game';return reply('bored');}
+    if(topic==='game'&&/beach|cabin|mountain/.test(msg)){topic='';return reply(/beach/.test(msg)?'beach':'cabin');}
+    for(const [pattern,key] of [
+      [/\b(sad|lonely|alone)\b/,'lonely'],[/\b(tired|exhausted|sleepy)\b/,'tired'],
+      [/\b(stressed|hard|rough|bad|awful|terrible|not good)\b/,'rough'],
+      [/\b(good ?night|bedtime)\b/,'night'],[/\b(bye|goodbye|see you later)\b/,'bye'],
+      [/\b(joke|make me laugh)\b/,'joke'],[/\b(lol|haha|hahaha)\b/,'laugh'],
+      [/\b(dog|puppy)\b/,'dog'],[/\b(cat|kitten)\b/,'cat'],[/\b(work|job)\b/,'work'],
+      [/\b(music|song|guitar)\b/,'music'],[/\b(food|hungry|dinner|lunch|cooking)\b/,'food'],
+      [/\b(thanks|thank you)\b/,'thanks'],[/\b(sorry)\b/,'sorry'],
+      [/\b(pretty|beautiful|cute|sweet)\b/,'compliment'],[/\b(excited|amazing|won)\b/,'win'],
+      [/\b(great|good|happy|awesome)\b/,'good'],[/^(yes|yeah|okay|sure|yep)$/,'yes'],[/^(no|nope|nah)$/,'no']
+    ])if(pattern.test(msg))return reply(key);
+    return reply(['q2','q3','q1','q4','q5','q6'][lastQuestion++%6]);
   }
   document.querySelector('form').onsubmit=e=>{
     e.preventDefault();const field=$('message');const msg=field.value;field.value='';field.blur();respond(msg);
   };
   function listen(){
-    quiet();
+    quiet();unlock();
     if(!Recognition)return status('Voice input unavailable. Try Safari or type below.');
     try {
       const task=new Recognition();recognition=task;
@@ -237,7 +404,7 @@
   $('listen').onclick=()=>{opted=true;$('notice').close();listen();};
   $('cancel').onclick=()=>$('notice').close();
   $('options').onclick=()=>{cancelListen();$('settings').showModal();};
-  $('sample').onclick=()=>{$('sound').checked=true;reply('Hey, it’s Mira. How does this sound?');};
+  $('sample').onclick=()=>{$('sound').checked=true;reply('sample');};
   $('sound').onchange=quiet;
   $('done').onclick=()=>$('settings').close();
 })();

@@ -124,8 +124,13 @@ if (!realmsPreview && plist.includes('<key>EarnlyRealmsPreview</key>')) {
 plist = plist.replace(/\s*<key>EarnlyRealmsPreview<\/key>\s*<true\s*\/>/g, '');
 if (realmsPreview) {
   const home = await readFile('ios/App/App/public/index.html','utf8');
+  const apps = await readFile('ios/App/App/public/apps.html','utf8');
   const launch = await readFile('ios/App/App/public/realms-preview.js','utf8');
-  if (!home.includes('src="realms-preview.js"') || !launch.includes('EarnlyRealms.companion()')) {
+  // A stale Apps page would silently open the browser demo instead of native AR.
+  const hasLauncher = page => page.split('src="realms-preview.js"').length === 2 &&
+    page.split('id="meetMira"').length === 2;
+  if (!hasLauncher(home) || !hasLauncher(apps) || apps.includes('href="mira.html"') ||
+      !launch.includes('EarnlyRealms.companion()')) {
     throw new Error('Realms launch files missing. Enable EARNLY_REALMS_PREVIEW=1 for the entire native sync.');
   }
   for (const [key, purpose] of Object.entries({
