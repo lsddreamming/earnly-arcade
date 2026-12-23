@@ -46,3 +46,12 @@ dialog button{width:100%;margin-top:6px}
 #actions button{min-width:0;padding-inline:2px;font-size:clamp(12px,3.7vw,14px)}
 #enablePin{background:#a4eeff;color:#05213d}
 @media(max-width:355px),(orientation:landscape) and (max-height:540px){#actions{gap:3px}#actions button{font-size:12px}}
+#stage[data-scanning] :is(canvas,#shadow,#portrait){visibility:hidden}
+#floorGuide{inset:0}
+#floorGuide i{position:absolute;width:8px;height:8px;border:1px solid white;background:#44defb;border-radius:50%;box-shadow:0 0 0 3px #086c9980;transform:translate(-50%,-50%)}
+#survey{position:absolute;inset:max(78px,calc(env(safe-area-inset-top) + 61px)) 14px auto;display:flex;align-items:flex-start;gap:8px;pointer-events:none}
+#room[hidden]{display:none}
+#room{pointer-events:auto;padding:0 12px;flex:none}
+#roomSummary{background:#071529ed;color:#c7f6ff;border:1px solid #87eafa66;border-radius:15px;font-size:13px;line-height:1.35;padding:8px 11px}
+#scanRoom{background:#a4eeff;color:#05213d}
+@media(orientation:landscape) and (max-height:540px){#survey{inset:8px 49% auto 8px}}
