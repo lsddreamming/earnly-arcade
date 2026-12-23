@@ -27,9 +27,9 @@
       sheet.onload=()=>{face.hidden=true;stage.dataset.view='frames';};
       sheet.onerror=()=>status('Mira could not load. Reload to try again.');
       sheet.src='mira-motion.webp';
-      render=(time,seat,walk,yaw)=>{
+      render=(time,seat,walk,yaw,speaking,stride)=>{
         if(!sheet.naturalWidth)return;
-        const frame=walk>.12?8+Math.floor(time*7.3*8/Math.PI)%16:Math.round(seat*7);
+        const frame=walk>.12?8+Math.floor(stride*8/Math.PI)%16:Math.round(seat*7);
         const flip=yaw<0;
         ctx.setTransform(flip?-1:1,0,0,-1,flip?328:0,508);
         ctx.clearRect(0,0,328,508);
@@ -235,7 +235,9 @@
     else if(ny>.46&&ny<.55) move(bound(nx,.28,.72),.49+.245*scale(1),true);
     else move(nx,bound(ny,.64,.76));
   };
-  let last=0;
+  // Leg cycle in radians. It advances with ground covered, not with the clock,
+  // so a planted foot stays close to where it landed.
+  let last=0, stride=Math.PI/2;
   function frame(ms){
     requestAnimationFrame(frame);
     if(!render||document.hidden||ms-last<30)return;
@@ -258,15 +260,22 @@
     const amount=walking?Math.min(1,d*12):0;
     const yaw=amount*Math.sign(tx-x)*1.16+(x-.5)*-.68+.29*bend;
     if(!paused)turn+=bound(yaw-turn,-dt*3.5,dt*3.5);
-    if(walking){
-      const f=Math.min(1,dt*.33/d);
-      x+=(tx-x)*f;y+=(ty-y)*f;
-    }
     const h=scale();
+    if(walking){
+      const f=Math.min(1,dt*.4/d), dx=(tx-x)*f, dy=(ty-y)*f;
+      x+=dx;y+=dy;
+      // The canvas is 1900 rig units tall. One cycle is two steps, each the
+      // reach of an 828-unit leg swung .28 radians either side (see mira-model).
+      const unit=h*stage.clientHeight/1900;
+      const cycle=3312*Math.sin(.28*Math.max(.5,amount));
+      const travel=Math.hypot(dx*stage.clientWidth,dy*stage.clientHeight)/unit;
+      // Wide screens move farther per second; cap the cadence at a brisk walk.
+      stride+=Math.min(travel*2*Math.PI/cycle,dt*7.3);
+    } else stride=Math.PI/2;
     canvas.style.height=h*100+'%';
     canvas.style.left=$('shadow').style.left=x*100+'%';
     canvas.style.top=$('shadow').style.top=y*100+'%';
-    render(paused?0:t,bend,amount,turn,speaking);
+    render(paused?0:t,bend,amount,turn,speaking,stride);
   }
   requestAnimationFrame(frame);
 
