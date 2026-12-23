@@ -680,6 +680,112 @@ test('Mira steps with the ground she covers, not with the clock',async ({page})=
   expect(ground/cycle*2*Math.PI/(3312*Math.sin(.28))).toBeCloseTo(1,1);
 });
 
+// Records the eyelid and mouth values the 3D model sends to its shader.
+test('Mira blinks unevenly and closes her mouth between syllables', async ({ page }) => {
+  await page.goto('/mira.html');
+  const result = await page.evaluate(() => {
+    const seen = [];
+    // A fixed sequence, so the blink intervals repeat and one is a double.
+    const random = Math.random, draws = [.5, .2, .05, .9, .7];
+    let drawn = 0;
+    Math.random = () => draws[drawn++ % draws.length];
+    // A stand-in context, so this also runs on machines without WebGL.
+    const gl = new Proxy({ uniform2f: (where, a, b) => seen.push([a, b]) },
+      { get: (own, key) => own[key] || (() => ({})) });
+    const render = createMira({ getContext: () => gl }, null);
+    // Each frame sends the screen scale, then the face values.
+    const face = (time, speaking) => { seen.length = 0; render(time, 0, 0, 0, speaking, 0); return seen[1]; };
+    const starts = [], mouth = [];
+    let shut = false, fullest = 0;
+    try {
+      for (let k = 1; k <= 1800; k++) { // One minute at 30 frames a second.
+        const time = 100 + k / 30, [lid] = face(time, false);
+        if (lid > 0 && !shut) starts.push(time);
+        shut = lid > 0;
+        fullest = Math.max(fullest, lid);
+      }
+    } finally { Math.random = random; }
+    for (let k = 1; k <= 150; k++) mouth.push(face(200 + k / 30, true)[1]);
+    for (let k = 1; k <= 10; k++) face(205 + k / 30, false);
+    const rest = face(206, false)[1];
+    face(206.1, true);
+    const stopped = face(0, false);
+    return { gaps: starts.slice(1).map((t, i) => t - starts[i]), fullest, mouth, rest, stopped };
+  });
+  expect(result.gaps.length).toBeGreaterThan(5);
+  expect(Math.max(...result.gaps) - Math.min(...result.gaps)).toBeGreaterThan(0.5);
+  // The second blink of a pair starts right after the first.
+  expect(Math.min(...result.gaps)).toBeLessThan(0.6);
+  expect(result.fullest).toBe(1);
+  expect(Math.min(...result.mouth)).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...result.mouth)).toBeLessThanOrEqual(1);
+  expect(Math.max(...result.mouth)).toBeGreaterThan(0.6);
+  expect(result.mouth.slice(10).filter(v => v < 0.2).length).toBeGreaterThan(5);
+  expect(result.rest).toBeLessThan(0.01);
+  expect(result.stopped).toEqual([0, 0]);
+});
+
+// Stand-ins for audio and the camera. The feed is a pattern that shifts by dx.
+function fakeMiraCamera(){
+  window.fixture={plays:0,reads:0,dx:0,flat:false,ended:false};
+  const state=window.fixture;
+  Object.defineProperty(window,'AudioContext',{configurable:true,value:class {
+    state='running';
+    decodeAudioData(buf){state.bytes=buf.byteLength;return Promise.resolve({});}
+    createBufferSource(){return {connect(){},disconnect(){},start(){state.plays++},stop(){state.stopped=true}};}
+  }});
+  const track={stop(){state.ended=true}};
+  Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>({
+    getTracks:()=>[track],getVideoTracks:()=>[track]
+  })}});
+  const proto=HTMLVideoElement.prototype;
+  Object.defineProperties(proto,{
+    srcObject:{set(){}},videoWidth:{get:()=>390},videoHeight:{get:()=>844},
+    play:{value:()=>Promise.resolve()}
+  });
+  const ctx=CanvasRenderingContext2D.prototype;
+  const draw=ctx.drawImage,read=ctx.getImageData;
+  ctx.drawImage=function(src,...args){
+    if(src.id==='feed'){this.isFeed=true;return;}
+    return draw.call(this,src,...args);
+  };
+  ctx.getImageData=function(x,y,w,h){
+    if(!this.isFeed)return read.call(this,x,y,w,h);
+    state.reads++;
+    const data=new Uint8ClampedArray(w*h*4);
+    if(!state.flat)for(let i=0;i<w*h;i++){
+      const a=i%w-state.dx,b=Math.floor(i/w);
+      const v=50+((a*381+b*97+a*b*13)%151);
+      data[4*i]=data[4*i+1]=data[4*i+2]=v;
+    }
+    return {data};
+  };
+}
+
+test('Mira keeps the same facing while a pinned spot moves across the screen',async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(fakeMiraCamera);
+  await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+    `window.drawn={};function createMira(canvas){return (time,sit,walk,yaw)=>{
+      drawn={sit,walk,yaw,x:parseFloat(canvas.style.left)};};}`}));
+  await page.goto('/mira.html');
+  const drawn=()=>page.evaluate(()=>window.drawn);
+  await page.locator('#camera').click();
+  await page.locator('#sit').click();
+  await page.locator('#pin').click();
+  await page.locator('#enablePin').click();
+  await page.locator('#stage').click({position:{x:250,y:410}});
+  await expect(page.locator('#pin')).toHaveText('Unpin');
+  await expect.poll(async()=>(await drawn()).sit).toBe(1);
+  // Let her finish turning before comparing.
+  await page.waitForTimeout(500);
+  const before=await drawn();
+  await page.evaluate(()=>{window.fixture.dx=-12});
+  await expect.poll(async()=>(await drawn()).x).toBeLessThan(before.x-8);
+  await page.waitForTimeout(500);
+  expect((await drawn()).yaw).toBeCloseTo(before.yaw,3);
+});
+
 for (const prefix of ['', 'www/']) {
   test('Mira starts with the full voice download blocked '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
@@ -734,41 +840,7 @@ for (const prefix of ['', 'www/']) {
   });
   test('Mira local voice and camera pin '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
-    await page.addInitScript(()=>{
-      window.fixture={plays:0,reads:0,dx:0,flat:false,ended:false};
-      const state=window.fixture;
-      Object.defineProperty(window,'AudioContext',{configurable:true,value:class {
-        state='running';
-        decodeAudioData(buf){state.bytes=buf.byteLength;return Promise.resolve({});}
-        createBufferSource(){return {connect(){},disconnect(){},start(){state.plays++},stop(){state.stopped=true}};}
-      }});
-      const track={stop(){state.ended=true}};
-      Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>({
-        getTracks:()=>[track],getVideoTracks:()=>[track]
-      })}});
-      const proto=HTMLVideoElement.prototype;
-      Object.defineProperties(proto,{
-        srcObject:{set(){}},videoWidth:{get:()=>390},videoHeight:{get:()=>844},
-        play:{value:()=>Promise.resolve()}
-      });
-      const ctx=CanvasRenderingContext2D.prototype;
-      const draw=ctx.drawImage,read=ctx.getImageData;
-      ctx.drawImage=function(src,...args){
-        if(src.id==='feed'){this.isFeed=true;return;}
-        return draw.call(this,src,...args);
-      };
-      ctx.getImageData=function(x,y,w,h){
-        if(!this.isFeed)return read.call(this,x,y,w,h);
-        state.reads++;
-        const data=new Uint8ClampedArray(w*h*4);
-        if(!state.flat)for(let i=0;i<w*h;i++){
-          const a=i%w-state.dx,b=Math.floor(i/w);
-          const v=50+((a*381+b*97+a*b*13)%151);
-          data[4*i]=data[4*i+1]=data[4*i+2]=v;
-        }
-        return {data};
-      };
-    });
+    await page.addInitScript(fakeMiraCamera);
     await page.goto('/'+prefix+'mira.html');
     await expect(page.locator('#stage')).toHaveAttribute('data-view',/^(3d|frames)$/);
     await page.locator('#bubble').click();
