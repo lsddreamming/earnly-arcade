@@ -305,16 +305,31 @@ const nodes=new Map();
 const getNode=id=>{if(!nodes.has(id))nodes.set(id,makeNode('fixture'));return nodes.get(id);};
 getNode('setting').value='daily_limit';
 const invocations=[];
+const tokens=[];
+const sessionA={user:{id:'moderator-a'},access_token:'fixture-a'};
+const sessionB={user:{id:'moderator-b'},access_token:'fixture-b'};
+let authChange, pendingAdmin, pendingCommunity, pendingMutation;
+let deferAdmin=false,deferCommunity=false,deferMutation=false;
 compileFunction(adminSource,['document','window','location'])({createElement:makeNode,getElementById:getNode},
-  {EarnlyCloud:{client:{functions:{async invoke(name,{body}){
-    assert.equal(name,'earnly-studio');invocations.push(body);
-    if(body.action==='community_queue')return ok({posts:[],comments:[],reports:[]});
-    if(body.action==='approve')return ok({ok:true});
+  {EarnlyCloud:{client:{auth:{onAuthStateChange(callback){
+    authChange=callback;callback('INITIAL_SESSION',sessionA);
+    return {data:{subscription:{unsubscribe(){}}}};
+  }},functions:{async invoke(name,{body,headers}){
+    assert.equal(name,'earnly-studio');invocations.push(body);tokens.push(headers?.Authorization);
+    if(body.action==='community_queue'){
+      if(deferCommunity){deferCommunity=false;return new Promise(resolve=>{pendingCommunity=resolve;});}
+      return ok({posts:[],comments:[],reports:[]});
+    }
+    if(body.action==='approve'){
+      if(deferMutation){deferMutation=false;return new Promise(resolve=>{pendingMutation=resolve;});}
+      return ok({ok:true});
+    }
     assert.equal(body.action,'admin');
+    if(deferAdmin){deferAdmin=false;return new Promise(resolve=>{pendingAdmin=resolve;});}
     if(body.queue_cursor){assert.deepEqual(body.queue_cursor,firstPage.next_cursor);return ok(secondPage);}
     return ok(firstPage);
   }}}}}, {protocol:'https:',hostname:'fixture.invalid',search:''});
-const settle=()=>new Promise(resolve=>setImmediate(resolve));
+const settle=async()=>{await new Promise(resolve=>setTimeout(resolve,0));await new Promise(resolve=>setImmediate(resolve));};
 const walk=node=>[node,...node.children.flatMap(walk)];
 const findButton=label=>walk(getNode('queue')).find(n=>n.tag==='button'&&n.textContent===label);
 await settle();
@@ -330,3 +345,77 @@ await findButton('Back to oldest jobs').onclick();
 assert.deepEqual(invocations.filter(b=>b.action==='admin').at(-1),{action:'admin'});
 assert.equal(findButton('Back to oldest jobs'),undefined);
 console.log('PASS Studio moderator navigation uses server cursor and can restart at the oldest review');
+
+// Sign-out must erase private prompts, media, metrics and action controls,
+// not merely deny the next network request. Late results and detached
+// controls from an old identity must not refill or mutate the new session.
+await findButton('Next 30 jobs').onclick();
+const oldApproval=findButton('Approve reviewed output');
+assert.ok(oldApproval);
+authChange?.('SIGNED_OUT',null);
+assert.equal(getNode('panel').hidden,true,'sign-out clears sensitive moderator panel immediately');
+for(const id of ['queue','publicQueue','metrics','models'])assert.equal(getNode(id).children.length,0);
+assert.equal(getNode('value').value,'');
+const signedOutCount=invocations.length;
+await oldApproval.onclick();
+assert.equal(invocations.length,signedOutCount,'detached button cannot act while signed out');
+authChange('SIGNED_IN',sessionA);
+await settle();
+assert.equal(getNode('panel').hidden,false);
+assert.equal(tokens.at(-1),'Bearer fixture-a');
+deferAdmin=true;
+getNode('refresh').onclick();
+await settle();
+assert.ok(pendingAdmin);
+authChange('SIGNED_OUT',null);
+authChange('SIGNED_IN',sessionB);
+await settle();
+assert.equal(getNode('panel').hidden,false);
+assert.equal(tokens.at(-1),'Bearer fixture-b');
+pendingAdmin(ok(secondPage));
+await settle();
+assert.equal(findButton('Approve reviewed output'),undefined,'late old identity page must not replace new page');
+const switchedCount=invocations.length;
+await oldApproval.onclick();
+assert.equal(invocations.length,switchedCount,'old detached action cannot act as a different moderator');
+await findButton('Next 30 jobs').onclick();
+deferMutation=true;
+const pendingAction=findButton('Approve reviewed output').onclick();
+await settle();
+assert.ok(pendingMutation);
+authChange('SIGNED_OUT',null);
+authChange('SIGNED_IN',sessionA);
+await settle();
+const afterNewSession=invocations.length;
+pendingMutation(ok({ok:true}));
+await pendingAction;
+assert.equal(invocations.length,afterNewSession,'old mutation must not refresh a new session');
+deferCommunity=true;
+getNode('refresh').onclick();
+await settle();
+assert.ok(pendingCommunity);
+authChange('SIGNED_OUT',null);
+pendingCommunity(ok({posts:[{id:'old',url:'https://fixture.invalid/old.mp4',kind:'video',prompt:'private old pending prompt'}],comments:[],reports:[]}));
+await settle();
+assert.equal(getNode('publicQueue').children.length,0);
+assert.equal(getNode('panel').hidden,true);
+authChange('SIGNED_IN',sessionA);
+await settle();
+const sameTokenCount=invocations.length;
+authChange('SIGNED_IN',sessionA);
+await settle();
+assert.equal(invocations.length,sameTokenCount,'same session focus must not clear or duplicate the review');
+const rotated={...sessionA,access_token:'fixture-a-rotated'};
+authChange('TOKEN_REFRESHED',rotated);
+assert.equal(getNode('panel').hidden,true,'token change must clear previously loaded content');
+await settle();
+assert.equal(getNode('panel').hidden,false);
+assert.equal(tokens.at(-1),'Bearer fixture-a-rotated');
+deferAdmin=true;
+getNode('refresh').onclick();
+await settle();
+pendingAdmin({data:null,error:new Error('permission denied')});
+await settle();
+assert.equal(getNode('panel').hidden,true,'failed re-authorization clears previously loaded content');
+for(const id of ['queue','publicQueue','metrics','models'])assert.equal(getNode(id).children.length,0);
+console.log('PASS Studio moderator session changes clear sensitive content and isolate pending responses and detached actions');
