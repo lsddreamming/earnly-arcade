@@ -999,3 +999,43 @@ for (const prefix of ['', 'www/']) {
     await expect.poll(async()=>(await drawn()).x).toBeLessThan(30);
   });
 }
+
+for (const prefix of ['', 'www/']) {
+  test('Mira only greets taps on a visible pin '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(fakeMiraCamera);
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      'function createMira(){return ()=>{};}'}));
+    await page.goto('/'+prefix+'mira.html');
+    await page.evaluate(()=>{
+      document.getElementById('sound').checked=false;
+      document.getElementById('size').value='55';
+    });
+    const stage=page.locator('#stage'), reply=page.locator('#reply'), pin=page.locator('#pin');
+    const tap=y=>stage.click({position:{x:195,y}});
+    const intro=await reply.textContent();
+    await page.locator('#camera').click();
+    await pin.click();
+    await page.locator('#enablePin').click();
+    // Her previous face position is a valid placement while choosing a pin.
+    await tap(400);
+    await expect(pin).toHaveText('Unpin');
+    await expect(reply).toHaveText(intro);
+    await tap(185);
+    await expect(reply).not.toHaveText(intro);
+    const greeting=await reply.textContent();
+    await page.evaluate(()=>{window.fixture.flat=true;});
+    await expect(stage).toHaveAttribute('data-lost','yes');
+    await expect(stage.locator('canvas')).toBeHidden();
+    const lost=await page.locator('#status').textContent();
+    await tap(185);
+    await expect(reply).toHaveText(greeting);
+    await expect(page.locator('#status')).toHaveText(lost);
+    await page.evaluate(()=>{window.fixture.flat=false;});
+    await expect(stage).not.toHaveAttribute('data-lost','yes');
+    await tap(185);
+    await expect(reply).not.toHaveText(greeting);
+    await expect(pin).toHaveText('Unpin');
+    await page.locator('#stop').click();
+  });
+}

@@ -250,7 +250,7 @@
     return Math.abs(across)<240&&up>900&&up<1750;
   }
   stage.onclick=e=>{
-    if(!render||starting)return;
+    if(!render||starting||stage.dataset.lost)return;
     const rect=stage.getBoundingClientRect();
     const px=e.clientX-rect.left, py=e.clientY-rect.top;
     const nx=px/rect.width, ny=py/rect.height;
