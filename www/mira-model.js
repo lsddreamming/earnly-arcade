@@ -174,11 +174,33 @@ function createMira(canvas, image) {
     for(const [start,count] of parts[part]||[])gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,start);
     return out;
   }
+  // Face timing. Blinks come at uneven intervals, shut faster than they open
+  // and stay shut long enough to show at 30 frames a second.
+  let blinkAt=2, mouth=0, seen=0;
+  function blink(time){
+    let t=time-blinkAt;
+    if(t>.25){
+      // Sometimes a quick second blink follows.
+      blinkAt=time+(Math.random()<.15?.12:2+4*Math.random());
+      t=time-blinkAt;
+    }
+    return t<0?0:t<.07?t/.07:t<.11?1:max(0,1-(t-.11)/.13);
+  }
+  // Uneven syllables with short closures. This is not matched to the audio.
+  function talk(time,speaking){
+    const beat=abs(sin(time*9.4+1.7*sin(time*2.3)));
+    const goal=speaking?beat*(.65+.35*sin(time*3.7+1)):0;
+    const dt=time-seen;
+    seen=time;
+    // Stop and pause pass a time of zero, which shuts the mouth at once.
+    mouth=time?mouth+(goal-mouth)*min(1,max(0,dt)*25):0;
+    return mouth;
+  }
   return (time,sit,walk,yaw,speaking,phase)=>{
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(unit,2/1230,2/1900);
-    gl.uniform2f(expression,max(0,1-abs(time%4.7-3)*11),speaking?.55+.44*sin(time*22):0);
+    gl.uniform2f(expression,blink(time),talk(time,speaking));
     const step=cos(phase)*walk;
     const base=node('',null,0,0,0,.095,yaw);
     const hips=node('hips',base,19*sin(phase)*walk,870-333*sit-(12+22*cos(phase)**2)*walk,0,0,.056*step);

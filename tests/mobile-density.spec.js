@@ -680,6 +680,43 @@ test('Mira steps with the ground she covers, not with the clock',async ({page})=
   expect(ground/cycle*2*Math.PI/(3312*Math.sin(.28))).toBeCloseTo(1,1);
 });
 
+// Records the eyelid and mouth values the 3D model sends to its shader.
+test('Mira blinks unevenly and closes her mouth between syllables', async ({ page }) => {
+  await page.goto('/mira.html');
+  const result = await page.evaluate(() => {
+    const seen = [];
+    // A stand-in context, so this also runs on machines without WebGL.
+    const gl = new Proxy({ uniform2f: (where, a, b) => seen.push([a, b]) },
+      { get: (own, key) => own[key] || (() => ({})) });
+    const render = createMira({ getContext: () => gl }, null);
+    // Each frame sends the screen scale, then the face values.
+    const face = (time, speaking) => { seen.length = 0; render(time, 0, 0, 0, speaking, 0); return seen[1]; };
+    const starts = [], mouth = [];
+    let shut = false, fullest = 0;
+    for (let k = 1; k <= 1800; k++) { // One minute at 30 frames a second.
+      const time = 100 + k / 30, [lid] = face(time, false);
+      if (lid > 0 && !shut) starts.push(time);
+      shut = lid > 0;
+      fullest = Math.max(fullest, lid);
+    }
+    for (let k = 1; k <= 150; k++) mouth.push(face(200 + k / 30, true)[1]);
+    for (let k = 1; k <= 10; k++) face(205 + k / 30, false);
+    const rest = face(206, false)[1];
+    face(206.1, true);
+    const stopped = face(0, false);
+    return { gaps: starts.slice(1).map((t, i) => t - starts[i]), fullest, mouth, rest, stopped };
+  });
+  expect(result.gaps.length).toBeGreaterThan(5);
+  expect(Math.max(...result.gaps) - Math.min(...result.gaps)).toBeGreaterThan(0.5);
+  expect(result.fullest).toBe(1);
+  expect(Math.min(...result.mouth)).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...result.mouth)).toBeLessThanOrEqual(1);
+  expect(Math.max(...result.mouth)).toBeGreaterThan(0.6);
+  expect(result.mouth.slice(10).filter(v => v < 0.2).length).toBeGreaterThan(5);
+  expect(result.rest).toBeLessThan(0.01);
+  expect(result.stopped).toEqual([0, 0]);
+});
+
 for (const prefix of ['', 'www/']) {
   test('Mira local voice and camera pin '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
