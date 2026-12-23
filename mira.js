@@ -156,7 +156,9 @@
       if(track&&!track(data))track=null;
     }catch{track=null;}
     if(!track){sensor.width=0;status('Try a distinct edge or pattern away from the border.');return;}
-    pin={track,ratio,seat:sitting,x:nx,y:ny};
+    // She keeps the facing she had when pinned. Panning moves her across the
+    // screen, and turning her with it would swing her feet off the spot.
+    pin={track,ratio,seat:sitting,x:nx,y:ny,face:nx};
     x=tx=nx;y=ty=ny+(sitting?.245*scale(1):0);
     paused=false;armed=false;locked=true;
     pinState('Unpin');status('Pinned · Unpin to move');
@@ -258,7 +260,7 @@
     bend+=bound(target-bend,-dt*1.55,dt*1.55);
     const walking=moving&&bend<.01;
     const amount=walking?Math.min(1,d*12):0;
-    const yaw=amount*Math.sign(tx-x)*1.16+(x-.5)*-.68+.29*bend;
+    const yaw=amount*Math.sign(tx-x)*1.16+((pin?pin.face:x)-.5)*-.68+.29*bend;
     if(!paused)turn+=bound(yaw-turn,-dt*3.5,dt*3.5);
     const h=scale();
     if(walking){
