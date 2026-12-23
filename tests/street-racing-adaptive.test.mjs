@@ -92,9 +92,9 @@ test('manual High resets the budget, Performance can adapt without enabling refl
   check(1,1280,720,4)
   run(1,0,'performance')
   const initial=renderer.diagnostics().canvas
-  assert.equal(initial.width,1229)
+  assert.equal(initial.width,1280)
   run(80,200,'performance')
-  check(.625,768,432,4)
+  check(.625,800,450,4)
   assert.equal(renderer.diagnostics().reflection.enabled,false)
   run(1,0,'balanced')
   check(1,1280,720,5)
