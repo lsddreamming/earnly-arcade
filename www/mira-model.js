@@ -174,12 +174,12 @@ function createMira(canvas, image) {
     for(const [start,count] of parts[part]||[])gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,start);
     return out;
   }
-  return (time,sit,walk,yaw,speaking)=>{
+  return (time,sit,walk,yaw,speaking,phase)=>{
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(unit,2/1230,2/1900);
     gl.uniform2f(expression,max(0,1-abs(time%4.7-3)*11),speaking?.55+.44*sin(time*22):0);
-    const phase=time*7.3, step=cos(phase)*walk;
+    const step=cos(phase)*walk;
     const base=node('',null,0,0,0,.095,yaw);
     const hips=node('hips',base,19*sin(phase)*walk,870-333*sit-(12+22*cos(phase)**2)*walk,0,0,.056*step);
     const torso=node('torso',hips,0,3*sin(time*2),0,.245*sit+.11*sin(PI*sit),.072*step,.014*sin(time));
@@ -187,10 +187,10 @@ function createMira(canvas, image) {
     for(const s of [-1,1]){
       const swing=step*s, lift=max(0,sin(phase)*s)*walk;
       const bend=1.372*sit, flex=lift*.71+.16*walk;
-      const leg=node('thigh',hips,87*s,0,0,-bend+.48*swing-flex/2);
+      const leg=node('thigh',hips,87*s,0,0,-bend+.28*swing-flex/2);
       const knee=node('knee',leg,0,-415,0,bend+flex);
-      node('ankle',knee,0,-413,0,-.48*swing-flex/2+.24*lift);
-      const arm=node('arm',torso,s*183,441,0,-.498*sit-swing*.34,-s*.16*sit,s*(.085-.175*sit));
+      node('ankle',knee,0,-413,0,-.28*swing-flex/2+.24*lift);
+      const arm=node('arm',torso,s*183,441,0,-.498*sit-swing*.22,-s*.16*sit,s*(.085-.175*sit));
       const elbow=node('elbow',arm,0,-280,0,-.14-.613*sit-.19*walk);
       const wrist=node('',elbow,0,-269,26,.345*sit);
       const palm=node('palm',wrist,0,0,0,0,-s*1.23*sit);

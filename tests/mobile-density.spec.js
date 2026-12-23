@@ -655,6 +655,31 @@ test('Mira camera pin holds its size and follows movement between pixels',async 
   for(let k=1;k<=12;k++)expect(Math.abs(track(view(k*.25,1,0)).x-50-k*.25)).toBeLessThan(.2);
 });
 
+// Stands in for the 3D model to record what the page asks it to draw.
+test('Mira steps with the ground she covers, not with the clock',async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+    `window.steps=[];function createMira(canvas){return (time,sit,walk,yaw,speaking,stride)=>{
+      steps.push({walk,stride,x:parseFloat(canvas.style.left),y:parseFloat(canvas.style.top),h:canvas.offsetHeight});};}`}));
+  await page.goto('/mira.html');
+  await page.locator('#walk').click();
+  await expect.poll(()=>page.evaluate(()=>steps.some(s=>s.walk===1)&&steps.at(-1).walk===0),{timeout:15000}).toBe(true);
+  const {ground,cycle}=await page.evaluate(()=>{
+    const {clientWidth:w,clientHeight:h}=document.getElementById('stage');
+    let ground=0,cycle=0;
+    for(let k=1;k<steps.length;k++){
+      const a=steps[k-1],b=steps[k];
+      if(a.walk!==1||b.walk!==1)continue;
+      ground+=Math.hypot((b.x-a.x)*w,(b.y-a.y)*h)/100/(b.h/1900);
+      cycle+=b.stride-a.stride;
+    }
+    return {ground,cycle};
+  });
+  expect(ground).toBeGreaterThan(200);
+  // A planted foot sweeps 3312*sin(.28) rig units in each full leg cycle.
+  expect(ground/cycle*2*Math.PI/(3312*Math.sin(.28))).toBeCloseTo(1,1);
+});
+
 for (const prefix of ['', 'www/']) {
   test('Mira starts with the full voice download blocked '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
