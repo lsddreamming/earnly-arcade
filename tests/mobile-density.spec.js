@@ -710,7 +710,10 @@ test('Mira blinks unevenly and closes her mouth between syllables', async ({ pag
     const rest = face(206, false)[1];
     face(206.1, true);
     const stopped = face(0, false);
-    return { gaps: starts.slice(1).map((t, i) => t - starts[i]), fullest, mouth, rest, stopped };
+    // A loudness value from the clip sets how far the mouth opens.
+    let loudness;
+    for (let k = 1; k <= 10; k++) loudness = face(300 + k / 30, .4)[1];
+    return { gaps: starts.slice(1).map((t, i) => t - starts[i]), fullest, mouth, rest, stopped, loudness };
   });
   expect(result.gaps.length).toBeGreaterThan(5);
   expect(Math.max(...result.gaps) - Math.min(...result.gaps)).toBeGreaterThan(0.5);
@@ -723,6 +726,38 @@ test('Mira blinks unevenly and closes her mouth between syllables', async ({ pag
   expect(result.mouth.slice(10).filter(v => v < 0.2).length).toBeGreaterThan(5);
   expect(result.rest).toBeLessThan(0.01);
   expect(result.stopped).toEqual([0, 0]);
+  expect(result.loudness).toBeCloseTo(.4, 2);
+});
+
+test('Mira opens her mouth with the sound of the clip and shuts it in pauses',async ({page})=>{
+  await page.addInitScript(()=>{
+    window.audio={time:5};
+    // Half a second of speech, half a second of silence, then quieter speech.
+    const rate=6000, samples=Float32Array.from({length:rate*1.5},(_,i)=>
+      i<rate/2?.5*Math.sin(i):i<rate?0:.25*Math.sin(i));
+    Object.defineProperty(window,'AudioContext',{configurable:true,value:class {
+      state='running';
+      get currentTime(){return window.audio.time;}
+      decodeAudioData(){return Promise.resolve({sampleRate:rate,getChannelData:()=>samples});}
+      createBufferSource(){return {connect(){},disconnect(){},start(){window.audio.started=true},stop(){}};}
+    }});
+  });
+  await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+    `function createMira(canvas){return (time,sit,walk,yaw,speaking)=>{window.mouth=speaking;};}`}));
+  await page.goto('/mira.html');
+  await page.locator('#bubble').click();
+  await page.waitForFunction(()=>window.audio.started);
+  const at=async seconds=>{
+    await page.evaluate(seconds=>{window.audio.time=5+seconds;window.mouth=null;},seconds);
+    await page.waitForFunction(()=>window.mouth!==null);
+    return page.evaluate(()=>window.mouth);
+  };
+  expect(await at(.25)).toBeGreaterThan(.9);
+  expect(await at(.75)).toBe(0);
+  const quieter=await at(1.25);
+  expect(quieter).toBeGreaterThan(.2);
+  expect(quieter).toBeLessThan(.7);
+  expect(await at(3)).toBe(0);
 });
 
 // Stand-ins for audio and the camera. The feed is a pattern that shifts by dx.
