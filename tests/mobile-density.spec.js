@@ -710,10 +710,13 @@ test('Mira blinks unevenly and closes her mouth between syllables', async ({ pag
     const rest = face(206, false)[1];
     face(206.1, true);
     const stopped = face(0, false);
+    // Stop also runs when Safari hides the page. A fresh reply can play
+    // with the body clock still at zero until the next movement command.
+    const replay = [face(0, 0), face(0, .75), face(0, false)];
     // A loudness value from the clip sets how far the mouth opens.
     let loudness;
     for (let k = 1; k <= 10; k++) loudness = face(300 + k / 30, .4)[1];
-    return { gaps: starts.slice(1).map((t, i) => t - starts[i]), fullest, mouth, rest, stopped, loudness };
+    return { gaps: starts.slice(1).map((t, i) => t - starts[i]), fullest, mouth, rest, stopped, loudness, replay };
   });
   expect(result.gaps.length).toBeGreaterThan(5);
   expect(Math.max(...result.gaps) - Math.min(...result.gaps)).toBeGreaterThan(0.5);
@@ -726,6 +729,7 @@ test('Mira blinks unevenly and closes her mouth between syllables', async ({ pag
   expect(result.mouth.slice(10).filter(v => v < 0.2).length).toBeGreaterThan(5);
   expect(result.rest).toBeLessThan(0.01);
   expect(result.stopped).toEqual([0, 0]);
+  expect(result.replay).toEqual([[0, 0], [0, .75], [0, 0]]);
   expect(result.loudness).toBeCloseTo(.4, 2);
 });
 

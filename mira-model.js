@@ -193,8 +193,9 @@ function createMira(canvas, image) {
     const goal=typeof speaking==='number'?speaking:speaking?beat*(.65+.35*sin(time*3.7+1)):0;
     const dt=time-seen;
     seen=time;
-    // Stop and pause pass a time of zero, which shuts the mouth at once.
-    mouth=time?mouth+(goal-mouth)*min(1,max(0,dt)*25):0;
+    // Stop freezes the pose and clears speaking. A later reply can play
+    // before movement resumes, so use its level directly while time is frozen.
+    mouth=time?mouth+(goal-mouth)*min(1,max(0,dt)*25):goal;
     return mouth;
   }
   return (time,sit,walk,yaw,speaking,phase)=>{
