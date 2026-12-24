@@ -17,17 +17,22 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;
 button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px;background:#e02f2f;color:#fff;box-shadow:0 2px 8px #0004}
 #msg{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:10px;right:10px;text-align:center;z-index:3;font-weight:600;text-shadow:0 0 4px #fff,0 0 4px #fff}
 #plane{position:absolute;left:50%;top:62%;width:190px;margin:-55px 0 0 -95px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
-#shadow{position:absolute;left:50%;top:74%;width:110px;height:22px;margin-left:-55px;border-radius:50%;background:radial-gradient(#0007,#0000 70%);z-index:1;pointer-events:none}
-#stick{position:absolute;left:24px;bottom:calc(env(safe-area-inset-bottom) + 40px);width:120px;height:120px;border-radius:50%;background:#0007;z-index:3}
+#stick{position:absolute;left:24px;bottom:calc(env(safe-area-inset-bottom) + 50px);width:120px;height:120px;border-radius:50%;background:#0007;z-index:3}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff;pointer-events:none}
 #boost{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 60px);width:84px;height:84px;border-radius:50%;z-index:3}
+#world{position:absolute;left:-45%;width:190%;top:-10%;height:120%;background:linear-gradient(#2f6fc4 0%,#8fc0ee 16%,#e8f1f7 30%,#e8f1f7 100%);will-change:transform}
+#haze{top:28%;height:9%;background:linear-gradient(rgba(232,241,247,0),rgba(232,241,247,.85) 12%,rgba(232,241,247,0))}
+#clouds{top:12%;height:13%}
+#credit{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);font-size:10px;text-align:center;background:#fff9;z-index:3;padding:2px}
+#hud{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:3;color:#fff;font:700 13px ui-monospace,monospace;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre}
 </style>
 </head>
 <body>
-<div id="map"></div>
+<div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div></div>
+<div id="credit">Imagery: USGS The National Map · OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors</div>
+<div id="hud"></div>
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
 <div id="msg">Loading map…</div>
-<div id="haze"></div><div id="clouds"></div><div id="shadow"></div>
 <svg id="plane" viewBox="0 0 190 110" aria-label="plane">
   <defs>
     <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a6b"/><stop offset=".45" stop-color="#d92626"/><stop offset="1" stop-color="#7c0f14"/></linearGradient>
@@ -49,30 +54,50 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 <script>
 const $=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t;
-let roll=0, pos={lng:-87.6298,lat:41.8781}, heading=0, zoom=16.5, jx=0, jy=0, boost=false, last=0;
+let bank=0, nose=0, speed=70, alt=350, floor=0, nextCheck=0, pos={lng:-87.6298,lat:41.8781}, heading=0, jx=0, jy=0, boost=false, last=0;
 
 if(!window.maplibregl){say('Could not load the map code. Check your internet and reload.');throw new Error('no maplibre');}
 
 const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
-  center:[pos.lng,pos.lat],zoom,pitch:80,maxPitch:80,interactive:false,attributionControl:false});
-map.addControl(new maplibregl.AttributionControl({compact:false}),'bottom-right');
-map.on('load',()=>{map.setPadding({top:innerHeight*0.25,bottom:0,left:0,right:0});say('Flying over Chicago. Type your town above.');requestAnimationFrame(frame);});
+  center:[pos.lng,pos.lat],zoom:16,pitch:77,maxPitch:85,pixelRatio:Math.min(devicePixelRatio||1,1.25),interactive:false,attributionControl:false});
+map.on('load',()=>{map.setPadding({top:$('map').clientHeight*0.25,bottom:0,left:0,right:0});say('Flying over Chicago. Type your town above.');requestAnimationFrame(frame);});
 
+const M=111320, D=Math.PI/180;
+function tallest(){            // keep the plane above tall buildings nearby
+  let h=0; const k=Math.cos(pos.lat*D);
+  for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'building',filter:['>',['get','render_height'],60]})){
+    let c=f.geometry.coordinates; while(Array.isArray(c[0]))c=c[0];
+    if(Math.hypot((c[0]-pos.lng)*M*k,(c[1]-pos.lat)*M)<400)h=Math.max(h,f.properties.render_height);
+  }
+  return h?h+60:0;
+}
 function frame(t){
   const dt=Math.min((t-last)/1000||0,0.05); last=t;
-  heading=(heading+jx*80*dt+360)%360;
-  zoom=Math.min(17.2,Math.max(14.5,zoom+jy*0.9*dt));   // push up = climb, pull down = dive
-  const speed=boost?220:80;                            // meters per second
-  const r=heading*Math.PI/180;
-  pos.lat=Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*speed*dt/111320));
-  pos.lng+=Math.sin(r)*speed*dt/(111320*Math.cos(pos.lat*Math.PI/180));
-  map.jumpTo({center:[pos.lng,pos.lat],bearing:heading,zoom});
-  roll+=(jx*32-roll)*Math.min(1,dt*5);                 // ease into the bank
-  const bob=Math.sin(t/420)*3, size=1+(zoom<16?(zoom-16)*0.15:0);
-  $('plane').style.transform=`translateY(${bob+jy*10}px) rotate(${roll}deg) scale(${size})`;
-  $('shadow').style.transform=`translateX(${-roll*0.6}px) scale(${size})`;
+  const ease=r=>Math.min(1,dt*r);
+  bank+=(jx*35-bank)*ease(2.5);                 // roll into turns, level out on release
+  nose+=(-jy*18-nose)*ease(2);                  // thumb up = climb, thumb down = dive
+  speed+=((boost?170:70)-nose*1.2-speed)*ease(0.8);   // dives gain speed, climbs lose it
+  heading=(heading+Math.tan(bank*D)*55*dt+360)%360;
+  if(t>nextCheck){nextCheck=t+500;floor=tallest();}
+  alt+=speed*Math.sin(nose*D)*1.6*dt;
+  if(alt<floor)alt+=Math.min(floor-alt,150*dt);       // pull up
+  alt=Math.max(120,Math.min(900,alt));
+  const r=heading*D, k=Math.cos(pos.lat*D);
+  pos.lat=Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*speed*dt/M));
+  pos.lng+=Math.sin(r)*speed*dt/(M*k);
+  // camera sits at the plane and looks ahead
+  const pitch=Math.max(70,Math.min(83,77+nose*0.3));
+  const H=$('map').clientHeight||900, ahead=alt*Math.tan(pitch*D);
+  const zoom=Math.log2(1.5*H*Math.cos(pitch*D)*40075016*k/(512*alt));
+  map.jumpTo({center:[pos.lng+Math.sin(r)*ahead/(M*k),pos.lat+Math.cos(r)*ahead/M],bearing:heading,pitch,zoom});
+  const horizon=(0.625-1.5*Math.tan((90-pitch)*D))*H;
+  $('haze').style.top=(horizon-H*0.01)+'px';
+  $('clouds').style.top=(horizon-H*0.18)+'px';
   $('clouds').style.backgroundPositionX=`${-heading*600/90}px`;
+  $('world').style.transform=`rotate(${-bank*0.8}deg)`;
+  $('plane').style.transform=`translate(${bank*0.6}px,${Math.sin(t/420)*3-nose*1.6}px) rotate(${bank*0.35}deg)`;
   $('prop').setAttribute('opacity',0.12+Math.abs(Math.sin(t/25))*0.14);
+  $('hud').textContent=`${Math.round(speed*2.237)} MPH\n${Math.round(alt*3.281/10)*10} FT`;
   requestAnimationFrame(frame);
 }
 
@@ -111,7 +136,7 @@ async function search(){
     if(!res.ok)throw new Error(res.status);
     const hit=(await res.json())[0];
     if(!hit){say('No match. Try adding the state, like "Town, TX".');}
-    else{pos={lng:+hit.lon,lat:+hit.lat};say('Now over '+hit.display_name.split(',').slice(0,2).join(','));}
+    else{pos={lng:+hit.lon,lat:+hit.lat};alt=350;floor=0;say('Now over '+hit.display_name.split(',').slice(0,2).join(','));}
   }catch(err){say('Search is not responding. Try again in a moment.');}
   setTimeout(()=>searching=false,1100);
 }
@@ -120,7 +145,7 @@ $('me').addEventListener('click',()=>{
   if(!navigator.geolocation){say('This browser cannot share location.');return;}
   say('Finding you…');
   navigator.geolocation.getCurrentPosition(
-    p=>{pos={lng:p.coords.longitude,lat:p.coords.latitude};say('Now flying over your location');},
+    p=>{pos={lng:p.coords.longitude,lat:p.coords.latitude};alt=350;floor=0;say('Now flying over your location');},
     err=>say(err.code===1?'Location is off. Allow it for this site in your settings.':'Could not find you. Try again or type your town.'),
     {enableHighAccuracy:true,timeout:15000});
 });
@@ -138,7 +163,7 @@ map.on('load',()=>{
   layers.filter(l=>l.type==='symbol').forEach(l=>map.setLayoutProperty(l.id,'visibility','none'));
   layers.filter(l=>l.type==='fill-extrusion').forEach(l=>{
     map.setPaintProperty(l.id,'fill-extrusion-color','#b9b2a8');
-    map.setPaintProperty(l.id,'fill-extrusion-opacity',0.85);
+    map.setPaintProperty(l.id,'fill-extrusion-opacity',1);
   });
 });
 setTimeout(()=>{if(!ready)say('The map is blocked or not loading. Open this page from a web host in Safari or Chrome, not a file preview.');},10000);
