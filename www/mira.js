@@ -313,8 +313,8 @@
     clearPin();roam(false);paused=false;
   }
   function stay(){
+    if(locked||armed)return;
     roam(false);tx=x;ty=y;
-    if(locked)return;
     if(stream){$('pinNotice').showModal();return;}
     arm();
   }
@@ -342,23 +342,33 @@
     else move(stream?x:.5,stream?y:.686,true);
   }
   function walk(){
-    if(pin)return status('Unpin before walking');
+    if(locked||armed)return status('Unpin before walking');
     releaseForMove();
     move(x>=.5?.22:.78,.71);
   }
   $('sit').onclick=sit;
   $('walk').onclick=walk;
-  $('roam').onclick=()=>{if(pin)return status('Unpin before roaming');clearPin();paused=false;roam(!auto);if(!auto){tx=x;ty=y;status('Roam off');}};
+  $('roam').onclick=()=>{if(locked||armed)return status('Unpin before roaming');clearPin();paused=false;roam(!auto);if(!auto){tx=x;ty=y;status('Roam off');}};
   function scale(posture=bend){
     const target=+($('size').value)/100;
     return Math.min(target*depth*(.68+.105*posture),stage.clientWidth*1.72/stage.clientHeight);
   }
+  // Her face and shoulders, measured in rig units up from her feet (see
+  // mira-model). Sitting lowers them. A tap there is for her, not the floor.
+  function onHer(px,py){
+    const unit=scale()*stage.clientHeight/1900;
+    const across=(px-x*stage.clientWidth)/unit;
+    const up=(y*stage.clientHeight-py)/unit+333*bend;
+    return Math.abs(across)<240&&up>900&&up<1750;
+  }
   stage.onclick=e=>{
-    if(!render||starting)return;
+    if(!render||starting||stage.dataset.lost)return;
     const rect=stage.getBoundingClientRect();
-    roam(false);
-    const nx=(e.clientX-rect.left)/rect.width, ny=(e.clientY-rect.top)/rect.height;
+    const px=e.clientX-rect.left, py=e.clientY-rect.top;
+    const nx=px/rect.width, ny=py/rect.height;
     if(armed&&stream)return placePin(nx,ny);
+    if(onHer(px,py))return greet();
+    roam(false);
     if(locked)return status('Pinned · Unpin to move');
     if(stream)return $('pinNotice').showModal();
     if(ny>.46&&ny<.55) move(bound(nx,.28,.72),.49+.245*scale(1),true);
@@ -615,6 +625,9 @@
   window.addEventListener('pagehide',stop);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   let lastQuestion=0,greetings=0,topic='';
+  function greet(){
+    return reply([['hello','fun','curious'][$('tone').selectedIndex],'hey2','hey3'][greetings++%3]);
+  }
   function respond(raw){
     const msg=raw.trim().toLowerCase().replace(/’/g,"'").replace(/[!.?]+$/,'');
     if(!msg)return;
@@ -633,7 +646,7 @@
       if(!render)return status('3D unavailable · Try Safari with WebGL.');
       if(command[1]==='sit'){if(!sitting)sit();return reply(tone===1?'chair2':'chair');}
       if(command[1]==='stand'){if(sitting)sit();return reply('stand');}
-      if(pin)return status('Unpin before moving');
+      if(locked||armed)return status('Unpin before moving');
       if(command[1]==='roam'){releaseForMove();roam(true);return reply('roam');}
       walk();return reply('walk');
     }
@@ -642,7 +655,7 @@
     if(/who are you|your name/.test(msg))return reply('who');
     if(/\b(voice|sound|robot|robotic)\b/.test(msg))return reply('voice');
     if(/can you hear/.test(msg))return reply('hear');
-    if(/\b(hi|hey|hello|howdy)\b/.test(msg))return reply([[ 'hello','fun','curious'][tone],'hey2','hey3'][greetings++%3]);
+    if(/\b(hi|hey|hello|howdy)\b/.test(msg))return greet();
     if(/\b(movie|watch|tv|show|film)\b/.test(msg)){topic='movie';return reply(tone===1?'movie2':'movie');}
     if(topic==='movie'&&/comedy|funny|hangover/.test(msg))return reply('funny');
     if(topic==='movie'&&/scary|horror/.test(msg))return reply('scary');
