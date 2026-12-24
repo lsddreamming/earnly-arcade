@@ -16,6 +16,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;
 #q{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:12px;border:0;box-shadow:0 2px 8px #0004;-webkit-user-select:text;user-select:text}
 button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px;background:#e02f2f;color:#fff;box-shadow:0 2px 8px #0004}
 #msg{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:10px;right:10px;text-align:center;z-index:3;font-weight:600;text-shadow:0 0 4px #fff,0 0 4px #fff}
+#jet{position:absolute;left:50%;top:62%;width:220px;margin:-60px 0 0 -110px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
 #plane{position:absolute;left:50%;top:62%;width:190px;margin:-55px 0 0 -95px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
 #stick{position:absolute;left:24px;bottom:calc(env(safe-area-inset-bottom) + 50px);width:120px;height:120px;border-radius:50%;background:#0007;z-index:3}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff;pointer-events:none}
@@ -26,11 +27,14 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 #credit{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);font-size:10px;text-align:center;background:#fff9;z-index:3;padding:2px}
 #hud{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 40px);z-index:3;color:#fff;font:700 13px ui-monospace,monospace;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre}
 .bird{position:absolute;width:34px;left:0;top:0;z-index:2;pointer-events:none;opacity:0}
+#slow,#swap{position:absolute;right:30px;z-index:3;width:72px;height:44px}
+#slow{bottom:calc(env(safe-area-inset-bottom) + 156px);background:#1f57a8}
+#swap{bottom:calc(env(safe-area-inset-bottom) + 210px);background:#222c}
 </style>
 </head>
 <body>
 <div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div></div>
-<div id="credit">Imagery: USGS The National Map · OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors · Buildings: Microsoft, Google via VIDA (ODbL)</div>
+<div id="credit">Imagery: USGS The National Map · OpenFreeMap © OpenMapTiles · Data & traffic lights © OpenStreetMap contributors · Buildings: Microsoft, Google via VIDA (ODbL)</div>
 <div id="hud"></div>
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
 <div id="msg">Loading map…</div>
@@ -49,8 +53,22 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
   <path d="M92 66 Q93 26 97 25 Q103 28 101 66Z" fill="url(#wing)"/>
   <circle cx="4" cy="52" r="3" fill="#ff3b30"/><circle cx="186" cy="52" r="3" fill="#35e06a"/>
 </svg>
+<svg id="jet" viewBox="0 0 190 110" aria-label="jet" style="display:none">
+  <defs><linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6ced8"/><stop offset=".55" stop-color="#76808c"/><stop offset="1" stop-color="#3c434c"/></linearGradient>
+  <radialGradient id="fire"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffd25a"/><stop offset=".7" stop-color="#ff6a00" stop-opacity=".85"/><stop offset="1" stop-color="#ff3000" stop-opacity="0"/></radialGradient></defs>
+  <path d="M3 70L72 50H118L187 70L186 74L122 72H68L4 74Z" fill="url(#skin)"/>
+  <path d="M68 56L56 20L64 19L82 54Z M122 56L134 20L126 19L108 54Z" fill="url(#skin)" stroke="#2c323a"/>
+  <path d="M66 68Q70 44 95 40Q120 44 124 68Q122 82 95 84Q68 82 66 68Z" fill="url(#skin)"/>
+  <path d="M84 47Q95 34 106 47Q95 52 84 47Z" fill="#274b73"/>
+  <path d="M38 80L72 68L74 76L44 84Z M152 80L118 68L116 76L146 84Z" fill="url(#skin)"/>
+  <circle cx="81" cy="70" r="10" fill="#1b1e22" stroke="#8b949e" stroke-width="2"/><circle cx="109" cy="70" r="10" fill="#1b1e22" stroke="#8b949e" stroke-width="2"/>
+  <g id="flame" opacity="0"><circle cx="81" cy="72" r="15" fill="url(#fire)"/><circle cx="109" cy="72" r="15" fill="url(#fire)"/></g>
+  <circle cx="4" cy="72" r="2.5" fill="#ff3b30"/><circle cx="186" cy="72" r="2.5" fill="#35e06a"/>
+</svg>
 <div id="stick"><div id="knob"></div></div>
 <button id="boost" type="button">BOOST</button>
+<button id="slow" type="button">SLOW</button>
+<button id="swap" type="button">✈ JET</button>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/dist/pmtiles.js"></script>
 <script>
@@ -76,14 +94,16 @@ function tallest(){            // keep the plane above tall buildings nearby
 function frame(t){
   const dt=Math.min((t-last)/1000||0,0.05); last=t;
   const ease=r=>Math.min(1,dt*r);
-  bank+=(jx*35-bank)*ease(2.5);                 // roll into turns, level out on release
-  nose+=(-jy*18-nose)*ease(2);                  // thumb up = climb, thumb down = dive
-  speed+=((boost?230:60)-nose*1.2-speed)*ease(boost?1.6:0.8);   // dives gain speed, climbs lose it
-  heading=(heading+Math.tan(bank*D)*55*dt+360)%360;
+  bank+=(jx*(isJet?55:35)-bank)*ease(isJet?3.5:2.5);                 // roll into turns, level out on release
+  nose+=(-jy*(isJet?26:18)-nose)*ease(isJet?2.6:2);                  // thumb up = climb, thumb down = dive
+  const cruise=isJet?(boost?480:slow?24:130):(boost?230:slow?35:60);
+  speed+=(cruise-nose*(isJet?1.6:1.2)-speed)*ease(isJet?(boost?0.9:slow?1.4:0.7):(boost?1.6:0.9));
+  speed=Math.max(20,speed);   // dives gain speed, climbs lose it
+  heading=(heading+Math.tan(bank*D)*(isJet?38*Math.min(1,Math.sqrt(150/speed)):55)*dt+360)%360;
   if(t>nextCheck){nextCheck=t+500;floor=tallest();}
   alt+=speed*Math.sin(nose*D)*1.6*dt;
   if(alt<floor)alt+=Math.min(floor-alt,150*dt);       // pull up
-  alt=Math.max(150,Math.min(900,alt));
+  alt=Math.max(150,Math.min(isJet?2200:900,alt));
   const r=heading*D, k=Math.cos(pos.lat*D);
   pos.lat=Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*speed*dt/M));
   pos.lng+=Math.sin(r)*speed*dt/(M*k);
@@ -96,7 +116,11 @@ function frame(t){
   $('haze').style.top=(horizon-H*0.01)+'px';
   $('clouds').style.top=(horizon-H*0.18)+'px';
   $('clouds').style.backgroundPositionX=`${-heading*900/90}px`;
-  $('world').style.transform=`rotate(${-bank*0.8}deg)`;
+  const rush=Math.max(0,Math.min(1,(speed-200)/260));           // shake and pull away at high speed
+  const jolt=()=>(Math.random()-.5)*rush*5;
+  $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${-Math.max(-34,Math.min(34,bank*0.8))}deg)`;
+  $('jet').style.transform=`translate(${bank*0.7+jolt()}px,${-nose*1.6-rush*34+jolt()}px) rotate(${bank*0.5}deg) scale(${1-rush*0.18})`;
+  $('flame').setAttribute('opacity',isJet&&boost?0.8+Math.random()*0.2:0);
   $('plane').style.transform=`translate(${bank*0.6}px,${Math.sin(t/420)*3-nose*1.6}px) rotate(${bank*0.35}deg)`;
   $('prop').setAttribute('opacity',0.12+Math.abs(Math.sin(t/25))*0.14);
   $('hud').textContent=`${Math.round(speed*2.237)} MPH\n${Math.round(alt*3.281/10)*10} FT`;
@@ -170,12 +194,6 @@ if(window.pmtiles){
       add('walls'+i,kind(i),wall,0,3.5); map.setPaintProperty('walls'+i,'fill-extrusion-pattern','house'+i); add('roofs'+i,kind(i),roof,3.5,3.8);
     });
     add('walls-big',big,'#c4bcae',0,7); map.setPaintProperty('walls-big','fill-extrusion-pattern','office'); add('roofs-big',big,'#d5d6d4',7,8);
-  });
-  let swapped=false;
-  map.on('sourcedata',e=>{             // once houses arrive, keep the old blocks only for big buildings
-    if(swapped||e.sourceId!=='houses'||!e.tile)return; swapped=true;
-    map.getStyle().layers.filter(l=>l.type==='fill-extrusion'&&l.source==='openmaptiles')
-      .forEach(l=>{if(!['offices','towers','tall-roofs'].includes(l.id))map.setLayoutProperty(l.id,'visibility','none');});
   });
   let warned=false;
   map.on('error',e=>{if(e.sourceId==='houses'&&!warned){warned=true;say('House shapes did not load.');}});
@@ -519,6 +537,47 @@ function flyBirds(t){
     b.el.style.transform=`translate(${x}px,${y}px) scale(0.32,${0.32*(0.5+Math.abs(Math.sin(t/170+b.i*1.7))*0.7)})`;
   }
 }
+
+let isJet=false, slow=false;
+$('swap').addEventListener('click',()=>{
+  isJet=!isJet; $('swap').textContent=isJet?'✈ PROP':'✈ JET';
+  $('jet').style.display=isJet?'':'none'; $('plane').style.display=isJet?'none':'';
+});
+const sb=$('slow');
+sb.addEventListener('pointerdown',e=>{sb.setPointerCapture(e.pointerId);slow=true;});
+['pointerup','pointercancel'].forEach(n=>sb.addEventListener(n,()=>slow=false));
+
+// ---- traffic lights where OpenStreetMap records them ----
+let signals=[], signalsAt=null, signalWait=0, asking=false;
+async function findSignals(){
+  const k=mx(pos.lat);
+  if(asking||performance.now()<signalWait||(signalsAt&&Math.hypot((pos.lng-signalsAt[0])*k,(pos.lat-signalsAt[1])*MY)<1200))return;
+  asking=true; const at=[pos.lng,pos.lat], dx=2200/k, dy=2200/MY;
+  const q=`[out:json][timeout:20];node[highway=traffic_signals](${at[1]-dy},${at[0]-dx},${at[1]+dy},${at[0]+dx});out 150;`;
+  try{
+    const res=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+    if(!res.ok)throw new Error(res.status);
+    signals=(await res.json()).elements.map(e=>[e.lon,e.lat]); signalsAt=at; drawn=-1;
+  }catch(err){}
+  asking=false; signalWait=performance.now()+12000;       // be gentle with the free server
+}
+let drawn=-1;
+function drawSignals(t){
+  const phase=[0,0,0,0,1,2,2,2,2][Math.floor(t/1000)%9];  // green, yellow, red
+  if(phase===drawn)return; drawn=phase;
+  const lamp=['#21e06a','#ffd21f','#ff2b2b'][phase], out=[];
+  for(const c of signals){
+    out.push(box(c,1,0,0.9,0.9,0,11,'#3a3d42'), box(c,1,0,3.2,3.2,11,18,'#e3b21c'));
+    const z=[11.6,13.7,15.8][phase]; out.push(box(c,1,0,4,4,z,z+1.6,lamp));
+  }
+  map.getSource('signals').setData(fc(out));
+}
+map.on('load',()=>{
+  map.addSource('signals',{type:'geojson',data:fc([])});
+  ['#3a3d42','#e3b21c','#21e06a','#ffd21f','#ff2b2b'].forEach((c,i)=>map.addLayer({id:'signal'+i,type:'fill-extrusion',source:'signals',minzoom:13,
+    filter:['==',['get','color'],c],paint:{'fill-extrusion-color':c,'fill-extrusion-vertical-gradient':false,'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}}));
+  setInterval(()=>{if(document.hidden)return;findSignals();drawSignals(performance.now());},500);
+});
 
 // joystick
 const stick=$('stick'); let id=null;
