@@ -36,35 +36,6 @@ on:
       - '.github/workflows/realms-ios-internal-delivery.yml'
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/studio-native-sandbox.yml'
-      - '.github/workflows/studio-ios-internal-archive.yml'
-      - '.github/workflows/studio-ios-internal-delivery.yml'
-      - '.github/workflows/studio-dispatch-receipt-probe.yml'
-      - '.github/workflows/studio-upload-reconciliation.yml'
-      - 'scripts/studio-upload-reconciliation.mjs'
-      - 'scripts/test-studio-upload-reconciliation.mjs'
-      - 'scripts/studio-dispatch-receipt-probe.mjs'
-      - 'scripts/test-studio-dispatch-receipt-probe.mjs'
-      - 'scripts/studio-ios-archive*'
-      - 'scripts/test-studio-ios-archive*'
-      - 'scripts/studio-ios-private-qa.mjs'
-      - 'scripts/test-studio-ios-private-qa.mjs'
-      - 'scripts/studio-ios-internal-build.mjs'
-      - 'scripts/test-studio-ios-internal-build.mjs'
-      - 'scripts/native-studio-preview.mjs'
-      - 'scripts/native-environment.mjs'
-      - 'scripts/build-native-web.mjs'
-      - 'scripts/configure-ios.mjs'
-      - 'native-ads-entry.js'
-      - 'earnly-studio*'
-      - 'capacitor.config.json'
-      - 'native/EarnlyRealms.swift'
-      - 'native/MiraFace.jpg'
-      - 'scripts/realms-*.mjs'
-      - 'scripts/*realms*.py'
-      - '.github/workflows/realms-ios-preview.yml'
-      - '.github/workflows/realms-ios-internal-delivery.yml'
 
 permissions:
   contents: read
