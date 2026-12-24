@@ -60,7 +60,7 @@ let bank=0, nose=0, speed=70, alt=350, floor=0, nextCheck=0, pos={lng:-87.6298,l
 if(!window.maplibregl){say('Could not load the map code. Check your internet and reload.');throw new Error('no maplibre');}
 
 const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
-  center:[pos.lng,pos.lat],zoom:16,pitch:77,maxPitch:85,pixelRatio:Math.min(devicePixelRatio||1,1.25),interactive:false,attributionControl:false});
+  center:[pos.lng,pos.lat],zoom:16,pitch:77,maxPitch:85,pixelRatio:Math.min(devicePixelRatio||1,1.25),interactive:false,attributionControl:false,maxTileCacheSize:200});
 map.on('load',()=>{map.setPadding({top:$('map').clientHeight*0.25,bottom:0,left:0,right:0});say('Flying over Chicago. Type your town above.');requestAnimationFrame(frame);});
 
 const M=111320, D=Math.PI/180;
@@ -77,7 +77,7 @@ function frame(t){
   const ease=r=>Math.min(1,dt*r);
   bank+=(jx*35-bank)*ease(2.5);                 // roll into turns, level out on release
   nose+=(-jy*18-nose)*ease(2);                  // thumb up = climb, thumb down = dive
-  speed+=((boost?170:70)-nose*1.2-speed)*ease(0.8);   // dives gain speed, climbs lose it
+  speed+=((boost?120:60)-nose*1.2-speed)*ease(0.8);   // dives gain speed, climbs lose it
   heading=(heading+Math.tan(bank*D)*55*dt+360)%360;
   if(t>nextCheck){nextCheck=t+500;floor=tallest();}
   alt+=speed*Math.sin(nose*D)*1.6*dt;
@@ -114,7 +114,7 @@ if(window.pmtiles){
     const add=(id,color,base,height)=>map.addLayer({id,type:'fill-extrusion',source:'houses','source-layer':'building_footprints',minzoom:13,
       paint:{'fill-extrusion-color':color,'fill-extrusion-base':base,'fill-extrusion-height':height}},top&&top.id);
     add('walls',pick('#f1eadb','#d9c6a5','#c9d3d8','#e8e4de','#b98a6e'),0,wall);
-    add('roofs',pick('#7b3f34','#55585e','#8a6a4f','#3f4a57','#9a9a96','#6e2f2a','#4b4b4b'),wall,['+',wall,1.6]);
+    add('roofs',['case',['>',area,600],'#cfd2d4',pick('#7b3f34','#55585e','#8a6a4f','#3f4a57','#9a9a96','#6e2f2a','#4b4b4b')],wall,['+',wall,1.6]);
   });
   let swapped=false;
   map.on('sourcedata',e=>{             // once houses arrive, keep the old blocks only for big buildings
@@ -144,6 +144,132 @@ if(wx)map.on('load',()=>{
   map.addLayer({id:'waves',type:'fill',source:'openmaptiles','source-layer':'water',
     paint:{'fill-pattern':'ripples'}},above&&above.id);
   setInterval(()=>{if(!document.hidden)map.updateImage('ripples',ripples(performance.now()));},120);
+});
+
+// ---- road names, interstate, trees and traffic ----
+const fc=f=>({type:'FeatureCollection',features:f});
+const mx=lat=>111320*Math.cos(lat*Math.PI/180), MY=111320;
+function box(c,ux,uy,len,wid,base,top,color){      // rectangle centred on c, pointing along (ux,uy) in meters
+  const k=mx(c[1]), p=(a,b)=>[c[0]+(ux*a+uy*b)/k, c[1]+(uy*a-ux*b)/MY];
+  const l=len/2,w=wid/2;
+  return{type:'Feature',properties:{base,top,color},geometry:{type:'Polygon',coordinates:[[p(l,w),p(l,-w),p(-l,-w),p(-l,w),p(l,w)]]}};
+}
+const solid={'fill-extrusion-color':['get','color'],'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']};
+
+// trees: placed wherever the aerial photo shows dark green canopy
+const tileCache=new Map(); let treeKey='';
+const lon2x=(l,z)=>(l+180)/360*2**z;
+const lat2y=(l,z)=>(1-Math.asinh(Math.tan(l*Math.PI/180))/Math.PI)/2*2**z;
+const x2lon=(x,z)=>x/2**z*360-180;
+const y2lat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI;
+const isCanopy=(r,g,b)=>g>r*1.04&&g>=b*0.98&&(r+g+b)/3<92;
+function treesFromPixels(data,tx,ty){
+  const out=[];
+  for(let py=6;py<256;py+=13)for(let px=6;px<256;px+=13){
+    const n=Math.abs(Math.sin((tx*256+px)*12.9898+(ty*256+py)*78.233))*43758.5453%1;
+    const x=Math.min(255,Math.floor(px+(n-.5)*9)), y=Math.min(255,Math.floor(py+((n*7)%1-.5)*9)), i=(y*256+x)*4;
+    if(!isCanopy(data[i],data[i+1],data[i+2]))continue;
+    const c=[x2lon(tx+x/256,16),y2lat(ty+y/256,16)], h=8+n*7, shade=['#24481f','#2f5a27','#3b6b2c'][Math.floor(n*97)%3];
+    const a=n*1.5, ux=Math.cos(a), uy=Math.sin(a);
+    out.push(box(c,ux,uy,9+n*4,9+n*4,2,h*0.65,shade), box(c,uy,-ux,5,5,h*0.65,h,shade));
+  }
+  return out;
+}
+function loadTile(tx,ty){
+  const key=tx+'/'+ty; if(tileCache.has(key))return;
+  tileCache.set(key,null);
+  const img=new Image(); img.crossOrigin='anonymous';
+  img.onload=()=>{try{
+    const c=document.createElement('canvas'); c.width=c.height=256;
+    const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0,256,256);
+    tileCache.set(key,treesFromPixels(g.getImageData(0,0,256,256).data,tx,ty)); treeKey='';
+  }catch(e){}};
+  img.onerror=()=>tileCache.delete(key);
+  img.src=`https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/16/${ty}/${tx}`;
+}
+function updateTrees(){
+  // look a little ahead of the plane
+  const r=heading*Math.PI/180;
+  const tx=Math.floor(lon2x(pos.lng+Math.sin(r)*450/mx(pos.lat),16)), ty=Math.floor(lat2y(pos.lat+Math.cos(r)*450/MY,16));
+  const keys=[];
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){loadTile(tx+a,ty+b);keys.push((tx+a)+'/'+(ty+b));}
+  const ready=keys.filter(k=>tileCache.get(k)), key=ready.join();
+  if(key!==treeKey){treeKey=key;map.getSource('trees').setData(fc(ready.flatMap(k=>tileCache.get(k))));}
+  while(tileCache.size>60)tileCache.delete(tileCache.keys().next().value);
+}
+
+// traffic: cars and 18-wheelers that follow the mapped highways
+let roads=[], cars=[];
+function findRoads(){
+  const found=map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation',
+    filter:['match',['get','class'],['motorway','trunk','primary'],true,false]});
+  roads=[];
+  for(const f of found){
+    const g=f.geometry, lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+    for(const line of lines){
+      const a=line[0];
+      if(line.length<2||Math.hypot((a[0]-pos.lng)*mx(pos.lat),(a[1]-pos.lat)*MY)>2000)continue;
+      const oneway=f.properties.oneway, seg=[]; let total=0;
+      for(let i=1;i<line.length;i++){
+        const p=line[i-1],q=line[i],dx=(q[0]-p[0])*mx(p[1]),dy=(q[1]-p[1])*MY,d=Math.hypot(dx,dy);
+        if(d>0.5){seg.push({p,q,d,at:total,ux:dx/d,uy:dy/d});total+=d;}
+      }
+      if(total>40)roads.push({seg,total,oneway,big:f.properties.class==='motorway'});
+    }
+  }
+}
+function newCar(){
+  if(!roads.length)return null;
+  const big=roads.filter(r=>r.big), list=big.length&&Math.random()<0.8?big:roads;
+  const road=list[Math.floor(Math.random()*list.length)];
+  const dir=road.oneway===1?1:road.oneway===-1?-1:Math.random()<.5?1:-1;
+  return{road,dir,s:Math.random()*road.total,v:24+Math.random()*9,truck:road.big&&Math.random()<0.4,
+    color:['#f4f4f4','#1d1f23','#b3261e','#1f57a8','#8b9096','#d9a514'][Math.floor(Math.random()*6)]};
+}
+function moveTraffic(dt){
+  const out=[];
+  cars=cars.filter(c=>c&&roads.includes(c.road));
+  while(roads.length&&cars.length<Math.min(70,roads.length*4))cars.push(newCar());
+  for(let n=0;n<cars.length;n++){
+    const c=cars[n]; c.s+=c.v*c.dir*dt;
+    if(c.s<0||c.s>c.road.total){cars[n]=newCar();continue;}
+    const g=c.road.seg.find(g=>c.s<=g.at+g.d)||c.road.seg[c.road.seg.length-1];
+    const t=(c.s-g.at)/g.d, ux=g.ux*c.dir, uy=g.uy*c.dir, side=c.road.oneway?0:3.5;
+    const lng=g.p[0]+(g.q[0]-g.p[0])*t+uy*side/mx(g.p[1]), lat=g.p[1]+(g.q[1]-g.p[1])*t-ux*side/MY;
+    const at=m=>[lng+ux*m/mx(lat),lat+uy*m/MY];
+    if(c.truck)out.push(box(at(-3),ux,uy,17,4.2,1.2,6,'#eef0f2'), box(at(8.5),ux,uy,4.5,4,0.8,4.8,c.color));
+    else out.push(box(at(0),ux,uy,7,3.6,0.5,2,c.color), box(at(-0.8),ux,uy,3.6,3.2,2,3.1,'#2b3440'));
+  }
+  map.getSource('traffic').setData(fc(out));
+}
+
+map.on('load',()=>{
+  const first=map.getStyle().layers.find(l=>l.type==='fill-extrusion');
+  const width=m=>['interpolate',['exponential',2],['zoom'],13,m/8,18,m*4];
+  const road=(id,classes,paint)=>map.addLayer({id,type:'line',source:'openmaptiles','source-layer':'transportation',
+    filter:['match',['get','class'],classes,true,false],layout:{'line-cap':'butt','line-join':'round'},paint},first&&first.id);
+  road('hw-edge',['motorway','trunk'],{'line-color':'#e8e6df','line-width':width(15)});
+  road('hw-asphalt',['motorway','trunk'],{'line-color':'#3c3f44','line-width':width(12.5)});
+  road('hw-stripe',['motorway','trunk'],{'line-color':'#fff','line-width':width(0.5),'line-dasharray':[10,14]});
+  road('main-asphalt',['primary'],{'line-color':'#55585d','line-width':width(9)});
+  road('main-stripe',['primary'],{'line-color':'#f2c230','line-width':width(0.5)});
+  for(const id of ['trees','traffic']){
+    map.addSource(id,{type:'geojson',data:fc([])});
+    map.addLayer({id,type:'fill-extrusion',source:id,paint:solid});
+  }
+  map.addLayer({id:'road-names',type:'symbol',source:'openmaptiles','source-layer':'transportation_name',
+    filter:['match',['get','class'],['motorway','trunk','primary','secondary'],true,false],
+    layout:{'symbol-placement':'line-center','text-font':['Noto Sans Bold'],'text-size':15,
+      'text-field':['case',['has','ref'],['case',['has','name'],['concat',['get','ref'],' · ',['coalesce',['get','name_en'],['get','name']]],['get','ref']],['coalesce',['get','name_en'],['get','name'],'']],
+      'text-rotation-alignment':'viewport','text-pitch-alignment':'viewport','text-padding':30},
+    paint:{'text-color':'#fff','text-halo-color':'#0d5c2e','text-halo-width':3}});
+  let tick=0, before=performance.now();
+  setInterval(()=>{
+    const now=performance.now(), dt=Math.min((now-before)/1000,0.3); before=now;
+    if(document.hidden)return;
+    if(tick%15===0){findRoads();updateTrees();}
+    tick++; moveTraffic(dt);
+  },100);
 });
 
 // joystick
