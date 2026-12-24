@@ -49,7 +49,7 @@ map.on('load',()=>{map.setPadding({top:innerHeight*0.25,bottom:0,left:0,right:0}
 function frame(t){
   const dt=Math.min((t-last)/1000||0,0.05); last=t;
   heading=(heading+jx*80*dt+360)%360;
-  zoom=Math.min(17.8,Math.max(14.5,zoom+jy*0.9*dt));   // push up = climb, pull down = dive
+  zoom=Math.min(17.2,Math.max(14.5,zoom+jy*0.9*dt));   // push up = climb, pull down = dive
   const speed=boost?220:80;                            // meters per second
   const r=heading*Math.PI/180;
   pos.lat=Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*speed*dt/111320));
@@ -111,6 +111,19 @@ $('me').addEventListener('click',()=>{
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
 let ready=false;
 map.on('load',()=>ready=true);
+// Real aerial photos (USGS, United States only), under the buildings and labels
+map.on('load',()=>{
+  map.addSource('photo',{type:'raster',tileSize:256,maxzoom:16,bounds:[-180,17,-64,72],
+    tiles:['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'],
+    attribution:'Imagery: USGS The National Map'});
+  const layers=map.getStyle().layers;
+  const above=layers.find(l=>l.type==='fill-extrusion'||l.type==='symbol');
+  map.addLayer({id:'photo',type:'raster',source:'photo'},above&&above.id);
+  layers.filter(l=>l.type==='fill-extrusion').forEach(l=>{
+    map.setPaintProperty(l.id,'fill-extrusion-color','#b9b2a8');
+    map.setPaintProperty(l.id,'fill-extrusion-opacity',0.85);
+  });
+});
 setTimeout(()=>{if(!ready)say('The map is blocked or not loading. Open this page from a web host in Safari or Chrome, not a file preview.');},10000);
 </script>
 </body>
