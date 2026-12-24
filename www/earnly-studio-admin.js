@@ -63,6 +63,38 @@
     node.src=href.href;
     return node;
   }
+  function reviewedOutput(node,output,job,epoch,current) {
+    const label=el('label'),confirm=el('input');
+    confirm.type='checkbox';
+    label.append(confirm,el('span','I reviewed the entire generated output.'));
+    const approval=el('button','Approve reviewed output');
+    approval.type='button';
+    let busy=false;
+    const ready=()=>!output.error&&(job.kind==='image'
+      ? output.complete===true&&output.naturalWidth>0
+      : output.readyState>=2&&output.videoWidth>0);
+    const active=()=>sameSession(epoch)&&renderedEpoch===epoch&&current===sequence;
+    function update() {
+      const usable=ready()&&active();
+      if(!usable) confirm.checked=false;
+      confirm.disabled=!usable||busy;
+      approval.disabled=!usable||!confirm.checked||busy;
+    }
+    for(const event of ['load','loadeddata','canplay']) output.addEventListener(event,update);
+    for(const event of ['error','emptied','abort']) output.addEventListener(event,()=>{
+      confirm.checked=false;update();
+    });
+    confirm.addEventListener('change',update);
+    approval.onclick=async()=>{
+      if(busy||!active()||!ready()||!confirm.checked){update();return;}
+      busy=true;update();
+      try {await mutate({action:'approve',id:job.id,stage:'output_review'},epoch);}
+      finally {busy=false;update();}
+    };
+    node.append(label);
+    update();
+    return approval;
+  }
   function article(title,body) {
     const node=el('article');node.className='card';
     node.append(el('h3',title),el('p',body));
@@ -162,8 +194,11 @@
         if (output) node.append(el('p','Generated output'),output);
         if (job.state!=='uncertain') {
           const actions=el('div');actions.className='actions';
-          if (job.state!=='output_review'||(job.release_ready===true&&output)) {
-            actions.append(btn(job.state==='output_review'?'Approve reviewed output':'Approve',{action:'approve',id:job.id,stage:job.state}));
+          if (job.state!=='output_review') {
+            actions.append(btn('Approve',{action:'approve',id:job.id,stage:job.state}));
+          } else if(job.release_ready===true&&output) {
+            node.append(el('p','Load the image or play the video, review the entire output, then confirm below.'));
+            actions.append(reviewedOutput(node,output,job,epoch,current));
           } else {
             node.append(el('p','Output approval is locked until the provider receipt, bill and private media record reconcile and the preview is available.'));
           }

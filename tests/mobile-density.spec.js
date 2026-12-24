@@ -758,6 +758,39 @@ test('Mira blinks unevenly and closes her mouth between syllables', async ({ pag
   expect(result.loudness).toBeCloseTo(.4, 2);
 });
 
+// Records the smile the 3D model sends to its shader.
+for (const prefix of ['', 'www/']) {
+  test('Mira smiles as she speaks and relaxes afterwards ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const smiles = await page.evaluate(() => {
+      let smile;
+      const gl = new Proxy({ uniform1f: (where, value) => { smile = value; } },
+        { get: (own, key) => own[key] || (() => ({})) });
+      const render = createMira({ getContext: () => gl }, null);
+      const run = (from, to, speaking) => {
+        for (let time = from; time < to; time += 1 / 30) render(time, 0, 0, 0, speaking, 0);
+        return smile;
+      };
+      const frozen = value => { render(0, 0, 0, 0, value, 0); return smile; };
+      return {
+        rest: run(100, 101, false),
+        greeting: run(101, 102, .8),
+        // A pause inside the clip is still speech.
+        talking: run(102, 104, 0),
+        after: run(104, 104.5, false),
+        relaxed: run(104.5, 107, false),
+        stopped: [frozen(false), frozen(.5), frozen(false)]
+      };
+    });
+    expect(smiles.rest).toBe(0);
+    expect(smiles.greeting).toBeGreaterThan(.9);
+    expect(smiles.talking).toBeCloseTo(.45, 2);
+    expect(smiles.after).toBeGreaterThan(.3);
+    expect(smiles.relaxed).toBeLessThan(.01);
+    expect(smiles.stopped).toEqual([0, .6, 0]);
+  });
+}
+
 test('Mira opens her mouth with the sound of the clip and shuts it in pauses',async ({page})=>{
   await page.addInitScript(()=>{
     window.audio={time:5};
