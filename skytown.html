@@ -7,13 +7,17 @@
 <title>Sky Town Flyer (test)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#9fd3ff;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:linear-gradient(#2f6fc4 0%,#8fc0ee 24%,#e8f1f7 37%,#e8f1f7 100%);touch-action:none;-webkit-user-select:none;user-select:none}
 #map{position:absolute;inset:0}
+#haze,#clouds{position:absolute;left:0;right:0;pointer-events:none;z-index:1}
+#haze{top:calc(36% - 6px);height:16%;background:linear-gradient(rgba(232,241,247,0),#e8f1f7 7%,rgba(214,230,242,.55) 35%,rgba(214,230,242,0))}
+#clouds{top:12%;height:22%;background-repeat:repeat-x;background-size:600px 100%;background-image:radial-gradient(ellipse 80px 16px at 90px 70%,#fffd,#fff0),radial-gradient(ellipse 50px 22px at 130px 62%,#fffc,#fff0),radial-gradient(ellipse 110px 12px at 350px 35%,#fffa,#fff0),radial-gradient(ellipse 60px 14px at 500px 85%,#fffc,#fff0)}
 #bar{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px;z-index:3}
 #q{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:12px;border:0;box-shadow:0 2px 8px #0004;-webkit-user-select:text;user-select:text}
 button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px;background:#e02f2f;color:#fff;box-shadow:0 2px 8px #0004}
 #msg{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:10px;right:10px;text-align:center;z-index:3;font-weight:600;text-shadow:0 0 4px #fff,0 0 4px #fff}
-#plane{position:absolute;left:50%;top:62%;width:130px;margin:-55px 0 0 -65px;z-index:2;pointer-events:none;filter:drop-shadow(0 30px 10px #0005)}
+#plane{position:absolute;left:50%;top:62%;width:190px;margin:-55px 0 0 -95px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
+#shadow{position:absolute;left:50%;top:74%;width:110px;height:22px;margin-left:-55px;border-radius:50%;background:radial-gradient(#0007,#0000 70%);z-index:1;pointer-events:none}
 #stick{position:absolute;left:24px;bottom:calc(env(safe-area-inset-bottom) + 40px);width:120px;height:120px;border-radius:50%;background:#0007;z-index:3}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff;pointer-events:none}
 #boost{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 60px);width:84px;height:84px;border-radius:50%;z-index:3}
@@ -23,13 +27,21 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 <div id="map"></div>
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
 <div id="msg">Loading map…</div>
-<svg id="plane" viewBox="0 0 130 110" aria-label="plane">
-  <ellipse cx="65" cy="55" rx="62" ry="9" fill="#e02f2f"/>
-  <ellipse cx="65" cy="62" rx="13" ry="34" fill="#c41f1f"/>
-  <ellipse cx="65" cy="91" rx="28" ry="6" fill="#e02f2f"/>
-  <rect x="62" y="76" width="6" height="24" rx="3" fill="#ffd23f"/>
-  <ellipse cx="65" cy="47" rx="8" ry="11" fill="#bfe8ff"/>
-  <ellipse id="prop" cx="65" cy="24" rx="24" ry="3" fill="#333" opacity=".6"/>
+<div id="haze"></div><div id="clouds"></div><div id="shadow"></div>
+<svg id="plane" viewBox="0 0 190 110" aria-label="plane">
+  <defs>
+    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a6b"/><stop offset=".45" stop-color="#d92626"/><stop offset="1" stop-color="#7c0f14"/></linearGradient>
+    <radialGradient id="body" cx=".4" cy=".25" r=".85"><stop offset="0" stop-color="#ff8a75"/><stop offset=".5" stop-color="#cf2020"/><stop offset="1" stop-color="#5e0a0f"/></radialGradient>
+  </defs>
+  <ellipse id="prop" cx="95" cy="55" rx="34" ry="34" fill="#fff" opacity=".18"/>
+  <path d="M4 52 Q6 46 22 47 L95 52 L168 47 Q184 46 186 52 Q184 58 168 59 L95 68 L22 59 Q6 58 4 52Z" fill="url(#wing)"/>
+  <path d="M80 70 L70 92 M110 70 L120 92" stroke="#444" stroke-width="4"/>
+  <ellipse cx="69" cy="94" rx="5" ry="9" fill="#151515"/><ellipse cx="121" cy="94" rx="5" ry="9" fill="#151515"/>
+  <ellipse cx="95" cy="62" rx="20" ry="22" fill="url(#body)"/>
+  <path d="M82 46 Q95 27 108 46 Q95 53 82 46Z" fill="#bfe4ff" stroke="#35506a" stroke-width="1.5"/>
+  <path d="M54 66 Q95 58 136 66 Q138 72 132 73 Q95 68 58 73 Q52 72 54 66Z" fill="url(#wing)"/>
+  <path d="M92 66 Q93 26 97 25 Q103 28 101 66Z" fill="url(#wing)"/>
+  <circle cx="4" cy="52" r="3" fill="#ff3b30"/><circle cx="186" cy="52" r="3" fill="#35e06a"/>
 </svg>
 <div id="stick"><div id="knob"></div></div>
 <button id="boost" type="button">BOOST</button>
@@ -37,12 +49,12 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 <script>
 const $=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t;
-let pos={lng:-87.6298,lat:41.8781}, heading=0, zoom=16.5, jx=0, jy=0, boost=false, last=0;
+let roll=0, pos={lng:-87.6298,lat:41.8781}, heading=0, zoom=16.5, jx=0, jy=0, boost=false, last=0;
 
 if(!window.maplibregl){say('Could not load the map code. Check your internet and reload.');throw new Error('no maplibre');}
 
 const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
-  center:[pos.lng,pos.lat],zoom,pitch:70,maxPitch:75,interactive:false,attributionControl:false});
+  center:[pos.lng,pos.lat],zoom,pitch:80,maxPitch:80,interactive:false,attributionControl:false});
 map.addControl(new maplibregl.AttributionControl({compact:false}),'bottom-right');
 map.on('load',()=>{map.setPadding({top:innerHeight*0.25,bottom:0,left:0,right:0});say('Flying over Chicago. Type your town above.');requestAnimationFrame(frame);});
 
@@ -55,8 +67,12 @@ function frame(t){
   pos.lat=Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*speed*dt/111320));
   pos.lng+=Math.sin(r)*speed*dt/(111320*Math.cos(pos.lat*Math.PI/180));
   map.jumpTo({center:[pos.lng,pos.lat],bearing:heading,zoom});
-  $('plane').style.transform=`rotate(${jx*28}deg) scale(${1+(zoom<16?(zoom-16)*0.15:0)})`;
-  $('prop').setAttribute('rx',8+Math.abs(Math.sin(t/30))*18);
+  roll+=(jx*32-roll)*Math.min(1,dt*5);                 // ease into the bank
+  const bob=Math.sin(t/420)*3, size=1+(zoom<16?(zoom-16)*0.15:0);
+  $('plane').style.transform=`translateY(${bob+jy*10}px) rotate(${roll}deg) scale(${size})`;
+  $('shadow').style.transform=`translateX(${-roll*0.6}px) scale(${size})`;
+  $('clouds').style.backgroundPositionX=`${-heading*600/90}px`;
+  $('prop').setAttribute('opacity',0.12+Math.abs(Math.sin(t/25))*0.14);
   requestAnimationFrame(frame);
 }
 
@@ -118,7 +134,8 @@ map.on('load',()=>{
     attribution:'Imagery: USGS The National Map'});
   const layers=map.getStyle().layers;
   const above=layers.find(l=>l.type==='fill-extrusion'||l.type==='symbol');
-  map.addLayer({id:'photo',type:'raster',source:'photo'},above&&above.id);
+  map.addLayer({id:'photo',type:'raster',source:'photo',paint:{'raster-contrast':0.12,'raster-saturation':0.15,'raster-fade-duration':150}},above&&above.id);
+  layers.filter(l=>l.type==='symbol').forEach(l=>map.setLayoutProperty(l.id,'visibility','none'));
   layers.filter(l=>l.type==='fill-extrusion').forEach(l=>{
     map.setPaintProperty(l.id,'fill-extrusion-color','#b9b2a8');
     map.setPaintProperty(l.id,'fill-extrusion-opacity',0.85);
