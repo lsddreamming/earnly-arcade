@@ -7,7 +7,7 @@
 <title>Sky Town Flyer (test)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:linear-gradient(#2f6fc4 0%,#8fc0ee 24%,#e8f1f7 37%,#e8f1f7 100%);touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:radial-gradient(ellipse 22% 11% at 68% 17%,rgba(255,244,205,.95),rgba(255,226,160,.35) 40%,rgba(255,226,160,0) 100%),linear-gradient(#2f6fc4 0%,#8fc0ee 24%,#e8f1f7 37%,#e8f1f7 100%);touch-action:none;-webkit-user-select:none;user-select:none}
 #map{position:absolute;inset:0}
 #haze,#clouds{position:absolute;left:0;right:0;pointer-events:none;z-index:1}
 #haze{top:calc(36% - 6px);height:16%;background:linear-gradient(rgba(232,241,247,0),#e8f1f7 7%,rgba(214,230,242,.55) 35%,rgba(214,230,242,0))}
@@ -195,6 +195,8 @@ function ripples(t){
 if(wx)map.on('load',()=>{
   map.addImage('ripples',ripples(0),{pixelRatio:1});
   const above=map.getStyle().layers.find(l=>l.type==='fill-extrusion'||l.type==='symbol');
+  map.addLayer({id:'banks',type:'line',source:'openmaptiles','source-layer':'water',
+    paint:{'line-color':'#b7a98a','line-opacity':0.6,'line-blur':2,'line-width':['interpolate',['exponential',2],['zoom'],13,1,17,9]}},above&&above.id);
   map.addLayer({id:'waves',type:'fill',source:'openmaptiles','source-layer':'water',
     paint:{'fill-pattern':'ripples'}},above&&above.id);
   setInterval(()=>{if(!document.hidden)map.updateImage('ripples',ripples(performance.now()));},120);
@@ -311,6 +313,12 @@ function updateRoofs(){
     const across=pts.map(p=>p[0]*-uy+p[1]*ux), mid=(Math.max(...across)+Math.min(...across))/2;
     const cast=hull(ring.concat(ring.map(p=>[p[0]+7/k,p[1]-4/MY])));     // sun from the north-west
     shade.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[cast]}});
+    if(Math.floor(area)%2){                    // chimney near one end of the ridge
+      const v=pts[0], along=v[0]*ux+v[1]*uy, mean=pts.reduce((a,p)=>a+p[0]*ux+p[1]*uy,0)/pts.length;
+      const a=mean+(along-mean)*0.55, cx0=ring[0][0]+(a*ux-mid*uy)/k, cy0=ring[0][1]+(a*uy+mid*ux)/MY;
+      out.push(box([cx0,cy0],ux,uy,1.3,1.3,4,8.2,''));
+      out[out.length-1].properties.i=9;
+    }
     for(let step=0;step<8;step++){
       const q=1-step/8.5, base=3.8+step*0.34;
       const squeezed=pts.map((p,j)=>{const shift=(across[j]-mid)*(q-1);
@@ -407,6 +415,8 @@ map.on('load',()=>{
     paint:{'text-color':'#fff','text-halo-color':'rgba(20,28,22,.8)','text-halo-width':1.6}});
   const ROOF=['#7b7e82','#8d6b55','#9a9ea1','#665f5b'];
   map.addSource('caps',{type:'geojson',data:fc([])});
+  map.addLayer({id:'chimneys',type:'fill-extrusion',source:'caps',filter:['==',['get','i'],9],
+    paint:{'fill-extrusion-color':'#8a4b3a','fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
   map.addSource('shade',{type:'geojson',data:fc([])});
   map.addLayer({id:'shade',type:'fill',source:'shade',paint:{'fill-color':'#0b1420','fill-opacity':0.3,'fill-antialias':false}},
     map.getStyle().layers.find(l=>l.type==='fill-extrusion')?.id);
