@@ -89,6 +89,8 @@ jobs:
           # Starter picture previews are WebP files. Without them the live
           # catalog removes 3 of its 4 preview cards' images on load.
           cp -- ./*.webp _pages/
+          # Mira's manifest and Apple touch icon require this exact public PNG.
+          cp -- ./mira-icon.png _pages/
           cp -- ./*.woff2 _pages/
           cp -- ./metal-mayhem-*-LICENSE.txt _pages/
           cp -- ./sitemap.xml ./robots.txt ./ads.txt ./app-ads.txt _pages/
@@ -108,6 +110,11 @@ jobs:
           test "$(cat _pages/CNAME)" = 'earnlyarcade.com'
           test -s _pages/index.html
           test -s _pages/www/index.html
+          # Catch missing or altered Mira icons before the deployment starts.
+          test -s _pages/mira-icon.png
+          cmp -- mira-icon.png _pages/mira-icon.png
+          test -s _pages/www/mira-icon.png
+          cmp -- www/mira-icon.png _pages/www/mira-icon.png
           # Verify all three photographic starter previews are packaged at
           # the root and under the native mirror before deployment begins.
           for asset in game-preview-neon-slice.webp game-preview-snake.webp game-preview-bubble-pop.webp game-preview-big-fish-energy.webp; do
