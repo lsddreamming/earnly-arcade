@@ -28,6 +28,12 @@ on:
       - 'native-ads-entry.js'
       - 'earnly-studio*'
       - 'capacitor.config.json'
+      - 'native/EarnlyRealms.swift'
+      - 'native/MiraFace.jpg'
+      - 'scripts/realms-*.mjs'
+      - 'scripts/*realms*.py'
+      - '.github/workflows/realms-ios-preview.yml'
+      - '.github/workflows/realms-ios-internal-delivery.yml'
   push:
     branches: [main]
     paths:
@@ -53,6 +59,12 @@ on:
       - 'native-ads-entry.js'
       - 'earnly-studio*'
       - 'capacitor.config.json'
+      - 'native/EarnlyRealms.swift'
+      - 'native/MiraFace.jpg'
+      - 'scripts/realms-*.mjs'
+      - 'scripts/*realms*.py'
+      - '.github/workflows/realms-ios-preview.yml'
+      - '.github/workflows/realms-ios-internal-delivery.yml'
 
 permissions:
   contents: read
