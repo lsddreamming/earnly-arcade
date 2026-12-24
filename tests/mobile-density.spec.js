@@ -766,6 +766,34 @@ for (const prefix of ['', 'www/']) {
   });
 }
 
+// Reads the head joint the 3D model sends to its shader.
+for (const prefix of ['', 'www/']) {
+  test('Mira moves her head as she speaks ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const poses = await page.evaluate(() => {
+      let joints = [];
+      const gl = new Proxy({ uniformMatrix4fv: (where, transpose, matrix) => joints.push([...matrix]) },
+        { get: (own, key) => own[key] || (() => ({})) });
+      // Two rigs see the same clock; only one of them hears speech.
+      const rigs = [0, 1].map(() => createMira({ getContext: () => gl }, null));
+      // The head is the third joint drawn, after the hips and torso.
+      const head = (rig, time, speaking) => { joints = []; rigs[rig](time, 0, 0, 0, speaking, 0); return joints[3]; };
+      const apart = (time, speaking) => {
+        const quiet = head(0, time, false), spoken = head(1, time, speaking);
+        return Math.max(...quiet.map((value, i) => i < 12 ? Math.abs(value - spoken[i]) : 0));
+      };
+      let talking = 0, last = 0;
+      for (let time = 100; time < 103; time += 1 / 30) talking = Math.max(talking, apart(time, .8));
+      for (let time = 103; time < 106; time += 1 / 30) last = apart(time, false);
+      return { talking, settled: last, stopped: apart(0, .8) };
+    });
+    expect(poses.talking).toBeGreaterThan(.04);
+    expect(poses.talking).toBeLessThan(.15);
+    expect(poses.settled).toBeLessThan(.001);
+    expect(poses.stopped).toBe(0);
+  });
+}
+
 test('Mira opens her mouth with the sound of the clip and shuts it in pauses',async ({page})=>{
   await page.addInitScript(()=>{
     window.audio={time:5};
