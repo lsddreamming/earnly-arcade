@@ -29,7 +29,7 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 </head>
 <body>
 <div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div></div>
-<div id="credit">Imagery: USGS The National Map · OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors · Buildings: Microsoft, Google via VIDA (ODbL)</div>
+<div id="credit">Tree placement: USGS imagery · OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors · Buildings: Microsoft, Google via VIDA (ODbL)</div>
 <div id="hud"></div>
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
 <div id="msg">Loading map…</div>
@@ -77,7 +77,7 @@ function frame(t){
   const ease=r=>Math.min(1,dt*r);
   bank+=(jx*35-bank)*ease(2.5);                 // roll into turns, level out on release
   nose+=(-jy*18-nose)*ease(2);                  // thumb up = climb, thumb down = dive
-  speed+=((boost?120:60)-nose*1.2-speed)*ease(0.8);   // dives gain speed, climbs lose it
+  speed+=((boost?230:60)-nose*1.2-speed)*ease(boost?1.6:0.8);   // dives gain speed, climbs lose it
   heading=(heading+Math.tan(bank*D)*55*dt+360)%360;
   if(t>nextCheck){nextCheck=t+500;floor=tallest();}
   alt+=speed*Math.sin(nose*D)*1.6*dt;
@@ -102,6 +102,28 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 
+// cartoon colours for the base map (registered first, so later layers are left alone)
+map.on('load',()=>{
+  for(const l of map.getStyle().layers){
+    const id=l.id, src=l['source-layer']||'', set=(k,v)=>map.setPaintProperty(id,k,v);
+    const hide=()=>map.setLayoutProperty(id,'visibility','none');
+    if(l.type==='background')set('background-color','#8ed35a');
+    else if(l.type==='symbol'||l.type==='raster')hide();
+    else if(l.type==='fill'){
+      if(l.paint&&l.paint['fill-pattern']){hide();continue;}
+      set('fill-color',src==='water'?'#33b5f2':/wood|forest/.test(id)?'#4ea83c':/sand|beach/.test(id)?'#f6dd96':
+        /grass|park|pitch|cemetery/.test(id)?'#77c944':/residential/.test(id)?'#a9df72':/wetland/.test(id)?'#6fbf7a':
+        /building/.test(id)?'#e8c99a':'#9bd864');
+      set('fill-opacity',1);
+    }
+    else if(l.type==='line'){
+      if(src==='transportation'&&!/rail|path|ferry|pier/.test(id))set('line-color',/casing/.test(id)?'#fff6d8':'#6d737d');
+      else if(src==='waterway')set('line-color','#33b5f2');
+    }
+    else if(l.type==='fill-extrusion'){set('fill-extrusion-color','#f2d3a0');set('fill-extrusion-opacity',1);}
+  }
+});
+
 // ---- little houses from real building footprints ----
 if(window.pmtiles){
   maplibregl.addProtocol('pmtiles',new pmtiles.Protocol().tile);
@@ -112,10 +134,10 @@ if(window.pmtiles){
     const big=['>',area,600], kind=i=>['all',['!',big],['==',['%',['floor',area],4],i]];
     const add=(id,filter,color,base,height)=>map.addLayer({id,type:'fill-extrusion',source:'houses','source-layer':'building_footprints',minzoom:13,filter,
       paint:{'fill-extrusion-color':color,'fill-extrusion-base':base,'fill-extrusion-height':height,'fill-extrusion-vertical-gradient':true}},top&&top.id);
-    [['#f3ead6','#8a3b2c'],['#d8b98f','#4a4f57'],['#bcd0da','#6b4a35'],['#f7f5f0','#35506b']].forEach(([wall,roof],i)=>{
+    [['#fff1cf','#e0483a'],['#ffd166','#3f6fd1'],['#9fd8ff','#8a4fb5'],['#ffb3a7','#f08a24']].forEach(([wall,roof],i)=>{
       add('walls'+i,kind(i),wall,0,3.5); add('roofs'+i,kind(i),roof,3.5,5.1);
     });
-    add('walls-big',big,'#c9a47e',0,7); add('roofs-big',big,'#e3e6e8',7,8);
+    add('walls-big',big,'#f2d3a0',0,7); add('roofs-big',big,'#f7f7f2',7,8);
   });
   let swapped=false;
   map.on('sourcedata',e=>{             // once houses arrive, keep the old blocks only for big buildings
@@ -135,7 +157,7 @@ function ripples(t){
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){
     const v=Math.sin(a*(3*x+2*y)+p)+Math.sin(a*(-2*x+5*y)-p*1.4)+Math.sin(a*(7*x-y)+p*1.9);
     const glint=Math.pow(Math.max(0,v/3),3), i=(y*128+x)*4;
-    img.data[i]=30+v*9+glint*190; img.data[i+1]=88+v*13+glint*170; img.data[i+2]=128+v*15+glint*125; img.data[i+3]=225;
+    img.data[i]=40+v*12+glint*215; img.data[i+1]=170+v*14+glint*85; img.data[i+2]=238+v*8+glint*20; img.data[i+3]=255;
   }
   return img;
 }
@@ -203,6 +225,24 @@ function updateTrees(){
   const ready=keys.filter(k=>tileCache.get(k)), key=ready.join();
   if(key!==treeKey){treeKey=key;map.getSource('trees').setData(fc(ready.flatMap(k=>tileCache.get(k))));}
   while(tileCache.size>60)tileCache.delete(tileCache.keys().next().value);
+}
+
+function updateRoofs(){
+  if(!map.getSource('houses'))return;
+  const out=[], k=mx(pos.lat), r=heading*Math.PI/180;
+  const cx=pos.lng+Math.sin(r)*350/k, cy=pos.lat+Math.cos(r)*350/MY;
+  for(const f of map.querySourceFeatures('houses',{sourceLayer:'building_footprints'})){
+    const g=f.geometry, area=f.properties.area_in_meters||120;
+    if(g.type!=='Polygon'||area>600)continue;
+    const ring=g.coordinates[0];
+    if(Math.hypot((ring[0][0]-cx)*k,(ring[0][1]-cy)*MY)>500)continue;
+    let x=0,y=0; for(const p of ring){x+=p[0]/ring.length;y+=p[1]/ring.length;}
+    [[0.66,5.1,6.1],[0.3,6.1,7.1]].forEach(([q,base,top])=>out.push({type:'Feature',
+      properties:{i:Math.floor(area)%4,base,top},
+      geometry:{type:'Polygon',coordinates:[ring.map(p=>[x+(p[0]-x)*q,y+(p[1]-y)*q])]}}));
+    if(out.length>=1400)break;
+  }
+  map.getSource('caps').setData(fc(out));
 }
 
 // traffic: cars and 18-wheelers that follow the mapped highways
@@ -280,11 +320,16 @@ map.on('load',()=>{
       'text-field':['case',['has','ref'],['case',['has','name'],['concat',['get','ref'],' · ',['coalesce',['get','name_en'],['get','name']]],['get','ref']],['coalesce',['get','name_en'],['get','name'],'']],
       'text-rotation-alignment':'viewport','text-pitch-alignment':'viewport','text-padding':30},
     paint:{'text-color':'#fff','text-halo-color':'#0d5c2e','text-halo-width':3}});
+  const ROOF=['#e0483a','#3f6fd1','#8a4fb5','#f08a24'];
+  map.addSource('caps',{type:'geojson',data:fc([])});
+  ROOF.forEach((c,i)=>map.addLayer({id:'caps'+i,type:'fill-extrusion',source:'caps',filter:['==',['get','i'],i],
+    paint:{'fill-extrusion-color':c,'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}}));
   let tick=0, before=performance.now();
   setInterval(()=>{
     const now=performance.now(), dt=Math.min((now-before)/1000,0.3); before=now;
     if(document.hidden)return;
     if(tick%15===0){findRoads();updateTrees();}
+    if(tick%20===5)updateRoofs();
     tick++; moveTraffic(dt);
   },100);
 });
@@ -340,20 +385,6 @@ $('me').addEventListener('click',()=>{
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
 let ready=false;
 map.on('load',()=>ready=true);
-// Real aerial photos (USGS, United States only), under the buildings and labels
-map.on('load',()=>{
-  map.addSource('photo',{type:'raster',tileSize:256,maxzoom:16,bounds:[-180,17,-64,72],
-    tiles:['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'],
-    attribution:'Imagery: USGS The National Map'});
-  const layers=map.getStyle().layers;
-  const above=layers.find(l=>l.type==='fill-extrusion'||l.type==='symbol');
-  map.addLayer({id:'photo',type:'raster',source:'photo',paint:{'raster-contrast':0.12,'raster-saturation':0.15,'raster-fade-duration':150}},above&&above.id);
-  layers.filter(l=>l.type==='symbol').forEach(l=>map.setLayoutProperty(l.id,'visibility','none'));
-  layers.filter(l=>l.type==='fill-extrusion').forEach(l=>{
-    map.setPaintProperty(l.id,'fill-extrusion-color','#b9b2a8');
-    map.setPaintProperty(l.id,'fill-extrusion-opacity',1);
-  });
-});
 setTimeout(()=>{if(!ready)say('The map is blocked or not loading. Open this page from a web host in Safari or Chrome, not a file preview.');},10000);
 </script>
 </body>
