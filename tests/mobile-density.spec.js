@@ -889,6 +889,10 @@ test('Mira object worker runs the small detector and disposes each input even on
 });
 
 test('Mira scans only on request, protects a pin and clears room results on stop',async({page})=>{
+  // Nothing here reads her picture, and drawing it in software on a shared
+  // runner roughly doubles this test's run time, close to its time limit.
+  await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+    'function createMira(){return ()=>{}}'}));
   await page.setViewportSize({width:390,height:844});
   await page.addInitScript(fakeMiraCamera);
   await page.addInitScript(()=>{
