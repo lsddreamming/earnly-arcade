@@ -627,6 +627,31 @@ for (const prefix of ['', 'www/']) {
 // Run the browser preview checks in the standard mobile and desktop smoke matrix.
 require('./earnly-sleep-web.cases.js');
 
+test('Mira floor scan uses nearby texture through occlusion and returns to the original spot',async()=>{
+  const source=require('fs').readFileSync(require('path').join(__dirname,'../mira.js'),'utf8');
+  const body=source.slice(source.indexOf('function createMiraPin'),source.indexOf('let pin=null'));
+  const create=Function('bound',body+';return createFloorLock')((x,a,b)=>Math.max(a,Math.min(x,b)));
+  const w=102,h=220;
+  let seed=23;
+  const texture=Uint8Array.from({length:w*h},()=>255*(seed=seed*16807%2147483647)/2147483647);
+  const view=(dx,dy,cover=false)=>Uint8Array.from(texture,(_,i)=>{
+    const x=i%w-dx,y=Math.floor(i/w)-dy;
+    if(x<0||x>=w||y<0||y>=h||(cover&&Math.abs(x-50)<11&&Math.abs(y-145)<11))return 0;
+    return texture[y*w+x];
+  });
+  const flat=new Uint8Array(w*h);
+  expect(create(flat,w,h,50,145)).toBeNull();
+  const lock=create(texture,w,h,50,145);
+  for(const [dx,dy] of [[0,0],[8,-3],[14,-2]]){
+    const spot=lock(view(dx,dy,true));
+    expect(spot.x).toBeCloseTo(50+dx,0);
+    expect(spot.y).toBeCloseTo(145+dy,0);
+  }
+  expect(lock(flat)).toBeNull();
+  expect(lock(view(-12,6)).x).toBeCloseTo(38,0);
+  expect(lock(texture).y).toBeCloseTo(145,0);
+});
+
 // Exercises the pin tracker alone on a generated pattern, with no camera or page.
 test('Mira camera pin holds its size and follows movement between pixels',async ()=>{
   const source=require('fs').readFileSync(require('path').join(__dirname,'../mira.js'),'utf8');
@@ -861,6 +886,81 @@ function fakeMiraCamera(){
     return {data};
   };
 }
+
+test('Mira object worker runs the small detector and disposes each input even on error',async()=>{
+  const source=require('fs').readFileSync(require('path').join(__dirname,'../mira-objects.js'),'utf8');
+  const replies=[],assets=[];
+  const self={postMessage:message=>replies.push(message)};
+  let released=0,backend,model;
+  const tf={async setBackend(name){backend=name;},async ready(){},
+    tensor3d(data,shape,type){
+      expect(data.length).toBe(270000);
+      expect(shape).toEqual([300,300,3]);
+      expect(type).toBe('int32');
+      return {dispose(){released++;}};
+    }};
+  const cocoSsd={async load(options){
+    model=options.base;
+    return {async detect(){
+      if(released)throw Error('inference failed');
+      return [{class:'chair',score:.9,bbox:[10,20,50,60]}];
+    }};
+  }};
+  Function('self','importScripts','tf','cocoSsd',source)(self,(...urls)=>assets.push(...urls),tf,cocoSsd);
+  expect(assets).toEqual([]);
+  await self.onmessage({data:'load'});
+  expect(assets).toHaveLength(2);
+  expect([backend,model]).toEqual(['cpu','lite_mobilenet_v2']);
+  for(let i=0;i<2;i++)await self.onmessage({data:new Uint8Array(270000)});
+  expect(replies).toEqual(['ready',[{name:'chair',score:.9}],'failed']);
+  expect(released).toBe(2);
+});
+
+test('Mira scans only on request, protects a pin and clears room results on stop',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(fakeMiraCamera);
+  await page.addInitScript(()=>{
+    window.workers=[];
+    window.Worker=class {
+      constructor(url){this.url=url;this.frames=0;window.workers.push(this);}
+      postMessage(data){
+        if(data==='load')return this.onmessage({data:'ready'});
+        if(data.length!==270000)throw Error('Bad frame size');
+        const objects=[{name:'chair',score:.8},{name:'person',score:.97},{name:'tv',score:.3}];
+        if(++this.frames===1)objects.push({name:'bed',score:.88},{name:'bed',score:.88});
+        this.onmessage({data:objects});
+      }
+      terminate(){this.closed=true;}
+    };
+  });
+  await page.goto('/mira.html');
+  const tap=id=>page.locator('#'+id).click();
+  const result=page.locator('#roomSummary');
+  await expect(page.locator('#room')).toBeHidden();
+  await tap('camera');
+  await tap('room');
+  await tap('cancelRoom');
+  expect(await page.evaluate(()=>[window.workers.length,window.fixture.reads])).toEqual([0,0]);
+  await tap('pin');
+  await tap('enablePin');
+  await expect(page.locator('#floorGuide i').first()).toBeVisible();
+  await page.locator('#stage').click({position:{x:195,y:530}});
+  await tap('roam');
+  await tap('walk');
+  await expect(page.locator('#pin')).toHaveText('Unpin');
+  await tap('room');
+  await tap('scanRoom');
+  await expect(result).toHaveText('I spotted chair',{timeout:15000});
+  expect(await page.evaluate(()=>workers.map(w=>[w.frames,w.closed]))).toEqual([[5,true]]);
+  await tap('room');
+  await tap('scanRoom');
+  await tap('stop');
+  await expect(result).toBeHidden();
+  await page.evaluate(()=>workers[1].onmessage({data:[{name:'bed',score:.99}]}));
+  expect(await page.evaluate(()=>workers[1].closed)).toBe(true);
+  await expect(result).toBeEmpty();
+  await expect(page.locator('#floorGuide i')).toHaveCount(0);
+});
 
 test('Mira keeps the same facing while a pinned spot moves across the screen',async ({page})=>{
   await page.setViewportSize({width:390,height:844});
@@ -1098,5 +1198,57 @@ for (const prefix of ['', 'www/']) {
     await expect(reply).not.toHaveText(greeting);
     await expect(pin).toHaveText('Unpin');
     await page.locator('#stop').click();
+  });
+}
+
+for (const prefix of ['', 'www/']) {
+  test('Mira holds demo and armed scan until explicitly released '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(fakeMiraCamera);
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      `window.drawn={};function createMira(canvas){return ()=>{
+        drawn={x:parseFloat(canvas.style.left),y:parseFloat(canvas.style.top)};};}`}));
+    await page.goto('/'+prefix+'mira.html');
+    await page.locator('#sound').evaluate(el=>{el.checked=false;});
+    const control=id=>page.locator('#'+id);
+    const tap=id=>control(id).click();
+    const command=async message=>{await control('message').fill(message);await tap('send');};
+    const position=()=>page.evaluate(()=>window.drawn.x);
+    await expect.poll(position).toBeCloseTo(50,0);
+    const assertHeld=async label=>{
+      for(const action of [()=>tap('walk'),()=>tap('roam'),()=>command('walk'),()=>command('roam'),()=>command('stay here')]){
+        await action();
+        await expect(control('pin')).toHaveText(label);
+        await expect(control('pin')).toHaveAttribute('aria-pressed','true');
+        await expect(control('roam')).toHaveAttribute('aria-pressed','false');
+        await expect(control('pinNotice')).not.toBeVisible();
+      }
+      await expect.poll(position).toBeCloseTo(50,0);
+    };
+    await tap('pin');
+    await assertHeld('Unpin');
+    await tap('pin');
+    await expect(control('pin')).toHaveText('Pin');
+    await tap('walk');
+    await expect.poll(position).toBeLessThan(40);
+    await command('roam');
+    await expect(control('roam')).toHaveAttribute('aria-pressed','true');
+    await tap('roam');
+    // Reset to the center on a fresh page, then check the armed camera scan.
+    await page.reload();
+    await control('sound').evaluate(el=>{el.checked=false;});
+    await expect.poll(position).toBeCloseTo(50,0);
+    await tap('camera');
+    await tap('pin');
+    await tap('enablePin');
+    await expect(control('stage')).toHaveAttribute('data-scanning','yes');
+    await assertHeld('Cancel');
+    await expect(control('stage')).toHaveAttribute('data-scanning','yes');
+    await tap('pin');
+    await expect(control('pin')).toHaveText('Scan');
+    await expect(control('stage')).not.toHaveAttribute('data-scanning','yes');
+    await tap('walk');
+    await expect.poll(position).toBeLessThan(40);
+    await tap('stop');
   });
 }
