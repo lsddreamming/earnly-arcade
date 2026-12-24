@@ -100,7 +100,7 @@ function frame(t){
   $('plane').style.transform=`translate(${bank*0.6}px,${Math.sin(t/420)*3-nose*1.6}px) rotate(${bank*0.35}deg)`;
   $('prop').setAttribute('opacity',0.12+Math.abs(Math.sin(t/25))*0.14);
   $('hud').textContent=`${Math.round(speed*2.237)} MPH\n${Math.round(alt*3.281/10)*10} FT`;
-  flyBirds(t,dt);
+  flyBirds(t);
   requestAnimationFrame(frame);
 }
 
@@ -290,9 +290,15 @@ function updateTrees(){
   while(tileCache.size>60)tileCache.delete(tileCache.keys().next().value);
 }
 
+function hull(pts){                    // outline around a set of points
+  const s=[...pts].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const turn=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const half=list=>{const h=[];for(const p of list){while(h.length>1&&turn(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p);}h.pop();return h;};
+  const out=half(s).concat(half(s.slice().reverse())); out.push(out[0]); return out;
+}
 function updateRoofs(){
   if(!map.getSource('houses'))return;
-  const out=[], k=mx(pos.lat), r=heading*Math.PI/180;
+  const out=[], shade=[], k=mx(pos.lat), r=heading*Math.PI/180;
   const cx=pos.lng+Math.sin(r)*350/k, cy=pos.lat+Math.cos(r)*350/MY;
   for(const f of map.querySourceFeatures('houses',{sourceLayer:'building_footprints'})){
     const g=f.geometry, area=f.properties.area_in_meters||120;
@@ -303,6 +309,8 @@ function updateRoofs(){
     let ux=1,uy=0,best=0;                       // ridge runs along the longest wall
     pts.forEach((p,j)=>{const q=pts[(j+1)%pts.length],d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d>best){best=d;ux=(q[0]-p[0])/d;uy=(q[1]-p[1])/d;}});
     const across=pts.map(p=>p[0]*-uy+p[1]*ux), mid=(Math.max(...across)+Math.min(...across))/2;
+    const cast=hull(ring.concat(ring.map(p=>[p[0]+7/k,p[1]-4/MY])));     // sun from the north-west
+    shade.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[cast]}});
     for(let step=0;step<8;step++){
       const q=1-step/8.5, base=3.8+step*0.34;
       const squeezed=pts.map((p,j)=>{const shift=(across[j]-mid)*(q-1);
@@ -313,6 +321,7 @@ function updateRoofs(){
     if(out.length>=4800)break;
   }
   map.getSource('caps').setData(fc(out));
+  map.getSource('shade').setData(fc(shade));
 }
 
 // traffic: cars and 18-wheelers that follow the mapped highways
@@ -373,7 +382,7 @@ map.on('load',()=>{
   road('hw-stripe',['motorway','trunk'],{'line-color':'#fff','line-width':width(0.5),'line-dasharray':[10,14]});
   road('side-asphalt',['minor','service'],{'line-color':'#6a6d70','line-width':width(6)});
   road('mid-asphalt',['secondary','tertiary'],{'line-color':'#56595d','line-width':width(8)});
-  road('mid-stripe',['secondary','tertiary'],{'line-color':'#e6bd3a','line-width':width(0.4)});
+  road('mid-stripe',['secondary','tertiary'],{'line-color':'#cda73c','line-width':width(0.3),'line-opacity':0.85});
   road('main-asphalt',['primary'],{'line-color':'#55585d','line-width':width(9)});
   road('main-stripe',['primary'],{'line-color':'#f2c230','line-width':width(0.5)});
   map.addSource('trees',{type:'geojson',data:fc([])});
@@ -398,6 +407,9 @@ map.on('load',()=>{
     paint:{'text-color':'#fff','text-halo-color':'rgba(20,28,22,.8)','text-halo-width':1.6}});
   const ROOF=['#7b7e82','#8d6b55','#9a9ea1','#665f5b'];
   map.addSource('caps',{type:'geojson',data:fc([])});
+  map.addSource('shade',{type:'geojson',data:fc([])});
+  map.addLayer({id:'shade',type:'fill',source:'shade',paint:{'fill-color':'#0b1420','fill-opacity':0.3,'fill-antialias':false}},
+    map.getStyle().layers.find(l=>l.type==='fill-extrusion')?.id);
   ROOF.forEach((c,i)=>map.addLayer({id:'caps'+i,type:'fill-extrusion',source:'caps',filter:['==',['get','i'],i],
     paint:{'fill-extrusion-color':c,'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}}));
   let tick=0, before=performance.now();
@@ -411,19 +423,18 @@ map.on('load',()=>{
 });
 
 // ---- a few birds drifting past ----
-const birds=[0,1,2,3,4].map(i=>{
+const birds=[0,1,2].map(i=>{
   const b=document.createElement('div'); b.className='bird';
-  b.innerHTML='<svg viewBox="0 0 34 14" width="100%"><path d="M1 8Q9 0 17 8Q25 0 33 8Q25 5 17 11Q9 5 1 8Z" fill="#23262b"/></svg>';
-  document.body.appendChild(b); return{el:b,age:-i*3,life:6,side:i%2?1:-1,lift:(i*37%20)/100};
+  b.innerHTML='<svg viewBox="0 0 34 14" width="100%"><path d="M1 8Q9 0 17 8Q25 0 33 8Q25 5 17 11Q9 5 1 8Z" fill="#2f3a47"/></svg>';
+  document.body.appendChild(b); return{el:b,i};
 });
-function flyBirds(t,dt){
+function flyBirds(t){
+  const cycle=t/1000%40, q=(cycle-4)/22;          // about 22 seconds in view, then a break
   for(const b of birds){
-    b.age+=dt;
-    if(b.age>b.life){b.age=-2-Math.random()*8;b.side=Math.random()<.5?-1:1;b.lift=Math.random()*.2;b.life=5+Math.random()*3;}
-    if(b.age<0){b.el.style.opacity=0;continue;}
-    const q=b.age/b.life, x=innerWidth*(0.5+b.side*(0.08+q*q*0.6)), y=innerHeight*(0.34+b.lift+q*q*0.25);
-    b.el.style.opacity=Math.min(1,q*4,(1-q)*5);
-    b.el.style.transform=`translate(${x}px,${y}px) scale(${0.3+q*1.6},${(0.3+q*1.6)*(0.45+Math.abs(Math.sin(t/110+b.side+b.lift*30))*0.7)})`;
+    if(q<0||q>1){b.el.style.opacity=0;continue;}
+    const x=innerWidth*(-0.05+q*1.1)-b.i*16, y=innerHeight*0.23+(b.i%2)*9+b.i*3+Math.sin(t/1500+b.i)*4;
+    b.el.style.opacity=Math.min(0.6,q*6,(1-q)*6);
+    b.el.style.transform=`translate(${x}px,${y}px) scale(0.32,${0.32*(0.5+Math.abs(Math.sin(t/170+b.i*1.7))*0.7)})`;
   }
 }
 
