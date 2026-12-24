@@ -16,6 +16,7 @@ function createMira(canvas, image) {
     attribute float mat;
     uniform mat4 joint;
     uniform vec2 unit, expression;
+    uniform float smile;
     varying vec3 n;
     varying vec2 uv;
     varying float material;
@@ -25,6 +26,12 @@ function createMira(canvas, image) {
         vec2 eye=vec2((abs(p.x)-32.5)/16.,(p.y-145.5)/11.);
         float lid=exp(-dot(eye*eye,eye*eye))*expression.x;
         pos.y+=lid*(143.5-p.y);
+        // Lift and widen the mouth corners, and raise the brows a little.
+        vec2 corner=vec2((abs(p.x)-23.)/11.,(p.y-78.)/9.);
+        float lift=smile*exp(-dot(corner,corner));
+        vec2 brow=vec2((abs(p.x)-32.)/20.,(p.y-162.)/8.);
+        pos.x+=sign(p.x)*lift*3.;
+        pos.y+=lift*5.+smile*exp(-dot(brow,brow))*2.;
         pos.y-=expression.y*smoothstep(0.,4.,76.+.005*p.x*p.x-p.y)*exp(-pow(abs(p.x)/29.,4.))*9.;
       }
       vec4 q=joint*vec4(pos,1.);
@@ -163,6 +170,7 @@ function createMira(canvas, image) {
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
   const joint=gl.getUniformLocation(program,'joint'), unit=gl.getUniformLocation(program,'unit');
   const expression=gl.getUniformLocation(program,'expression');
+  const smile=gl.getUniformLocation(program,'smile');
   function node(part,parent,x,y,z,rx=0,ry=0,rz=0){
     const a=sin(rx),b=cos(rx),c=sin(ry),d=cos(ry),e=sin(rz),f=cos(rz);
     const m=[f*d,e*d,-c,0, f*c*a-e*b,e*c*a+f*b,d*a,0, f*c*b+e*a,e*c*b-f*a,d*b,0, x,y,z,1];
@@ -198,11 +206,25 @@ function createMira(canvas, image) {
     mouth=time?mouth+(goal-mouth)*min(1,max(0,dt)*25):goal;
     return mouth;
   }
+  // A warm smile as she starts to speak, settling to a slight one until just
+  // after she finishes. Pauses inside a clip arrive as a loudness of zero.
+  let grin=0, grinSeen=0, began=null, ended=-9;
+  function beam(time,speaking){
+    const active=speaking===true||typeof speaking==='number';
+    // Stop freezes the clock, so a reply then gets one steady smile.
+    if(!time){began=null;ended=-9;return grin=active?.6:0;}
+    if(active){began??=time;ended=time;}else began=null;
+    const goal=active?(time-began<1.4?1:.45):(time-ended<.7?.45:0);
+    grin+=(goal-grin)*min(1,max(0,time-grinSeen)*6);
+    grinSeen=time;
+    return grin;
+  }
   return (time,sit,walk,yaw,speaking,phase)=>{
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(unit,2/1230,2/1900);
     gl.uniform2f(expression,blink(time),talk(time,speaking));
+    gl.uniform1f(smile,beam(time,speaking));
     const step=cos(phase)*walk;
     const base=node('',null,0,0,0,.095,yaw);
     const hips=node('hips',base,19*sin(phase)*walk,870-333*sit-(12+22*cos(phase)**2)*walk,0,0,.056*step);
