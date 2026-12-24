@@ -29,7 +29,7 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 </head>
 <body>
 <div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div></div>
-<div id="credit">Imagery: USGS The National Map · OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors</div>
+<div id="credit">Imagery: USGS The National Map · OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors · Buildings: Microsoft, Google via VIDA (ODbL)</div>
 <div id="hud"></div>
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
 <div id="msg">Loading map…</div>
@@ -51,6 +51,7 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 <div id="stick"><div id="knob"></div></div>
 <button id="boost" type="button">BOOST</button>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/dist/pmtiles.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t;
@@ -81,7 +82,7 @@ function frame(t){
   if(t>nextCheck){nextCheck=t+500;floor=tallest();}
   alt+=speed*Math.sin(nose*D)*1.6*dt;
   if(alt<floor)alt+=Math.min(floor-alt,150*dt);       // pull up
-  alt=Math.max(120,Math.min(900,alt));
+  alt=Math.max(60,Math.min(900,alt));
   const r=heading*D, k=Math.cos(pos.lat*D);
   pos.lat=Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*speed*dt/M));
   pos.lng+=Math.sin(r)*speed*dt/(M*k);
@@ -100,6 +101,50 @@ function frame(t){
   $('hud').textContent=`${Math.round(speed*2.237)} MPH\n${Math.round(alt*3.281/10)*10} FT`;
   requestAnimationFrame(frame);
 }
+
+// ---- little houses from real building footprints ----
+if(window.pmtiles){
+  maplibregl.addProtocol('pmtiles',new pmtiles.Protocol().tile);
+  map.on('load',()=>{
+    map.addSource('houses',{type:'vector',url:'pmtiles://https://data.source.coop/vida/google-microsoft-open-buildings/pmtiles/go_ms_building_footprints.pmtiles'});
+    const top=map.getStyle().layers.find(l=>l.type==='fill-extrusion');
+    const area=['coalesce',['get','area_in_meters'],120];
+    const pick=(...c)=>['match',['%',['floor',area],c.length],...c.slice(0,-1).flatMap((v,i)=>[i,v]),c[c.length-1]];
+    const wall=['case',['>',area,600],7,3.5];
+    const add=(id,color,base,height)=>map.addLayer({id,type:'fill-extrusion',source:'houses','source-layer':'building_footprints',minzoom:13,
+      paint:{'fill-extrusion-color':color,'fill-extrusion-base':base,'fill-extrusion-height':height}},top&&top.id);
+    add('walls',pick('#f1eadb','#d9c6a5','#c9d3d8','#e8e4de','#b98a6e'),0,wall);
+    add('roofs',pick('#7b3f34','#55585e','#8a6a4f','#3f4a57','#9a9a96','#6e2f2a','#4b4b4b'),wall,['+',wall,1.6]);
+  });
+  let swapped=false;
+  map.on('sourcedata',e=>{             // once houses arrive, keep the old blocks only for big buildings
+    if(swapped||e.sourceId!=='houses'||!e.tile)return; swapped=true;
+    map.getStyle().layers.filter(l=>l.type==='fill-extrusion'&&l.source==='openmaptiles')
+      .forEach(l=>map.setFilter(l.id,['>',['coalesce',['get','render_height'],0],12]));
+  });
+  let warned=false;
+  map.on('error',e=>{if(e.sourceId==='houses'&&!warned){warned=true;say('House shapes did not load.');}});
+}
+
+// ---- moving water ----
+const wave=document.createElement('canvas'); wave.width=wave.height=128;
+const wx=wave.getContext&&wave.getContext('2d');
+function ripples(t){
+  const img=wx.createImageData(128,128), a=Math.PI*2/128, p=t/600;
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+    const v=Math.sin(a*(3*x+2*y)+p)+Math.sin(a*(-2*x+5*y)-p*1.4)+Math.sin(a*(7*x-y)+p*1.9);
+    const glint=Math.pow(Math.max(0,v/3),3), i=(y*128+x)*4;
+    img.data[i]=30+v*9+glint*190; img.data[i+1]=88+v*13+glint*170; img.data[i+2]=128+v*15+glint*125; img.data[i+3]=225;
+  }
+  return img;
+}
+if(wx)map.on('load',()=>{
+  map.addImage('ripples',ripples(0),{pixelRatio:1});
+  const above=map.getStyle().layers.find(l=>l.type==='fill-extrusion'||l.type==='symbol');
+  map.addLayer({id:'waves',type:'fill',source:'openmaptiles','source-layer':'water',
+    paint:{'fill-pattern':'ripples'}},above&&above.id);
+  setInterval(()=>{if(!document.hidden)map.updateImage('ripples',ripples(performance.now()));},120);
+});
 
 // joystick
 const stick=$('stick'); let id=null;
