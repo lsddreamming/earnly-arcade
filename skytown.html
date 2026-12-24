@@ -109,18 +109,17 @@ map.on('load',()=>{
   for(const l of map.getStyle().layers){
     const id=l.id, src=l['source-layer']||'', set=(k,v)=>map.setPaintProperty(id,k,v);
     const hide=()=>map.setLayoutProperty(id,'visibility','none');
-    if(l.type==='background')set('background-color','#8ed35a');
+    if(l.type==='background')set('background-color','#55684a');
     else if(l.type==='symbol'||l.type==='raster')hide();
     else if(l.type==='fill'){
       if(l.paint&&l.paint['fill-pattern']){hide();continue;}
-      set('fill-color',src==='water'?'#33b5f2':/wood|forest/.test(id)?'#4ea83c':/sand|beach/.test(id)?'#f6dd96':
-        /grass|park|pitch|cemetery/.test(id)?'#77c944':/residential/.test(id)?'#a9df72':/wetland/.test(id)?'#6fbf7a':
-        /building/.test(id)?'#e8c99a':'#9bd864');
+      set('fill-color',src==='water'?'#3a5f73':/wood|forest/.test(id)?'#3f5434':/sand|beach/.test(id)?'#b9a983':
+        /grass|park|pitch|cemetery/.test(id)?'#617a48':/residential/.test(id)?'#6f7a5c':/building/.test(id)?'#9a948a':'#5d704c');
       set('fill-opacity',1);
     }
     else if(l.type==='line'){
       if(src==='transportation'&&!/rail|path|ferry|pier/.test(id))set('line-color',/casing/.test(id)?'#fff6d8':'#6d737d');
-      else if(src==='waterway')set('line-color','#33b5f2');
+      else if(src==='waterway')set('line-color','#3a5f73');
     }
     else if(l.type==='fill-extrusion'){set('fill-extrusion-color','#b9b2a8');set('fill-extrusion-opacity',1);}
     if(l.type==='line')set('line-opacity',0.55);
@@ -147,11 +146,13 @@ map.on('load',()=>{
   WALLS.forEach((c,i)=>map.addImage('house'+i,facade(c,'#2f4052',6,8,.45,.5),{pixelRatio:2}));
   map.addImage('office',facade('#c9c4b8','#3d5a75',8,10,.62,.6),{pixelRatio:2});
   map.addImage('tower',facade('#8fa3b5','#2e5478',8,10,.82,.74),{pixelRatio:2});
+  map.addImage('stone',facade('#b9a894','#34414f',8,10,.45,.62),{pixelRatio:2});
+  map.addImage('dark',facade('#2c333c','#4c6a82',10,12,.86,.8),{pixelRatio:2});
   // downtown: glass and office windows on the taller mapped buildings, plain roofs on top
   const h=['coalesce',['get','render_height'],0], base=['coalesce',['get','render_min_height'],0];
   const add=(id,filter,paint)=>map.addLayer({id,type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:13,filter,paint});
   add('offices',['all',['>',h,12],['<=',h,45]],{'fill-extrusion-pattern':'office','fill-extrusion-base':base,'fill-extrusion-height':h});
-  add('towers',['>',h,45],{'fill-extrusion-pattern':'tower','fill-extrusion-base':base,'fill-extrusion-height':h});
+  add('towers',['>',h,45],{'fill-extrusion-pattern':['step',h,'stone',80,'tower',150,'dark'],'fill-extrusion-base':base,'fill-extrusion-height':h});
   add('tall-roofs',['>',h,12],{'fill-extrusion-color':'#8b8f94','fill-extrusion-base':h,'fill-extrusion-height':['+',h,1.2]});
 });
 
@@ -184,11 +185,12 @@ if(window.pmtiles){
 const wave=document.createElement('canvas'); wave.width=wave.height=128;
 const wx=wave.getContext&&wave.getContext('2d');
 function ripples(t){
-  const img=wx.createImageData(128,128), a=Math.PI*2/128, p=t/600;
+  const img=wx.createImageData(128,128), a=Math.PI*2/128, p=t/900;
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){
-    const v=Math.sin(a*(3*x+2*y)+p)+Math.sin(a*(-2*x+5*y)-p*1.4)+Math.sin(a*(7*x-y)+p*1.9);
+    const w=Math.sin(a*(x+2*y))*2.2+Math.sin(a*(3*x-y))*1.7;           // bends the ripples so they do not line up
+    const v=Math.sin(a*(2*x+5*y)+w+p)+Math.sin(a*(-6*x+3*y)+w*1.3-p*1.4)*0.8+Math.sin(a*(9*x+11*y)+p*1.9)*0.5;
     const glint=Math.pow(Math.max(0,v/3),3), i=(y*128+x)*4;
-    img.data[i]=48+v*6+glint*150; img.data[i+1]=82+v*8+glint*140; img.data[i+2]=98+v*9+glint*125; img.data[i+3]=215;
+    img.data[i]=52+v*3+glint*90; img.data[i+1]=85+v*4+glint*85; img.data[i+2]=103+v*5+glint*78; img.data[i+3]=215;
   }
   return img;
 }
@@ -409,9 +411,9 @@ map.on('load',()=>{
   map.setLight({anchor:'map',position:[1.3,220,40],color:'#fff6e6',intensity:0.35});
   map.addLayer({id:'road-names',type:'symbol',source:'openmaptiles','source-layer':'transportation_name',
     filter:['match',['get','class'],['motorway','trunk','primary','secondary','tertiary','minor'],true,false],
-    layout:{'symbol-placement':'line','symbol-spacing':260,'text-font':['Noto Sans Bold'],'text-size':['match',['get','class'],['motorway','trunk','primary'],15,12],
+    layout:{'symbol-placement':'line','symbol-spacing':420,'text-font':['Noto Sans Bold'],'text-size':['match',['get','class'],['motorway','trunk','primary'],14,11],
       'text-field':['case',['has','ref'],['case',['has','name'],['concat',['get','ref'],' · ',['coalesce',['get','name_en'],['get','name']]],['get','ref']],['coalesce',['get','name_en'],['get','name'],'']],
-      'text-rotation-alignment':'viewport','text-pitch-alignment':'viewport','text-padding':8},
+      'text-rotation-alignment':'viewport','text-pitch-alignment':'viewport','text-padding':18},
     paint:{'text-color':'#fff','text-halo-color':'rgba(20,28,22,.8)','text-halo-width':1.6}});
   const ROOF=['#7b7e82','#8d6b55','#9a9ea1','#665f5b'];
   map.addSource('caps',{type:'geojson',data:fc([])});
