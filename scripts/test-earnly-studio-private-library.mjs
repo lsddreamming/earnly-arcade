@@ -264,7 +264,7 @@ console.log('PASS Studio output release requires reconciled bill, matching priva
 resetReview();
 const pagedRows=Array.from({length:62},(_,index)=>{
   const id=`00000000-0000-4000-8000-${String(index+200).padStart(12,'0')}`;
-  return {...evidence,id,private_path:id+'.mp4',state:index<35?'uncertain':'output_review',
+  return {...evidence,id,kind:index===35?'image':'video',private_path:id+(index===35?'.jpg':'.mp4'),state:index<35?'uncertain':'output_review',
     created_at:index<31?'2026-12-17T12:00:00.123456+00:00':'2026-12-17T12:00:00.123457+00:00'};
 });
 queueRows=[...pagedRows].reverse();
@@ -299,7 +299,9 @@ console.log('PASS Studio moderation pages reach later eligible rows without dupl
 // mocked function responses. No real browser, storage or backend is used.
 const adminSource=await readFile(new URL('../earnly-studio-admin.js',import.meta.url),'utf8');
 assert.equal(adminSource,await readFile(new URL('../www/earnly-studio-admin.js',import.meta.url),'utf8'));
-const makeNode=tag=>({tag,children:[],textContent:'',value:'',disabled:false,
+const makeNode=tag=>({tag,children:[],textContent:'',value:'',disabled:false,checked:false,events:{},
+  addEventListener(name,fn){(this.events[name]??=[]).push(fn);},
+  emit(name){for(const fn of this.events[name]??[])fn();},
   append(...children){this.children.push(...children);},replaceChildren(...children){this.children=[...children];}});
 const nodes=new Map();
 const getNode=id=>{if(!nodes.has(id))nodes.set(id,makeNode('fixture'));return nodes.get(id);};
@@ -332,15 +334,55 @@ compileFunction(adminSource,['document','window','location'])({createElement:mak
 const settle=async()=>{await new Promise(resolve=>setTimeout(resolve,0));await new Promise(resolve=>setImmediate(resolve));};
 const walk=node=>[node,...node.children.flatMap(walk)];
 const findButton=label=>walk(getNode('queue')).find(n=>n.tag==='button'&&n.textContent===label);
+const reviewCards=()=>getNode('queue').children.filter(n=>n.tag==='article'&&walk(n).some(x=>x.textContent==='Approve reviewed output'));
+const checkReview=card=>{
+  const elements=walk(card);
+  const output=elements.find(n=>n.tag==='img'||n.tag==='video');
+  const confirm=elements.find(n=>n.tag==='input'&&n.type==='checkbox');
+  const approval=elements.find(n=>n.tag==='button'&&n.textContent==='Approve reviewed output');
+  return {output,confirm,approval};
+};
+const loaded=review=>{
+  if(review.output.tag==='img'){review.output.complete=true;review.output.naturalWidth=100;review.output.emit('load');}
+  else {review.output.readyState=2;review.output.videoWidth=100;review.output.emit('loadeddata');}
+};
+const acknowledge=review=>{loaded(review);review.confirm.checked=true;review.confirm.emit('change');};
 await settle();
 assert.equal(invocations[0].action,'admin');
 assert.equal(findButton('Back to oldest jobs'),undefined);
 await findButton('Next 30 jobs').onclick();
 assert.deepEqual(invocations.filter(b=>b.action==='admin').at(-1).queue_cursor,firstPage.next_cursor);
 assert.ok(findButton('Back to oldest jobs'));
-await findButton('Approve reviewed output').onclick();
+const imageReview=checkReview(reviewCards()[0]);
+const videoReview=checkReview(reviewCards()[1]);
+assert.equal(imageReview.output.tag,'img');assert.equal(videoReview.output.tag,'video');
+for(const review of [imageReview,videoReview]){
+  const before=invocations.length;
+  assert.equal(review.approval.disabled,true,'approval must lock before media loaded');
+  assert.equal(review.confirm.disabled,true);
+  await review.approval.onclick();
+  assert.equal(invocations.length,before);
+  loaded(review);
+  assert.equal(review.confirm.disabled,false);
+  assert.equal(review.approval.disabled,true,'decoded media still needs review acknowledgment');
+  review.confirm.checked=true;review.confirm.emit('change');
+  assert.equal(review.approval.disabled,false);
+  review.output.error=new Error('fixture decode error');review.output.emit('error');
+  assert.equal(review.confirm.checked,false);
+  assert.equal(review.approval.disabled,true);
+  await review.approval.onclick();
+  assert.equal(invocations.length,before);
+  review.output.error=null;loaded(review);
+  assert.equal(review.approval.disabled,true,'recovery requires fresh acknowledgment');
+}
+assert.equal(walk(reviewCards()[0]).find(n=>n.textContent==='Reject and refund').disabled,false);
+acknowledge(imageReview);
+await imageReview.approval.onclick();
 assert.ok(invocations.some(b=>b.action==='approve'&&b.stage==='output_review'));
 assert.deepEqual(invocations.filter(b=>b.action==='admin').at(-1).queue_cursor,firstPage.next_cursor,'moderation keeps the current page');
+const afterApproval=invocations.length;
+await imageReview.approval.onclick();
+assert.equal(invocations.length,afterApproval,'detached reviewed output cannot approve again after same-session refresh');
 await findButton('Back to oldest jobs').onclick();
 assert.deepEqual(invocations.filter(b=>b.action==='admin').at(-1),{action:'admin'});
 assert.equal(findButton('Back to oldest jobs'),undefined);
@@ -350,7 +392,8 @@ console.log('PASS Studio moderator navigation uses server cursor and can restart
 // not merely deny the next network request. Late results and detached
 // controls from an old identity must not refill or mutate the new session.
 await findButton('Next 30 jobs').onclick();
-const oldApproval=findButton('Approve reviewed output');
+const oldReview=checkReview(reviewCards()[0]);acknowledge(oldReview);
+const oldApproval=oldReview.approval;
 assert.ok(oldApproval);
 authChange?.('SIGNED_OUT',null);
 assert.equal(getNode('panel').hidden,true,'sign-out clears sensitive moderator panel immediately');
@@ -380,9 +423,13 @@ await oldApproval.onclick();
 assert.equal(invocations.length,switchedCount,'old detached action cannot act as a different moderator');
 await findButton('Next 30 jobs').onclick();
 deferMutation=true;
-const pendingAction=findButton('Approve reviewed output').onclick();
+const pendingReview=checkReview(reviewCards()[0]);acknowledge(pendingReview);
+const pendingAction=pendingReview.approval.onclick();
 await settle();
 assert.ok(pendingMutation);
+const duringApproval=invocations.length;
+await pendingReview.approval.onclick();
+assert.equal(invocations.length,duringApproval,'busy review cannot submit a second approval');
 authChange('SIGNED_OUT',null);
 authChange('SIGNED_IN',sessionA);
 await settle();

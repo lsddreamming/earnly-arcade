@@ -164,6 +164,53 @@ private enum MiraPose {
         acos(min(0.6,max(-0.25,(hipHeight - 0.455)/0.415)))
     }
 }
+// Geometry only. No camera frames, recordings or face recognition.
+private enum MiraAttention {
+    // The rig faces +Z. Rotate only the neck and let attention fade at the
+    // edge of peripheral vision instead of snapping around behind the user.
+    static func target(x: Float, y: Float, z: Float, engaged: Bool, walking: Bool,
+                       speaking: Bool, time: Float) -> SIMD3<Float> {
+        let distance = hypot(x,z)
+        guard !walking, distance > 0.2, distance.isFinite, y.isFinite else { return .zero }
+        let front = min(1,max(0,(z / distance + 0.12) / 0.5))
+        let attention: Float = engaged ? 0.91 : 0.76
+        let yaw = min(0.95,max(-0.95,atan2(x,z) * attention))
+        let pitch = min(0.36,max(-0.35,-atan2(y,distance) * attention))
+        let glance: Float = engaged ? 0.008 : 0.048
+        let nod: Float = speaking ? 0.026 * sin(6.3*time) : 0.009 * sin(1.7*time)
+        return SIMD3<Float>(pitch + nod, yaw + glance*sin(1.1*time), 0.035*sin(0.84*time)) * front
+    }
+
+    static func ease(_ from: SIMD3<Float>, toward to: SIMD3<Float>, dt: Float) -> SIMD3<Float> {
+        from + (to - from) * (1 - exp(-7 * min(0.1,max(0,dt))))
+    }
+}
+
+private struct MiraSurvey {
+    private var previous = [UUID:String]()
+    private(set) var confirmed = Set<UUID>()
+    private var sampledAt: TimeInterval?
+    private(set) var labels = [String]()
+
+    // A single uncertain identification must not become a remembered object.
+    mutating func sample(_ items: [UUID:String], at now: TimeInterval) {
+        if let last = sampledAt {
+            guard now - last >= 0.25 else { return }
+            confirmed.removeAll()
+            if now - last <= 2 {
+                let repeated: [UUID:String] = items.filter { previous[$0.key] == $0.value }
+                confirmed = Set(repeated.keys)
+                for label in Set(repeated.values).sorted() where !labels.contains(label) {
+                    labels.append(label)
+                }
+            }
+        }
+        sampledAt = now
+        previous = items
+    }
+
+    var description: String { labels.prefix(6).joined(separator: ", ") }
+}
 // END MIRA ACTIVITY
 
 // BEGIN MIRA PORTRAIT
@@ -236,6 +283,147 @@ private final class RealmsCompanion: UIViewController {
         let yaw: Float
         let height: Float
     }
+    // Track a fixed point in ARKit while resting. Walk actions use scene
+    // coordinates, so remove the old anchor before moving and bind at arrival.
+    private var restingAnchor: ARAnchor?
+    private var lastAttention: TimeInterval = 0
+    private var nextFloorSample: TimeInterval = 0
+    private var survey = MiraSurvey()
+    private let placementRing = SCNNode()
+    private let trackingHint = UILabel()
+
+    private func clearAnchor() {
+        if let anchor = restingAnchor { ar.session.remove(anchor: anchor) }
+        restingAnchor = nil
+    }
+
+    private func holdPosition() {
+        clearAnchor()
+        guard active, floorY != nil, !busy else { return }
+        let anchor = ARAnchor(name: "Mira", transform: avatar.simdWorldTransform)
+        restingAnchor = anchor
+        ar.session.add(anchor: anchor)
+    }
+
+    private func configurePlacement() {
+        let ring = SCNTorus(ringRadius: 0.20, pipeRadius: 0.006)
+        let cyan = SCNMaterial()
+        cyan.lightingModel = .constant
+        cyan.diffuse.contents = UIColor.cyan
+        ring.materials = [cyan]
+        placementRing.geometry = ring
+        placementRing.isHidden = true
+        ar.scene.rootNode.addChildNode(placementRing)
+        trackingHint.textAlignment = .center
+        trackingHint.textColor = .white
+        trackingHint.backgroundColor = UIColor.black.withAlphaComponent(0.74)
+        trackingHint.numberOfLines = 2
+        trackingHint.font = .systemFont(ofSize: 15, weight: .medium)
+        trackingHint.isHidden = true
+        trackingHint.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(trackingHint)
+        let guide = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            trackingHint.topAnchor.constraint(equalTo: guide.topAnchor, constant: 8),
+            trackingHint.centerXAnchor.constraint(equalTo: guide.centerXAnchor),
+            trackingHint.widthAnchor.constraint(lessThanOrEqualTo: guide.widthAnchor, constant: -24),
+            trackingHint.heightAnchor.constraint(greaterThanOrEqualToConstant: 38)
+        ])
+
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 128,height: 128)).image { renderer in
+            let ctx = renderer.cgContext
+            let colors = [UIColor.black.withAlphaComponent(0.45).cgColor,UIColor.black.withAlphaComponent(0).cgColor]
+            if let gradient = CGGradient(colorsSpace: nil,colors: colors as CFArray,locations: nil) {
+                let point = CGPoint(x: 64,y: 64)
+                ctx.drawRadialGradient(gradient,startCenter: point,startRadius: 0,endCenter: point,endRadius: 64,options: [])
+            }
+        }
+        let plane = SCNPlane(width: 0.76,height: 0.44)
+        let contact = SCNMaterial()
+        contact.lightingModel = .constant
+        contact.diffuse.contents = image
+        contact.writesToDepthBuffer = false
+        plane.materials = [contact]
+        let shadow = SCNNode(geometry: plane)
+        shadow.eulerAngles.x = -Float.pi/2
+        shadow.position.y = 0.003
+        avatar.addChildNode(shadow)
+    }
+
+    private func previewFloor(_ frame: ARFrame) {
+        guard clock >= nextFloorSample else { return }
+        nextFloorSample = clock + 0.16
+        let point = CGPoint(x: ar.bounds.midX, y: ar.bounds.height * 0.4)
+        guard let query = ar.raycastQuery(from: point, allowing: .existingPlaneGeometry, alignment: .horizontal),
+              let hit = ar.session.raycast(query).first, let plane = hit.anchor as? ARPlaneAnchor,
+              usableFloor(plane,drop: frame.camera.transform.columns.3.y - hit.worldTransform.columns.3.y) else {
+            placementRing.isHidden = true
+            trackingHint.text = "  Aim down and sweep slowly across open floor.  "
+            return
+        }
+        let p = hit.worldTransform.columns.3
+        placementRing.position = SCNVector3(p.x,p.y+0.006,p.z)
+        placementRing.isHidden = false
+        trackingHint.text = "  Floor found. Tap the ring or another clear spot.  "
+    }
+
+    // Keep UI and pose changes on the main thread. Never retain an ARFrame
+    // between ticks. Reopening the photo picker must not start a second loop.
+    private func updatePresence() {
+        guard active else { return }
+        defer {
+            let interval = floorY == nil ? 0.12 : 1.0/24
+            DispatchQueue.main.asyncAfter(deadline: .now() + interval) { [weak self] in
+                self?.updatePresence()
+            }
+        }
+        guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
+        guard let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
+              clock - frame.timestamp < 0.5 else {
+            avatar.isHidden = true
+            avatar.isPaused = true
+            placementRing.isHidden = true
+            trackingHint.isHidden = false
+            trackingHint.text = floorY == nil ? "  Move slowly in good light.  " : "  Finding Mira. Point back at the same room.  "
+            return
+        }
+        if floorY == nil {
+            trackingHint.isHidden = false
+            previewFloor(frame)
+            return
+        }
+        placementRing.isHidden = true
+        if !busy {
+            guard let anchor = restingAnchor,
+                  let match = frame.anchors.first(where: { $0.identifier == anchor.identifier }) else {
+                avatar.isHidden = true
+                trackingHint.isHidden = false
+                trackingHint.text = "  Looking for the original spot. Reset to place again.  "
+                return
+            }
+            // Apply ARKit's refined location without tilting the soles.
+            let p = match.transform.columns.3, facing = match.transform.columns.2
+            avatar.position = SCNVector3(p.x,p.y,p.z)
+            avatar.eulerAngles.y = atan2(facing.x,facing.z)
+            floorY = p.y
+            if !seated {
+                previousFloor = Mark(point: avatar.position,yaw: avatar.eulerAngles.y,height: 0)
+            }
+        }
+        avatar.isPaused = false
+        avatar.isHidden = false
+        trackingHint.isHidden = true
+        let camera = frame.camera.transform.columns.3
+        let phone = SIMD3<Float>(camera.x,camera.y,camera.z)
+        let local = neck.presentation.simdConvertPosition(phone,from: nil)
+        let now = clock
+        let target = MiraAttention.target(x: local.x,y: local.y-0.15,z: local.z,
+            engaged: request != nil || voice.isSpeaking || responseTask != nil,
+            walking: busy, speaking: voice.isSpeaking, time: Float(now.truncatingRemainder(dividingBy: 3600)))
+        headPivot.simdEulerAngles = MiraAttention.ease(headPivot.simdEulerAngles,toward: target,dt: Float(now-lastAttention))
+        lastAttention = now
+    }
+
     var sofa: Mark?
     var scanner: AnyObject?
     var conversation: AnyObject?
@@ -256,7 +444,7 @@ private final class RealmsCompanion: UIViewController {
         let ai = aiReady ? "Local AI ready" : "AI unavailable"
         let room: String
         if #available(iOS 17.0, *), RoomCaptureSession.isSupported {
-            room = sofa == nil ? "Scan for seating" : "Seat saved"
+            room = sofa == nil ? "Scan the room" : "Seat saved"
         } else { room = "Manual placement only" }
         status.text = ai + "  •  " + room
     }
@@ -517,6 +705,7 @@ private final class RealmsCompanion: UIViewController {
         ar.scene.rootNode.addChildNode(avatar)
         avatar.isHidden = true
         buildBody()
+        configurePlacement()
         ar.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(place(_:))))
         hint.text = "Slowly scan the floor, then tap it to meet Mira."
         hint.numberOfLines = 4
@@ -587,8 +776,10 @@ private final class RealmsCompanion: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        guard !active, !isBeingDismissed else { return }
         active = true
         startTracking()
+        updatePresence()
     }
 
     @objc func interrupted() {
@@ -652,6 +843,11 @@ private final class RealmsCompanion: UIViewController {
         refreshStatus()
         previousFloor = nil
         floorY = nil
+        clearAnchor()
+        survey = MiraSurvey()
+        nextFloorSample = 0
+        avatar.isPaused = false
+        headPivot.simdEulerAngles = .zero
         seated = false
         avatar.isHidden = true
         mode.selectedSegmentIndex = 0
@@ -670,6 +866,8 @@ private final class RealmsCompanion: UIViewController {
         clearChat()
         stopListening()
         voice.stopSpeaking(at: .immediate)
+        clearAnchor()
+        survey = MiraSurvey()
         ar.session.pause()
         dismiss(animated: true)
     }
@@ -689,15 +887,16 @@ private final class RealmsCompanion: UIViewController {
         guard !busy else { return }
         if automatic { disableHands() }
         stopRoam()
-        if scanner != nil { endScanIfNeeded(); instruct(); return }
+        if scanner != nil { finishSurvey(); return }
         guard #available(iOS 17.0, *), RoomCaptureSession.isSupported else {
-            hint.text = "Automatic scanning needs a LiDAR iPhone. Use Sofa to place manually."
+            hint.text = "Room scanning needs LiDAR. Use Sofa for seats or turn on camera for chat and ask what I see."
             return
         }
-        guard floorY != nil, !seated, !busy, talk.isEnabled, request == nil else {
+        guard floorY != nil, !avatar.isHidden, !seated, !busy, talk.isEnabled, request == nil else {
             hint.text = "Place Mira standing on the floor and finish talking before scanning."
             return
         }
+        survey = MiraSurvey()
         sofa = nil
         couch = nil
         refreshStatus()
@@ -705,14 +904,21 @@ private final class RealmsCompanion: UIViewController {
         capture.delegate = self
         scanner = capture
         talk.isEnabled = false
-        scan.setTitle("Cancel", for: .normal)
-        hint.text = "Face the sofa or chair from the front. Slowly scan across the whole seat."
+        scan.setTitle("Done", for: .normal)
+        hint.text = "Pan slowly around the room. Face seats from the front. Tap Done when ready."
         capture.run(configuration: RoomCaptureSession.Configuration())
         DispatchQueue.main.asyncAfter(deadline: .now() + 40) { [weak self, weak capture] in
             guard let self = self, let capture = capture, self.scanner === capture else { return }
-            self.endScanIfNeeded()
-            self.hint.text = "No clear seat found. Try again from the front."
+            self.finishSurvey()
         }
+    }
+
+    private func finishSurvey() {
+        endScanIfNeeded()
+        refreshStatus()
+        let room = survey.description
+        let found = room.isEmpty ? "No clear object matches." : "Possible matches • " + room + "."
+        hint.text = found + (sofa == nil ? " Scan again or use Sofa to place manually." : " Seat saved. Say “sit down” to use it.")
     }
 
     let headPivot = SCNNode()
@@ -1035,13 +1241,6 @@ private final class RealmsCompanion: UIViewController {
         let inhale = SCNAction.scale(by: 1.012, duration: 2)
         inhale.timingMode = .easeInEaseOut
         torso.runAction(.repeatForever(.sequence([inhale, inhale.reversed()])))
-        let glance = SCNAction.customAction(duration: 14) { node, elapsed in
-            let t = Float(elapsed) * 2 * Float.pi / 14
-            node.eulerAngles.y = 0.14 * sin(t) + 0.045 * sin(3*t)
-            node.eulerAngles.x = 0.036 * sin(2*t)
-            node.eulerAngles.z = 0.068 * sin(t+0.42) + 0.105
-        }
-        headPivot.runAction(.repeatForever(glance))
     }
 
     @objc func instruct() {
@@ -1079,7 +1278,8 @@ private final class RealmsCompanion: UIViewController {
     }
 
     @objc func place(_ tap: UITapGestureRecognizer) {
-        guard scanner == nil, talk.isEnabled, request == nil, !busy, let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState else {
+        guard scanner == nil, talk.isEnabled, request == nil, !busy, let frame = ar.session.currentFrame,
+              case .normal = frame.camera.trackingState, clock - frame.timestamp < 0.5 else {
             hint.text = "Wait for tracking or movement to finish."
             return
         }
@@ -1111,8 +1311,10 @@ private final class RealmsCompanion: UIViewController {
             avatar.position = target
             avatar.eulerAngles.y = yaw
             hips.position.y = 0.87
-            avatar.isHidden = false
-            say("Hi, I'm Mira. Where should I walk?")
+            holdPosition()
+            placementRing.isHidden = true
+            trackingHint.isHidden = true
+            say("Hey, I'm Mira. I'll stay right here.")
             return
         }
         travel(to: mark)
@@ -1136,6 +1338,7 @@ private final class RealmsCompanion: UIViewController {
         seated = false
         hips.position = SCNVector3(0,0.87,0)
         pose(0,0)
+        holdPosition()
         talk.isEnabled = responseTask == nil
     }
 
@@ -1146,7 +1349,8 @@ private final class RealmsCompanion: UIViewController {
     }
 
     func travel(to mark: Mark, roaming: Bool = false) {
-        guard !busy, let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState else {
+        guard !busy, !avatar.isHidden, let frame = ar.session.currentFrame, case .normal = frame.camera.trackingState,
+              clock - frame.timestamp < 0.5 else {
             hint.text = "Wait for tracking and movement to finish."
             return
         }
@@ -1162,6 +1366,7 @@ private final class RealmsCompanion: UIViewController {
         let distance = hypot(dx,dz)
         guard distance < 6 else { hint.text = "Choose a nearer spot within six meters."; return }
         movementID += 1
+        clearAnchor()
         let moveID = movementID
         if roaming {
             route = (mark,SIMD2<Float>(start.x,start.z),SIMD2<Float>(approach.x,approach.z))
@@ -1232,6 +1437,7 @@ private final class RealmsCompanion: UIViewController {
                 self.talk.isEnabled = self.responseTask == nil
                 self.seated = sit
                 self.pose(sit ? 1 : 0,0)
+                self.holdPosition()
                 guard self.request == nil, self.responseTask == nil, !self.voice.isSpeaking else { return }
                 if sit && !roaming && !self.automatic { self.say("I'm settled in. What are we watching?") }
                 else { self.instruct() }
@@ -1409,7 +1615,15 @@ private final class RealmsCompanion: UIViewController {
         }
         guard !words.isEmpty else { hint.text = "I missed that. Tap Talk to retry."; return }
         let command = words.split { !$0.isLetter }.filter { !["please","mira"].contains(String($0)) }.joined(separator: " ")
-        if ["stop roaming","pause roaming","stop walking"].contains(command) {
+        if ["what did you scan","what did you find","what is in the room","what s in the room","what did you see in the room"].contains(command) {
+            if !inputMode.observes { say("Turn on camera for chat first if you'd like to talk about your scan.") }
+            else if survey.labels.isEmpty { say("I don't have a clear room scan yet.") }
+            else { say("In the last scan, I think I spotted " + survey.description + ".") }
+        } else if ["stay","stay here","stay there","stay still","stay put","hold still","don t move"].contains(command) {
+            stopRoam()
+            cancelMovement()
+            say("Okay, I'll stay here.")
+        } else if ["stop roaming","pause roaming","stop walking"].contains(command) {
             stopRoam()
             if command == "stop walking" { cancelMovement() }
             hint.text = "Roaming paused."
@@ -1457,14 +1671,39 @@ extension RealmsCompanion: RoomCaptureSessionDelegate {
                   let floor = self.floorY, let frame = self.ar.session.currentFrame,
                   case .normal = frame.camera.trackingState else { return }
             let camera = frame.camera.transform
+            var names = [UUID:String]()
+            for item in room.objects {
+                if case .low = item.confidence { continue }
+                switch item.category {
+                case .sofa: names[item.identifier] = "sofa"
+                case .chair: names[item.identifier] = "chair"
+                case .table: names[item.identifier] = "table"
+                case .bed: names[item.identifier] = "bed"
+                case .television: names[item.identifier] = "TV"
+                case .fireplace: names[item.identifier] = "fireplace"
+                case .storage: names[item.identifier] = "storage"
+                case .refrigerator: names[item.identifier] = "refrigerator"
+                case .oven: names[item.identifier] = "oven"
+                case .stove: names[item.identifier] = "stove"
+                case .sink: names[item.identifier] = "sink"
+                default: break
+                }
+            }
+            self.survey.sample(names,at: frame.timestamp)
+            let summary = self.survey.description
+            if !summary.isEmpty {
+                self.hint.text = "Possible matches • " + summary + ". Keep scanning or tap Done."
+            }
             var best: (Mark, Float, String, Float)?
             for item in room.objects {
+                if case .low = item.confidence { continue }
                 let label: String
                 switch item.category {
                 case .sofa: label = "Sofa"
                 case .chair: label = "Chair"
                 default: continue
                 }
+                guard self.survey.confirmed.contains(item.identifier), names[item.identifier] == label.lowercased() else { continue }
                 let center = item.transform.columns.3
                 let delta = SIMD2<Float>(camera.columns.3.x - center.x, camera.columns.3.z - center.z)
                 let distance = simd_length(delta)
@@ -1494,11 +1733,11 @@ extension RealmsCompanion: RoomCaptureSessionDelegate {
                 }
             }
             guard let (seat,_,label,width) = best else { return }
+            // Save the first reliable seat and continue surveying other items.
+            guard self.sofa == nil else { return }
             self.sofa = seat
             self.couch = label == "Sofa" ? (seat,width) : nil
-            self.endScanIfNeeded()
             self.refreshStatus()
-            self.hint.text = label == "Sofa" ? "Sofa detected. Enable Roam for visits." : "Chair detected. Say “sit down” to use it."
         }
     }
 }
