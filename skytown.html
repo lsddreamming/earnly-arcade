@@ -434,6 +434,76 @@ map.on('load',()=>{
   },100);
 });
 
+// ---- business signs and hospitals ----
+const SIGNS={food:['#d9480f','<path d="M22 14v14a5 5 0 0 0 4 5v19h5V33a5 5 0 0 0 4-5V14h-3v13h-2V14h-3v13h-2V14zM42 14c-6 4-7 14-4 22h3v16h5V14z"/>'],
+  cafe:['#7a4a21','<path d="M17 24h25v14a12 12 0 0 1-12 12h-1a12 12 0 0 1-12-12zM42 27h4a7 7 0 0 1 0 14h-5v-5h5a2 2 0 0 0 0-4h-4z"/>'],
+  fuel:['#1864ab','<path d="M18 14h20v38H18zM22 19v10h12V19zM40 22l8 7v17a5 5 0 0 1-10 0V36h4v10a1.5 1.5 0 0 0 3 0V31l-6-6z" fill-rule="evenodd"/>'],
+  shop:['#5f3dc4','<path d="M16 24h32l-3 28H19zM24 24v-4a8 8 0 0 1 16 0v4h-4v-4a4 4 0 0 0-8 0v4z"/>'],
+  bank:['#2b8a3e','<path d="M12 24L32 11l20 13v4H12zM16 31h6v15h-6zM29 31h6v15h-6zM42 31h6v15h-6zM12 48h40v5H12z"/>'],
+  school:['#e8a100','<path d="M6 25L32 13l26 12-26 12zM18 35v10q14 10 28 0V35L32 42zM52 29h3v17h-3z"/>'],
+  bed:['#0b7285','<path d="M11 17h5v22h37v13h-5v-7H16v7h-5zM20 27h9v9h-9zM32 28h15a6 6 0 0 1 6 6v3H32z"/>'],
+  hospital:['#e03131','<path d="M26 13h12v13h13v12H38v13H26V38H13V26h13z"/>']};
+const signArt=k=>`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="84" viewBox="0 0 64 84"><path d="M30 62h4v20h-4z" fill="#333"/><rect x="2" y="2" width="60" height="62" rx="12" fill="${SIGNS[k][0]}" stroke="#fff" stroke-width="4"/><g fill="#fff">${SIGNS[k][1]}</g></svg>`;
+
+const ring=(c,r,n=16)=>Array.from({length:n+1},(_,i)=>{const a=i/n*Math.PI*2;return[c[0]+Math.cos(a)*r/mx(c[1]),c[1]+Math.sin(a)*r/MY];});
+const slab=(coords,base,top,color)=>({type:'Feature',properties:{base,top,color},geometry:{type:'Polygon',coordinates:[coords]}});
+const shift=(c,e,n)=>[c[0]+e/mx(c[1]),c[1]+n/MY];
+let hospitals=[];
+function findHospitals(){
+  const near=[];
+  for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'poi',filter:['==',['get','class'],'hospital']})){
+    const c=f.geometry.coordinates, d=Math.hypot((c[0]-pos.lng)*mx(pos.lat),(c[1]-pos.lat)*MY);
+    if(d<2500&&!near.some(h=>Math.hypot((h.c[0]-c[0])*mx(c[1]),(h.c[1]-c[1])*MY)<250))near.push({c,d});
+  }
+  hospitals=near.sort((a,b)=>a.d-b.d).slice(0,3);
+  const out=[];
+  for(const h of hospitals){
+    const c=h.c, rect=(e,n,w,d,base,top,color)=>out.push(box(shift(c,e,n),1,0,w,d,base,top,color));
+    rect(0,0,46,24,0,18,'#f2f4f5'); rect(-14,-20,18,18,0,12,'#e3e7ea');   // main block and wing
+    for(const z of [4,9,14])rect(0,0,46.6,24.6,z,z+1.6,'#5d87a8');          // window bands
+    rect(0,0,46,24,18,19,'#cfd4d8');
+    rect(-9,0,14,4.5,19,19.8,'#e03131'); rect(-9,0,4.5,14,19,19.8,'#e03131');  // roof cross
+    const pad=shift(c,11,0);
+    out.push(slab(ring(pad,10.5),19,19.6,'#f2c230'), slab(ring(pad,9),19.6,19.9,'#4b5056'));
+    for(const e of [-3,3])out.push(box(shift(pad,e,0),0,1,9,1.6,19.9,20.3,'#ffffff'));
+    out.push(box(pad,1,0,6,1.6,19.9,20.3,'#ffffff'));
+    h.pad=pad;
+  }
+  map.getSource('hospital').setData(fc(out));
+}
+function flyChopper(now){
+  const h=hospitals[0];
+  if(!h){map.getSource('chopper').setData(fc([]));return;}
+  const t=now/1000%24;                           // fly in, sit on the pad, lift off
+  const k=t<9?1-t/9:t<15?0:(t-15)/9, away=k*k*(3-2*k);
+  const side=t<12?1:-1, c=shift(h.pad,side*170*away,60*away), z=20.4+55*away;
+  const spin=now/70, out=[box(c,-side,0,7,3.4,z+0.8,z+3.4,'#e03131'), box(shift(c,side*6,0),1,0,7,0.9,z+2,z+2.8,'#f4f4f4'),
+    box(shift(c,side*9.3,0),1,0,1.2,0.8,z+1.6,z+4.6,'#e03131'), box(c,1,0,0.7,0.7,z+3.4,z+4.3,'#222222')];
+  for(const a of [spin,spin+Math.PI/2])out.push(box(c,Math.cos(a),Math.sin(a),13,0.7,z+4.3,z+4.6,'#222222'));
+  for(const n of [-1.6,1.6])out.push(box(shift(c,0,n),1,0,6,0.4,z,z+0.3,'#222222'));
+  map.getSource('chopper').setData(fc(out));
+}
+map.on('load',()=>{
+  const colors=['#f2f4f5','#e3e7ea','#5d87a8','#cfd4d8','#e03131','#f2c230','#4b5056','#ffffff','#f4f4f4','#222222'];
+  for(const id of ['hospital','chopper']){
+    map.addSource(id,{type:'geojson',data:fc([])});
+    colors.forEach((c,i)=>map.addLayer({id:id+i,type:'fill-extrusion',source:id,filter:['==',['get','color'],c],
+      paint:{'fill-extrusion-color':c,'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}}));
+  }
+  Object.keys(SIGNS).forEach(k=>{const img=new Image(64,84);
+    img.onload=()=>{map.addImage('sign-'+k,img,{pixelRatio:2});map.triggerRepaint();};
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(signArt(k));});
+  map.addLayer({id:'signs',type:'symbol',source:'openmaptiles','source-layer':'poi',minzoom:14,
+    filter:['all',['has','name'],['match',['get','class'],['fast_food','restaurant','cafe','bar','beer','ice_cream','fuel','shop','grocery','clothing_store','pharmacy','bank','school','college','lodging','hospital'],true,false]],
+    layout:{'icon-image':['match',['get','class'],['fast_food','restaurant','bar','beer','ice_cream'],'sign-food','cafe','sign-cafe','fuel','sign-fuel','bank','sign-bank',['school','college'],'sign-school','lodging','sign-bed','hospital','sign-hospital','sign-shop'],
+      'icon-anchor':'bottom','icon-offset':[0,-22],'icon-size':['interpolate',['linear'],['zoom'],14,0.7,17,1.15],
+      'text-field':['coalesce',['get','name_en'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':13,'text-anchor':'top','text-offset':[0,-1.6],'text-max-width':9,
+      'icon-pitch-alignment':'viewport','text-pitch-alignment':'viewport','text-rotation-alignment':'viewport'},
+    paint:{'text-color':'#fff','text-halo-color':'#111','text-halo-width':1.8}});
+  let n=0;
+  setInterval(()=>{if(document.hidden)return; if(n++%30===0)findHospitals(); flyChopper(performance.now());},100);
+});
+
 // ---- a few birds drifting past ----
 const birds=[0,1,2].map(i=>{
   const b=document.createElement('div'); b.className='bird';
