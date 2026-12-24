@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Sky Town Flyer (test)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#9fd3ff;touch-action:none;-webkit-user-select:none;user-select:none}
+#map{position:absolute;inset:0}
+#bar{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px;z-index:3}
+#q{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:12px;border:0;box-shadow:0 2px 8px #0004;-webkit-user-select:text;user-select:text}
+button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px;background:#e02f2f;color:#fff;box-shadow:0 2px 8px #0004}
+#msg{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:10px;right:10px;text-align:center;z-index:3;font-weight:600;text-shadow:0 0 4px #fff,0 0 4px #fff}
+#plane{position:absolute;left:50%;top:62%;width:130px;margin:-55px 0 0 -65px;z-index:2;pointer-events:none;filter:drop-shadow(0 30px 10px #0005)}
+#stick{position:absolute;left:24px;bottom:calc(env(safe-area-inset-bottom) + 40px);width:120px;height:120px;border-radius:50%;background:#0007;z-index:3}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff;pointer-events:none}
+#boost{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 60px);width:84px;height:84px;border-radius:50%;z-index:3}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
+<div id="msg">Loading map…</div>
+<svg id="plane" viewBox="0 0 130 110" aria-label="plane">
+  <ellipse cx="65" cy="55" rx="62" ry="9" fill="#e02f2f"/>
+  <ellipse cx="65" cy="62" rx="13" ry="34" fill="#c41f1f"/>
+  <ellipse cx="65" cy="91" rx="28" ry="6" fill="#e02f2f"/>
+  <rect x="62" y="76" width="6" height="24" rx="3" fill="#ffd23f"/>
+  <ellipse cx="65" cy="47" rx="8" ry="11" fill="#bfe8ff"/>
+  <ellipse id="prop" cx="65" cy="24" rx="24" ry="3" fill="#333" opacity=".6"/>
+</svg>
+<div id="stick"><div id="knob"></div></div>
+<button id="boost" type="button">BOOST</button>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const say=t=>$('msg').textContent=t;
+let pos={lng:-87.6298,lat:41.8781}, heading=0, zoom=16.5, jx=0, jy=0, boost=false, last=0;
+
+if(!window.maplibregl){say('Could not load the map code. Check your internet and reload.');throw new Error('no maplibre');}
+
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
+  center:[pos.lng,pos.lat],zoom,pitch:70,maxPitch:75,interactive:false,attributionControl:false});
+map.addControl(new maplibregl.AttributionControl({compact:false}),'bottom-right');
+map.on('load',()=>{map.setPadding({top:innerHeight*0.25,bottom:0,left:0,right:0});say('Flying over Chicago. Type your town above.');requestAnimationFrame(frame);});
+
+function frame(t){
+  const dt=Math.min((t-last)/1000||0,0.05); last=t;
+  heading=(heading+jx*80*dt+360)%360;
+  zoom=Math.min(17.8,Math.max(14.5,zoom+jy*0.9*dt));   // push up = climb, pull down = dive
+  const speed=boost?220:80;                            // meters per second
+  const r=heading*Math.PI/180;
+  pos.lat=Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*speed*dt/111320));
+  pos.lng+=Math.sin(r)*speed*dt/(111320*Math.cos(pos.lat*Math.PI/180));
+  map.jumpTo({center:[pos.lng,pos.lat],bearing:heading,zoom});
+  $('plane').style.transform=`rotate(${jx*28}deg) scale(${1+(zoom<16?(zoom-16)*0.15:0)})`;
+  $('prop').setAttribute('rx',8+Math.abs(Math.sin(t/30))*18);
+  requestAnimationFrame(frame);
+}
+
+// joystick
+const stick=$('stick'); let id=null;
+function move(e){
+  if(e.pointerId!==id)return;
+  const b=stick.getBoundingClientRect();
+  let x=(e.clientX-b.left-60)/45, y=(e.clientY-b.top-60)/45;
+  const m=Math.hypot(x,y); if(m>1){x/=m;y/=m;}
+  jx=x; jy=y;
+  $('knob').style.transform=`translate(${x*35}px,${y*35}px)`;
+}
+function end(e){if(e.pointerId!==id)return;id=null;jx=jy=0;$('knob').style.transform='';}
+stick.addEventListener('pointerdown',e=>{id=e.pointerId;stick.setPointerCapture(id);move(e);});
+stick.addEventListener('pointermove',move);
+stick.addEventListener('pointerup',end);
+stick.addEventListener('pointercancel',end);
+const bb=$('boost');
+bb.addEventListener('pointerdown',e=>{bb.setPointerCapture(e.pointerId);boost=true;});
+['pointerup','pointercancel'].forEach(n=>bb.addEventListener(n,()=>boost=false));
+
+// keyboard, for computers
+const keys={};
+function keyState(){jx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);jy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);boost=!!keys.Shift;}
+addEventListener('keydown',e=>{if(e.target.id==='q')return;keys[e.key]=true;keyState();});
+addEventListener('keyup',e=>{delete keys[e.key];keyState();});
+
+// place search (OpenStreetMap Nominatim: one search per button press)
+let searching=false;
+async function search(){
+  const q=$('q').value.trim(); if(!q||searching)return;
+  searching=true; $('q').blur(); say('Searching…');
+  try{
+    const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q));
+    if(!res.ok)throw new Error(res.status);
+    const hit=(await res.json())[0];
+    if(!hit){say('No match. Try adding the state, like "Town, TX".');}
+    else{pos={lng:+hit.lon,lat:+hit.lat};say('Now over '+hit.display_name.split(',').slice(0,2).join(','));}
+  }catch(err){say('Search is not responding. Try again in a moment.');}
+  setTimeout(()=>searching=false,1100);
+}
+$('go').addEventListener('click',search);
+$('me').addEventListener('click',()=>{
+  if(!navigator.geolocation){say('This browser cannot share location.');return;}
+  say('Finding you…');
+  navigator.geolocation.getCurrentPosition(
+    p=>{pos={lng:p.coords.longitude,lat:p.coords.latitude};say('Now flying over your location');},
+    err=>say(err.code===1?'Location is off. Allow it for this site in your settings.':'Could not find you. Try again or type your town.'),
+    {enableHighAccuracy:true,timeout:15000});
+});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
+let ready=false;
+map.on('load',()=>ready=true);
+setTimeout(()=>{if(!ready)say('The map is blocked or not loading. Open this page from a web host in Safari or Chrome, not a file preview.');},10000);
+</script>
+</body>
+</html>
