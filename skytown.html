@@ -78,6 +78,10 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 #boom{position:absolute;left:50%;top:60%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;z-index:2;pointer-events:none;opacity:0;border:10px solid #fff;box-shadow:0 0 30px #bfe6ff,inset 0 0 30px #bfe6ff}
 #boom.go{animation:boom .8s ease-out}
 @keyframes boom{from{opacity:.95;transform:scale(.2)}to{opacity:0;transform:scale(5);border-width:1px}}
+/* radar and vapour trails */
+#radar{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 110px);width:108px;height:108px;padding:0;border-radius:50%;z-index:3;border:2px solid #7fd4ff99;background:#07131fcc;box-shadow:0 6px 16px #0007}
+#trails{position:absolute;left:50%;top:60%;width:264px;height:420px;margin:-106px 0 0 -148px;z-index:1;pointer-events:none}
+#msg{left:10px;right:126px}
 </style>
 </head>
 <body>
@@ -93,6 +97,8 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 <button id="roll" type="button">🌀<br>ROLL</button>
 <div id="where"></div>
 <div id="msg">Loading map…</div>
+<canvas id="trails"></canvas>
+<canvas id="radar" aria-label="radar, tap to change range"></canvas>
 <canvas id="jet" aria-label="jet"></canvas>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="rush"></canvas>
@@ -159,7 +165,10 @@ function frame(t){
   $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${-Math.max(-34,Math.min(34,bank*0.8))}deg)`;
   $('jet').style.transform=`translate(${bank*0.7+jolt()}px,${-nose*1.2-rush*30+jolt()}px) scale(${1-rush*0.18})`;
   drawTraffic(dt,view,pitch);
-  drawJet(bank*D*0.85+rolled(dt),nose*D*0.7,braking?0:Math.max(gear,boost?1:0),t);
+  const spin=rolled(dt), attitude=bank*D*0.85+spin;
+  drawJet(attitude,nose*D*0.7,braking?0:Math.max(gear,boost?1:0),t);
+  vapour(dt,attitude,nose*D*0.7,spin?1:Math.max(Math.abs(bank)/45-.35,(speed-300)/500),$('jet').style.transform);
+  governor(dt);
   $('hud').textContent=`${Math.round(speed*2.237)} MPH\n${Math.round(view*3.281/10)*10} FT`;
   flyBirds(t);
   requestAnimationFrame(frame);
@@ -801,7 +810,10 @@ function takeOff(){
   setTimeout(()=>{$('credit').classList.add('small');},6000);
 }
 $('takeoff').addEventListener('click',takeOff);
-$('sound').addEventListener('click',()=>{quiet=!quiet;$('sound').textContent=quiet?'🔇':'🔊';});
+const recall=k=>{try{return localStorage.getItem(k);}catch(e){return null;}}, keep=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+const setQuiet=q=>{quiet=q;$('sound').textContent=q?'🔇':'🔊';};
+setQuiet(recall('skytown-quiet')==='1');
+$('sound').addEventListener('click',()=>{setQuiet(!quiet);keep('skytown-quiet',quiet?'1':'0');});
 $('credit').addEventListener('click',e=>{if(e.target.tagName!=='A')$('credit').classList.toggle('small');});
 
 // ---- showing off: barrel roll and sonic boom ----
@@ -844,7 +856,7 @@ function setTime(i){
   set('turf','fill-opacity',h.grass); set('canopy','fill-opacity',h.grass); set('waves','fill-opacity',h.water);
   for(const id of ['glow-haze','glow-road','glow-lamps'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',h.name==='night'?'visible':'none');
 }
-$('time').addEventListener('click',()=>{setTime((hour+1)%3);say(['Daytime','Sunset','Night flight'][hour]);});
+$('time').addEventListener('click',()=>{setTime((hour+1)%3);keep('skytown-time',hour);say(['Daytime','Sunset','Night flight'][hour]);});
 map.on('load',()=>{                        // street lighting, shown at night
   const below=map.getLayer('walls0')?'walls0':undefined, big=['motorway','trunk','primary'], all=[...big,'secondary','tertiary','minor'];
   const glow=(id,classes,paint,extra)=>map.addLayer({id,type:'line',source:'openmaptiles','source-layer':'transportation',
@@ -853,7 +865,84 @@ map.on('load',()=>{                        // street lighting, shown at night
   glow('glow-haze',all,{'line-color':'#ff9a2e','line-opacity':.32,'line-blur':w(1,5,40),'line-width':w(1,6,70)});
   glow('glow-road',big,{'line-color':'#ffc766','line-opacity':.75,'line-width':w(.6,1.2,5)});
   glow('glow-lamps',all,{'line-color':'#fff2c4','line-width':w(.5,2,11),'line-dasharray':[0,3.2]});
+  setTime(+recall('skytown-time')||0);
 });
+
+// ---- white vapour curling off the wingtips in hard turns, rolls and very fast flight ----
+let trail=[[],[]];
+function tipAt(side,roll,tip){             // where a wingtip lands on the jet's canvas (same camera as the model)
+  const x=side*5.6, z=-3.4, cr=Math.cos(roll), sr=Math.sin(roll), cp=Math.cos(tip), sp=Math.sin(tip), ca=Math.cos(.42), sa=Math.sin(.42);
+  const x1=x*cr, y1=-x*sr, y2=y1*cp+z*sp, z2=z*cp-y1*sp, d=z2*ca-y2*sa+36;
+  return[150+680*x1/d, 100-680*(y2*ca+z2*sa)/d];
+}
+function vapour(dt,roll,tip,strength,moved){
+  const cv=$('trails'); if(cv.height!==477){cv.width=300;cv.height=477;}
+  cv.style.transform=moved;
+  const c=cv.getContext('2d'); c.clearRect(0,0,300,477);
+  const power=Math.max(0,Math.min(1,strength));
+  [-1,1].forEach((side,i)=>{
+    const line=trail[i];
+    for(const q of line){q.y+=230*dt;q.x+=(q.x-150)*.5*dt;q.life-=dt*1.9;}
+    const [x,y]=tipAt(side,roll,tip); line.push({x,y,life:power});
+    while(line.length&&(line.length>40||line[0].life<=0))line.shift();
+    c.lineCap='round';
+    for(let n=1;n<line.length;n++){
+      const a=line[n-1], b=line[n]; if(b.life<=0)continue;
+      c.strokeStyle=`rgba(255,255,255,${Math.min(.75,b.life*.75)})`; c.lineWidth=2+(1-b.life)*7;
+      c.beginPath(); c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.stroke();
+    }
+  });
+}
+
+// ---- radar: borders and nearby towns, turned so straight up is where you are heading ----
+const RANGES=[25,100,500];                  // kilometres from the middle to the rim
+let range=0;
+function drawRadar(){
+  const cv=$('radar'); if(cv.width!==216){cv.width=216;cv.height=216;}
+  const c=cv.getContext('2d'), km=RANGES[range], R=108, h=heading*D, k=Math.cos(pos.lat*D);
+  c.clearRect(0,0,216,216); c.save(); c.beginPath(); c.arc(R,R,R,0,7); c.clip();
+  const spot=(lng,lat)=>{const e=((lng-pos.lng+540)%360-180)*111.32*k, n=(lat-pos.lat)*111.32;
+    return[R+(e*Math.cos(h)-n*Math.sin(h))*R/km, R-(n*Math.cos(h)+e*Math.sin(h))*R/km];};
+  c.strokeStyle='#7fd4ff40'; c.lineWidth=2;
+  for(const r of [R*.5,R-2]){c.beginPath();c.arc(R,R,r,0,7);c.stroke();}
+  const reach=km/111*1.5, wide=reach/Math.max(.2,k);
+  for(const [list,color] of [[states,'#ffffffaa'],[countries,'#ffe27a']]){
+    c.strokeStyle=color;
+    for(const area of list)for(const poly of area.polys){
+      const ring=poly[0], box=ring.box??=ring.reduce((b,q)=>[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[0]),Math.max(b[3],q[1])],[180,90,-180,-90]);
+      if(box[0]>pos.lng+wide||box[2]<pos.lng-wide||box[1]>pos.lat+reach||box[3]<pos.lat-reach)continue;
+      c.beginPath(); ring.forEach((q,i)=>{const[x,y]=spot(q[0],q[1]);i?c.lineTo(x,y):c.moveTo(x,y);}); c.stroke();
+    }
+  }
+  const seen=new Set(), towns=[];
+  for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'place'})){
+    const q=f.properties, name=q['name:latin']||q.name;
+    if(!name||seen.has(name)||!['city','town','village'].includes(q.class))continue;
+    seen.add(name); const[x,y]=spot(...f.geometry.coordinates), far=Math.hypot(x-R,y-R);
+    if(far<R-8)towns.push({name,x,y,far,big:q.class==='city'?0:q.class==='town'?1:2});
+  }
+  c.textAlign='center'; c.font='bold 17px -apple-system,system-ui,sans-serif'; c.lineWidth=4; c.strokeStyle='#04101c';
+  for(const t of towns.sort((a,b)=>a.big-b.big||a.far-b.far).slice(0,4)){
+    c.fillStyle='#8fe3ff'; c.beginPath(); c.arc(t.x,t.y,4,0,7); c.fill();
+    c.fillStyle='#fff'; const x=Math.max(46,Math.min(170,t.x)); c.strokeText(t.name.slice(0,12),x,t.y-9); c.fillText(t.name.slice(0,12),x,t.y-9);
+  }
+  c.restore();
+  c.fillStyle='#ffb13d'; c.beginPath(); c.moveTo(R,R-13); c.lineTo(R+9,R+10); c.lineTo(R,R+4); c.lineTo(R-9,R+10); c.fill();
+  const nx=R-Math.sin(h)*(R-13), ny=R-Math.cos(h)*(R-13);
+  c.fillStyle='#ff5a4f'; c.font='900 19px -apple-system,system-ui,sans-serif'; c.fillText('N',nx,ny+7);
+  c.fillStyle='#8fe3ff'; c.font='bold 15px -apple-system,system-ui,sans-serif'; c.fillText(Math.round(km*.621)+' mi',R,208);
+}
+$('radar').addEventListener('click',()=>{range=(range+1)%RANGES.length;drawRadar();});
+map.on('load',()=>setInterval(()=>{if(!document.hidden)drawRadar();},250));
+
+// ---- keep it smooth: if the phone is struggling, draw the map a little less sharply ----
+let spent=0, frames=0, sharp=Math.min(devicePixelRatio||1,1.5);
+function governor(dt){
+  spent+=dt; if(++frames<90)return;
+  const fps=frames/spent; spent=0; frames=0;
+  const want=fps<28?Math.max(1,sharp-.25):sharp;                    // only ever steps down, so it cannot flicker
+  if(want!==sharp&&map.setPixelRatio){sharp=want;map.setPixelRatio(sharp);}
+}
 
 // ---- names to match the height: countries, then states, then towns, then streets ----
 let tier=-1, countries=[], states=[];
@@ -1039,7 +1128,7 @@ function initJet(cv){
 }
 function drawJet(roll,tip,burn,t){
   const cv=$('jet'), R=Math.min(devicePixelRatio||1,2);
-  if(cv.width!==300*R){cv.width=300*R;cv.height=310*R;}
+  if(cv.height!==310*R){cv.width=300*R;cv.height=310*R;}
   if(!jg&&!(jg=initJet(cv)))return;
   const {gl,body,fire,bm,fm}=jg;
   const use=(p,b,stride,attrs)=>{gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,b);
