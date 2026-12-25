@@ -164,14 +164,16 @@ function frame(t){
   const dt=Math.min((t-last)/1000||0,0.05); last=t;
   const ease=r=>Math.min(1,dt*r);
   if(warp){warpStep(t,dt);requestAnimationFrame(frame);return;}
-  bank+=(jx*55-bank)*ease(3.5);                 // roll into turns, level out on release
-  nose+=(-jy*26-nose)*ease(2.6);                  // thumb up = climb, thumb down = dive
+  const side=Math.max(-1,Math.min(1,jx*1.3));       // full turn without pushing all the way
+  const lift_=Math.abs(jy)<.22+Math.abs(jx)*.3?0:jy;   // turning does not tip the nose by accident
+  bank+=(side*55-bank)*ease(9);                  // roll into turns, level out on release
+  nose+=(-lift_*26-nose)*ease(2.6);                  // thumb up = climb, thumb down = dive
   if(braking||waiting)speed+=(3-speed)*ease(12);                                   // slam on the brakes
   else speed+=Math.max(-260,Math.min(150,(throttle(Math.max(gear,boost?1:0))-nose*1.6-speed)*1.5))*dt;   // spool like engines
   speed=Math.max(3,speed);
   if(wasUnder&&speed>=343)boom();                       // through the sound barrier
   wasUnder=speed<330?true:speed>=343?false:wasUnder;
-  heading=(heading+Math.tan(bank*D)*38*Math.min(1,Math.sqrt(150/speed))*dt+360)%360;
+  heading=(heading+bank/55*85*Math.max(.55,Math.min(1,Math.sqrt(250/speed)))*dt+360)%360;
   if(t>nextCheck){nextCheck=t+500;floor=sat?0:tallest();}
   alt+=Math.max(Math.min(speed,260),90)*Math.sin(nose*D)*1.6*(1+alt/1200)*dt;      // climbs faster the higher you are
   if(alt<floor)alt+=Math.min(floor-alt,150*dt);       // pull up
@@ -792,7 +794,10 @@ function warpStep(t,dt){
   $('space').style.height=(horizon+H*0.01)+'px'; $('space').style.opacity=e;
   const jolt=()=>(Math.random()-.5)*e*3;
   $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${free?0:-bank*0.3}deg)`;
-  $('jet').style.transform=`translate(${bank+jolt()}px,${-24*e+jolt()}px) scale(${1-.35*up})`;
+  if(free&&Math.hypot(jx,jy)>.15)g.face=Math.atan2(jx,-jy)/D;
+  if(!free)g.face=0;
+  g.nose=(g.nose||0)+((((g.face||0)-(g.nose||0))%360+540)%360-180)*Math.min(1,dt*9);
+  $('jet').style.transform=`translate(${bank+jolt()}px,${-24*e+jolt()}px) rotate(${g.nose}deg) scale(${1-.35*up})`;
   drawJet(bank*D*0.85,g.on?(g.f<1?0.25:-jy*0.3):0,g.on&&!braking?1+Math.max(gear,.3):0,t);
   rushClouds(e*Math.min(1,move/60000)*(1-up),dt);
   drawTraffic(dt,view,pitch);
