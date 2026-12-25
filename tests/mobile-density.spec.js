@@ -791,6 +791,73 @@ for (const prefix of ['', 'www/']) {
   });
 }
 
+for (const prefix of ['', 'www/']) {
+  for (const ratio of [1, 3]) {
+    test(`Mira draws the pixels a ${ratio}x screen shows ` + (prefix || 'root/'), async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: ratio });
+      const page = await context.newPage();
+      // CI WebKit has no working WebGL. Only there, a stand-in context lets the
+      // real canvas be sized; that checks the sizing, not WebGL drawing.
+      await page.addInitScript(() => {
+        const real = HTMLCanvasElement.prototype.getContext;
+        const works = gl => {
+          if (!gl) return false;
+          const shader = gl.createShader(gl.VERTEX_SHADER);
+          if (!shader) return false;
+          gl.shaderSource(shader, 'void main(){gl_Position=vec4(0.);}');
+          gl.compileShader(shader);
+          return !!gl.getShaderParameter(shader, gl.COMPILE_STATUS);
+        };
+        HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+          const context = real.call(this, type, ...rest);
+          if (type !== 'webgl' || works(context)) return context;
+          window.standInWebGL = context ? 'unusable context' : 'no context';
+          return new Proxy({}, { get: () => () => ({}) });
+        };
+      });
+      await page.goto('http://127.0.0.1:4173/' + prefix + 'mira.html');
+      // If she fell back to 2D, say why the 3D model could not start.
+      const why = await page.evaluate(() => {
+        if (document.querySelector('#stage').dataset.view === '3d') return '';
+        try {
+          createMira(document.createElement('canvas'), document.querySelector('#portrait'));
+          return 'model builds on a new canvas';
+        } catch (error) { return `${window.standInWebGL || 'real WebGL'}: ${error.message}`; }
+      });
+      await expect(page.locator('#stage'), why).toHaveAttribute('data-view', '3d');
+      const size = () => page.locator('#stage canvas').evaluate(c =>
+        ({ width: c.width, height: c.height, shown: c.clientHeight * devicePixelRatio }));
+      await expect.poll(async () => (await size()).height).toBe(Math.min(1140, Math.ceil((await size()).shown / 64) * 64));
+      // Desktop Chromium must be drawing with real WebGL.
+      if (browser.browserType().name() === 'chromium')
+        expect(await page.evaluate(() => !!window.standInWebGL)).toBe(false);
+      const { width, height } = await size();
+      expect(width).toBe(Math.round(height * 738 / 1140));
+      if (ratio === 3) expect(height).toBe(1140);
+      else expect(height).toBeLessThan(700);
+      await context.close();
+    });
+  }
+}
+
+for (const prefix of ['', 'www/']) {
+  test('Mira grows back to full size after the 3D context is restored ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const sizes = await page.evaluate(() => {
+      const gl = new Proxy({}, { get: () => () => ({}) });
+      const canvas = { width: 738, height: 1140, clientHeight: 574 / devicePixelRatio, getContext: () => gl };
+      const draw = render => { render(1, 0, 0, 0, false, 0); return [canvas.width, canvas.height]; };
+      const small = draw(createMira(canvas, null));
+      // A restored context builds the renderer again on the same canvas.
+      const render = createMira(canvas, null);
+      canvas.clientHeight = 2000;
+      return { small, restored: draw(render) };
+    });
+    expect(sizes.small).toEqual([373, 576]);
+    expect(sizes.restored).toEqual([738, 1140]);
+  });
+}
+
 test('Mira opens her mouth with the sound of the clip and shuts it in pauses',async ({page})=>{
   await page.addInitScript(()=>{
     window.audio={time:5};
