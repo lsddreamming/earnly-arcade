@@ -290,7 +290,7 @@
   function follow(ms){
     if(armed)return guideFloor(ms);
     if(!pin||!stream||ms<scanAt)return;
-    scanAt=ms+(lostAt?190:50);
+    scanAt=ms+(stage.dataset.lost?190:50);
     const ratio=stage.clientWidth/stage.clientHeight;
     if(Math.abs(ratio/pin.ratio-1)>.14){
       lostAt=ms;stage.dataset.lost='yes';
@@ -300,12 +300,15 @@
     try {p=pin.track(readPatch());}catch{p=null;}
     if(!p){
       if(!lostAt)lostAt=ms;
-      if(!stage.dataset.lost){
+      // One blurred frame should not blink her out. Hold her where she was
+      // and keep looking, and hide her only if the spot stays missing.
+      if(!stage.dataset.lost&&ms-lostAt>=250){
         stage.dataset.lost='yes';status('Spot out of view · Point back to find her');
       }
       return;
     }
-    if(lostAt){lostAt=0;stage.removeAttribute('data-lost');status('Pinned · Unpin to move');}
+    lostAt=0;
+    if(stage.dataset.lost){stage.removeAttribute('data-lost');status('Pinned · Unpin to move');}
     // Safari's toolbar resizes the stage, which crops the video differently
     // from the sensor sized at the tap. Map through the video to the screen.
     const feed=$('feed'),vw=feed.videoWidth,vh=feed.videoHeight;

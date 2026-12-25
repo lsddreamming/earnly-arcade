@@ -1027,7 +1027,8 @@ function fakeMiraCamera(){
     if(!this.isFeed)return read.call(this,x,y,w,h);
     state.reads++;
     const data=new Uint8ClampedArray(w*h*4);
-    if(!state.flat)for(let i=0;i<w*h;i++){
+    // `blur` spoils that many reads, like a moment of motion blur.
+    if(!state.flat&&!(state.blur>0&&state.blur--))for(let i=0;i<w*h;i++){
       const a=i%w-state.dx,b=Math.floor(i/w);
       const v=50+((a*381+b*97+a*b*13)%151);
       data[4*i]=data[4*i+1]=data[4*i+2]=v;
@@ -1346,6 +1347,31 @@ for (const prefix of ['', 'www/']) {
 }
 
 for (const prefix of ['', 'www/']) {
+  test('Mira stays visible through a momentary camera blur '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(fakeMiraCamera);
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      'function createMira(){return ()=>{};}'}));
+    await page.goto('/'+prefix+'mira.html');
+    await page.locator('#camera').click();
+    await page.locator('#pin').click();
+    await page.locator('#enablePin').click();
+    await page.locator('#stage').click({position:{x:195,y:600}});
+    await expect(page.locator('#pin')).toHaveText('Unpin');
+    await page.evaluate(()=>{
+      window.hid=0;
+      const stage=document.getElementById('stage');
+      new MutationObserver(()=>{if(stage.dataset.lost)window.hid++;})
+        .observe(stage,{attributes:true,attributeFilter:['data-lost']});
+      window.fixture.blur=2;
+    });
+    await expect.poll(()=>page.evaluate(()=>window.fixture.blur)).toBe(0);
+    // The camera moves once the blur clears, and she follows.
+    await page.evaluate(()=>{window.fixture.dx=9;});
+    await expect.poll(()=>page.locator('canvas').evaluate(el=>parseFloat(el.style.left))).toBeGreaterThan(57);
+    expect(await page.evaluate(()=>window.hid)).toBe(0);
+    await page.locator('#stop').click();
+  });
   test('Mira only greets taps on a visible pin '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
     await page.addInitScript(fakeMiraCamera);
