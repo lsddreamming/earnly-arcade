@@ -41,13 +41,39 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 #where{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 62px);z-index:3;text-align:center;pointer-events:none;color:#fff;white-space:pre-line;font:600 12px/1.25 -apple-system,system-ui,sans-serif;text-shadow:0 0 4px #000,0 1px 3px #000}
 #where b{display:block;font-size:24px;font-weight:900;letter-spacing:.5px}
 #sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* polish: glass panels, soft edges */
+#q{background:#0d1621cc;color:#fff;border:1px solid #ffffff38;border-radius:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#q::placeholder{color:#ffffff99}
+#go,#me{background:#0d1621cc;border:1px solid #ffffff38;border-radius:14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#go{background:linear-gradient(#ff5a4f,#c21f1f)}
+#msg{transition:opacity .6s;color:#fff;text-shadow:0 0 4px #000,0 1px 3px #000}
+#hud{min-width:92px;padding:7px 5px;border-radius:14px;background:#0d1621c4;border:1px solid #ffffff30;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+#stick{background:radial-gradient(circle,#0d162155 40%,#0d1621b3 70%);border:2px solid #ffffff66;box-sizing:border-box;box-shadow:0 6px 16px #0006}
+#stick::before{content:'▲\A\A◀              ▶\A\A▼';white-space:pre;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#ffffff80;font-size:10px;line-height:18px}
+#knob{left:33px;top:33px;background:radial-gradient(circle at 35% 30%,#fff,#b9c2cd);box-shadow:0 4px 8px #0008}
+#vignette{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 55%,#0000 55%,#02060e66 100%)}
+#sound{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 62px);z-index:4;width:40px;height:40px;padding:0;border-radius:50%;background:#0d1621c4;border:1px solid #ffffff38;font-size:18px}
+#where{left:56px;right:56px}
+#credit{cursor:pointer;max-height:60px;overflow:hidden}
+#credit.small{left:auto;right:auto;width:100%;white-space:nowrap;text-overflow:ellipsis;background:#0006;color:#fff}
+#credit.small a{color:#fff}
+#credit .short,#credit.small .full{display:none}
+#credit.small .short{display:inline}
+#start{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff;font-family:-apple-system,system-ui,sans-serif;background:linear-gradient(#061a42f7,#0b2a5aee 55%,#000000e6);transition:opacity .5s}
+#start.gone{opacity:0;pointer-events:none}
+#start h1{margin:0;font-size:40px;font-weight:900;font-style:italic;letter-spacing:1px;line-height:1.05;text-shadow:0 0 18px #4aa8ff}
+#start p{margin:0;font-size:15px;line-height:1.7;color:#d6e6ff}
+#takeoff{margin-top:8px;padding:16px 46px;border:0;border-radius:40px;font:900 20px -apple-system,system-ui,sans-serif;letter-spacing:2px;color:#fff;background:linear-gradient(135deg,#ff6a3d,#d92626);box-shadow:0 6px 0 #7a1010,0 10px 24px #000a}
 </style>
 </head>
 <body>
 <div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div><div id="space"></div><canvas id="sky"></canvas></div>
-<div id="credit">Imagery: USGS The National Map; <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX</a> (modified Copernicus Sentinel data 2016 &amp; 2017) · OpenFreeMap © OpenMapTiles · Data & traffic lights © OpenStreetMap contributors · Buildings: Microsoft, Google via VIDA (ODbL) · Borders: Natural Earth, US Census</div>
+<div id="credit"><span class="full">Imagery: USGS The National Map; <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX</a> (modified Copernicus Sentinel data 2016 &amp; 2017) · OpenFreeMap © OpenMapTiles · Data & traffic lights © OpenStreetMap contributors · Buildings: Microsoft, Google via VIDA (ODbL) · Borders: Natural Earth, US Census</span><span class="short">© OpenStreetMap · <a href="https://s2maps.eu">Sentinel-2 cloudless by EOX</a> · USGS · more ⓘ</span></div>
 <div id="hud"></div>
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
+<div id="vignette"></div>
+<div id="start"><h1>SKY TOWN<br>FLYER</h1><p>🕹️ Thumb steers, climbs and dives<br>🔥 Drag the throttle up to go faster<br>🛑 Brake to stop and look around<br>⚡ Hypersonic for 200,000 mph</p><button id="takeoff" type="button">TAKE OFF</button></div>
+<button id="sound" type="button" aria-label="sound on or off">🔊</button>
 <div id="where"></div>
 <div id="msg">Loading map…</div>
 <canvas id="jet" aria-label="jet"></canvas>
@@ -61,7 +87,8 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 <script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/dist/pmtiles.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const say=t=>$('msg').textContent=t;
+let hush=0;
+const say=t=>{const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(hush);hush=setTimeout(()=>m.style.opacity=0,5000);};
 let bank=0, nose=0, speed=70, alt=350, floor=0, nextCheck=0, pos={lng:-90.0812,lat:29.9394}, heading=0, jx=0, jy=0, boost=false, last=0;
 
 if(!window.maplibregl){say('Could not load the map code. Check your internet and reload.');throw new Error('no maplibre');}
@@ -85,7 +112,7 @@ function frame(t){
   if(warp){warpStep(t,dt);requestAnimationFrame(frame);return;}
   bank+=(jx*55-bank)*ease(3.5);                 // roll into turns, level out on release
   nose+=(-jy*26-nose)*ease(2.6);                  // thumb up = climb, thumb down = dive
-  if(braking)speed+=(3-speed)*ease(12);                                   // slam on the brakes
+  if(braking||waiting)speed+=(3-speed)*ease(12);                                   // slam on the brakes
   else speed+=Math.max(-260,Math.min(150,(throttle(Math.max(gear,boost?1:0))-nose*1.6-speed)*1.5))*dt;   // spool like engines
   speed=Math.max(3,speed);
   heading=(heading+Math.tan(bank*D)*38*Math.min(1,Math.sqrt(150/speed))*dt+360)%360;
@@ -570,7 +597,7 @@ function flyBirds(t){
   }
 }
 
-let brakedAt=-1e9, warp=null, braking=false, gear=0, lift=0;          // gear runs smoothly from 0 (off) to 3 (high)
+let waiting=true, brakedAt=-1e9, warp=null, braking=false, gear=0, lift=0;          // gear runs smoothly from 0 (off) to 3 (high)
 const BOOSTS=[130,447,1118,2235];                    // m/s: cruise, 1000, 2500, 5000 mph
 const throttle=g=>{const i=Math.min(2,Math.floor(g));return BOOSTS[i]+(BOOSTS[i+1]-BOOSTS[i])*(g-i);};
 const lv=$('lever'), grip=$('grip'), fill=lv.querySelector('.fill'), brakeButton=$('brake');
@@ -728,6 +755,35 @@ function drawTraffic(dt,view,pitch){
     gl.drawArrays(gl.TRIANGLES,0,LINERMESH.length/10);
   });
 }
+
+// ---- engine sound, made on the fly (starts with the take-off tap) ----
+let audio=null, quiet=false;
+function startAudio(){
+  const C=window.AudioContext||window.webkitAudioContext; if(!C||audio)return;
+  const a=new C(), master=a.createGain(); master.gain.value=0; master.connect(a.destination);
+  const data=a.createBuffer(1,a.sampleRate*2,a.sampleRate), d=data.getChannelData(0);
+  let last=0; for(let i=0;i<d.length;i++){last=(last+.04*(Math.random()*2-1))/1.02;d[i]=last*3.2;}   // deep rumble
+  const rumble=a.createBufferSource(); rumble.buffer=data; rumble.loop=true;
+  const tone=a.createBiquadFilter(); tone.type='lowpass'; tone.frequency.value=300;
+  rumble.connect(tone); tone.connect(master); rumble.start();
+  const whine=a.createOscillator(), whineGain=a.createGain(); whine.type='triangle'; whineGain.gain.value=.025;
+  whine.connect(whineGain); whineGain.connect(master); whine.start();
+  audio={a,master,tone,whine};
+  setInterval(()=>{
+    if(!audio)return;
+    const now=a.currentTime, go=Math.min(1,Math.log10(1+Math.max(0,speed))/3.4), power=warp?1:Math.max(gear/3,go*.6);
+    master.gain.setTargetAtTime(quiet||document.hidden?0:.12+power*.3,now,.15);
+    tone.frequency.setTargetAtTime(220+power*power*2600+(warp?1800*warp.f:0),now,.2);
+    whine.frequency.setTargetAtTime(180+power*520+(warp?500*warp.f:0),now,.25);
+  },100);
+}
+function takeOff(){
+  waiting=false; startAudio(); audio?.a.resume(); $('start').classList.add('gone');
+  setTimeout(()=>{$('credit').classList.add('small');},6000);
+}
+$('takeoff').addEventListener('click',takeOff);
+$('sound').addEventListener('click',()=>{quiet=!quiet;$('sound').textContent=quiet?'🔇':'🔊';});
+$('credit').addEventListener('click',e=>{if(e.target.tagName!=='A')$('credit').classList.toggle('small');});
 
 // ---- names to match the height: countries, then states, then towns, then streets ----
 let tier=-1, countries=[], states=[];
