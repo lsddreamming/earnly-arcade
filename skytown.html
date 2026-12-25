@@ -745,7 +745,7 @@ function lightSpeed(){
   if(warp){warp.trip=null;warp.on=false;$('warp').innerHTML='⚡ HYPER<br>SONIC';say('Slowing down…');return;}
   chose=true; $('q').blur(); setBrake(false); setGear(1);
   warp={on:true,f:0,cruise:TOP,aim:TOP,speed:0,from:Math.max(350,Math.min(18000,alt+lift))};
-  $('warp').innerHTML='SLOW<br>DOWN'; say('Push or swipe where you want to go. Let go to stop.');
+  $('warp').innerHTML='SLOW<br>DOWN'; say('Push up to fly, sides to turn. Let go to stop.');
 }
 function stopRocket(){
   warp=null; puffs=[]; lift=0; skyMode(false,false); drawOrbit(1,0); $('orbit').textContent='🌍'; $('space').style.opacity=0; $('rush').getContext('2d').clearRect(0,0,9999,9999);
@@ -758,16 +758,21 @@ function warpStep(t,dt){
   if(!g.trip)g.cruise=Math.exp(Math.log(g.cruise)+(Math.log(g.aim)-Math.log(g.cruise))*Math.min(1,dt*1.8));
   const planet=g.on&&!g.trip&&g.aim>300000;
   skyMode(g.on&&!g.trip,planet);
-  heading=(heading+jx*30*dt+360)%360;                                      // straight ahead unless steered
+  if(!g.on||g.trip)heading=(heading+jx*30*dt+360)%360;                             // straight ahead unless steered
   if(g.trip)tripStep(g,dt);
   g.view=view;
   const free=g.on&&!g.trip;                     // your hands are on it: north up, no coasting
   let spun=0;
-  if(free){                                    // push where you want to go; let go and you stop
-    heading=0;
-    const push=Math.min(1,Math.hypot(jx,jy)), k=Math.max(.35,Math.cos(pos.lat*D));
-    const fast=planet?4000000:Math.min(FASTEST,view*.7);      // metres a second at full push
-    const east=jx*push*fast, north=-jy*push*fast;             // a small push creeps
+  if(free){                                    // up flies forward, sides turn; let go and you stop
+    const soft=v=>Math.abs(v)<.2?0:v*Math.abs(v), k=Math.max(.35,Math.cos(pos.lat*D));
+    let east,north;
+    if(planet){heading=0; east=jx*3000000; north=-jy*3000000;}
+    else{
+      const turn=soft(jx), go=soft(-jy)*(Math.abs(jy)<Math.abs(jx)*.6?0:1);    // a sideways push only turns
+      heading=(heading+turn*55*dt+360)%360;
+      const speed_=go*Math.min(FASTEST,view*.3), h=heading*D;
+      east=Math.sin(h)*speed_; north=Math.cos(h)*speed_;
+    }
     pos.lat=Math.max(-75,Math.min(75,pos.lat+north*dt/111000));
     pos.lng=((pos.lng+east*dt/(111000*k)+540)%360)-180;
     spun=Math.hypot(east,north); g.speed=0;
@@ -794,10 +799,7 @@ function warpStep(t,dt){
   $('space').style.height=(horizon+H*0.01)+'px'; $('space').style.opacity=e;
   const jolt=()=>(Math.random()-.5)*e*3;
   $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${free?0:-bank*0.3}deg)`;
-  if(free&&Math.hypot(jx,jy)>.15)g.face=Math.atan2(jx,-jy)/D;
-  if(!free)g.face=0;
-  g.nose=(g.nose||0)+((((g.face||0)-(g.nose||0))%360+540)%360-180)*Math.min(1,dt*9);
-  $('jet').style.transform=`translate(${bank+jolt()}px,${-24*e+jolt()}px) rotate(${g.nose}deg) scale(${1-.35*up})`;
+  $('jet').style.transform=`translate(${bank+jolt()}px,${-24*e+jolt()}px) scale(${1-.35*up})`;
   drawJet(bank*D*0.85,g.on?(g.f<1?0.25:-jy*0.3):0,g.on&&!braking?1+Math.max(gear,.3):0,t);
   rushClouds(e*Math.min(1,move/60000)*(1-up),dt);
   drawTraffic(dt,view,pitch);
@@ -1182,8 +1184,9 @@ ball.addEventListener('pointermove',e=>{
   if(!grab||!warp)return;
   const space=warp.aim>300000&&og?.r;                       // degrees moved for each pixel swiped
   const per=space?1/og.r/D:2.4*(warp.view||60000)/(ball.clientHeight||800)/111000;
-  pos.lng=((pos.lng-(e.clientX-grab.x)*per/Math.max(.35,Math.cos(pos.lat*D))+540)%360)-180;
-  pos.lat=Math.max(-75,Math.min(75,pos.lat+(e.clientY-grab.y)*per*(space?1:1.8)));
+  const h=(space?0:heading)*D, right=-(e.clientX-grab.x)*per, fwd=(e.clientY-grab.y)*per*(space?1:1.8);
+  pos.lng=((pos.lng+(right*Math.cos(h)+fwd*Math.sin(h))/Math.max(.35,Math.cos(pos.lat*D))+540)%360)-180;
+  pos.lat=Math.max(-75,Math.min(75,pos.lat+fwd*Math.cos(h)-right*Math.sin(h)));
   grab={x:e.clientX,y:e.clientY};
 });
 for(const n of['pointerup','pointercancel'])ball.addEventListener(n,()=>grab=null);
@@ -1314,7 +1317,7 @@ function sayWhere(){
       if(name!==now&&name!==big)next='\nAhead: '+name;
     }
   }
-  $('where').append(b,(big===country?.name||!country?'':(usa?'United States':country.name)+' · ')+(warp&&warp.on&&!warp.trip?'':'heading '+COMPASS[Math.round(heading/45)%8]+next));
+  $('where').append(b,(big===country?.name||!country?'':(usa?'United States':country.name)+' · ')+(warp&&warp.on&&!warp.trip&&warp.aim>300000?'':'heading '+COMPASS[Math.round(heading/45)%8]+next));
 }
 map.on('load',()=>{
   const base='https://cdn.jsdelivr.net/npm/';
