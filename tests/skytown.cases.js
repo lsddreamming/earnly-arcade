@@ -22,13 +22,13 @@ window.maplibregl = {
 };
 `;
 const town = {lon:'-90.4414762',lat:'30.4388041',display_name:'Ponchatoula, Tangipahoa Parish, Louisiana, United States'};
-async function setup(page, {searchResult=[town]}={}) {
+async function setup(page, {searchResult=[town],prefix='/'}={}) {
   await page.addInitScript(()=>{Math.random=()=>0.5;localStorage.setItem('skytown-muted','1');});
   await page.clock.install();
   await page.route('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js',r=>r.fulfill({body:MAP_JS,contentType:'application/javascript'}));
   await page.route('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css',r=>r.fulfill({body:'',contentType:'text/css'}));
   await page.route('https://nominatim.openstreetmap.org/search?**',r=>r.fulfill({json:searchResult,headers:{'access-control-allow-origin':'*'}}));
-  await page.goto('/skytown.html',{waitUntil:'domcontentloaded'});
+  await page.goto(prefix+'skytown.html',{waitUntil:'domcontentloaded'});
   await page.clock.runFor(150);
   await expect(page.locator('#race')).toBeEnabled();
 }
@@ -138,6 +138,25 @@ test('ring race scores a beam, awards time, pauses the clock and ends with a sav
   await expect(page.locator('#menutext')).toContainText("Time's up");
   expect(Number(await page.evaluate(()=>localStorage.getItem('skytown-best')))).toBeGreaterThanOrEqual(1);
 });
+// Keep standalone flight history independent from rewarded games and play limits.
+for(const [prefix,mode] of [['/','free'],['/www/','race']]){
+  test(`starting Sky Town Flyer ${mode} on ${prefix} appears in Continue Playing without spending Coins`,async({page})=>{
+    await page.route('https://**/*',r=>r.abort());
+    await setup(page,{prefix});
+    expect(await page.evaluate(()=>localStorage.getItem('arcadeRecentGames'))).toBeNull();
+    await page.evaluate(()=>{localStorage.setItem('points','123');localStorage.setItem('arcadeRecentGames','["snake"]');});
+    await page.locator('#'+mode).click();
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('arcadeRecentGames')))).toEqual(['skyTownFlyer','snake']);
+    expect(await page.evaluate(()=>localStorage.getItem('points'))).toBe('123');
+    await page.goto(prefix+'index.html');
+    expect(await page.evaluate(()=>Arcade.playedGames())).toEqual(['skyTownFlyer','snake']);
+    expect(await page.evaluate(()=>Object.hasOwn(Arcade.names,'skyTownFlyer'))).toBe(false);
+    const banner=page.locator('#homeContinueTrack a').first();
+    await expect(banner).toHaveAttribute('href','skytown.html');
+    await expect(banner).toContainText('Continue Playing');
+    await expect(banner).not.toHaveAttribute('data-unlock','');
+  });
+}
 test('live provider map and explicit town search (opt in, internet required)',async({page})=>{
   test.skip(process.env.SKYTOWN_LIVE_MAP!=='1','Separate live-provider check; deterministic suite never hits external services.');
   test.setTimeout(90000);
