@@ -35,18 +35,19 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 #brake.on{transform:translateY(4px);box-shadow:0 1px 0 #4a0a0a,0 0 18px #ff4d3d;background:repeating-linear-gradient(0deg,#0000 0 7px,#0004 7px 10px),linear-gradient(#ff6a55,#c51f1f)}
 #warp{padding:0;position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom) + 362px);width:96px;height:56px;border-radius:14px;z-index:3;border:2px solid #bfe6ff;color:#fff;font:900 13px/1.15 -apple-system,system-ui,sans-serif;letter-spacing:1px;text-shadow:0 0 6px #003;background:linear-gradient(135deg,#1b6fff,#7a2cff);box-shadow:0 0 14px #4aa8ff99}
 #warp:disabled{opacity:.5}
-#streaks{position:absolute;inset:-30%;z-index:1;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg,#0000 0 3.1deg,#dff1ffcc 3.4deg,#0000 3.8deg 7.3deg);-webkit-mask:radial-gradient(circle,#0000 18%,#000 55%);mask:radial-gradient(circle,#0000 18%,#000 55%)}
+#rush{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#space{position:absolute;left:0;right:0;top:0;height:0;opacity:0;pointer-events:none;background:linear-gradient(#01030c 0%,#061a42 55%,#2f7fd6 90%,#bfe4ff 100%)}
 </style>
 </head>
 <body>
-<div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div></div>
+<div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div><div id="space"></div></div>
 <div id="credit">Imagery: USGS The National Map; <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX</a> (modified Copernicus Sentinel data 2016 &amp; 2017) · OpenFreeMap © OpenMapTiles · Data & traffic lights © OpenStreetMap contributors · Buildings: Microsoft, Google via VIDA (ODbL)</div>
 <div id="hud"></div>
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
 <div id="msg">Loading map…</div>
 <canvas id="jet" aria-label="jet"></canvas>
 <div id="stick"><div id="knob"></div></div>
-<div id="streaks"></div>
+<canvas id="rush"></canvas>
 <button id="warp" type="button">⚡ LIGHT<br>SPEED</button>
 <button id="brake" type="button" aria-pressed="false">BRAKE</button>
 <div id="lever" role="slider" aria-label="throttle, drag up to go faster"><div class="slot"></div><div class="fill"></div><div id="grip"></div><span style="top:14px">HIGH</span><span style="top:72px">MED</span><span style="top:130px">LOW</span><span style="top:188px" class="on">OFF</span></div>
@@ -536,6 +537,7 @@ function setGear(g){
   lv.querySelectorAll('span').forEach((e,n)=>e.classList.toggle('on',n===3-Math.round(g)));
 }
 function setBrake(on){
+  if(on&&warp){stopRocket();alt=350;speed=3;}
   if(on&&speed>200)brakedAt=last;
   braking=on; brakeButton.classList.toggle('on',on); brakeButton.setAttribute('aria-pressed',on);
   brakeButton.textContent=on?'HOLDING':'BRAKE';
@@ -565,61 +567,59 @@ map.on('load',()=>{
     'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
 });
 
-// ---- light speed: climb to the edge of space, cross to the destination in 8 seconds, drop back in ----
-const PARIS={lng:2.3522,lat:48.8566}, WARP_SECONDS=8;
-const vec=p=>{const a=p.lat*D,o=p.lng*D;return[Math.cos(a)*Math.cos(o),Math.cos(a)*Math.sin(o),Math.sin(a)];};
-function along(A,B,w,u){           // point a fraction u of the way along the shortest route
-  const s=Math.sin(w), v=w<1e-6?A:A.map((x,i)=>(x*Math.sin((1-u)*w)+B[i]*Math.sin(u*w))/s);
-  return{lat:Math.atan2(v[2],Math.hypot(v[0],v[1]))/D,lng:Math.atan2(v[1],v[0])/D};
+// ---- light speed: climb high and rocket out over the ocean until tapped again ----
+const OCEAN={lng:-40,lat:30}, TOP=200000;                 // middle of the Atlantic; cruising height in metres
+let puffs=[];
+function lightSpeed(){
+  if(warp){warp.on=false;$('warp').innerHTML='⚡ LIGHT<br>SPEED';say('Slowing down…');return;}
+  chose=true; $('q').blur(); setBrake(false); setGear(0);
+  warp={on:true,f:0,from:Math.max(350,Math.min(18000,alt+lift)),steered:false};
+  $('warp').innerHTML='✖ SLOW<br>DOWN'; say('Light speed!');
 }
-async function lightSpeed(){
-  if(warp||searching)return;
-  const q=$('q').value.trim(); let to=PARIS, name='Paris';
-  chose=true; $('q').blur(); $('warp').disabled=true;
-  if(q){
-    searching=true; say('Plotting course…');
-    try{
-      const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q));
-      if(!res.ok)throw new Error(res.status);
-      const hit=(await res.json())[0];
-      if(hit){to={lng:+hit.lon,lat:+hit.lat};name=hit.display_name.split(',')[0];}else to=null;
-    }catch(err){to=null;}
-    setTimeout(()=>searching=false,1100);
-    if(!to){say('Could not find that place. Try another name.');$('warp').disabled=false;return;}
-  }
-  const A=vec(pos), B=vec(to), w=Math.acos(Math.max(-1,Math.min(1,A[0]*B[0]+A[1]*B[1]+A[2]*B[2])));
-  const meters=w*6371000;
-  setBrake(false); setGear(0);
-  warp={A,B,w,to,name,meters,time:0,from:Math.min(18000,alt+lift),peak:Math.max(20000,Math.min(2200000,meters*0.28))};
-  say('Light speed to '+name+'!');
+function stopRocket(){
+  warp=null; puffs=[]; lift=0; $('space').style.opacity=0; $('rush').getContext('2d').clearRect(0,0,9999,9999);
+  $('warp').innerHTML='⚡ LIGHT<br>SPEED';
 }
 function warpStep(t,dt){
-  const g=warp; g.time+=dt;
-  const x=Math.min(1,g.time/WARP_SECONDS), ease=v=>v*v*(3-2*v);
-  const travel=ease(Math.max(0,Math.min(1,(x-.12)/.76)));              // rise first, then cross, then drop
-  const height=ease(Math.min(1,x/.28))*ease(Math.min(1,(1-x)/.28));
-  const view=Math.exp(Math.log(g.from+(350-g.from)*x)*(1-height)+Math.log(g.peak)*height);
-  const here=along(g.A,g.B,g.w,travel), next=along(g.A,g.B,g.w,Math.min(1,travel+.002));
-  if(travel>0&&travel<.997)heading=(Math.atan2((next.lng-here.lng)*Math.cos(here.lat*D),next.lat-here.lat)/D+360)%360;
-  const before=along(g.A,g.B,g.w,ease(Math.max(0,Math.min(1,(x-dt/WARP_SECONDS-.12)/.76))));
-  const moved=Math.acos(Math.max(-1,Math.min(1,vec(before).reduce((a,v,i)=>a+v*vec(here)[i],0))))*6371000;
-  pos=here;
-  const pitch=77-47*height, H=$('map').clientHeight||900, ahead=view*Math.tan(pitch*D)*(1-.75*height);
-  const r=heading*D, k=Math.cos(pos.lat*D);
-  const zoom=Math.max(1.5,Math.log2(1.5*H*Math.cos(pitch*D)*40075016*k/(512*view)));
-  map.jumpTo({center:[pos.lng+Math.sin(r)*ahead/(M*k),Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*ahead/M))],bearing:heading,pitch,zoom});
+  const g=warp; g.f=Math.max(0,Math.min(1,g.f+(g.on?dt/4:-dt/2.5)));       // 4 seconds up, 2.5 down
+  const e=g.f*g.f*(3-2*g.f), view=Math.exp(Math.log(g.from)*(1-e)+Math.log(TOP)*e);
+  const move=130+e*e*120000;                                               // metres a second
+  bank+=(jx*30-bank)*Math.min(1,dt*3);
+  if(jx){g.steered=true;heading=(heading+jx*30*dt+360)%360;}
+  else if(!g.steered){                                                     // turn toward open water
+    const want=(Math.atan2((OCEAN.lng-pos.lng)*Math.cos(pos.lat*D),OCEAN.lat-pos.lat)/D+360)%360;
+    heading=(heading+(((want-heading+540)%360)-180)*Math.min(1,dt*1.5)+360)%360;
+  }
+  const r=heading*D, k=Math.cos(pos.lat*D), pitch=74, H=$('map').clientHeight||900, ahead=view*Math.tan(pitch*D);
+  pos.lat=Math.max(-70,Math.min(70,pos.lat+Math.cos(r)*move*dt/M));
+  pos.lng=((pos.lng+Math.sin(r)*move*dt/(M*k)+540)%360)-180;
+  map.jumpTo({center:[pos.lng+Math.sin(r)*ahead/(M*k),Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*ahead/M))],
+    bearing:heading,pitch,zoom:Math.log2(1.5*H*Math.cos(pitch*D)*40075016*k/(512*view))});
   if(sat?view<850:view>1000)setSatellite(!sat);
-  $('haze').style.opacity=$('clouds').style.opacity=1-Math.min(1,height*3);
-  $('streaks').style.opacity=travel>0&&travel<1?Math.sin(travel*Math.PI)*0.75:0;
-  $('streaks').style.transform=`rotate(${Math.random()*7}deg)`;
-  $('world').style.transform='';
-  $('jet').style.transform=`translate(${(Math.random()-.5)*3}px,${-30*height+(Math.random()-.5)*3}px)`;
-  drawJet(0,(x<.28?.3:x>.72?-.25:0),x<.9?3:0,t);
-  $('hud').textContent=`${Math.round(dt?moved/dt*2.237:0).toLocaleString('en-US')} MPH\n${Math.round(view*3.281/100)*100} FT`;
-  if(x>=1){
-    pos={lng:g.to.lng,lat:g.to.lat}; alt=350; lift=0; floor=0; speed=3; nose=bank=0; warp=null;
-    $('streaks').style.opacity=0; $('haze').style.opacity=$('clouds').style.opacity=1; $('warp').disabled=false;
-    setBrake(true); say(g.name+': '+Math.round(g.meters/1609).toLocaleString('en-US')+' miles. Tap HOLDING to fly on.');
+  const horizon=(0.625-1.5*Math.tan((90-pitch)*D))*H;
+  $('haze').style.top=(horizon-H*0.01)+'px'; $('clouds').style.top=(horizon-H*0.18)+'px';
+  $('space').style.height=(horizon+H*0.01)+'px'; $('space').style.opacity=e;
+  const jolt=()=>(Math.random()-.5)*e*3;
+  $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${-bank*0.6}deg)`;
+  $('jet').style.transform=`translate(${bank+jolt()}px,${-24*e+jolt()}px)`;
+  drawJet(bank*D*0.85,g.on&&g.f<1?0.25:0,g.on?3:0,t);
+  rushClouds(e,dt);
+  $('hud').textContent=`${Math.round(move*2.237).toLocaleString('en-US')} MPH\n${(Math.round(view*3.281/100)*100).toLocaleString('en-US')} FT`;
+  if(!g.on&&g.f===0){alt=g.from;speed=130;nose=0;stopRocket();say('Press 📍 to fly home.');}
+}
+function rushClouds(e,dt){          // cloud wisps tearing past, so open water still feels fast
+  const cv=$('rush'), W=cv.clientWidth||400, H=cv.clientHeight||700;
+  if(cv.width!==W){cv.width=W;cv.height=H;}
+  const c=cv.getContext('2d'), x0=W/2, y0=H*0.2; c.clearRect(0,0,W,H);
+  if(e>.2&&puffs.length<46)puffs.push({a:.12+Math.random()*2.9,d:8+Math.random()*60,s:.5+Math.random()});
+  puffs=puffs.filter(q=>q.d<H*1.2);
+  for(const q of puffs){
+    q.d+=q.d*e*(1.6+q.s)*dt+2*dt;
+    const x=x0+Math.cos(q.a)*q.d, y=y0+Math.sin(q.a)*q.d, len=q.d*.42*e, wide=1+q.d*.018*q.s;
+    c.save(); c.translate(x,y); c.rotate(q.a);
+    const fade=c.createLinearGradient(-len,0,len*.3,0);
+    fade.addColorStop(0,'rgba(255,255,255,0)'); fade.addColorStop(.8,`rgba(255,255,255,${.55*e*Math.min(1,q.d/120)})`); fade.addColorStop(1,'rgba(255,255,255,0)');
+    c.fillStyle=fade; c.beginPath(); c.ellipse(-len*.35,0,len*.65+1,wide,0,0,Math.PI*2); c.fill(); c.restore();
   }
 }
 $('warp').addEventListener('click',lightSpeed);
@@ -764,6 +764,7 @@ function drawJet(roll,tip,burn,t){
 let sat=false; const shown={};
 function setSatellite(on){
   sat=on;
+  map.setPaintProperty('background','background-color',on?'#123a5e':'#55684a');
   for(const l of map.getStyle().layers){
     if(['background','globe','photo'].includes(l.id))continue;
     if(l.id==='town-names'||l.id==='highway-names'){map.setLayoutProperty(l.id,'visibility',on?'visible':'none');continue;}
@@ -815,7 +816,7 @@ async function search(){
     if(!res.ok)throw new Error(res.status);
     const hit=(await res.json())[0];
     if(!hit){say('No match. Try adding the state, like "Town, TX".');}
-    else{pos={lng:+hit.lon,lat:+hit.lat};alt=350;floor=0;say('Now over '+hit.display_name.split(',').slice(0,2).join(','));}
+    else{if(warp)stopRocket();pos={lng:+hit.lon,lat:+hit.lat};alt=350;floor=0;say('Now over '+hit.display_name.split(',').slice(0,2).join(','));}
   }catch(err){say('Search is not responding. Try again in a moment.');}
   setTimeout(()=>searching=false,1100);
 }
@@ -826,7 +827,7 @@ function locate(auto){
   if(!navigator.geolocation){stay('This browser cannot share location.');return;}
   if(!auto){chose=true;say('Finding you…');}
   navigator.geolocation.getCurrentPosition(
-    p=>{if(auto&&chose)return;pos={lng:p.coords.longitude,lat:p.coords.latitude};alt=350;floor=0;say('Now flying over your location');},
+    p=>{if(auto&&chose)return;if(warp)stopRocket();pos={lng:p.coords.longitude,lat:p.coords.latitude};alt=350;floor=0;say('Now flying over your location');},
     err=>{if(auto&&chose)return;stay(err.code===1?'Location is off. Allow it for this site in your settings.':'Could not find you. Try again or type your town.');},
     {enableHighAccuracy:true,timeout:15000});
 }
