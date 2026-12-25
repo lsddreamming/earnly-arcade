@@ -306,7 +306,14 @@
       return;
     }
     if(lostAt){lostAt=0;stage.removeAttribute('data-lost');status('Pinned · Unpin to move');}
-    pin.x=p.x/sensor.width;pin.y=p.y/sensor.height;
+    // Safari's toolbar resizes the stage, which crops the video differently
+    // from the sensor sized at the tap. Map through the video to the screen.
+    const feed=$('feed'),vw=feed.videoWidth,vh=feed.videoHeight;
+    const shown=Math.max(stage.clientWidth/vw,stage.clientHeight/vh)/
+      Math.max(sensor.width/vw,sensor.height/vh);
+    pin.zoom=shown*sensor.height/stage.clientHeight;
+    pin.x=.5+(p.x/sensor.width-.5)*shown*sensor.width/stage.clientWidth;
+    pin.y=.5+(p.y/sensor.height-.5)*pin.zoom;
     depth+=(p.scale-depth)*.35;
   }
   function releaseForMove(){
@@ -350,7 +357,7 @@
   $('walk').onclick=walk;
   $('roam').onclick=()=>{if(locked||armed)return status('Unpin before roaming');clearPin();paused=false;roam(!auto);if(!auto){tx=x;ty=y;status('Roam off');}};
   function scale(posture=bend){
-    const target=+($('size').value)/100;
+    const target=+($('size').value)/100*(pin?.zoom??1);
     return Math.min(target*depth*(.68+.105*posture),stage.clientWidth*1.72/stage.clientHeight);
   }
   // Her face and shoulders, measured in rig units up from her feet (see
