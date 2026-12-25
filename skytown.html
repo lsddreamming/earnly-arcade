@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;
 #q{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:12px;border:0;box-shadow:0 2px 8px #0004;-webkit-user-select:text;user-select:text}
 button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px;background:#e02f2f;color:#fff;box-shadow:0 2px 8px #0004}
 #msg{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:10px;right:10px;text-align:center;z-index:3;font-weight:600;text-shadow:0 0 4px #fff,0 0 4px #fff}
-#jet{position:absolute;left:50%;top:62%;overflow:visible;width:240px;margin:-95px 0 0 -120px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
+#jet{position:absolute;left:50%;top:60%;width:300px;height:310px;margin:-120px 0 0 -150px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
 #plane{position:absolute;left:50%;top:62%;width:190px;margin:-55px 0 0 -95px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
 #stick{position:absolute;left:24px;bottom:calc(env(safe-area-inset-bottom) + 50px);width:120px;height:120px;border-radius:50%;background:#0007;z-index:3}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff;pointer-events:none}
@@ -61,42 +61,7 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
   <path d="M92 66 Q93 26 97 25 Q103 28 101 66Z" fill="url(#wing)"/>
   <circle cx="4" cy="52" r="3" fill="#ff3b30"/><circle cx="186" cy="52" r="3" fill="#35e06a"/>
 </svg>
-<svg id="jet" viewBox="0 0 240 190" aria-label="jet" style="display:none">
-  <defs>
-    <linearGradient id="top" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d6772"/><stop offset=".5" stop-color="#aab3bd"/><stop offset="1" stop-color="#5d6772"/></linearGradient>
-    <linearGradient id="wingc" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa4af"/><stop offset="1" stop-color="#535c67"/></linearGradient>
-    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe2a8"/><stop offset=".35" stop-color="#7d6a45"/><stop offset="1" stop-color="#14202c"/></linearGradient>
-    <linearGradient id="plume" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".2" stop-color="#9fd0ff"/><stop offset=".55" stop-color="#ff9b3d" stop-opacity=".85"/><stop offset="1" stop-color="#ff4a00" stop-opacity="0"/></linearGradient>
-  </defs>
-  <g id="half">
-    <path d="M106 62L96 82L14 128L12 138L22 140L86 134L108 126Z" fill="url(#wingc)" stroke="#343b44" stroke-width=".8"/>
-    <path d="M96 84L20 129M38 135L90 112M86 134L84 118" stroke="#3f4751" stroke-width=".7" fill="none"/>
-    <path d="M24 139L60 136L60 132L26 134Z" fill="#48515c"/>
-    <path d="M10 104L15 100L17 142L11 142Z" fill="#d7dce2" stroke="#555d66" stroke-width=".6"/><path d="M10 104L13 94L15 100Z" fill="#4a525c"/>
-    <path d="M96 130L60 158L61 166L100 156Z" fill="url(#wingc)" stroke="#343b44" stroke-width=".8"/>
-    <path d="M102 58Q94 74 92 96L94 150L104 158L120 156V54Z" fill="url(#top)"/>
-    <path d="M94 88L101 82L102 100L95 104Z" fill="#171b20"/>
-    <ellipse cx="28" cy="131" rx="6" ry="6" fill="none" stroke="#c9cfd6" stroke-width=".8"/>
-  </g>
-  <use href="#half" transform="matrix(-1 0 0 1 240 0)"/>
-  <path d="M120 8Q109 30 104 60L112 70H128L136 60Q131 30 120 8Z" fill="url(#top)" stroke="#343b44" stroke-width=".8"/>
-  <path d="M120 8Q116 16 114 24H126Q124 16 120 8Z" fill="#3a424c"/>
-  <path d="M120 40Q108 56 111 82Q120 90 129 82Q132 56 120 40Z" fill="url(#glass)" stroke="#20262e" stroke-width="1.5"/>
-  <path d="M116 48Q112 60 114 74" stroke="#fff" stroke-width="2" opacity=".65" fill="none" stroke-linecap="round"/>
-  <path d="M120 88V142M108 96L106 140M132 96L134 140" stroke="#545d68" stroke-width=".8" fill="none"/>
-  <g id="nozzles" fill="#2a2724" stroke="#8a8276" stroke-width="2">
-    <ellipse cx="108" cy="155" rx="11" ry="10"/><ellipse cx="132" cy="155" rx="11" ry="10"/>
-    <g fill="#0d0b0a" stroke="#54483a" stroke-width="1"><circle cx="108" cy="155" r="6"/><circle cx="132" cy="155" r="6"/></g>
-  </g>
-  <g id="flame" opacity="0">
-    <path d="M100 154Q108 148 116 154Q113 172 108 188Q103 172 100 154Z M124 154Q132 148 140 154Q137 172 132 188Q127 172 124 154Z" fill="url(#plume)"/>
-    <path d="M108 159l3 5-3 5-3-5Z M108 171l2 4-2 4-2-4Z M132 159l3 5-3 5-3-5Z M132 171l2 4-2 4-2-4Z" fill="#fff" opacity=".9"/>
-  </g>
-  <path d="M100 100L82 62L74 60L83 126L103 144Z" fill="url(#wingc)" stroke="#2c323a"/>
-  <path d="M140 100L158 62L166 60L157 126L137 144Z" fill="url(#wingc)" stroke="#2c323a"/>
-  <path d="M82 72L90 120M158 72L150 120" stroke="#c3cad2" stroke-width="1" fill="none"/>
-  <circle cx="13" cy="140" r="2.5" fill="#ff3b30"/><circle cx="227" cy="140" r="2.5" fill="#35e06a"/>
-</svg>
+<canvas id="jet" aria-label="jet" style="display:none"></canvas>
 <div id="stick"><div id="knob"></div></div>
 <button id="boost" type="button">BOOST</button>
 <button id="slow" type="button">SLOW</button>
@@ -135,17 +100,18 @@ function frame(t){
   }else speed+=((boost?230:slow?35:60)-nose*1.2-speed)*ease(boost?1.6:0.9);
   speed=Math.max(20,speed);   // dives gain speed, climbs lose it
   heading=(heading+Math.tan(bank*D)*(isJet?38*Math.min(1,Math.sqrt(150/speed)):55)*dt+360)%360;
-  if(t>nextCheck){nextCheck=t+500;floor=tallest();}
-  alt+=Math.min(speed,260)*Math.sin(nose*D)*1.6*dt;
+  if(t>nextCheck){nextCheck=t+500;floor=sat?0:tallest();}
+  alt+=Math.min(speed,260)*Math.sin(nose*D)*1.6*(1+alt/1200)*dt;      // climbs faster the higher you are
   if(alt<floor)alt+=Math.min(floor-alt,150*dt);       // pull up
-  alt=Math.max(150,Math.min(isJet?2200:900,alt));
+  alt=Math.max(150,Math.min(isJet?18000:6000,alt));
   const r=heading*D, k=Math.cos(pos.lat*D);
   pos.lat=Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*speed*dt/M));
   pos.lng+=Math.sin(r)*speed*dt/(M*k);
   // camera sits at the plane and looks ahead
   lift+=(Math.max(0,speed-450)*0.7-lift)*ease(1);      // very fast: ride higher so the map can keep up
-  const view=Math.min(2400,alt+lift);
-  const pitch=Math.max(70,Math.min(83,77+nose*0.3));
+  const view=Math.min(18000,alt+lift);
+  if(sat?view<850:view>1000)setSatellite(!sat);
+  const pitch=Math.max(68,Math.min(83,77-5*Math.max(0,Math.min(1,(view-1000)/4000))+nose*0.3));
   const H=$('map').clientHeight||900, ahead=view*Math.tan(pitch*D);
   const zoom=Math.log2(1.5*H*Math.cos(pitch*D)*40075016*k/(512*view));
   map.jumpTo({center:[pos.lng+Math.sin(r)*ahead/(M*k),pos.lat+Math.cos(r)*ahead/M],bearing:heading,pitch,zoom});
@@ -156,10 +122,8 @@ function frame(t){
   const rush=Math.max(0,Math.min(1,(speed-200)/260));           // shake and pull away at high speed
   const jolt=()=>(Math.random()-.5)*rush*5;
   $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${-Math.max(-34,Math.min(34,bank*0.8))}deg)`;
-  $('jet').style.transform=`translate(${bank*0.7+jolt()}px,${-nose*1.6-rush*34+jolt()}px) rotate(${bank*0.5}deg) scale(${1-rush*0.18})`;
-  const burn=isJet&&!slow?gear||(boost?1:0):0;
-  $('flame').setAttribute('opacity',burn?0.8+Math.random()*0.2:0);
-  $('flame').setAttribute('transform',`translate(0 154) scale(1 ${0.55+burn*0.3+Math.random()*0.1}) translate(0 -154)`);
+  $('jet').style.transform=`translate(${bank*0.7+jolt()}px,${-nose*1.2-rush*30+jolt()}px) scale(${1-rush*0.18})`;
+  if(isJet)drawJet(bank*D*0.85,nose*D*0.7,!slow?gear||(boost?1:0):0,t);
   $('plane').style.transform=`translate(${bank*0.6}px,${Math.sin(t/420)*3-nose*1.6}px) rotate(${bank*0.35}deg)`;
   $('prop').setAttribute('opacity',0.12+Math.abs(Math.sin(t/25))*0.14);
   $('hud').textContent=`${Math.round(speed*2.237)} MPH\n${Math.round(view*3.281/10)*10} FT`;
@@ -485,8 +449,8 @@ map.on('load',()=>{
   setInterval(()=>{
     const now=performance.now(), dt=Math.min((now-before)/1000,0.3); before=now;
     if(document.hidden)return;
-    if(tick%15===0&&speed<250){findRoads();updateTrees();}
-    if(tick%20===5&&speed<250)updateRoofs();
+    if(tick%15===0&&speed<250&&!sat){findRoads();updateTrees();}
+    if(tick%20===5&&speed<250&&!sat)updateRoofs();
     tick++; moveTraffic(dt);
   },100);
 });
@@ -626,8 +590,101 @@ map.on('load',()=>{
   map.addSource('signals',{type:'geojson',data:fc([])});
   ['#3a3d42','#e3b21c','#21e06a','#ffd21f','#ff2b2b'].forEach((c,i)=>map.addLayer({id:'signal'+i,type:'fill-extrusion',source:'signals',minzoom:13,
     filter:['==',['get','color'],c],paint:{'fill-extrusion-color':c,'fill-extrusion-vertical-gradient':false,'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}}));
-  setInterval(()=>{if(document.hidden)return;if(speed<250)findSignals();drawSignals(performance.now());},500);
+  setInterval(()=>{if(document.hidden)return;if(speed<250&&!sat)findSignals();drawSignals(performance.now());},500);
 });
+
+// ---- the jet: a small 3D model, lit by the sun (x right, y up, z toward the nose) ----
+const JET=(()=>{
+  const F=[], GREY=[126,137,150], DARK=[74,82,92], PALE=[196,202,208];
+  const add=(p,c,shine=0.25)=>F.push({p,c,shine});
+  function loft(st,n,c,shine,x=0){          // st: [z, half width, half height, centre height]
+    const ring=s=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2;return[x+Math.cos(a)*s[1],s[3]+Math.sin(a)*s[2],s[0]];});
+    for(let j=0;j<st.length-1;j++){const A=ring(st[j]),B=ring(st[j+1]);
+      for(let i=0;i<n;i++){const m=(i+1)%n;add([A[i],A[m],B[m],B[i]],typeof c==='function'?c(j,i):c,shine);}}
+  }
+  function wing(lead,trail,c){             // strips from root to tip: points are [x,y,z]
+    const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), N=5;
+    for(const s of [1,-1])for(let i=0;i<N;i++){
+      const q=[mix(lead[0],lead[1],i/N),mix(lead[0],lead[1],(i+1)/N),mix(trail[0],trail[1],(i+1)/N),mix(trail[0],trail[1],i/N)].map(p=>[p[0]*s,p[1],p[2]]);
+      add(q,i===N-1?DARK:c);
+    }
+  }
+  loft([[9.6,.02,.02,0],[8,.38,.32,0],[6,.72,.58,.05],[3.5,1.05,.78,0],[1,1.75,.74,0],[-2,1.95,.68,0],[-5,1.85,.6,0],[-7,1.6,.52,0]],14,
+    (j,i)=>j===0?DARK:(i===3||i===4)&&j>2?[112,122,135]:GREY,0.3);
+  loft([[6.2,.02,.02,.5],[5.2,.42,.4,.68],[3.9,.56,.66,.74],[2.6,.45,.5,.72],[1,.05,.08,.66]],12,[92,70,30],1);      // canopy
+  wing([[1.5,0,2.8],[5.6,-.05,-2.6]],[[1.6,0,-4.8],[5.6,-.05,-4.1]],GREY);              // main wings
+  wing([[.8,.05,5.6],[1.9,0,2.2]],[[1,.05,2.2],[2,0,1.6]],DARK);                          // leading edges by the nose
+  wing([[1.5,0,-5],[4.1,0,-7.5]],[[1.4,0,-7.8],[4.1,0,-8.6]],GREY);                       // tailplanes
+  for(const s of [1,-1]){                                                                 // twin tail fins
+    const P=(y,z)=>[s*(1.25+(y-.5)*.6),y,z];
+    add([P(.5,-2.2),P(2.2,-4.9),P(2.2,-7),P(.5,-6.9)],[145,156,170]); F[F.length-1].lift=2.2;
+    add([P(2.2,-4.9),P(3.9,-7),P(3.9,-8.3),P(2.2,-7)],DARK); F[F.length-1].lift=2.4;
+    loft([[-1.6,.02,.02,-.05],[-2.4,.13,.13,-.05],[-5.2,.13,.13,-.05]],6,PALE,0.4,s*5.75);   // wingtip missiles
+    loft([[-6.8,.7,.6,0],[-7.6,.66,.66,0],[-8.4,.5,.5,0]],12,(j,i)=>i%2?[72,66,60]:[104,96,86],0.7,s*.78);
+    add(Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return[s*.78+Math.cos(a)*.44,Math.sin(a)*.44,-8.38];}),[14,11,10],0);
+  }
+  return F;
+})();
+function drawJet(roll,tip,burn,t){
+  const cv=$('jet'), g=cv.getContext('2d'), R=Math.min(devicePixelRatio||1,2);
+  if(cv.width!==300*R){cv.width=300*R;cv.height=310*R;}
+  g.setTransform(R,0,0,R,0,0); g.clearRect(0,0,300,310);
+  const cr=Math.cos(roll), sr=Math.sin(roll), cp=Math.cos(tip), sp=Math.sin(tip), ca=Math.cos(.42), sa=Math.sin(.42);
+  const view=([x,y,z])=>{                 // roll, pitch, then seen from behind and above
+    const x1=x*cr+y*sr, y1=y*cr-x*sr, y2=y1*cp+z*sp, z2=z*cp-y1*sp;
+    return[x1,y2*ca+z2*sa,z2*ca-y2*sa+36];
+  };
+  const screen=v=>[150+760*v[0]/v[2],100-760*v[1]/v[2]];
+  const L=[-.45,.78,-.43];
+  const faces=JET.map(f=>{const v=f.p.map(view);return{f,v,d:v.reduce((a,q)=>a+q[2],0)/v.length-(f.lift||0)};}).sort((a,b)=>b.d-a.d);
+  for(const {f,v} of faces){
+    const a=v[0],b=v[1],c=v[2]||v[1], u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+    let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+    let m=Math.hypot(...n); if(m<1e-6)continue;
+    if(n[0]*a[0]+n[1]*a[1]+n[2]*a[2]>0)m=-m;                  // turn the face toward the camera
+    n=n.map(q=>q/m);
+    const lit=n[0]*L[0]+n[1]*L[1]+n[2]*L[2], k=.42+.72*Math.max(0,lit)+.12*Math.max(0,n[1]);
+    const hi=Math.pow(Math.max(0,n[0]*-.25+n[1]*.6+n[2]*-.76),f.shine>.9?30:14)*f.shine*190;
+    g.fillStyle=g.strokeStyle=`rgb(${f.c.map(q=>Math.min(255,Math.round(q*k+hi))).join(',')})`;
+    g.beginPath(); v.forEach((q,i)=>{const[x,y]=screen(q);i?g.lineTo(x,y):g.moveTo(x,y);}); g.closePath();
+    g.lineWidth=.6; g.fill(); g.stroke();
+  }
+  g.globalCompositeOperation='lighter';
+  for(const s of [1,-1]){
+    if(burn){
+      const len=2.2+burn*1.7+Math.random()*.6, a=screen(view([s*.78,0,-8.4])), b=screen(view([s*.78,0,-8.4-len]));
+      const dx=b[0]-a[0], dy=b[1]-a[1], m=Math.hypot(dx,dy)||1, nx=-dy/m*9, ny=dx/m*9;
+      const gr=g.createLinearGradient(a[0],a[1],b[0],b[1]);
+      gr.addColorStop(0,'rgba(255,255,255,.95)'); gr.addColorStop(.25,'rgba(120,180,255,.85)'); gr.addColorStop(.65,'rgba(255,140,40,.6)'); gr.addColorStop(1,'rgba(255,70,0,0)');
+      g.fillStyle=gr; g.beginPath(); g.moveTo(a[0]+nx,a[1]+ny); g.quadraticCurveTo(a[0]+dx*.5+nx,a[1]+dy*.5+ny,b[0],b[1]);
+      g.quadraticCurveTo(a[0]+dx*.5-nx,a[1]+dy*.5-ny,a[0]-nx,a[1]-ny); g.fill();
+      for(const q of [.28,.5,.7]){g.fillStyle='rgba(255,240,220,.7)';g.beginPath();g.arc(a[0]+dx*q,a[1]+dy*q,3.2*(1-q),0,7);g.fill();}
+    }
+    const tipLight=screen(view([s*5.75,-.05,-4.6])); g.fillStyle=s>0?'#2fe06a':'#ff3b30'; g.beginPath(); g.arc(tipLight[0],tipLight[1],2.4,0,7); g.fill();
+  }
+  g.globalCompositeOperation='source-over';
+}
+
+// ---- up high: plain satellite picture with town names. Down low: all the detail ----
+let sat=false; const shown={};
+function setSatellite(on){
+  sat=on;
+  for(const l of map.getStyle().layers){
+    if(['background','photo'].includes(l.id))continue;
+    if(l.id==='town-names'||l.id==='highway-names'){map.setLayoutProperty(l.id,'visibility',on?'visible':'none');continue;}
+    if(on){shown[l.id]=map.getLayoutProperty(l.id,'visibility')||'visible';map.setLayoutProperty(l.id,'visibility','none');}
+    else if(shown[l.id])map.setLayoutProperty(l.id,'visibility',shown[l.id]);
+  }
+}
+const nameOf=['coalesce',['get','name:latin'],['get','name']];
+const label={'text-color':'#fff','text-halo-color':'#10161d','text-halo-width':1.8};
+function addNames(){
+  map.addLayer({id:'highway-names',type:'symbol',source:'openmaptiles','source-layer':'transportation_name',filter:['match',['get','class'],['motorway','trunk'],true,false],
+    layout:{visibility:'none','symbol-placement':'line','symbol-spacing':500,'text-font':['Noto Sans Bold'],'text-size':11,'text-field':nameOf},paint:{...label,'text-color':'#ffe39a'}});
+  map.addLayer({id:'town-names',type:'symbol',source:'openmaptiles','source-layer':'place',filter:['match',['get','class'],['city','town','village'],true,false],
+    layout:{visibility:'none','text-font':['Noto Sans Bold'],'text-field':nameOf,'symbol-sort-key':['get','rank'],'text-padding':8,
+      'text-size':['match',['get','class'],'city',22,'town',17,14]},paint:label});
+}
 
 // joystick
 const stick=$('stick'); let id=null;
@@ -653,6 +710,8 @@ const keys={};
 function keyState(){jx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);jy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);boost=!!keys.Shift;}
 addEventListener('keydown',e=>{if(e.target.id==='q')return;keys[e.key]=true;keyState();});
 addEventListener('keyup',e=>{delete keys[e.key];keyState();});
+
+map.on('load',addNames);
 
 // place search (OpenStreetMap Nominatim: one search per button press)
 let searching=false;
