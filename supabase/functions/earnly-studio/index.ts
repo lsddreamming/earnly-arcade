@@ -228,9 +228,29 @@ Deno.serve(async req=>{
         checked(await approval.select('id').single());
       }
       else {
-        const next=b.stage==='review'?'queued':null;
-        if(!next)return response({error:'Invalid review stage'},400);
-        checked(await db.from('studio_jobs').update({state:next}).eq('id',b.id).eq('state',b.stage).or('kind.neq.animation,reference_path.not.is.null').select('id').single());
+        if(b.stage!=='review')return response({error:'Invalid review stage'},400);
+        const job=checked(await db.from('studio_jobs').select('id,kind,state,hidden,prompt,ratio,private_path,reference_path,provider_request,reserved_usd_micro,billed_usd_micro')
+          .eq('id',b.id).eq('state','review').eq('hidden',false).single());
+        if(!job||job.id!==b.id||job.state!=='review'||job.hidden!==false||
+          !['image','video','animation'].includes(job.kind)||!['9:16','16:9','1:1'].includes(job.ratio)||
+          typeof job.prompt!=='string'||!job.prompt.trim()||job.prompt.trim()==='[deleted]'||job.prompt.length>1200||
+          !Number.isSafeInteger(job.reserved_usd_micro)||job.reserved_usd_micro<=0||
+          job.provider_request!==null||job.billed_usd_micro!==null||job.private_path!==null||
+          (job.kind==='animation'?job.reference_path!==job.id+'-reference.jpg':job.reference_path!==null))
+          return response({error:'Prompt reservation or reference requires review'},409);
+        if(job.kind==='animation'){
+          const preview=checked(await db.storage.from('studio-private').createSignedUrl(job.reference_path,30));
+          if(typeof preview?.signedUrl!=='string'||!preview.signedUrl)return response({error:'Reference preview unavailable'},409);
+        }
+        // Only queue the visible, unsubmitted reservation and exact inputs just
+        // validated. A changed reference, prompt, reservation or receipt fails closed.
+        let approval=db.from('studio_jobs').update({state:'queued'}).eq('id',job.id).eq('state','review')
+          .eq('hidden',false).eq('kind',job.kind).eq('prompt',job.prompt).eq('ratio',job.ratio)
+          .eq('reserved_usd_micro',job.reserved_usd_micro)
+          .is('private_path',null).is('provider_request',null).is('billed_usd_micro',null);
+        approval=job.kind==='animation'?approval.eq('reference_path',job.reference_path):approval.is('reference_path',null);
+        const row=checked(await approval.select('id').single());
+        if(row?.id!==job.id)return response({error:'Prompt approval not acknowledged'},409);
       }
       return response({ok:true});
     }

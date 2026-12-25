@@ -92,7 +92,7 @@ console.log('PASS Studio library keeps accessible private previews when a single
 const reviewId='00000000-0000-4000-8000-000000000123';
 const evidence={id:reviewId,kind:'video',state:'output_review',hidden:false,
   private_path:reviewId+'.mp4',reference_path:null,provider_request:'fixture-receipt',
-  reserved_usd_micro:30000,billed_usd_micro:26000,prompt:'An original paper boat',created_at:'2026-12-16T12:00:00Z'};
+  reserved_usd_micro:30000,billed_usd_micro:26000,prompt:'An original paper boat',ratio:'9:16',created_at:'2026-12-16T12:00:00Z'};
 let reviewRow,reviewIdentity,reviewHandle,race,storageUnavailable,reviewEvents,queueRows,unavailablePaths,throwPaths,queueReads;
 const resetReview=(overrides={})=>{
   reviewRow={...evidence,...overrides};
@@ -117,6 +117,7 @@ const reviewDb={
       &&(!approvedReference||row.kind!=='animation'||row.reference_path!=null);
     const chain={
       select(){return this;},eq(name,value){filters[name]=value;return this;},
+      is(name,value){assert.equal(value,null);filters[name]=value;return this;},
       in(name,values){sets[name]=values;return this;},order(name,options){assert.equal(options.ascending,true);ordering.push(name);return this;},
       or(expression){
         if(expression==='kind.neq.animation,reference_path.not.is.null')approvedReference=true;
@@ -218,11 +219,63 @@ for(const changed of [
   assert.equal(reviewRow.state,changed.state??'output_review');
   assert.deepEqual(reviewEvents.map(e=>e[0]),['read-evidence','sign-preview','conditional-update']);
 }
-// The existing prompt-review step does not require a provider receipt or bill.
-resetReview({state:'review',provider_request:null,billed_usd_micro:null,private_path:null});
-assert.equal((await reviewAction({action:'approve',id:reviewId,stage:'review'})).status,200);
-assert.equal(reviewRow.state,'queued');
-assert.ok(!reviewEvents.some(e=>e[0]==='sign-preview'));
+// A prompt may be queued only while the visible, unsubmitted reservation and
+// reviewed input evidence remain unchanged; no provider call or credit mutation.
+const approvePrompt=()=>reviewAction({action:'approve',id:reviewId,stage:'review'});
+const resetPrompt=(overrides={})=>resetReview({state:'review',provider_request:null,billed_usd_micro:null,private_path:null,...overrides});
+for(const invalid of [
+  {hidden:true},{prompt:'[deleted]'},{prompt:'  '},{prompt:'x'.repeat(1201)},
+  {kind:'unsupported'},{ratio:'2:1'},{reserved_usd_micro:0},{reserved_usd_micro:1.5},
+  {provider_request:'already-submitted'},{billed_usd_micro:0},{private_path:reviewId+'.mp4'},
+  {reference_path:reviewId+'-reference.jpg'},
+  {kind:'animation',reference_path:null},{kind:'animation',reference_path:'unexpected.jpg'}
+]){
+  resetPrompt(invalid);
+  assert.notEqual((await approvePrompt()).status,200,'must deny invalid prompt evidence: '+JSON.stringify(invalid));
+  assert.equal(reviewRow.state,'review');
+  assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
+}
+for(const kind of ['image','video','animation']){
+  const reference_path=kind==='animation'?reviewId+'-reference.jpg':null;
+  resetPrompt({kind,reference_path});
+  assert.equal((await approvePrompt()).status,200);
+  assert.equal(reviewRow.state,'queued');
+  assert.equal(reviewRow.provider_request,null);
+  assert.equal(reviewRow.billed_usd_micro,null);
+  assert.deepEqual(reviewEvents.map(e=>e[0]),kind==='animation'?
+    ['read-evidence','sign-preview','conditional-update']:['read-evidence','conditional-update']);
+  assert.deepEqual(reviewEvents.at(-1),['conditional-update',
+    ['billed_usd_micro','hidden','id','kind','private_path','prompt','provider_request','ratio','reference_path','reserved_usd_micro','state'],
+    {state:'queued'}]);
+  assert.notEqual((await approvePrompt()).status,200,'cannot queue twice');
+}
+resetPrompt({kind:'animation',reference_path:reviewId+'-reference.jpg'});
+storageUnavailable=true;
+assert.notEqual((await approvePrompt()).status,200);
+assert.equal(reviewRow.state,'review');
+assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
+resetPrompt({kind:'animation',reference_path:reviewId+'-reference.jpg'});
+throwPaths.add(reviewRow.reference_path);
+assert.notEqual((await approvePrompt()).status,200);
+assert.equal(reviewRow.state,'review');
+assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
+for(const changed of [
+  {hidden:true},{state:'failed'},{kind:'image'},{prompt:'Changed prompt'},
+  {ratio:'1:1'},{reserved_usd_micro:29999},{provider_request:'new-receipt'},
+  {billed_usd_micro:0},{private_path:'output.mp4'},{reference_path:'changed.jpg'}
+]){
+  resetPrompt({kind:'animation',reference_path:reviewId+'-reference.jpg'});
+  race=changed;
+  assert.notEqual((await approvePrompt()).status,200,'must deny changed prompt evidence: '+JSON.stringify(changed));
+  assert.equal(reviewRow.state,changed.state??'review');
+  assert.deepEqual(reviewEvents.map(e=>e[0]),['read-evidence','sign-preview','conditional-update']);
+}
+resetPrompt();
+reviewIdentity={id:'ordinary',user_metadata:{studio_admin:true},app_metadata:{},is_anonymous:false};
+assert.equal((await approvePrompt()).status,403);
+assert.equal(reviewRow.state,'review');
+assert.deepEqual(reviewEvents,[]);
+console.log('PASS Studio prompt approval binds unchanged visible, unsubmitted evidence and available deterministic reference');
 resetReview({kind:'animation',reference_path:'fixture-reference.jpg'});
 race={reference_path:null};
 assert.notEqual((await approveOutput()).status,200);
