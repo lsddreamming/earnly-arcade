@@ -886,6 +886,50 @@ for (const prefix of ['', 'www/']) {
   });
 }
 
+// Reads where the 3D model puts each wrist.
+for (const prefix of ['', 'www/']) {
+  test('Mira lifts a hand as she speaks, changing hands each line ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const hands = await page.evaluate(() => {
+      let joints = [];
+      const gl = new Proxy({ uniformMatrix4fv: (where, transpose, matrix) => joints.push([...matrix]) },
+        { get: (own, key) => own[key] || (() => ({})) });
+      const rigs = [0, 1].map(() => createMira({ getContext: () => gl }, null));
+      // How much higher each wrist is than on a rig that hears nothing.
+      const rise = (time, speaking, sit = 0, walk = 0) => {
+        const [quiet, spoken] = [false, speaking].map((value, rig) => {
+          joints = []; rigs[rig](time, sit, walk, 0, value, 0);
+          return [joints[9][13], joints[17][13]];
+        });
+        return spoken.map((height, i) => height - quiet[i]);
+      };
+      const run = (from, to, ...pose) => {
+        let last;
+        for (let time = from; time < to; time += 1 / 30) last = rise(time, ...pose);
+        return last;
+      };
+      return {
+        first: run(100, 102, .8), settled: run(102, 106, false),
+        second: run(106, 108, .8),
+        walking: run(108, 110, .8, 0, 1), sitting: run(110, 112, .8, 1),
+        stopped: rise(0, .8)
+      };
+    });
+    const [left, right] = hands.first;
+    expect(left).toBeGreaterThan(80);
+    expect(right).toBeGreaterThan(10);
+    expect(right).toBeLessThan(left / 2);
+    for (const height of hands.settled) expect(Math.abs(height)).toBeLessThan(1);
+    expect(hands.second[1]).toBeGreaterThan(80);
+    expect(hands.second[0]).toBeLessThan(hands.second[1] / 2);
+    expect(hands.walking).toEqual([0, 0]);
+    // Smaller over her lap.
+    expect(Math.max(...hands.sitting)).toBeGreaterThan(10);
+    expect(Math.max(...hands.sitting)).toBeLessThan(left);
+    expect(hands.stopped).toEqual([0, 0]);
+  });
+}
+
 test('Mira opens her mouth with the sound of the clip and shuts it in pauses',async ({page})=>{
   await page.addInitScript(()=>{
     window.audio={time:5};
