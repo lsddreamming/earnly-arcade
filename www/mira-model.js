@@ -219,6 +219,18 @@ function createMira(canvas, image) {
     grinSeen=time;
     return grin;
   }
+  // Her head moves with the line: the chin dips on louder syllables and she
+  // tilts a little from side to side, easing back to rest afterwards.
+  let nod=0, sway=0, gestureSeen=0;
+  function gesture(time,speaking,level){
+    // Stop freezes the clock, so the head stays level.
+    if(!time)return [nod=0,sway=0];
+    const dt=min(.1,max(0,time-gestureSeen));
+    gestureSeen=time;
+    nod+=(level-nod)*min(1,dt*8);
+    sway+=((speaking===true||typeof speaking==='number'?1:0)-sway)*min(1,dt*3);
+    return [nod,sway];
+  }
   // Draw no more pixels than the screen shows, up to the rig's full size. That
   // size is fixed: a restored context reuses a canvas that may have shrunk.
   // Steps of 64 avoid a new buffer on every frame while she changes size.
@@ -236,13 +248,16 @@ function createMira(canvas, image) {
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(unit,2/1230,2/1900);
-    gl.uniform2f(expression,blink(time),talk(time,speaking));
+    const open=talk(time,speaking);
+    gl.uniform2f(expression,blink(time),open);
     gl.uniform1f(smile,beam(time,speaking));
+    const [dip,tilt]=gesture(time,speaking,open);
     const step=cos(phase)*walk;
     const base=node('',null,0,0,0,.095,yaw);
     const hips=node('hips',base,19*sin(phase)*walk,870-333*sit-(12+22*cos(phase)**2)*walk,0,0,.056*step);
     const torso=node('torso',hips,0,3*sin(time*2),0,.245*sit+.11*sin(PI*sit),.072*step,.014*sin(time));
-    node('headPivot',torso,0,535,8,-.216*sit-.055+.045*sin(time*1.9),-.32*yaw+.12*sin(time*.9),.08+.045*cos(time));
+    node('headPivot',torso,0,535,8,-.216*sit-.055+.045*sin(time*1.9)+.085*dip,
+        -.32*yaw+.12*sin(time*.9)+.05*tilt*sin(time*1.3),.08+.045*cos(time)+.05*tilt*sin(time*2.1));
     for(const s of [-1,1]){
       const swing=step*s, lift=max(0,sin(phase)*s)*walk;
       const bend=1.372*sit, flex=lift*.71+.16*walk;
