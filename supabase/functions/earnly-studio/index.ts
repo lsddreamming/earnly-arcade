@@ -173,13 +173,15 @@ Deno.serve(async req=>{
     }
     if(admin&&b.action==='model'){
       if(!['image','video','animation'].includes(b.kind)||typeof b.enabled!=='boolean'||!Number.isInteger(b.credits)||b.credits<1||b.credits>10000)return response({error:'Invalid model settings'},400);
-      checked(await db.from('studio_models').update({credits:b.credits,enabled:b.enabled}).eq('kind',b.kind));
+      const row=checked(await db.from('studio_models').update({credits:b.credits,enabled:b.enabled}).eq('kind',b.kind).select('kind,credits,enabled').single());
+      if(row?.kind!==b.kind||row?.credits!==b.credits||row?.enabled!==b.enabled)return response({error:'Studio control update not acknowledged'},409);
       return response({ok:true});
     }
     if(admin && b.action==='limits'){
-      const allowed=['daily_limit','monthly_limit','fal_limit','daily_jobs','user_jobs','concurrent_jobs'];
-      if(!allowed.includes(b.setting)||!Number.isSafeInteger(b.value)||b.value<0)return response({error:'Invalid setting'},400);
-      checked(await db.from('studio_control').update({[b.setting]:b.value}).eq('singleton',true));
+      const maxima:Record<string,number>={daily_limit:1000000,monthly_limit:25000000,fal_limit:25000000,daily_jobs:200,user_jobs:50,concurrent_jobs:8};
+      if(typeof b.setting!=='string'||!Object.hasOwn(maxima,b.setting)||!Number.isSafeInteger(b.value)||b.value<0||b.value>maxima[b.setting])return response({error:'Invalid setting'},400);
+      const row=checked(await db.from('studio_control').update({[b.setting]:b.value}).eq('singleton',true).select('singleton,'+b.setting).single());
+      if(row?.singleton!==true||row[b.setting]!==b.value)return response({error:'Studio control update not acknowledged'},409);
       return response({ok:true});
     }
     if(admin && b.action==='admin') {
@@ -201,7 +203,8 @@ Deno.serve(async req=>{
       }))});
     }
     if(admin && b.action==='pause'){
-      checked(await db.from('studio_control').update({enabled:false}).eq('singleton',true));
+      const row=checked(await db.from('studio_control').update({enabled:false}).eq('singleton',true).select('singleton,enabled').single());
+      if(row?.singleton!==true||row.enabled!==false)return response({error:'Studio control update not acknowledged'},409);
       return response({paused:true});
     }
     if(admin && uuid.test(b.id) && ['approve','reject'].includes(b.action)){

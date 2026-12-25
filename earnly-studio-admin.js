@@ -4,7 +4,7 @@
   const el = (tag,text) => { const node=document.createElement(tag); if (text != null) node.textContent=text; return node; };
   const money = micro => '$' + (micro/1000000).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6});
   const settings = {
-    daily_limit:{label:'Daily spending limit',dollars:true,max:25},
+    daily_limit:{label:'Daily spending limit',dollars:true,max:1},
     monthly_limit:{label:'Monthly spending limit',dollars:true,max:25},
     fal_limit:{label:'fal spending limit',dollars:true,max:25},
     daily_jobs:{label:'Daily jobs across Studio',max:200},
