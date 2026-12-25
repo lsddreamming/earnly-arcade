@@ -859,7 +859,7 @@ const Arcade = (() => {
 
   const standaloneRecentGames = new Set([
     'bubblePop', 'bigFishEnergy', 'spuddyDefense', 'spudsEmpire', 'neonSlice',
-    'crystalCommand', 'spuddyTurf', 'harborGetaway', 'earnlyStreetRacing', 'spuddyEvolution', 'spudsKitchen', 'metalMayhem'
+    'crystalCommand', 'spuddyTurf', 'harborGetaway', 'earnlyStreetRacing', 'spuddyEvolution', 'spudsKitchen', 'metalMayhem', 'skyTownFlyer'
   ]);
 
   function playedGames() {

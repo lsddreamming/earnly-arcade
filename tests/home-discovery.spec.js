@@ -13,6 +13,7 @@ test('discovery uses canonical categories, destinations and expiring release bad
     }
   }
   const releases = {
+    skyTownFlyer: '2026-12-25',
     earnlyStreetRacing: '2026-12-20', spuddyTurf: '2026-11-10', spuddyEvolution: '2026-11-10',
     metalMayhem: '2026-11-17', spudsKitchen: '2026-11-24', spudsEmpire: '2026-11-25'
   };
