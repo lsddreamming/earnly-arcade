@@ -796,19 +796,35 @@ for (const prefix of ['', 'www/']) {
     test(`Mira draws the pixels a ${ratio}x screen shows ` + (prefix || 'root/'), async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: ratio });
       const page = await context.newPage();
-      // CI WebKit has no WebGL. Only there, a stand-in context lets the real
-      // canvas be sized; that checks the sizing, not WebGL drawing.
+      // CI WebKit has no working WebGL. Only there, a stand-in context lets the
+      // real canvas be sized; that checks the sizing, not WebGL drawing.
       await page.addInitScript(() => {
         const real = HTMLCanvasElement.prototype.getContext;
+        const works = gl => {
+          if (!gl) return false;
+          const shader = gl.createShader(gl.VERTEX_SHADER);
+          if (!shader) return false;
+          gl.shaderSource(shader, 'void main(){gl_Position=vec4(0.);}');
+          gl.compileShader(shader);
+          return !!gl.getShaderParameter(shader, gl.COMPILE_STATUS);
+        };
         HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
           const context = real.call(this, type, ...rest);
-          if (context || type !== 'webgl') return context;
-          window.standInWebGL = true;
+          if (type !== 'webgl' || works(context)) return context;
+          window.standInWebGL = context ? 'unusable context' : 'no context';
           return new Proxy({}, { get: () => () => ({}) });
         };
       });
       await page.goto('http://127.0.0.1:4173/' + prefix + 'mira.html');
-      await expect(page.locator('#stage')).toHaveAttribute('data-view', '3d');
+      // If she fell back to 2D, say why the 3D model could not start.
+      const why = await page.evaluate(() => {
+        if (document.querySelector('#stage').dataset.view === '3d') return '';
+        try {
+          createMira(document.createElement('canvas'), document.querySelector('#portrait'));
+          return 'model builds on a new canvas';
+        } catch (error) { return `${window.standInWebGL || 'real WebGL'}: ${error.message}`; }
+      });
+      await expect(page.locator('#stage'), why).toHaveAttribute('data-view', '3d');
       const size = () => page.locator('#stage canvas').evaluate(c =>
         ({ width: c.width, height: c.height, shown: c.clientHeight * devicePixelRatio }));
       await expect.poll(async () => (await size()).height).toBe(Math.min(1140, Math.ceil((await size()).shown / 64) * 64));
