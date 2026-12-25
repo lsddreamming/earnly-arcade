@@ -231,7 +231,20 @@ function createMira(canvas, image) {
     sway+=((speaking===true||typeof speaking==='number'?1:0)-sway)*min(1,dt*3);
     return [nod,sway];
   }
+  // Draw no more pixels than the screen shows, up to the rig's full size. That
+  // size is fixed: a restored context reuses a canvas that may have shrunk.
+  // Steps of 64 avoid a new buffer on every frame while she changes size.
+  const fullWidth=738, fullHeight=1140;
+  function fit(){
+    const shown=canvas.clientHeight*devicePixelRatio;
+    if(!(shown>0))return;
+    const height=min(fullHeight,Math.ceil(shown/64)*64);
+    if(canvas.height===height)return;
+    canvas.height=height;
+    canvas.width=Math.round(height*fullWidth/fullHeight);
+  }
   return (time,sit,walk,yaw,speaking,phase)=>{
+    fit();
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(unit,2/1230,2/1900);
