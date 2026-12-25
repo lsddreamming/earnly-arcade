@@ -40,10 +40,11 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 #msg{top:calc(env(safe-area-inset-top) + 118px)}
 #where{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 62px);z-index:3;text-align:center;pointer-events:none;color:#fff;white-space:pre-line;font:600 12px/1.25 -apple-system,system-ui,sans-serif;text-shadow:0 0 4px #000,0 1px 3px #000}
 #where b{display:block;font-size:24px;font-weight:900;letter-spacing:.5px}
+#sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div><div id="space"></div></div>
+<div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div><div id="space"></div><canvas id="sky"></canvas></div>
 <div id="credit">Imagery: USGS The National Map; <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX</a> (modified Copernicus Sentinel data 2016 &amp; 2017) · OpenFreeMap © OpenMapTiles · Data & traffic lights © OpenStreetMap contributors · Buildings: Microsoft, Google via VIDA (ODbL) · Borders: Natural Earth, US Census</div>
 <div id="hud"></div>
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
@@ -111,6 +112,7 @@ function frame(t){
   const jolt=()=>(Math.random()-.5)*Math.max(rush*5,t-brakedAt<450?16:0);
   $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${-Math.max(-34,Math.min(34,bank*0.8))}deg)`;
   $('jet').style.transform=`translate(${bank*0.7+jolt()}px,${-nose*1.2-rush*30+jolt()}px) scale(${1-rush*0.18})`;
+  drawTraffic(dt,view,pitch);
   drawJet(bank*D*0.85,nose*D*0.7,braking?0:Math.max(gear,boost?1:0),t);
   $('hud').textContent=`${Math.round(speed*2.237)} MPH\n${Math.round(view*3.281/10)*10} FT`;
   flyBirds(t);
@@ -144,8 +146,28 @@ map.on('load',()=>{
     tiles:['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}']});
   const first=map.getStyle().layers.find(l=>l.type==='line'||l.type==='fill-extrusion'||l.type==='symbol');
   map.addLayer({id:'globe',type:'raster',source:'globe'},first&&first.id);
-  map.addLayer({id:'photo',type:'raster',source:'photo',paint:{'raster-contrast':0.06,'raster-saturation':0.08,'raster-brightness-min':0.04}},first&&first.id);
+  map.addLayer({id:'photo',type:'raster',source:'photo',paint:{'raster-contrast':0.14,'raster-saturation':0.3,'raster-brightness-min':0.03,'raster-resampling':'linear'}},first&&first.id);
+  for(const[id,kind,tones] of [['turf','grass',[[96,138,52],[126,166,66],[74,112,40],[150,178,84]]],['canopy','wood',[[34,66,30],[52,92,40],[24,48,24],[76,112,48]]]]){
+    map.addImage(id,speckle(tones,kind==='wood'?5:1.6,kind==='wood'?170:125));
+    map.addLayer({id,type:'fill',source:'openmaptiles','source-layer':'landcover',minzoom:13,filter:['==',['get','class'],kind],
+      paint:{'fill-pattern':id}},first&&first.id);
+  }
 });
+
+// small seamless textures: clumps of colour on a clear background
+function speckle(tones,radius,alpha){
+  const n=128, data=new Uint8Array(n*n*4); let seed=radius*1000+7;
+  const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<2600/radius;i++){
+    const cx=rnd()*n, cy=rnd()*n, r=radius*(.6+rnd()), c=tones[Math.floor(rnd()*tones.length)];
+    for(let y=Math.floor(-r);y<=r;y++)for(let x=Math.floor(-r);x<=r;x++){
+      if(x*x+y*y>r*r)continue;
+      const j=(((Math.floor(cy)+y+n)%n)*n+(Math.floor(cx)+x+n)%n)*4, lit=1-(x+y)/(r*7);      // sun from upper left
+      data[j]=c[0]*lit; data[j+1]=c[1]*lit; data[j+2]=c[2]*lit; data[j+3]=alpha;
+    }
+  }
+  return{width:n,height:n,data};
+}
 
 // ---- window textures for walls ----
 function facade(wall,glass,cols,rows,ww,wh){
@@ -195,13 +217,16 @@ if(window.pmtiles){
 // ---- moving water ----
 const wave=document.createElement('canvas'); wave.width=wave.height=128;
 const wx=wave.getContext&&wave.getContext('2d');
+const WAVES=[[2,3,.34,.9],[5,-2,.24,-1.3],[-3,7,.17,1.7],[8,5,.13,2.3],[-9,-4,.11,-2.8],[4,-11,.08,2],[13,9,.05,-3.1],[-12,13,.04,2.6]];     // across, down, height, speed
 function ripples(t){
-  const img=wx.createImageData(128,128), a=Math.PI*2/128, p=t/900;
+  const img=wx.createImageData(128,128), a=Math.PI*2/128, p=t/1100;
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){
-    const w=Math.sin(a*(x+2*y))*2.2+Math.sin(a*(3*x-y))*1.7;           // bends the ripples so they do not line up
-    const v=Math.sin(a*(2*x+5*y)+w+p)+Math.sin(a*(-6*x+3*y)+w*1.3-p*1.4)*0.8+Math.sin(a*(9*x+11*y)+p*1.9)*0.5;
-    const glint=Math.pow(Math.max(0,v/3),3), i=(y*128+x)*4;
-    img.data[i]=52+v*3+glint*90; img.data[i+1]=85+v*4+glint*85; img.data[i+2]=103+v*5+glint*78; img.data[i+3]=215;
+    let sx=0,sy=0;                                                     // slope of the water here
+    for(const[u,v,h,sp] of WAVES){const c=Math.cos(a*(u*x+v*y)+p*sp)*h;sx+=c*u;sy+=c*v;}
+    sx*=.11; sy*=.11;
+    const len=Math.hypot(sx,sy,1), sky=Math.max(0,Math.min(1,.5-(sx+sy)*.55/len));      // how much sky it mirrors
+    const glint=Math.pow(Math.max(0,(.42*sx+.5*sy+.76)/len),40), i=(y*128+x)*4;
+    img.data[i]=18+sky*62+glint*170; img.data[i+1]=58+sky*84+glint*160; img.data[i+2]=86+sky*100+glint*140; img.data[i+3]=228;
   }
   return img;
 }
@@ -209,9 +234,12 @@ if(wx)map.on('load',()=>{
   map.addImage('ripples',ripples(0),{pixelRatio:1});
   const above=map.getStyle().layers.find(l=>l.type==='fill-extrusion'||l.type==='symbol');
   map.addLayer({id:'banks',type:'line',source:'openmaptiles','source-layer':'water',
-    paint:{'line-color':'#b7a98a','line-opacity':0.6,'line-blur':2,'line-width':['interpolate',['exponential',2],['zoom'],13,1,17,9]}},above&&above.id);
+    paint:{'line-color':'#c9b98f','line-opacity':0.75,'line-blur':2.5,'line-width':['interpolate',['exponential',2],['zoom'],13,1.5,17,13]}},above&&above.id);
   map.addLayer({id:'waves',type:'fill',source:'openmaptiles','source-layer':'water',
     paint:{'fill-pattern':'ripples'}},above&&above.id);
+  const shore=(id,color,w,blur,o)=>map.addLayer({id,type:'line',source:'openmaptiles','source-layer':'water',minzoom:13,
+    paint:{'line-color':color,'line-opacity':o,'line-blur':blur,'line-width':['interpolate',['exponential',2],['zoom'],13,w/6,17,w]}},above&&above.id);
+  shore('shallows','#4fb3a6',14,7,.45); shore('foam','#eef8f6',2,1,.6);
   setInterval(()=>{if(!document.hidden)map.updateImage('ripples',ripples(performance.now()));},120);
 });
 
@@ -398,14 +426,25 @@ map.on('load',()=>{
   const width=m=>['interpolate',['exponential',2],['zoom'],13,m/8,18,m*4];
   const road=(id,classes,paint)=>map.addLayer({id,type:'line',source:'openmaptiles','source-layer':'transportation',
     filter:['match',['get','class'],classes,true,false],layout:{'line-cap':'butt','line-join':'round'},paint},first&&first.id);
-  road('hw-edge',['motorway','trunk'],{'line-color':'#e8e6df','line-width':width(15)});
-  road('hw-asphalt',['motorway','trunk'],{'line-color':'#3c3f44','line-width':width(12.5)});
-  road('hw-stripe',['motorway','trunk'],{'line-color':'#fff','line-width':width(0.5),'line-dasharray':[10,14]});
-  road('side-asphalt',['minor','service'],{'line-color':'#6a6d70','line-width':width(6)});
-  road('mid-asphalt',['secondary','tertiary'],{'line-color':'#56595d','line-width':width(8)});
-  road('mid-stripe',['secondary','tertiary'],{'line-color':'#cda73c','line-width':width(0.3),'line-opacity':0.85});
-  road('main-asphalt',['primary'],{'line-color':'#55585d','line-width':width(9)});
-  road('main-stripe',['primary'],{'line-color':'#f2c230','line-width':width(0.5)});
+  [['asphalt-dark',52],['asphalt',72],['asphalt-old',92]].forEach(([id,g])=>map.addImage(id,
+    speckle([[g,g+2,g+6],[g+14,g+15,g+18],[g-12,g-11,g-8],[g+5,g+5,g+7]],1.2,255)));
+  const tar=(id,classes,pattern,w,color)=>{road(id+'-base',classes,{'line-color':color,'line-width':width(w)});road(id,classes,{'line-pattern':pattern,'line-width':width(w)});};
+  const paint=(id,classes,color,w,off,dash)=>road(id,classes,{'line-color':color,'line-width':width(w),'line-offset':width(off),...(dash?{'line-dasharray':dash}:{})});
+  road('hw-verge',['motorway','trunk'],{'line-color':'#8b8572','line-width':width(17),'line-opacity':0.9});
+  road('hw-edge',['motorway','trunk'],{'line-color':'#b9b6ad','line-width':width(15)});
+  tar('hw-asphalt',['motorway','trunk'],'asphalt-dark',13,'#35383d');
+  paint('hw-line-l',['motorway','trunk'],'#f2c230',0.35,-5.4); paint('hw-line-r',['motorway','trunk'],'#f4f4f0',0.35,5.4);
+  road('hw-stripe',['motorway','trunk'],{'line-color':'#f4f4f0','line-width':width(0.35),'line-dasharray':[10,16]});
+  road('side-walk',['minor'],{'line-color':'#c4beb0','line-width':width(9.5)});
+  road('side-curb',['minor','service'],{'line-color':'#8f8a7f','line-width':width(7)});
+  tar('side-asphalt',['minor','service'],'asphalt-old',6,'#5e6165');
+  road('mid-verge',['secondary','tertiary','primary'],{'line-color':'#a59e8b','line-width':width(11.5)});
+  tar('mid-asphalt',['secondary','tertiary'],'asphalt',8.5,'#4a4d52');
+  paint('mid-edge-l',['secondary','tertiary'],'#f4f4f0',0.22,-3.6); paint('mid-edge-r',['secondary','tertiary'],'#f4f4f0',0.22,3.6);
+  road('mid-stripe',['secondary','tertiary'],{'line-color':'#e3b32c','line-width':width(0.3),'line-dasharray':[9,7]});
+  tar('main-asphalt',['primary'],'asphalt',10,'#4a4d52');
+  paint('main-edge-l',['primary'],'#f4f4f0',0.25,-4.3); paint('main-edge-r',['primary'],'#f4f4f0',0.25,4.3);
+  paint('main-stripe',['primary'],'#f2c230',0.28,-0.3); paint('main-stripe2',['primary'],'#f2c230',0.28,0.3);
   map.addSource('trees',{type:'geojson',data:fc([])});
   [0,1,2].forEach(i=>{const img=new Image(96,128);
     img.onload=()=>{map.addImage('tree'+i,img,{pixelRatio:1});map.triggerRepaint();};
@@ -605,6 +644,7 @@ function warpStep(t,dt){
   $('jet').style.transform=`translate(${bank+jolt()}px,${-24*e+jolt()}px)`;
   drawJet(bank*D*0.85,g.on&&g.f<1?0.25:0,g.on?3:0,t);
   rushClouds(e,dt);
+  drawTraffic(dt,view,pitch);
   $('hud').textContent=`${Math.round(move*2.237).toLocaleString('en-US')} MPH\n${(Math.round(view*3.281/100)*100).toLocaleString('en-US')} FT`;
   if(!g.on&&g.f===0){alt=g.from;speed=130;nose=0;stopRocket();say('Press 📍 to fly home.');}
 }
@@ -624,6 +664,69 @@ function rushClouds(e,dt){          // cloud wisps tearing past, so open water s
   }
 }
 $('warp').addEventListener('click',lightSpeed);
+
+// ---- a few airliners sharing the sky: scenery only, you pass straight through them ----
+const LINERMESH=(()=>{
+  const {V,loft,slab}=meshKit(), WHITE=[.90,.92,.94], WING=[.70,.73,.77], BLUE=[.10,.26,.55];
+  loft([[10,.02,.02,-.1],[9.2,.62,.62,-.05],[7.6,1,1,0],[2,1.05,1.05,0],[-5,1.02,1.02,0],[-8,.66,.74,.25],[-10.8,.06,.12,.6]],28,WHITE,.45);
+  for(const s of[1,-1]){
+    const X=p=>p.map(q=>[q[0]*s,q[1],q[2]]);
+    slab(X([[.8,-.45,2.6],[10.8,.25,-3.2],[10.8,.25,-4.4],[.8,-.45,-1.9]]),.16,WING,1);      // wing
+    slab(X([[.6,.3,-7.6],[4.4,.55,-10],[4.4,.55,-10.8],[.6,.3,-9.7]]),.1,WING,1);            // tailplane
+    loft([[1.9,.62,.62,-1.15],[1.5,.74,.74,-1.15],[-.4,.6,.6,-1.15],[-1.2,.32,.32,-1.15]],16,[.62,.66,.71],.7,s*3.6,false);
+    loft([[1.92,.5,.5,-1.15],[1.89,.02,.02,-1.15]],16,[.10,.11,.13],.2,s*3.6,false);         // intake
+  }
+  slab([[0,.85,-5.8],[0,4.6,-9.6],[0,4.6,-11],[0,.85,-9.8]],.11,BLUE,0);                     // tail fin
+  return new Float32Array(V);
+})();
+let lg=null, liners=[];
+function initLiners(cv){
+  const gl=cv.getContext('webgl',{antialias:true}); if(!gl)return null;
+  const p=gl.createProgram();
+  for(const[type,src]of[[gl.VERTEX_SHADER,`attribute vec3 pos,nor,col;attribute float shine;
+    uniform vec3 rel;uniform vec3 cam;uniform vec2 size;uniform float yaw;varying vec3 N,C,M;varying float S,far;
+    vec3 spin(vec3 p){return vec3(p.x*cos(yaw)+p.z*sin(yaw),p.y,p.z*cos(yaw)-p.x*sin(yaw));}
+    vec3 look(vec3 p){return vec3(p.x,p.y*cos(cam.x)+p.z*sin(cam.x),p.z*cos(cam.x)-p.y*sin(cam.x));}
+    void main(){vec3 v=look(rel+spin(pos)*cam.z),n=look(spin(nor));N=vec3(n.x,n.y,n.z);C=col;M=pos;S=shine;far=v.z;
+      gl_Position=vec4(2.*cam.y*v.x/size.x,2.*cam.y*v.y/size.y-.25*v.z,v.z*1.002-40.04,v.z);}`],
+  [gl.FRAGMENT_SHADER,`varying vec3 N,C,M;varying float S,far;
+    void main(){vec3 n=normalize(N);if(n.z>0.)n=-n;vec3 sun=normalize(vec3(-.45,.75,-.5));vec3 c=C;
+      if(C.r>.85&&abs(M.x)>.6){
+        if(abs(M.y-.25)<.13&&M.z<7.4&&M.z>-5.2&&fract(M.z*1.7)<.55)c=vec3(.13,.17,.24);     // cabin windows
+        if(abs(M.y+.22)<.11&&M.z<8.6&&M.z>-7.)c=vec3(.12,.30,.62);                          // stripe
+      }
+      if(C.r>.85&&M.z>8.&&M.y>.12&&M.y<.5)c=vec3(.08,.10,.15);                              // cockpit glass
+      vec3 o=c*(.42+.22*(.5+.5*n.y)+.5*max(dot(n,sun),0.))+S*.5*pow(max(dot(n,normalize(sun+vec3(0.,0.,-1.))),0.),24.);
+      gl_FragColor=vec4(mix(o,vec3(.76,.84,.92),.8*smoothstep(1500.,6500.,far)),1.);}`]]){
+    const s=gl.createShader(type);gl.shaderSource(s,'precision mediump float;\n'+src);gl.compileShader(s);gl.attachShader(p,s);}
+  gl.linkProgram(p);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,LINERMESH,gl.STATIC_DRAW);
+  return{gl,p,b};
+}
+function newLiner(view,near){
+  const off=(Math.random()-.5)*1400, d=near||1500+Math.random()*3200, r=heading*D, k=mx(pos.lat);
+  return{lng:pos.lng+(Math.sin(r)*d+Math.cos(r)*off)/k, lat:pos.lat+(Math.cos(r)*d-Math.sin(r)*off)/MY,
+    alt:view+Math.random()*260-170, heading:(heading+(Math.random()<.5?-1:1)*(60+Math.random()*110)+360)%360};
+}
+function drawTraffic(dt,view,pitch){
+  const cv=$('sky'), W=cv.clientWidth||700, H=cv.clientHeight||900, R=Math.min(devicePixelRatio||1,1.5);
+  if(cv.width!==Math.round(W*R)){cv.width=Math.round(W*R);cv.height=Math.round(H*R);}
+  if(!lg&&!(lg=initLiners(cv)))return;
+  const {gl,p,b}=lg; gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(view>5000){liners=[];return;}                                  // none in the very high views
+  while(liners.length<3)liners.push(newLiner(view,900+liners.length*1300));
+  gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.enable(gl.DEPTH_TEST);
+  for(const[name,n,off]of[['pos',3,0],['nor',3,3],['col',3,6],['shine',1,9]]){const a=gl.getAttribLocation(p,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,40,off*4);}
+  const U=n=>gl.getUniformLocation(p,n), h=heading*D, k=mx(pos.lat);
+  gl.uniform2f(U('size'),W,H); gl.uniform3f(U('cam'),(90-pitch)*D,1.5*H,4.6);
+  liners.forEach((a,i)=>{
+    const c=a.heading*D; a.lng+=Math.sin(c)*85*dt/k; a.lat+=Math.cos(c)*85*dt/MY;
+    const e=(a.lng-pos.lng)*k, n=(a.lat-pos.lat)*MY, fwd=n*Math.cos(h)+e*Math.sin(h), right=e*Math.cos(h)-n*Math.sin(h);
+    if(fwd<-200||Math.hypot(e,n)>7000||Math.abs(a.alt-view)>900){liners[i]=newLiner(view);return;}
+    gl.uniform3f(U('rel'),right,a.alt-view,fwd); gl.uniform1f(U('yaw'),(a.heading-heading)*D);
+    gl.drawArrays(gl.TRIANGLES,0,LINERMESH.length/10);
+  });
+}
 
 // ---- names to match the height: countries, then states, then towns, then streets ----
 let tier=-1, countries=[], states=[];
@@ -718,8 +821,8 @@ map.on('load',()=>{
 });
 
 // ---- the jet: a smooth 3D model drawn with WebGL (x right, y up, z toward the nose) ----
-const JETMESH=(()=>{
-  const V=[], GREY=[.47,.52,.58], DARK=[.27,.30,.35], PALE=[.78,.80,.82];
+function meshKit(){
+  const V=[], DARK=[.27,.30,.35], PALE=[.78,.80,.82];
   const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const unit=a=>{const m=Math.hypot(...a)||1;return a.map(v=>v/m);};
@@ -743,6 +846,10 @@ const JETMESH=(()=>{
     flat(A,c); flat([...B].reverse(),c);
     for(let i=0;i<4;i++){const j=(i+1)%4;flat([A[i],B[i],B[j],A[j]],i===0?PALE:DARK,.5);}
   }
+  return{V,flat,loft,slab};
+}
+const JETMESH=(()=>{
+  const {V,flat,loft,slab}=meshKit(), GREY=[.47,.52,.58], DARK=[.27,.30,.35], PALE=[.78,.80,.82];
   loft([[9.6,.02,.02,0],[8,.38,.32,0],[6,.72,.56,.04],[3.5,1.05,.76,0],[1,1.7,.72,0],[-2,1.9,.66,0],[-5,1.8,.6,0],[-7,1.6,.52,0]],36,
     z=>z>7.7?DARK:GREY,.35);
   loft([[6.2,.02,.02,.55],[5.2,.42,.46,.8],[3.9,.58,.78,.88],[2.4,.48,.64,.84],[.6,.05,.1,.7]],28,[.34,.25,.09],1);   // gold canopy
