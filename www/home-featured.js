@@ -201,6 +201,7 @@
   {"key":"spudsKitchen","name":"Spud’s Kitchen: Merge & Serve","href":"spuds-kitchen.html","icon":"🍳","description":"Merge, serve and grow your café."},
   {"key":"metalMayhem","name":"Metal Mayhem","href":"metal-mayhem.html","icon":"⚔️","description":"Sever steel. Survive the arena."},
   {"key":"spuddyDefense","name":"Spuddy Defense","href":"spuddy-defense.html","icon":"🏰","description":"Build towers and defend the patch."},
+  {"key":"skyTownFlyer","name":"Sky Town Flyer","href":"skytown.html","icon":"✈️","description":"Fly over the real map of any town."},
   {"key":"bigFishEnergy","name":"BIG FISH ENERGY","href":"big-fish-energy.html","icon":"🦈","description":"Eat fish. Become an ocean giant."}
 ];
 
@@ -241,6 +242,7 @@
   ]);
   // UTC dates when the titles joined the public Games catalog.
   const firstPublished = {
+    skyTownFlyer: '2026-12-25',
     earnlyStreetRacing: '2026-12-20',
     spuddyTurf: '2026-11-10',
     spuddyEvolution: '2026-11-10',
@@ -292,6 +294,7 @@
     "spudsEmpire": "spuds-empire.webp",
     "spudsKitchen": "spuds-kitchen.webp",
     "metalMayhem": "metal-mayhem.webp",
+    "skyTownFlyer": "sky-town-flyer.webp",
     "bigFishEnergy": "big-fish-energy.webp"
 };
   if (typeof module !== 'undefined' && module.exports) {
