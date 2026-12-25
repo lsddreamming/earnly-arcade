@@ -1135,6 +1135,41 @@ test('Mira keeps the same facing while a pinned spot moves across the screen',as
   expect((await drawn()).yaw).toBeCloseTo(before.yaw,3);
 });
 
+// Safari's toolbar changes the stage height, which recentres and can rescale
+// the video behind her. The pinned spot has to go with the picture.
+for (const prefix of ['', 'www/']) {
+  test('Mira stays on her pinned spot when the screen height changes '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(fakeMiraCamera);
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      `function createMira(){return ()=>{};}`}));
+    await page.goto('/'+prefix+'mira.html');
+    await page.locator('#camera').click();
+    await page.locator('#pin').click();
+    await page.locator('#enablePin').click();
+    await page.locator('#stage').click({position:{x:300,y:600}});
+    await expect(page.locator('#pin')).toHaveText('Unpin');
+    // Her feet and height in the camera picture, which is 390 by 844 here.
+    const inPicture=()=>page.evaluate(()=>{
+      const stage=document.querySelector('#stage'),mira=document.querySelector('canvas');
+      const W=stage.clientWidth,H=stage.clientHeight,fit=Math.max(W/390,H/844);
+      const at=(css,side,video)=>(parseFloat(css)/100*side-(side-video*fit)/2)/fit;
+      return [at(mira.style.left,W,390),at(mira.style.top,H,844),parseFloat(mira.style.height)/100*H/fit];
+    });
+    await page.waitForTimeout(400);
+    const [,,height]=await inPicture();
+    // Toolbar shown, stage taller than at the tap, then as it was.
+    for(const viewport of [780,900,844]){
+      await page.setViewportSize({width:390,height:viewport});
+      await expect.poll(async()=>{
+        const [x,y,tall]=await inPicture();
+        return Math.max(Math.abs(x-300),Math.abs(y-600),Math.abs(tall-height));
+      },{message:'stage height '+viewport}).toBeLessThan(4);
+      await expect(page.locator('#stage')).not.toHaveAttribute('data-lost','yes');
+    }
+  });
+}
+
 for (const prefix of ['', 'www/']) {
   test('Mira starts with the full voice download blocked '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
