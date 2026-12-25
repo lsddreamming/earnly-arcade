@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sky Town Flyer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="public-info.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;background:#9fd3ff;color:#10233f}
+#map{position:absolute;inset:0;touch-action:none}
+#plane,#stick,#boost,#hud,#side{-webkit-user-select:none;user-select:none}
+button{font:inherit;font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px;min-height:44px;background:#e02f2f;color:#fff;box-shadow:0 2px 8px #0004;cursor:pointer}
+.maplibregl-ctrl-bottom-right{z-index:8}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.ghost{background:#fffffff0;color:#10233f}
+#bar{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:8px;z-index:7}
+#q{flex:1;min-width:0;font-size:16px;padding:0 12px;min-height:44px;border-radius:12px;border:0;box-shadow:0 2px 8px #0004;-webkit-user-select:text;user-select:text}
+#hud{position:absolute;top:calc(env(safe-area-inset-top) + 62px);left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:3;pointer-events:none}
+.g{background:#10233fd0;color:#fff;border-radius:10px;padding:5px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.g small{font-weight:500;opacity:.75;margin-right:4px}
+#ringinfo,#timer{background:#ffd23f;color:#10233f}
+#msg{position:absolute;top:calc(env(safe-area-inset-top) + 102px);left:10px;right:10px;text-align:center;z-index:3;font-weight:700;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 8px #fff;pointer-events:none}
+#arrow{position:absolute;left:50%;top:36%;width:64px;height:64px;margin:-32px 0 0 -32px;z-index:2;pointer-events:none;display:none;filter:drop-shadow(0 2px 4px #0006)}
+#plane{position:absolute;left:50%;top:62%;width:130px;margin:-55px 0 0 -65px;z-index:2;pointer-events:none;filter:drop-shadow(0 30px 10px #0005);transform-origin:50% 50%}
+#stick{touch-action:none;position:absolute;left:24px;bottom:calc(env(safe-area-inset-bottom) + 40px);width:120px;height:120px;border-radius:50%;background:#0007;z-index:3}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff;pointer-events:none}
+#boostwrap{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 50px);z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px}
+#boost{touch-action:none;width:88px;height:88px;border-radius:50%;padding:0}
+#fuel{width:88px;height:8px;border-radius:4px;background:#0006;overflow:hidden}
+#fuel i{display:block;height:100%;width:100%;background:#ffd23f}
+#side{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 140px);display:flex;flex-direction:column;gap:8px;z-index:3}
+#side button{width:48px;padding:0}
+#menu{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:#10233f99;padding:calc(env(safe-area-inset-top) + 64px) 12px calc(env(safe-area-inset-bottom) + 34px);box-sizing:border-box;pointer-events:none}
+#menu:before{content:"";position:absolute;inset:0;pointer-events:auto}
+#menu .card{position:relative;pointer-events:auto;box-sizing:border-box;max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#menu .card{background:#fff;border-radius:18px;padding:22px;max-width:380px;width:100%;box-shadow:0 10px 40px #0006;text-align:center}
+#menu h1{margin:0 0 4px;font-size:34px;line-height:1.05;color:#e02f2f}
+#menu p{margin:8px 0 16px;line-height:1.45}
+#menu .row{display:flex;flex-direction:column;gap:10px}
+#menu .help{font-size:13px;opacity:.8;margin-top:14px}
+#menu .public-footer{border-color:#cbd5e1;margin:12px 0 0;padding:8px 0 0}
+#menu .public-footer nav{gap:0 2px}
+#menu .public-footer a{color:#164e83;padding:0 8px;min-height:44px}
+#menu .public-footer a:hover{background:#e8f1fd}
+#menu .public-footer a:focus-visible{outline-color:#155eab}
+#menustatus{font-size:13px;color:#334155}
+#menu .card{padding:16px}
+@media (max-height:450px){#side{top:calc(env(safe-area-inset-top) + 108px);flex-direction:row;right:10px}#stick{bottom:calc(env(safe-area-inset-bottom) + 20px)}#boostwrap{bottom:calc(env(safe-area-inset-bottom) + 20px)}}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){#plane{transition:none}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="bar">
+  <input id="q" aria-label="Town or address" placeholder="Type a town or address" enterkeyhint="go" autocomplete="off">
+  <button id="go" type="button" disabled>Fly</button>
+  <button id="me" type="button" disabled class="ghost" aria-label="Fly over my location">📍</button>
+</div>
+
+<div id="hud">
+  <span class="g"><small>Speed</small><b id="spd">0</b> mph</span>
+  <span class="g"><small>Alt</small><b id="alt">0</b> ft</span>
+  <span class="g"><small>Heading</small><b id="hdg">N</b></span>
+  <span class="g hide" id="ringinfo"><small>Rings</small><b id="rings">0</b> · <b id="rdist">0</b> ft</span>
+  <span class="g hide" id="timer"><small>Time</small><b id="time">60</b></span>
+</div>
+<div id="msg" role="status">Loading map…</div>
+
+<svg id="arrow" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 L54 44 L32 34 L10 44 Z" fill="#ffd23f" stroke="#10233f" stroke-width="3" stroke-linejoin="round"/></svg>
+
+<svg id="plane" viewBox="0 0 130 110" aria-label="plane">
+  <ellipse cx="65" cy="55" rx="62" ry="9" fill="#e02f2f"/>
+  <rect x="6" y="50" width="10" height="10" rx="3" fill="#fff"/>
+  <rect x="114" y="50" width="10" height="10" rx="3" fill="#fff"/>
+  <ellipse cx="65" cy="62" rx="13" ry="34" fill="#c41f1f"/>
+  <ellipse cx="65" cy="91" rx="28" ry="6" fill="#e02f2f"/>
+  <rect x="62" y="76" width="6" height="24" rx="3" fill="#ffd23f"/>
+  <ellipse cx="65" cy="47" rx="8" ry="11" fill="#bfe8ff"/>
+  <ellipse id="prop" cx="65" cy="24" rx="24" ry="3" fill="#333" opacity=".6"/>
+</svg>
+
+<div id="stick" aria-label="Steering stick"><div id="knob"></div></div>
+<div id="boostwrap"><button id="boost" type="button">BOOST</button><div id="fuel"><i id="fuelbar"></i></div></div>
+<div id="side">
+  <button id="pause" type="button" class="ghost" aria-label="Pause">⏸</button>
+  <button id="snd" type="button" class="ghost" aria-label="Sound on or off">🔊</button>
+  <button id="share" type="button" class="ghost" aria-label="Copy a link to this town">🔗</button>
+</div>
+
+<div id="menu">
+  <div class="card">
+    <h1>Sky Town Flyer</h1>
+    <p id="menutext">Fly over the real map of any town. Type a place above, or pick a mode to start.</p>
+    <div class="row">
+      <button id="resume" type="button" class="hide">Resume flight</button>
+      <button id="race" type="button" disabled>Ring race</button>
+      <button id="free" type="button" class="ghost" disabled>Free fly</button>
+    </div>
+    <div class="help">Phone: left stick steers and climbs, BOOST speeds up.<br>Computer: arrows or WASD steer, Shift or Space boosts.</div>
+    <p id="menustatus" role="status">Loading map…</p>
+    <footer class="public-footer" aria-label="Earnly site information">
+      <nav aria-label="Site information">
+        <a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+      </nav>
+    </footer>
+  </div>
+</div>
+
+<script src="home-play-history.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const say=t=>{$('msg').textContent=t;$('menustatus').textContent=t;};
+const M_PER_DEG=111320, FT=3.28084, MPH=2.23694;
+const ALT_MIN=60, ALT_MAX=600, RING_TOP=250, RING_R=40;
+
+let pos={lng:-87.6298,lat:41.8781}, place='Chicago', townQuery='Chicago';
+let heading=0, roll=0, alt=150, jx=0, jy=0, boostKey=false, boostTouch=false, fuel=1, last=0;
+let mode='menu', paused=false, ring=null, rings=0, timeLeft=0, best=0;
+try{best=+localStorage.getItem('skytown-best')||0;}catch(e){}
+
+// ---------- math ----------
+const zoomFor=a=>17.8-Math.log2(a/ALT_MIN);           // 60 m -> 17.8, 600 m -> ~14.5
+function offset(p,bearingDeg,meters){
+  const r=bearingDeg*Math.PI/180;
+  const lat=Math.max(-84,Math.min(84,p.lat+Math.cos(r)*meters/M_PER_DEG));
+  return {lat,lng:p.lng+Math.sin(r)*meters/(M_PER_DEG*Math.cos(p.lat*Math.PI/180))};
+}
+function distBearing(a,b){
+  const dy=(b.lat-a.lat)*M_PER_DEG, dx=(b.lng-a.lng)*M_PER_DEG*Math.cos(a.lat*Math.PI/180);
+  return {d:Math.hypot(dx,dy), b:(Math.atan2(dx,dy)*180/Math.PI+360)%360};
+}
+function circle(c,radius){
+  const pts=[];
+  for(let i=0;i<=24;i++){const p=offset(c,i*15,radius);pts.push([p.lng,p.lat]);}
+  return {type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[pts]}};
+}
+const compass=h=>['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8];
+
+if(!window.maplibregl){say('Could not load the map code. Check your internet and reload.');return;}
+let map;
+try{
+  map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
+    center:[pos.lng,pos.lat],zoom:zoomFor(alt),pitch:70,maxPitch:75,interactive:false,attributionControl:false});
+}catch(e){say('Could not start the map. Open in Safari with WebGL enabled and reload.');return;}
+map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right');
+
+let ready=false;
+map.on('load',()=>{
+  map.setPadding({top:innerHeight*0.25,bottom:0,left:0,right:0});
+  try{map.setSky({'sky-color':'#7cc4ff','horizon-color':'#d8efff','sky-horizon-blend':0.6,'horizon-fog-blend':0.6,'fog-color':'#d8efff'});}catch(e){}
+  // 3D buildings, if the style did not already add them
+  try{
+    if(!map.getStyle().layers.some(l=>l.type==='fill-extrusion')){
+      map.addLayer({id:'b3d',type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:14,
+        paint:{'fill-extrusion-color':'#ddd6cb','fill-extrusion-height':['coalesce',['get','render_height'],8],
+               'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.9}});
+    }
+  }catch(e){}
+  map.addSource('ring',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'ring',type:'fill-extrusion',source:'ring',
+    paint:{'fill-extrusion-color':'#ffcc00','fill-extrusion-height':RING_TOP,'fill-extrusion-base':0,'fill-extrusion-opacity':0.7}});
+  ready=true;
+  $('race').disabled=$('free').disabled=$('go').disabled=$('me').disabled=false;
+  syncCamera();
+  const town=new URLSearchParams(location.search).get('town');
+  if(town){$('q').value=town;search();}
+  else say('Flying over Chicago. Type your town above.');
+  requestAnimationFrame(frame);
+});
+setTimeout(()=>{if(!ready)say('The map is blocked or not loading. Open this page in Safari or Chrome, not a file preview.');},10000);
+
+// ---------- rings ----------
+function placeRing(){
+  const b=heading+(Math.random()*140-70);
+  ring=offset(pos,b,350+Math.random()*400);
+  map.getSource('ring')?.setData({type:'FeatureCollection',features:[circle(ring,RING_R*0.6)]});
+}
+function clearRing(){ring=null;map.getSource('ring')?.setData({type:'FeatureCollection',features:[]});}
+
+function syncCamera(){map.jumpTo({center:[pos.lng,pos.lat],bearing:heading,zoom:zoomFor(alt)});}
+function startMode(m){
+  if(!ready)return;
+  resetInput(); mode=m; paused=false;
+  window.EarnlyPlayHistory?.mark('skyTownFlyer');
+  $('pause').textContent='⏸'; $('pause').setAttribute('aria-label','Pause');
+  $('resume').classList.add('hide'); $('menu').classList.add('hide'); document.activeElement?.blur(); audioOn();
+  const race=m==='race';
+  $('ringinfo').classList.toggle('hide',!race); $('timer').classList.toggle('hide',!race);
+  if(race){rings=0;timeLeft=60;$('time').textContent='60';$('rings').textContent='0';placeRing();say('Fly through the gold beams. Each one adds 10 seconds.');}
+  else{clearRing();say('Free flying over '+place+'.');}
+}
+function endRace(){
+  mode='menu'; resetInput(); clearRing(); $('arrow').style.display='none'; engine(0,false);
+  const newBest=rings>best; if(newBest){best=rings;try{localStorage.setItem('skytown-best',best);}catch(e){}}
+  $('menutext').textContent=`Time's up over ${place}! You got ${rings} ring${rings===1?'':'s'}. ${newBest?'New best!':'Best: '+best+'.'}`;
+  $('race').textContent='Race again';
+  $('menu').classList.remove('hide');
+  say('');
+}
+
+// ---------- main loop ----------
+function frame(t){
+  const dt=Math.min((t-last)/1000||0,0.05); last=t;
+  if(!paused&&mode!=='menu'){
+    const wantBoost=(boostKey||boostTouch)&&fuel>0.02;
+    fuel=Math.max(0,Math.min(1,fuel+(wantBoost?-dt/3:dt/6)));
+    roll+=(jx-roll)*Math.min(1,dt*4);                         // ease into the bank
+    heading=(heading+roll*75*dt+360)%360;
+    alt=Math.max(ALT_MIN,Math.min(ALT_MAX,alt-jy*90*dt));      // push up = climb
+    const speed=wantBoost?210:75;                              // meters per second
+    pos=offset(pos,heading,speed*dt);
+    syncCamera();
+
+    $('plane').style.transform=`rotate(${roll*30}deg) scale(${1-(alt-ALT_MIN)/(ALT_MAX-ALT_MIN)*0.35})`;
+    $('prop').setAttribute('rx',8+Math.abs(Math.sin(t/30))*18);
+    $('spd').textContent=Math.round(speed*MPH);
+    $('alt').textContent=Math.round(alt*FT);
+    $('hdg').textContent=compass(heading);
+    $('fuelbar').style.width=(fuel*100)+'%';
+    engine(speed,wantBoost);
+
+    if(mode==='race'&&ring){
+      timeLeft-=dt;
+      $('time').textContent=Math.max(0,Math.ceil(timeLeft));
+      const g=distBearing(pos,ring);
+      const a=$('arrow'); a.style.display='block';
+      a.style.transform=`rotate(${g.b-heading}deg)`;
+      if(g.d<RING_R){
+        if(alt<=RING_TOP){rings++;timeLeft+=10;$('rings').textContent=rings;chime();say(`Ring ${rings}! +10 seconds`);placeRing();}
+        else say('Too high! Dive down to grab the beam.');
+      }
+      $('rdist').textContent=Math.round(g.d*FT).toLocaleString();
+      if(timeLeft<=0)endRace();
+    }else $('arrow').style.display='none';
+  }
+  requestAnimationFrame(frame);
+}
+setInterval(()=>{if(/^(Ring|Too)/.test($('msg').textContent))say('');},2500);
+
+// ---------- controls ----------
+const stick=$('stick'); let sid=null;
+function move(e){
+  if(e.pointerId!==sid)return;
+  const b=stick.getBoundingClientRect();
+  let x=(e.clientX-b.left-60)/45, y=(e.clientY-b.top-60)/45;
+  const m=Math.hypot(x,y); if(m>1){x/=m;y/=m;}
+  jx=x; jy=y; $('knob').style.transform=`translate(${x*35}px,${y*35}px)`;
+}
+function end(e){if(e.pointerId!==sid)return;sid=null;jx=jy=0;$('knob').style.transform='';}
+stick.addEventListener('pointerdown',e=>{if(sid!==null||paused||mode==='menu')return;sid=e.pointerId;stick.setPointerCapture(sid);audioOn();move(e);});
+stick.addEventListener('pointermove',move);
+stick.addEventListener('pointerup',end);
+stick.addEventListener('pointercancel',end);
+stick.addEventListener('lostpointercapture',end);
+const bb=$('boost');
+let bid=null;
+bb.addEventListener('pointerdown',e=>{if(bid!==null||paused||mode==='menu')return;bid=e.pointerId;bb.setPointerCapture(bid);boostTouch=true;audioOn();});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>bb.addEventListener(n,e=>{if(e.pointerId===bid){bid=null;boostTouch=false;}}));
+
+const keys={};
+function keyState(){
+  const k=c=>keys[c]?1:0;
+  jx=(k('ArrowRight')||k('d'))-(k('ArrowLeft')||k('a'));
+  jy=(k('ArrowDown')||k('s'))-(k('ArrowUp')||k('w'));
+  boostKey=!!(keys.Shift||keys[' ']);
+}
+addEventListener('keydown',e=>{
+  if(e.target.id==='q'||e.target.closest('a, input, textarea, select'))return;
+  if(e.key==='p'||e.key==='Escape'){togglePause();return;}
+  if(mode==='menu'||paused||e.target.closest('button'))return;
+  keys[e.key.length===1?e.key.toLowerCase():e.key]=true; keyState(); audioOn();
+  if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();
+});
+addEventListener('keyup',e=>{delete keys[e.key.length===1?e.key.toLowerCase():e.key];if(sid===null)keyState();else boostKey=!!(keys.Shift||keys[' ']);});
+function resetInput(){
+  if(sid!==null&&stick.hasPointerCapture(sid))stick.releasePointerCapture(sid);
+  if(bid!==null&&bb.hasPointerCapture(bid))bb.releasePointerCapture(bid);
+  sid=bid=null; jx=jy=roll=0; boostKey=boostTouch=false;
+  $('knob').style.transform='';
+  for(const k in keys)delete keys[k];
+}
+function suspendFlight(){resetInput();if(mode!=='menu'&&!paused)togglePause();}
+addEventListener('blur',suspendFlight);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendFlight();});
+
+function togglePause(){
+  if(mode==='menu')return;
+  paused=!paused; resetInput();
+  $('pause').textContent=paused?'▶':'⏸'; $('pause').setAttribute('aria-label',paused?'Resume flight':'Pause');
+  $('resume').classList.toggle('hide',!paused); $('menu').classList.toggle('hide',!paused);
+  say(paused?'Paused':''); if(paused)engine(0,false);else{document.activeElement?.blur();audioOn();}
+}
+$('pause').addEventListener('click',togglePause);
+$('resume').addEventListener('click',togglePause);
+$('race').addEventListener('click',()=>startMode('race'));
+$('free').addEventListener('click',()=>startMode('free'));
+
+// ---------- sound (made in the browser, no files) ----------
+let ac=null, osc=null, gain=null, muted=false;
+try{muted=localStorage.getItem('skytown-muted')==='1';}catch(e){}
+$('snd').textContent=muted?'🔇':'🔊';
+function audioOn(){
+  if(muted)return;
+  if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return;}
+  try{
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    osc=ac.createOscillator(); osc.type='sawtooth';
+    const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=420;
+    gain=ac.createGain(); gain.gain.value=0;
+    osc.connect(lp).connect(gain).connect(ac.destination); osc.start();
+  }catch(e){ac=null;}
+}
+function engine(speed,boosting){
+  if(!ac||!gain)return;
+  const on=!muted&&!paused&&mode!=='menu';
+  gain.gain.setTargetAtTime(on?(boosting?0.07:0.045):0,ac.currentTime,0.1);
+  osc.frequency.setTargetAtTime(55+speed*0.45,ac.currentTime,0.2);
+}
+function chime(){
+  if(!ac||muted)return;
+  [880,1320].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g).connect(ac.destination);
+    const s=ac.currentTime+i*0.09;g.gain.setValueAtTime(0.12,s);g.gain.exponentialRampToValueAtTime(0.001,s+0.3);o.start(s);o.stop(s+0.32);});
+}
+$('snd').addEventListener('click',()=>{
+  muted=!muted; $('snd').textContent=muted?'🔇':'🔊';
+  try{localStorage.setItem('skytown-muted',muted?'1':'0');}catch(e){}
+  if(!muted)audioOn(); else if(gain)gain.gain.setTargetAtTime(0,ac.currentTime,0.05);
+});
+
+// ---------- share a link to this town ----------
+$('share').addEventListener('click',async()=>{
+  if(!townQuery){say('Search for a town by name before copying a town link.');return;}
+  const u=new URL(location.href); u.searchParams.set('town',townQuery); history.replaceState(null,'',u);
+  try{await navigator.clipboard.writeText(u.href);say('Link copied. Send it so a friend can fly over '+place+'.');}
+  catch(e){say('Copy this page address to share '+place+'.');}
+});
+
+// ---------- place search (OpenStreetMap Nominatim: one search per press) ----------
+let searching=false;
+async function search(){
+  const q=$('q').value.trim(); if(!ready||!q||searching)return;
+  searching=true; $('q').blur(); say('Searching…');
+  try{
+    const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q));
+    if(!res.ok)throw new Error(res.status);
+    const hit=(await res.json())[0];
+    if(!hit){say('No match. Try adding the state, like "Town, TX".');}
+    else{
+      pos={lng:+hit.lon,lat:Math.max(-84,Math.min(84,+hit.lat))}; place=hit.display_name.split(',')[0]; townQuery=q; syncCamera();
+      const u=new URL(location.href); u.searchParams.set('town',q); history.replaceState(null,'',u);
+      say('Now over '+hit.display_name.split(',').slice(0,2).join(','));
+      if(mode==='race')placeRing();
+    }
+  }catch(err){say('Search is not responding. Try again in a moment.');}
+  setTimeout(()=>searching=false,1100);
+}
+$('go').addEventListener('click',search);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
+$('me').addEventListener('click',()=>{
+  if(!navigator.geolocation){say('This browser cannot share location.');return;}
+  say('Finding you…');
+  navigator.geolocation.getCurrentPosition(
+    p=>{pos={lng:p.coords.longitude,lat:Math.max(-84,Math.min(84,p.coords.latitude))};place='your town';townQuery='';syncCamera();const u=new URL(location.href);u.searchParams.delete('town');history.replaceState(null,'',u);say('Now flying over your location');if(mode==='race')placeRing();},
+    err=>say(err.code===1?'Location is off. Allow it for this site in your settings.':'Could not find you. Try again or type your town.'),
+    {enableHighAccuracy:true,timeout:15000});
+});
+})();
+</script>
+</body>
+</html>
