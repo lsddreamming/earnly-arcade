@@ -53,7 +53,7 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 <canvas id="jet" aria-label="jet"></canvas>
 <div id="stick"><div id="knob"></div></div>
 <canvas id="rush"></canvas>
-<button id="warp" type="button">⚡ LIGHT<br>SPEED</button>
+<button id="warp" type="button">⚡ HYPER<br>SONIC</button>
 <button id="brake" type="button" aria-pressed="false">BRAKE</button>
 <div id="lever" role="slider" aria-label="throttle, drag up to go faster"><div class="slot"></div><div class="fill"></div><div id="grip"></div><span style="top:14px">HIGH</span><span style="top:72px">MED</span><span style="top:130px">LOW</span><span style="top:188px" class="on">OFF</span></div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -146,7 +146,7 @@ map.on('load',()=>{
     tiles:['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}']});
   const first=map.getStyle().layers.find(l=>l.type==='line'||l.type==='fill-extrusion'||l.type==='symbol');
   map.addLayer({id:'globe',type:'raster',source:'globe'},first&&first.id);
-  map.addLayer({id:'photo',type:'raster',source:'photo',paint:{'raster-contrast':0.14,'raster-saturation':0.3,'raster-brightness-min':0.03,'raster-resampling':'linear'}},first&&first.id);
+  map.addLayer({id:'photo',type:'raster',source:'photo',minzoom:10,paint:{'raster-contrast':0.14,'raster-saturation':0.3,'raster-brightness-min':0.03,'raster-resampling':'linear'}},first&&first.id);
   for(const[id,kind,tones] of [['turf','grass',[[96,138,52],[126,166,66],[74,112,40],[150,178,84]]],['canopy','wood',[[34,66,30],[52,92,40],[24,48,24],[76,112,48]]]]){
     map.addImage(id,speckle(tones,kind==='wood'?5:1.6,kind==='wood'?170:125));
     map.addLayer({id,type:'fill',source:'openmaptiles','source-layer':'landcover',minzoom:13,filter:['==',['get','class'],kind],
@@ -611,24 +611,25 @@ map.on('load',()=>{
     'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
 });
 
-// ---- light speed: climb high and fly as fast as the fastest spacecraft until tapped again ----
-const FASTEST=192220, TOP=60000;        // m/s: Parker Solar Probe's record, about 430,000 mph; height in metres
+// ---- hypersonic: climb high and race at 200,000 mph until tapped again; the thumb sets the height ----
+const FASTEST=89408, TOP=60000;         // m/s (200,000 mph); starting cruise height in metres
 let puffs=[];
 function lightSpeed(){
-  if(warp){warp.on=false;$('warp').innerHTML='⚡ LIGHT<br>SPEED';say('Slowing down…');return;}
+  if(warp){warp.on=false;$('warp').innerHTML='⚡ HYPER<br>SONIC';say('Slowing down…');return;}
   chose=true; $('q').blur(); setBrake(false); setGear(0);
-  warp={on:true,f:0,from:Math.max(350,Math.min(18000,alt+lift))};
-  $('warp').innerHTML='✖ SLOW<br>DOWN'; say('Light speed!');
+  warp={on:true,f:0,cruise:TOP,from:Math.max(350,Math.min(18000,alt+lift))};
+  $('warp').innerHTML='✖ SLOW<br>DOWN'; say('Hypersonic! Thumb up or down changes your height.');
 }
 function stopRocket(){
   warp=null; puffs=[]; lift=0; $('space').style.opacity=0; $('rush').getContext('2d').clearRect(0,0,9999,9999);
-  $('warp').innerHTML='⚡ LIGHT<br>SPEED';
+  $('warp').innerHTML='⚡ HYPER<br>SONIC';
 }
 function warpStep(t,dt){
   const g=warp; g.f=Math.max(0,Math.min(1,g.f+(g.on?dt/4:-dt/2.5)));       // 4 seconds up, 2.5 down
-  const e=g.f*g.f*(3-2*g.f), view=Math.exp(Math.log(g.from)*(1-e)+Math.log(TOP)*e);
+  const e=g.f*g.f*(3-2*g.f), view=Math.exp(Math.log(g.from)*(1-e)+Math.log(g.cruise)*e);
   const move=130+e*e*(FASTEST-130);                                               // metres a second
   bank+=(jx*30-bank)*Math.min(1,dt*3);
+  if(g.on&&g.f===1&&jy)g.cruise=Math.max(5000,Math.min(300000,g.cruise*Math.exp(-jy*1.1*dt)));     // thumb up climbs
   heading=(heading+jx*30*dt+360)%360;                                      // straight ahead unless steered
   const r=heading*D, k=Math.cos(pos.lat*D), pitch=74, H=$('map').clientHeight||900, ahead=view*Math.tan(pitch*D);
   pos.lat=Math.max(-70,Math.min(70,pos.lat+Math.cos(r)*move*dt/M));
@@ -642,7 +643,7 @@ function warpStep(t,dt){
   const jolt=()=>(Math.random()-.5)*e*3;
   $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${-bank*0.6}deg)`;
   $('jet').style.transform=`translate(${bank+jolt()}px,${-24*e+jolt()}px)`;
-  drawJet(bank*D*0.85,g.on&&g.f<1?0.25:0,g.on?3:0,t);
+  drawJet(bank*D*0.85,g.on?(g.f<1?0.25:-jy*0.3):0,g.on?3:0,t);
   rushClouds(e,dt);
   drawTraffic(dt,view,pitch);
   $('hud').textContent=`${Math.round(move*2.237).toLocaleString('en-US')} MPH\n${(Math.round(view*3.281/100)*100).toLocaleString('en-US')} FT`;
@@ -776,6 +777,7 @@ function sayWhere(){
   if(!countries.length)return;
   const country=under(countries,pos), usa=country&&country.name==='United States of America';
   const state=usa?under(states,pos):null;
+  if(states.length&&map.getLayer('photo'))map.setLayoutProperty('photo','visibility',under(states,pos)?'visible':'none');
   const big=!country?'Open water':tier===3||!state?country.name:state.name;
   $('where').innerHTML='';
   const b=document.createElement('b'); b.textContent=big;
