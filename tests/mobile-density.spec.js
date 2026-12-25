@@ -930,6 +930,44 @@ for (const prefix of ['', 'www/']) {
   });
 }
 
+// Reads how far the 3D model slides each iris, and how far it turns her head.
+for (const prefix of ['', 'www/']) {
+  test('Mira keeps looking at you as her head turns ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const eyes = await page.evaluate(() => {
+      let pairs = [], joints = [];
+      const gl = new Proxy({
+        uniform2f: (where, a, b) => pairs.push([a, b]),
+        uniformMatrix4fv: (where, transpose, matrix) => joints.push([...matrix])
+      }, { get: (own, key) => own[key] || (() => ({})) });
+      const render = createMira({ getContext: () => gl }, null);
+      const frame = (time, yaw, walk = 0) => {
+        pairs = []; joints = [];
+        render(time, 0, walk, yaw, false, 0);
+        // Screen scale, face, then gaze; the head is the third joint drawn.
+        return { gaze: pairs[2], head: joints[3][8] };
+      };
+      // Before the first glance the eyes only answer the head.
+      const at = yaw => { let last; for (let k = 0; k < 30; k++) last = frame(1 + k / 60, yaw); return last; };
+      const still = at(.6), other = at(-.6);
+      let widest = 0;
+      for (let time = 100; time < 160; time += 1 / 30) widest = Math.max(widest, Math.abs(frame(time, 0).gaze[0]));
+      // Walking suppresses both head compensation and incidental glances.
+      let walking = 0, resumed = 0;
+      for (let time = 161; time < 181; time += 1 / 30) walking = Math.max(walking, ...frame(time, .6, 1).gaze.map(Math.abs));
+      for (let time = 182; time < 192; time += 1 / 30) resumed = Math.max(resumed, Math.abs(frame(time, -.6).gaze[0]));
+      return { still, other, widest, walking, resumed, stopped: frame(0, .6).gaze };
+    });
+    // The irises slide against the turn of the head.
+    for (const { gaze, head } of [eyes.still, eyes.other]) expect(gaze[0] * head).toBeLessThan(0);
+    expect(eyes.widest).toBeGreaterThan(.003);
+    expect(eyes.widest).toBeLessThanOrEqual(.008);
+    expect(eyes.walking).toBe(0);
+    expect(eyes.resumed).toBeGreaterThan(.003);
+    expect(eyes.stopped).toEqual([0, 0]);
+  });
+}
+
 test('Mira opens her mouth with the sound of the clip and shuts it in pauses',async ({page})=>{
   await page.addInitScript(()=>{
     window.audio={time:5};

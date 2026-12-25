@@ -44,12 +44,18 @@ function createMira(canvas, image) {
     varying vec2 uv;
     varying float material;
     uniform sampler2D portrait;
+    uniform vec2 gaze;
     void main(){
       vec3 N=normalize(n);
       float rim=pow(max(0.,1.-abs(N.z)),2.);
       float light=max(0.,dot(N,normalize(vec3(-.44,.73,.55))));
       vec3 c=vec3(.065,.49,.99)*(.58+.52*light);
-      if(material>6.5) c=texture2D(portrait,uv).rgb*(.91+.14*light);
+      if(material>6.5) {
+        // Slide each iris within its eye. The lids and the skin around stay put.
+        vec2 iris=vec2((abs(uv.x-.5)-.152)/.048,(uv.y-.405)/.028);
+        float move=1.-smoothstep(.65,1.,length(iris));
+        c=texture2D(portrait,uv-gaze*move).rgb*(.91+.14*light);
+      }
       else if(material>5.5) c*=1.3;
       else if(material>4.5) c*=1.12;
       else if(material>3.5){
@@ -171,6 +177,7 @@ function createMira(canvas, image) {
   const joint=gl.getUniformLocation(program,'joint'), unit=gl.getUniformLocation(program,'unit');
   const expression=gl.getUniformLocation(program,'expression');
   const smile=gl.getUniformLocation(program,'smile');
+  const gaze=gl.getUniformLocation(program,'gaze');
   function node(part,parent,x,y,z,rx=0,ry=0,rz=0){
     const a=sin(rx),b=cos(rx),c=sin(ry),d=cos(ry),e=sin(rz),f=cos(rz);
     const m=[f*d,e*d,-c,0, f*c*a-e*b,e*c*a+f*b,d*a,0, f*c*b+e*a,e*c*b-f*a,d*b,0, x,y,z,1];
@@ -231,6 +238,27 @@ function createMira(canvas, image) {
     sway+=((speaking===true||typeof speaking==='number'?1:0)-sway)*min(1,dt*3);
     return [nod,sway];
   }
+  // Her eyes turn against her head so she keeps looking at you, with a small
+  // glance now and then. The offset is a distance across the portrait.
+  let glanceAt=3, glances=0, glanceX=0, glanceY=0, eyeX=0, eyeY=0, eyeSeen=0;
+  function look(time,turned){
+    // Stop freezes the clock, so her eyes settle straight ahead of her head.
+    if(!time)return [eyeX=0,eyeY=0];
+    if(time>glanceAt){
+      // Every other glance comes back to you. The sines only vary the timing
+      // and direction, leaving the random sequence to her blinks.
+      const away=++glances%2, mix=abs(sin(glances*12.9898));
+      glanceX=away?(sin(glances*4.7)<0?-1:1)*(.003+.003*mix):0;
+      glanceY=away?.0015*(mix-.5):0;
+      glanceAt=time+(away?.5+.7*mix:2+3*mix);
+    }
+    const dt=min(.1,max(0,time-eyeSeen));
+    eyeSeen=time;
+    // Eyes move in quick jumps, much faster than the head.
+    eyeX+=(max(-.008,min(.008,glanceX-.05*turned))-eyeX)*min(1,dt*18);
+    eyeY+=(glanceY-eyeY)*min(1,dt*18);
+    return [eyeX,eyeY];
+  }
   // Draw no more pixels than the screen shows, up to the rig's full size. That
   // size is fixed: a restored context reuses a canvas that may have shrunk.
   // Steps of 64 avoid a new buffer on every frame while she changes size.
@@ -273,8 +301,12 @@ function createMira(canvas, image) {
     const base=node('',null,0,0,0,.095,yaw);
     const hips=node('hips',base,19*sin(phase)*walk,870-333*sit-(12+22*cos(phase)**2)*walk,0,0,.056*step);
     const torso=node('torso',hips,0,3*sin(time*2),0,.245*sit+.11*sin(PI*sit),.072*step,.014*sin(time));
+    const turn=-.32*yaw+.12*sin(time*.9)+.05*tilt*sin(time*1.3);
+    // While walking she looks where she is going.
+    const eyes=look(time,yaw+turn);
+    gl.uniform2f(gaze,eyes[0]*(1-walk),eyes[1]*(1-walk));
     node('headPivot',torso,0,535,8,-.216*sit-.055+.045*sin(time*1.9)+.085*dip,
-        -.32*yaw+.12*sin(time*.9)+.05*tilt*sin(time*1.3),.08+.045*cos(time)+.05*tilt*sin(time*2.1));
+        turn,.08+.045*cos(time)+.05*tilt*sin(time*2.1));
     for(const s of [-1,1]){
       const swing=step*s, lift=max(0,sin(phase)*s)*walk;
       const bend=1.372*sit, flex=lift*.71+.16*walk;
