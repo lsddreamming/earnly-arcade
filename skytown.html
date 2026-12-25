@@ -98,6 +98,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd23f;outline-offse
   </div>
 </div>
 
+<script src="home-play-history.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 {
@@ -168,6 +169,7 @@ function clearRing(){ring=null;map.getSource('ring')?.setData({type:'FeatureColl
 
 function startMode(m){
   mode=m; paused=false; $('menu').classList.add('hide'); audioOn();
+  window.EarnlyPlayHistory?.mark('skyTownFlyer');
   const race=m==='race';
   $('ringinfo').classList.toggle('hide',!race); $('timer').classList.toggle('hide',!race);
   if(race){rings=0;timeLeft=60;$('rings').textContent='0';placeRing();say('Fly through the gold beams. Each one adds 10 seconds.');}
