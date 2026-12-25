@@ -423,6 +423,61 @@ function updateTrees(){
   while(tileCache.size>60)tileCache.delete(tileCache.keys().next().value);
 }
 
+// ---- open country: outside the US the satellite picture is soft, so make up fields, brush and ranches ----
+const hash=(i,j,n)=>{const v=Math.sin(i*127.1+j*311.7+n*74.7)*43758.5453;return v-Math.floor(v);};
+let wildKey='';
+function updateWild(){
+  if(!map.getSource('wild'))return;
+  const away=states.length&&!under(states,pos);          // inside the US the real aerial photo is sharp
+  const r=heading*Math.PI/180, step=320, lat0=Math.round(pos.lat);
+  const dy=step/MY, dx=step/mx(lat0);
+  const ci=Math.floor((pos.lng+Math.sin(r)*900/mx(pos.lat))/dx), cj=Math.floor((pos.lat+Math.cos(r)*900/MY)/dy);
+  const key=away?ci+','+cj:'none'; if(key===wildKey)return; wildKey=key;
+  const land=[], plants=[];
+  if(away){
+    const water=[{polys:map.querySourceFeatures('openmaptiles',{sourceLayer:'water'}).flatMap(f=>
+      f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[])}];
+    const taken=builtCells();
+    for(let i=ci-5;i<=ci+5;i++)for(let j=cj-5;j<=cj+5;j++){
+      const at=(a,b)=>[(i+a)*dx,(j+b)*dy], mid=at(.5,.5);
+      if(under(water,{lng:mid[0],lat:mid[1]}))continue;
+      if(hash(i,j,1)<.6){                          // a ploughed or planted field
+        const w=.3+hash(i,j,2)*.6, h=.3+hash(i,j,3)*.6, color=['#8a7441','#6f7d3a','#a8915a','#5c6e34','#93633f'][Math.floor(hash(i,j,4)*5)];
+        land.push({type:'Feature',properties:{color,base:0,top:.1,flat:1},geometry:{type:'Polygon',coordinates:[[at(.05,.05),at(w,.05),at(w,h),at(.05,h),at(.05,.05)]]}});
+      }
+      if(hash(i,j,5)<.3&&!taken.has(cell(mid))){   // a ranch: house, roof, barn and truck
+        const c=at(.6+hash(i,j,6)*.25,.6+hash(i,j,7)*.25), turn=hash(i,j,8)*3.14, ux=Math.cos(turn), uy=Math.sin(turn);
+        const off=(e,n)=>[c[0]+e/mx(c[1]),c[1]+n/MY];
+        const wall=['#f1e8d8','#d9b58c','#e8e4dc','#c98d6a'][Math.floor(hash(i,j,9)*4)];
+        land.push(box(c,ux,uy,13,8,0,4,wall), box(c,ux,uy,14,9,4,5,'#8c4a36'), box(c,ux,uy,13,3,5,6.2,'#8c4a36'),
+          box(off(24,8),ux,uy,16,11,0,6,'#9c3b30'), box(off(24,8),ux,uy,17,12,6,7,'#b9bcc0'),
+          box(off(-4,-16),ux,uy,5,2.2,.3,1.8,['#e8e8e8','#2f5d8a','#8a2f2f'][Math.floor(hash(i,j,10)*3)]));
+      }
+      for(let n=0;n<7;n++){                        // brush and trees, in loose clumps
+        const a=hash(i,j,20+n), b=hash(i,j,40+n); if(hash(i,j,60+n)<.3)continue;
+        plants.push({type:'Feature',properties:{kind:'tree'+Math.floor(hash(i,j,80+n)*3),size:.2+hash(i,j,90+n)*.3},
+          geometry:{type:'Point',coordinates:at(a,b)}});
+      }
+    }
+  }
+  map.getSource('wild').setData(fc(land));
+  map.getSource('brush').setData(fc(plants));
+}
+map.on('load',()=>{
+  map.addSource('wild',{type:'geojson',data:fc([])});
+  const under_=map.getLayer('turf')?'turf':undefined;
+  const sized=k=>['*',['get','size'],k];
+  map.addLayer({id:'fields',type:'fill',source:'wild',minzoom:13,filter:['==',['get','flat'],1],
+    paint:{'fill-color':['get','color'],'fill-opacity':.6}},under_);
+  map.addLayer({id:'ranches',type:'fill-extrusion',source:'wild',minzoom:13.5,filter:['!=',['get','flat'],1],
+    paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
+  map.addSource('brush',{type:'geojson',data:fc([])});
+  map.addLayer({id:'brush',type:'symbol',source:'brush',minzoom:13.5,
+    layout:{'icon-image':['get','kind'],'icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,
+      'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport','symbol-z-order':'viewport-y',
+      'icon-size':['interpolate',['exponential',2],['zoom'],14,sized(0.06),18,sized(0.96)]}});
+});
+
 function hull(pts){                    // outline around a set of points
   const s=[...pts].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   const turn=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
@@ -593,6 +648,7 @@ map.on('load',()=>{
     if(document.hidden)return;
     if(tick%15===0&&speed<250&&!sat){findRoads();updateTrees();}
     if(tick%20===5&&speed<250&&!sat)updateRoofs();
+  if(tick%20===10&&speed<900&&!sat)updateWild();      // made up here, so it can keep up with fast flying
     tick++; moveTraffic(dt);
   },100);
 });
