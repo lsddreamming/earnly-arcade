@@ -607,9 +607,9 @@ map.on('load',()=>{
   Object.keys(SIGNS).forEach(k=>{const img=new Image(64,84);
     img.onload=()=>{map.addImage('sign-'+k,img,{pixelRatio:2});map.triggerRepaint();};
     img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(signArt(k));});
-  map.addLayer({id:'signs',type:'symbol',source:'openmaptiles','source-layer':'poi',minzoom:14,
+  map.addLayer({id:'signs',type:'symbol',source:'openmaptiles','source-layer':'poi',minzoom:15,
     filter:['all',['has','name'],['match',['get','class'],['fast_food','restaurant','cafe','bar','beer','ice_cream','fuel','shop','grocery','clothing_store','pharmacy','bank','school','college','lodging','hospital'],true,false]],
-    layout:{'icon-image':['match',['get','class'],['fast_food','restaurant','bar','beer','ice_cream'],'sign-food','cafe','sign-cafe','fuel','sign-fuel','bank','sign-bank',['school','college'],'sign-school','lodging','sign-bed','hospital','sign-hospital','sign-shop'],
+    layout:{'icon-padding':45,'text-padding':12,'symbol-sort-key':['get','rank'],'icon-image':['match',['get','class'],['fast_food','restaurant','bar','beer','ice_cream'],'sign-food','cafe','sign-cafe','fuel','sign-fuel','bank','sign-bank',['school','college'],'sign-school','lodging','sign-bed','hospital','sign-hospital','sign-shop'],
       'icon-anchor':'bottom','icon-offset':[0,-22],'icon-size':['interpolate',['linear'],['zoom'],14,0.7,17,1.15],
       'text-field':['coalesce',['get','name_en'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':13,'text-anchor':'top','text-offset':[0,-1.6],'text-max-width':9,
       'icon-pitch-alignment':'viewport','text-pitch-alignment':'viewport','text-rotation-alignment':'viewport'},
@@ -674,6 +674,29 @@ map.on('load',()=>{
     'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
 });
 
+// ---- landmarks: the Pyramids of Giza and the Eiffel Tower, stacked from slabs ----
+function landmarks(){
+  const out=[];
+  const slab=(lat,lng,e,n,half,base,top,color)=>{const k=mx(lat), x=lng+e/k, y=lat+n/MY, dx=half/k, dy=half/MY;
+    out.push({type:'Feature',properties:{base,top,color},geometry:{type:'Polygon',coordinates:[[[x-dx,y-dy],[x+dx,y-dy],[x+dx,y+dy],[x-dx,y+dy],[x-dx,y-dy]]]}});};
+  for(const[lat,lng,half,high]of[[29.97923,31.13420,115,139],[29.97603,31.13076,108,136],[29.97250,31.12818,53,65]])
+    for(let i=0;i<22;i++)slab(lat,lng,0,0,half*(1-i/22),high*i/22,high*(i+1)/22,i%2?'#c9a66b':'#bd9a60');
+  const lat=48.85837, lng=2.29448, iron='#6b4f3a';
+  const wide=h=>h<115?62-h*.28:h<200?30-(h-115)*.21:12-(h-200)*.07;
+  for(let h=0;h<57;h+=6)for(const e of[-1,1])for(const n of[-1,1])slab(lat,lng,e*(wide(h)-9),n*(wide(h)-9),9,h,h+6,iron);
+  slab(lat,lng,0,0,38,57,64,'#8a6a4d');
+  for(let h=64;h<300;h+=8){const w=wide(h);
+    if(h>=112&&h<120){slab(lat,lng,0,0,w+4,h,h+8,'#8a6a4d');continue;}
+    slab(lat,lng,0,0,Math.max(3,w*.72),h,h+8,iron);}
+  slab(lat,lng,0,0,2,296,330,'#4a3628');
+  return fc(out);
+}
+map.on('load',()=>{
+  map.addSource('marks',{type:'geojson',data:landmarks()});
+  map.addLayer({id:'marks',type:'fill-extrusion',source:'marks',minzoom:12,paint:{'fill-extrusion-color':['get','color'],
+    'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
+});
+
 // ---- hypersonic: climb high and race at 200,000 mph until tapped again; the thumb sets the height ----
 const FASTEST=89408, TOP=60000;         // m/s (200,000 mph); starting cruise height in metres
 let puffs=[];
@@ -681,7 +704,7 @@ function lightSpeed(){
   if(warp){warp.trip=null;warp.on=false;$('warp').innerHTML='⚡ HYPER<br>SONIC';say('Slowing down…');return;}
   chose=true; $('q').blur(); setBrake(false); setGear(0);
   warp={on:true,f:0,cruise:TOP,speed:0,from:Math.max(350,Math.min(18000,alt+lift))};
-  $('warp').innerHTML='✖ SLOW<br>DOWN'; say('Hypersonic! Throttle sets speed, thumb sets height, brake holds.');
+  $('warp').innerHTML='SLOW<br>DOWN'; say('Hypersonic! Throttle sets speed, thumb sets height, brake holds.');
 }
 function stopRocket(){
   warp=null; puffs=[]; lift=0; drawOrbit(1,0); $('orbit').textContent='🌍'; $('space').style.opacity=0; $('rush').getContext('2d').clearRect(0,0,9999,9999);
@@ -721,7 +744,7 @@ function warpStep(t,dt){
   rushClouds(e*Math.min(1,move/60000)*(1-up),dt);
   drawTraffic(dt,view,pitch);
   $('hud').textContent=`${Math.round(move*2.237).toLocaleString('en-US')} MPH\n${(Math.round(view*3.281/100)*100).toLocaleString('en-US')} FT`;
-  if(g.trip?.landed){const name=g.trip.name;alt=1500;floor=0;speed=130;nose=0;stopRocket();say('Welcome to '+name+'!');return;}
+  if(g.trip?.landed){const name=g.trip.name;alt=500;floor=0;speed=3;nose=0;stopRocket();setBrake(true);say('Welcome to '+name+'! Tap BRAKE to fly on.');return;}
   if(!g.on&&g.f===0){alt=g.from;speed=130;nose=0;stopRocket();say('Press 📍 to fly home.');}
 }
 function rushClouds(e,dt){          // cloud wisps tearing past, so open water still feels fast
@@ -870,6 +893,7 @@ function setTime(i){
   hour=i; const h=TIMES[i];
   for(const id of ['world','jet']){$(id).classList.remove('dusk','night');if(h.name)$(id).classList.add(h.name);}
   $('time').textContent=h.icon;
+  $('jet').style.filter={'':'brightness(1.3) drop-shadow(0 6px 4px #0006)',dusk:'brightness(1.15) sepia(.35) saturate(1.3) drop-shadow(0 6px 4px #0006)',night:'brightness(.75) saturate(.8) drop-shadow(0 0 10px #4a8cff88)'}[h.name];
   map.setLight({anchor:'map',...h.sun});
   const set=(id,k,v)=>{if(map.getLayer(id))map.setPaintProperty(id,k,v);};
   for(const id of ['photo','globe']){set(id,'raster-brightness-max',h.max);set(id,'raster-saturation',h.sat);set(id,'raster-hue-rotate',h.hue);}
@@ -1069,6 +1093,11 @@ function flyTo(lat,lng,name){
   if(warp)stopRocket();
   if(waiting){pos={lat,lng};alt=350;floor=0;say('Now over '+name);return;}
   lightSpeed();
+  {                                            // stop 2.8 km short, so the place is straight ahead
+    const p1=lat*D, p2=pos.lat*D, dl=(pos.lng-lng)*D;
+    const back=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl));
+    lat+=Math.cos(back)*2800/MY; lng+=Math.sin(back)*2800/mx(lat);
+  }
   const a=vec(pos.lng,pos.lat), b=vec(lng,lat);
   const angle=Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2]))), km=angle*6371;
   warp.cruise=Math.max(40000,Math.min(6000000,km*900));
@@ -1090,7 +1119,7 @@ function tripStep(g,dt){
   }else{pos.lat=v.lat;pos.lng=v.lng;}
   v.mph=(k-before)*v.angle*6371000/Math.max(dt,.001);
   const down=smooth((v.t-2.5-v.secs)/4);
-  g.cruise=Math.exp(Math.log(v.high)*(1-down)+Math.log(1500)*down);
+  g.cruise=Math.exp(Math.log(v.high)*(1-down)+Math.log(500)*down);
   v.landed=down>=1;
 }
 $('places').addEventListener('click',()=>$('list').classList.toggle('open'));
@@ -1152,8 +1181,14 @@ async function loadAtlas(url,object,kind){
 const COMPASS=['north','northeast','east','southeast','south','southwest','west','northwest'];
 function sayWhere(){
   if(!countries.length)return;
-  const country=under(countries,pos), usa=country&&country.name==='United States of America';
+  let country=under(countries,pos);
+  for(const[dx,dy]of[[.2,0],[-.2,0],[0,.2],[0,-.2]])country??=under(countries,{lng:pos.lng+dx,lat:pos.lat+dy});
+  const usa=country&&country.name==='United States of America';
   const state=usa?under(states,pos):null;
+  const dry=pos.lat>14&&pos.lat<36&&pos.lng>-17&&pos.lng<60;          // Sahara and Arabia
+  if(map.getLayer('globe')){const h=TIMES[hour];
+    map.setPaintProperty('globe','raster-saturation',dry?h.sat-.75:h.sat);
+    map.setPaintProperty('globe','raster-brightness-max',dry?h.max*.84:h.max);}
   if(states.length&&map.getLayer('photo'))map.setLayoutProperty('photo','visibility',under(states,pos)?'visible':'none');
   const big=!country?'Open water':tier===3||!state?country.name:state.name;
   $('where').innerHTML='';
