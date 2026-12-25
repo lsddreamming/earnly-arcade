@@ -796,6 +796,13 @@ for (const prefix of ['', 'www/']) {
     test(`Mira draws the pixels a ${ratio}x screen shows ` + (prefix || 'root/'), async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: ratio });
       const page = await context.newPage();
+      // CI WebKit has no WebGL. A stand-in context still sizes the real canvas.
+      await page.addInitScript(() => {
+        const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+          return type === 'webgl' ? new Proxy({}, { get: () => () => ({}) }) : real.call(this, type, ...rest);
+        };
+      });
       await page.goto('http://127.0.0.1:4173/' + prefix + 'mira.html');
       await expect(page.locator('#stage')).toHaveAttribute('data-view', '3d');
       const size = () => page.locator('#stage canvas').evaluate(c =>
