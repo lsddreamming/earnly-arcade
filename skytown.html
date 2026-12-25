@@ -105,6 +105,7 @@ body.hyper #globe{pointer-events:auto;touch-action:none}
 #sun{position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(circle,#fff 0 7%,#fff3c4cc 10%,#ffd77a55 24%,#ffd77a00 62%)}
 .dusk #sun{background:radial-gradient(circle,#fff6d0 0 11%,#ffb347dd 16%,#ff6a3d66 34%,#ff6a3d00 68%)}
 .night #sun{background:radial-gradient(circle,#f2f6ff 0 7%,#c9d8ff55 10%,#9fb8ff22 26%,#9fb8ff00 55%)}
+body.planet #jet,body.planet #trails{opacity:0}
 </style>
 </head>
 <body>
@@ -430,7 +431,7 @@ function hull(pts){                    // outline around a set of points
 }
 function updateRoofs(){
   if(!map.getSource('houses'))return;
-  const out=[], shade=[], k=mx(pos.lat), r=heading*Math.PI/180;
+  const out=[], shade=[], yard=[], garden=[], k=mx(pos.lat), r=heading*Math.PI/180;
   const cx=pos.lng+Math.sin(r)*350/k, cy=pos.lat+Math.cos(r)*350/MY;
   for(const f of map.querySourceFeatures('houses',{sourceLayer:'building_footprints'})){
     const g=f.geometry, area=f.properties.area_in_meters||120;
@@ -449,6 +450,19 @@ function updateRoofs(){
       out.push(box([cx0,cy0],ux,uy,1.3,1.3,4,8.2,''));
       out[out.length-1].properties.i=9;
     }
+    if(yard.length<900){
+      const seed=Math.abs(Math.sin(ring[0][0]*91345.7+ring[0][1]*47853.3))*43758.5453%1, side=seed<.5?1:-1;
+      const e=pts.reduce((a,p)=>a+p[0],0)/pts.length, n=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+      const spot=(along,out_)=>[ring[0][0]+(e+ux*along-uy*out_*side)/k, ring[0][1]+(n+uy*along+ux*out_*side)/MY];
+      const half=(Math.max(...across)-Math.min(...across))/2, cx1=-uy*side, cy1=ux*side;
+      yard.push(box(spot(3,half+5),cx1,cy1,9,3.4,0,.15,'#b9b6ae'));                               // driveway
+      if(seed*7%1<.6){const paint=['#c62828','#1f57a8','#f1f1f1','#23262b'][Math.floor(seed*40)%4];
+        yard.push(box(spot(3,half+5),cx1,cy1,4.6,2,.3,1.3,paint), box(spot(3,half+5),cx1,cy1,2.3,1.8,1.3,2,'#9fc2da'));}
+      if(seed*13%1<.2){yard.push(box(spot(-2,-half-7),ux,uy,8.4,5.4,0,.25,'#d9d4c7'), box(spot(-2,-half-7),ux,uy,7,4,.25,.4,'#35b9e6'));}
+      for(let t=0;t<2;t++)if(seed*(17+t*12)%1<.65)
+        garden.push({type:'Feature',properties:{kind:'tree'+Math.floor(seed*(30+t))%3,size:.4+seed*(5+t)%1*.25},
+          geometry:{type:'Point',coordinates:spot((t?1:-1)*(best/2+4),(t?1:-1)*half)}});
+    }
     for(let step=0;step<8;step++){
       const q=1-step/8.5, base=3.8+step*0.34;
       const squeezed=pts.map((p,j)=>{const shift=(across[j]-mid)*(q-1);
@@ -460,6 +474,8 @@ function updateRoofs(){
   }
   map.getSource('caps').setData(fc(out));
   map.getSource('shade').setData(fc(shade));
+  map.getSource('yard')?.setData(fc(yard));
+  map.getSource('garden')?.setData(fc(garden));
 }
 
 // traffic: cars and 18-wheelers that follow the mapped highways
@@ -540,6 +556,14 @@ map.on('load',()=>{
     img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(treeArt(i));});
   const sized=k=>['*',['get','size'],k];
   map.addLayer({id:'trees',type:'symbol',source:'trees',minzoom:13.5,
+    layout:{'icon-image':['get','kind'],'icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,
+      'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport','symbol-z-order':'viewport-y',
+      'icon-size':['interpolate',['exponential',2],['zoom'],14,sized(0.06),18,sized(0.96)]}});
+  map.addSource('yard',{type:'geojson',data:fc([])});
+  map.addLayer({id:'yard',type:'fill-extrusion',source:'yard',minzoom:14,paint:{'fill-extrusion-color':['get','color'],
+    'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
+  map.addSource('garden',{type:'geojson',data:fc([])});
+  map.addLayer({id:'garden',type:'symbol',source:'garden',minzoom:14,
     layout:{'icon-image':['get','kind'],'icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,
       'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport','symbol-z-order':'viewport-y',
       'icon-size':['interpolate',['exponential',2],['zoom'],14,sized(0.06),18,sized(0.96)]}});
@@ -745,10 +769,10 @@ function lightSpeed(){
   if(warp){warp.trip=null;warp.on=false;$('warp').innerHTML='⚡ HYPER<br>SONIC';say('Slowing down…');return;}
   chose=true; $('q').blur(); setBrake(false); setGear(1);
   warp={on:true,f:0,cruise:TOP,aim:TOP,speed:0,from:Math.max(350,Math.min(18000,alt+lift))};
-  $('warp').innerHTML='SLOW<br>DOWN'; say('Push up to fly, sides to turn. Let go to stop.');
+  $('warp').innerHTML='SLOW<br>DOWN'; say('Tap the map to drop a pin, then DIVE.');
 }
 function stopRocket(){
-  warp=null; puffs=[]; lift=0; skyMode(false,false); drawOrbit(1,0); $('orbit').textContent='🌍'; $('space').style.opacity=0; $('rush').getContext('2d').clearRect(0,0,9999,9999);
+  warp=null; puffs=[]; lift=0; skyMode(false,false); setPick(null); drawOrbit(1,0); $('orbit').textContent='🌍'; $('space').style.opacity=0; $('rush').getContext('2d').clearRect(0,0,9999,9999);
   $('warp').innerHTML='⚡ HYPER<br>SONIC';
 }
 function warpStep(t,dt){
@@ -1137,7 +1161,7 @@ function drawOrbit(height,show){
   const{gl,p}=og, U=n=>gl.getUniformLocation(p,n);
   gl.viewport(0,0,cv.width,cv.height);
   gl.uniform3fv(U('right'),right); gl.uniform3fv(U('up'),up); gl.uniform3fv(U('out0'),out);
-  gl.uniform4f(U('disc'),cx*R,cy*R,r*R,cv.height); og.r=r;
+  gl.uniform4f(U('disc'),cx*R,cy*R,r*R,cv.height); Object.assign(og,{r,cx,cy,right,up,out});
   gl.uniform1f(U('time'),(performance.now()/90000)%50);
   gl.drawArrays(gl.TRIANGLES,0,3);
   const c=labels.getContext('2d'); c.clearRect(0,0,W,H);
@@ -1148,6 +1172,14 @@ function drawOrbit(height,show){
     const x=cx+dot(q,right)*r, y=cy-dot(q,up)*r;
     if(x<30||x>W-30||y<110||y>H-90||taken.some(t=>Math.abs(t[0]-x)<90&&Math.abs(t[1]-y)<20))continue;
     taken.push([x,y]); c.strokeText(n.name,x,y); c.fillText(n.name,x,y); if(taken.length>11)break;
+  }
+  const aim=pick||pos, q=vec(aim.lng,aim.lat);
+  if(warp&&!warp.trip&&dot(q,out)>.1){
+    const x=cx+dot(q,right)*r, y=cy-dot(q,up)*r;
+    c.lineWidth=3; c.strokeStyle='#fff'; c.fillStyle='#ff2d2d';
+    c.beginPath(); c.arc(x,y,16,0,7); c.stroke();
+    c.beginPath(); c.arc(x,y,6,0,7); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(x-26,y); c.lineTo(x-16,y); c.moveTo(x+16,y); c.lineTo(x+26,y); c.moveTo(x,y+16); c.lineTo(x,y+26); c.moveTo(x,y-16); c.lineTo(x,y-26); c.stroke();
   }
 }
 let earthNames=[];
@@ -1171,30 +1203,69 @@ function changeHeight(by){
   let i=0; HEIGHTS.forEach((h,n)=>{if(Math.abs(Math.log(g.aim/h))<Math.abs(Math.log(g.aim/HEIGHTS[i])))i=n;});
   const next=Math.max(0,Math.min(2,i+by)); if(next===i)return;
   g.aim=HEIGHTS[next];
-  if(next===2)say('Swipe the Earth to spin it. DIVE HERE drops to your jet.');
+  if(next===2)say('Swipe to spin. Tap to drop a pin, then DIVE.');
   
 }
 $('up').addEventListener('click',()=>changeHeight(1));
 $('down').addEventListener('click',()=>changeHeight(-1));
-$('dive').addEventListener('click',()=>{if(warp&&warp.on){if(warp.aim>300000)changeHeight(-1);else lightSpeed();}});
+$('dive').addEventListener('click',diveTo);
+let pick=null;                                  // where DIVE HERE will go
+function dropPin(lat,lng){
+  map.getSource('pin')?.setData(fc([{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[lng,lat]}}]));
+}
+function setPick(p){ pick=p; $('dive').textContent=p?'⬇ DIVE TO PIN':'⬇ DIVE HERE'; if(p)dropPin(p.lat,p.lng); }
+map.on('load',()=>{
+  map.addSource('pin',{type:'geojson',data:fc([])});
+  map.addLayer({id:'nm-pin-dot',type:'circle',source:'pin',paint:{'circle-radius':11,'circle-color':'#ff2d2d','circle-stroke-color':'#fff','circle-stroke-width':4,'circle-pitch-alignment':'viewport'}});
+  map.addLayer({id:'nm-pin',type:'symbol',source:'pin',layout:{'text-field':'YOUR PIN','text-font':['Noto Sans Bold'],'text-size':15,'text-anchor':'bottom','text-offset':[0,-1],'text-allow-overlap':true},
+    paint:{'text-color':'#fff','text-halo-color':'#a50000','text-halo-width':2.5}});
+});
+function tap(e){                                // a touch that did not move: put the pin there
+  if(!warp||!warp.on||warp.trip)return;
+  if(warp.aim>300000){
+    if(!og?.r)return;
+    const x=(e.clientX-og.cx)/og.r, y=-(e.clientY-og.cy)/og.r, d=x*x+y*y; if(d>1)return;
+    const z=Math.sqrt(1-d), n=[0,1,2].map(i=>x*og.right[i]+y*og.up[i]+z*og.out[i]);
+    setPick({lat:Math.asin(Math.max(-1,Math.min(1,n[2])))/D,lng:Math.atan2(n[1],n[0])/D});
+  }else{
+    const box_=$('map').getBoundingClientRect(), y=e.clientY-box_.top;
+    if(y<box_.height*.28)return;                 // that is sky
+    const at=map.unproject([e.clientX-box_.left,y]); setPick({lat:at.lat,lng:at.lng});
+  }
+}
+function diveTo(){
+  const g=warp; if(!g||!g.on||g.trip)return;
+  const space=g.aim>300000;
+  let t=pick;
+  if(!t){
+    if(space)t={lat:pos.lat,lng:pos.lng};
+    else{const box_=$('map').getBoundingClientRect(), at=map.unproject([box_.width/2,box_.height*.625]); t={lat:at.lat,lng:at.lng};}
+  }
+  dropPin(t.lat,t.lng);
+  if(space)heading=0;
+  const h=heading*D, lat=t.lat-Math.cos(h)*2800/MY, lng=t.lng-Math.sin(h)*2800/mx(t.lat);   // stop just short, so the pin is in front
+  g.trip={a:vec(lng,lat),b:vec(lng,lat),angle:0,lat,lng,name:'your pin',t:5.5,mph:0,high:g.cruise,secs:3};
+  say('Diving to your pin…');
+}
 let grab=null;                                  // spin the planet with a finger
 const ball=$('globe');
-ball.addEventListener('pointerdown',e=>{grab={x:e.clientX,y:e.clientY};ball.setPointerCapture(e.pointerId);});
+ball.addEventListener('pointerdown',e=>{grab={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};ball.setPointerCapture(e.pointerId);});
 ball.addEventListener('pointermove',e=>{
-  if(!grab||!warp)return;
+  if(!grab||!warp||Math.hypot(e.clientX-grab.x0,e.clientY-grab.y0)<10)return;
   const space=warp.aim>300000&&og?.r;                       // degrees moved for each pixel swiped
   const per=space?1/og.r/D:2.4*(warp.view||60000)/(ball.clientHeight||800)/111000;
   const h=(space?0:heading)*D, right=-(e.clientX-grab.x)*per, fwd=(e.clientY-grab.y)*per*(space?1:1.8);
   pos.lng=((pos.lng+(right*Math.cos(h)+fwd*Math.sin(h))/Math.max(.35,Math.cos(pos.lat*D))+540)%360)-180;
   pos.lat=Math.max(-75,Math.min(75,pos.lat+fwd*Math.cos(h)-right*Math.sin(h)));
-  grab={x:e.clientX,y:e.clientY};
+  grab={...grab,x:e.clientX,y:e.clientY};
 });
-for(const n of['pointerup','pointercancel'])ball.addEventListener(n,()=>grab=null);
+ball.addEventListener('pointerup',e=>{if(grab&&Math.hypot(e.clientX-grab.x0,e.clientY-grab.y0)<10)tap(e);grab=null;});
+ball.addEventListener('pointercancel',()=>grab=null);
 $('orbit').addEventListener('click',()=>{
   if(warp)warp.trip=null;
   if(warp&&warp.on&&warp.aim>300000){changeHeight(-1);return;}
   if(!warp||!warp.on){if(warp)stopRocket();lightSpeed();}
-  warp.aim=ORBIT; say('Swipe the Earth to spin it. DIVE HERE drops to your jet.');
+  warp.aim=ORBIT; say('Swipe to spin. Tap to drop a pin, then DIVE.');
 });
 
 // ---- trips: pick a place, climb, cross the globe, dive down on it ----
@@ -1206,6 +1277,7 @@ function flyTo(lat,lng,name){
   if(warp)stopRocket();
   if(waiting){pos={lat,lng};alt=350;floor=0;say('Now over '+name);return;}
   lightSpeed();
+  dropPin(lat,lng);
   {                                            // stop 2.8 km short, so the place is straight ahead
     const p1=lat*D, p2=pos.lat*D, dl=(pos.lng-lng)*D;
     const back=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl));
