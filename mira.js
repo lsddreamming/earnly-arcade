@@ -76,7 +76,8 @@
       return {scale,offsets,r:Math.round(radius*scale)};
     });
     let px=sx,py=sy,zoom=1,lost=false;
-    return function track(data){
+    return function track(data,allowWide=true){
+      if(lost&&!allowWide)return null;
       let best=-1,bx=0,by=0,bz=1;
       const candidates=[];
       function score(i,j,grid){
@@ -125,6 +126,81 @@
       return {x:bx+fx+x-sx,y:by+fy+y-sy,scale:zoom};
     };
   }
+  // Prefer two-dimensional detail over smooth boards or a single long edge.
+  // Smaller eigenvalue of the local gradient matrix, in sensor coordinates.
+  function detail(data,w,x,y){
+    let xx=0,yy=0,xy=0;
+    for(let j=-8;j<=8;j+=2)for(let i=-8;i<=8;i+=2){
+      const c=(y+j)*w+x+i;
+      const u=data[c+1]-data[c-1],v=data[c+w]-data[c-w];
+      xx+=u*u;yy+=v*v;xy+=u*v;
+    }
+    return (xx+yy-Math.hypot(xx-yy,2*xy))/162;
+  }
+
+  // Keep fixed references around the tap. A rug edge or floorboard can
+  // remain in view even if the selected point itself is briefly covered.
+  function createFloorLock(frame,w,h,x,y){
+    const points=[];
+    function add(i,j){
+      const track=createMiraPin(frame,w,h,i,j);
+      if(track&&track(frame))points.push({i,j,track});
+    }
+    add(x,y);
+    for(const a of [-1,1])for(const b of [-1,1]){
+      let best=25,bx,by;
+      for(let dx=12;dx<=32;dx+=5)for(let dy=10;dy<=25;dy+=5){
+        const i=Math.round(x)+a*dx,j=Math.round(y)+b*dy;
+        if(i<12||i>=w-12||j<12||j>=h-12)continue;
+        const score=detail(frame,w,i,j);
+        if(score>best){best=score;bx=i;by=j;}
+      }
+      if(bx!==undefined)add(bx,by);
+    }
+    if(points.length<2)return null;
+    let tick=0,missing=false;
+    return data=>{
+      const matches=[];
+      // While locked, stagger full-frame recovery of missing neighbors.
+      // When the entire spot goes missing, follow() slows down the scan.
+      const retry=tick++%points.length;
+      for(const p of points){
+        const m=p.track(data,missing||points[retry]===p);
+        if(m)matches.push({...p,m});
+      }
+      // Vote for a common translation, rotation and scale. Ignore a moving
+      // object or accidental match instead of dragging Mira along with it.
+      let group=[],error=Infinity;
+      for(const p of matches)for(const q of matches){
+        if(p===q)continue;
+        const u=q.i-p.i,v=q.j-p.j,d=u*u+v*v;
+        const dx=q.m.x-p.m.x,dy=q.m.y-p.m.y;
+        const a=(u*dx+v*dy)/d,b=(u*dy-v*dx)/d;
+        const size=Math.hypot(a,b);
+        if(a<.72||size>1.27||Math.abs(b)>.29)continue;
+        let cost=0;
+        const votes=matches.filter(r=>{
+          const s=r.i-p.i,t=r.j-p.j;
+          const delta=Math.hypot(p.m.x+a*s-b*t-r.m.x,p.m.y+b*s+a*t-r.m.y);
+          if(delta>1.8||Math.abs(r.m.scale-size)>.17)return false;
+          cost+=delta+Math.abs(r.m.scale-size);
+          return true;
+        });
+        if(votes.length>group.length||(votes.length===group.length&&cost<error)){
+          group=votes;error=cost;
+        }
+      }
+      missing=group.length<2;
+      if(missing)return null;
+      // Least squares fit of the agreeing points to the original view.
+      const avg=f=>group.reduce((sum,p)=>sum+f(p),0)/group.length;
+      const i=avg(p=>p.i),j=avg(p=>p.j),cx=avg(p=>p.m.x),cy=avg(p=>p.m.y);
+      const d=avg(p=>(p.i-i)**2+(p.j-j)**2);
+      const a=avg(p=>(p.i-i)*(p.m.x-cx)+(p.j-j)*(p.m.y-cy))/d;
+      const b=avg(p=>(p.i-i)*(p.m.y-cy)-(p.j-j)*(p.m.x-cx))/d;
+      return {x:cx+a*(x-i)-b*(y-j),y:cy+b*(x-i)+a*(y-j),scale:Math.hypot(a,b)};
+    };
+  }
   let pin=null,armed=false,locked=false,depth=1,scanAt=0,lostAt=0;
   const sensor=document.createElement('canvas');
   const pixels=sensor.getContext('2d',{willReadFrequently:true});
@@ -134,8 +210,10 @@
   function clearPin(){
     if($('pinNotice').open)$('pinNotice').close();
     pin=null;armed=locked=false;depth=1;lostAt=0;scanAt=0;
+    delete stage.dataset.scanning;
+    guide.replaceChildren();
     stage.removeAttribute('data-lost');
-    sensor.width=0;pinState('Pin');
+    sensor.width=0;pinState(stream?'Scan':'Pin');
   }
   function readPatch(){
     const feed=$('feed'),w=sensor.width,h=sensor.height;
@@ -147,10 +225,38 @@
     for(let k=0;k<gray.length;k++)gray[k]=(rgba[4*k]+2*rgba[4*k+1]+rgba[4*k+2])>>2;
     return gray;
   }
+  const guide=$('floorGuide');
+  function readView(){
+    const ratio=stage.clientWidth/stage.clientHeight;
+    const h=Math.round(220/Math.max(1,ratio)),w=Math.round(h*ratio);
+    if(sensor.width!==w||sensor.height!==h){sensor.width=w;sensor.height=h;}
+    return {data:readPatch(),w,h,ratio};
+  }
+  // Only sample once the user opts in. These dots indicate texture,
+  // not a physical classification of the surface or a safe walking area.
+  function guideFloor(ms){
+    if(!armed||!stream||ms<scanAt)return;
+    scanAt=ms+240;
+    guide.replaceChildren();
+    try{
+      const {data,w,h}=readView();
+      for(let y=Math.round(h*.42);y<Math.min(h-12,h*.78);y+=12){
+        for(let x=15;x<w-12;x+=12){
+          if(detail(data,w,x,y)<32)continue;
+          const dot=document.createElement('i');
+          dot.style.left=x/w*100+'%';dot.style.top=y/h*100+'%';
+          guide.append(dot);
+        }
+      }
+    }catch{} // Camera may still be warming up.
+    const hint=sitting?'Tap a cushion near the dots':'Tap the floor near the dots';
+    const message=guide.childElementCount?hint:'Aim at a well-lit pattern · Move slowly';
+    if($('status').textContent!==message)status(message);
+  }
   function arm(){
     clearPin();roam(false);tx=x;ty=y;
     if(!stream){locked=true;pinState('Unpin');status('Held here · Unpin to move');return;}
-    armed=true;pinState('Cancel');
+    armed=true;stage.dataset.scanning='yes';pinState('Cancel');
     status(sitting?'Tap a cushion seam to pin her seat':'Tap a floor detail to pin her feet');
   }
   $('pin').onclick=()=>{
@@ -161,36 +267,41 @@
   $('enablePin').onclick=()=>{$('pinNotice').close();if(stream)arm();};
   $('cancelPin').onclick=()=>$('pinNotice').close();
   function placePin(nx,ny){
-    const ratio=stage.clientWidth/stage.clientHeight;
-    const h=Math.round(220/Math.max(1,ratio)),w=Math.round(h*ratio);
-    sensor.width=w;sensor.height=h;
-    let track;
+    let track,ratio;
     try{
-      const data=readPatch();
-      track=createMiraPin(data,w,h,nx*w,ny*h);
+      const view=readView(),{data,w,h}=view;
+      ratio=view.ratio;
+      track=createFloorLock(data,w,h,nx*w,ny*h);
       if(track&&!track(data))track=null;
     }catch{track=null;}
-    if(!track){sensor.width=0;status('Try a distinct edge or pattern away from the border.');return;}
+    if(!track){
+      status('Need more detail · Try a patterned area near the dots');
+      scanAt=performance.now()+1500;return;
+    }
+    delete stage.dataset.scanning;
+    guide.replaceChildren();
     // She keeps the facing she had when pinned. Panning moves her across the
     // screen, and turning her with it would swing her feet off the spot.
     pin={track,ratio,seat:sitting,x:nx,y:ny,face:nx};
     x=tx=nx;y=ty=ny+(sitting?.245*scale(1):0);
-    paused=false;armed=false;locked=true;
+    paused=false;armed=false;locked=true;scanAt=0;
     pinState('Unpin');status('Pinned · Unpin to move');
   }
   function follow(ms){
+    if(armed)return guideFloor(ms);
     if(!pin||!stream||ms<scanAt)return;
-    scanAt=ms+(lostAt?300:80);
+    scanAt=ms+(lostAt?190:50);
     const ratio=stage.clientWidth/stage.clientHeight;
     if(Math.abs(ratio/pin.ratio-1)>.14){
-      clearPin();arm();status('View changed · Tap the spot again');return;
+      lostAt=ms;stage.dataset.lost='yes';
+      status('Return to the original orientation or unpin');return;
     }
     let p;
     try {p=pin.track(readPatch());}catch{p=null;}
     if(!p){
       if(!lostAt)lostAt=ms;
-      if(ms-lostAt>260&&!stage.dataset.lost){
-        stage.dataset.lost='yes';status('Spot lost · Point back or unpin');
+      if(!stage.dataset.lost){
+        stage.dataset.lost='yes';status('Spot out of view · Point back to find her');
       }
       return;
     }
@@ -202,8 +313,8 @@
     clearPin();roam(false);paused=false;
   }
   function stay(){
+    if(locked||armed)return;
     roam(false);tx=x;ty=y;
-    if(locked)return;
     if(stream){$('pinNotice').showModal();return;}
     arm();
   }
@@ -221,22 +332,23 @@
     pose(seat);
     tx=bound(toX,.14,.86);
     ty=bound(toY,.36,.89);
-    if(stream)status(seat?'Tap a cushion · Pin to stay there':'Tap the floor · Pin to stay there');
+    if(stream)status(seat?'Tap to scan a seat':'Tap to scan the floor');
     else status(seat?'Tap Stand to get up':'Tap the floor to walk');
   }
   function sit(){
     roam(false);
-    if(locked){paused=false;pose(!sitting);return;}
+    if(locked||armed){paused=false;pose(!sitting);return;}
     if(sitting)move(x,y);
     else move(stream?x:.5,stream?y:.686,true);
   }
   function walk(){
+    if(locked||armed)return status('Unpin before walking');
     releaseForMove();
     move(x>=.5?.22:.78,.71);
   }
   $('sit').onclick=sit;
   $('walk').onclick=walk;
-  $('roam').onclick=()=>{clearPin();paused=false;roam(!auto);if(!auto){tx=x;ty=y;status('Roam off');}};
+  $('roam').onclick=()=>{if(locked||armed)return status('Unpin before roaming');clearPin();paused=false;roam(!auto);if(!auto){tx=x;ty=y;status('Roam off');}};
   function scale(posture=bend){
     const target=+($('size').value)/100;
     return Math.min(target*depth*(.68+.105*posture),stage.clientWidth*1.72/stage.clientHeight);
@@ -254,12 +366,12 @@
     const rect=stage.getBoundingClientRect();
     const px=e.clientX-rect.left, py=e.clientY-rect.top;
     const nx=px/rect.width, ny=py/rect.height;
-    if(!(armed&&stream)&&onHer(px,py))return greet();
-    roam(false);
     if(armed&&stream)return placePin(nx,ny);
+    if(onHer(px,py))return greet();
+    roam(false);
     if(locked)return status('Pinned · Unpin to move');
-    if(stream) move(nx,ny+(sitting?.245*scale(1):0),sitting);
-    else if(ny>.46&&ny<.55) move(bound(nx,.28,.72),.49+.245*scale(1),true);
+    if(stream)return $('pinNotice').showModal();
+    if(ny>.46&&ny<.55) move(bound(nx,.28,.72),.49+.245*scale(1),true);
     else move(nx,bound(ny,.64,.76));
   };
   // Leg cycle in radians. It advances with ground covered, not with the clock,
@@ -306,10 +418,91 @@
   }
   requestAnimationFrame(frame);
 
+  // Short, opt-in object survey. Only labels survive until camera off.
+  const room=$('room'),summary=$('roomSummary');
+  let detector,timer,deadline,labels=[];
+  const objects=new Set(['chair','couch','bed','dining table','tv','potted plant','vase',
+    'clock','book','laptop','keyboard','mouse','remote','cell phone','bottle','cup',
+    'bowl','refrigerator','microwave','oven','sink','toaster','backpack','suitcase',
+    'teddy bear','cat','dog','bicycle','sports ball','umbrella','toilet']);
+  function endSurvey(message){
+    clearTimeout(timer);clearTimeout(deadline);
+    detector?.terminate();detector=null;
+    room.querySelector('span').textContent='Scan room';pressed('room',false);
+    summary.textContent=message;
+    summary.hidden=!message;
+  }
+  function describeRoom(){
+    summary.hidden=false;
+    summary.textContent=labels.length?'I spotted '+labels.join(' · '):'No clear objects yet. Try another angle.';
+  }
+  room.onclick=()=>{
+    if(detector)return endSurvey('Scan cancelled');
+    if(stream)$('roomNotice').showModal();
+  };
+  $('cancelRoom').onclick=()=>$('roomNotice').close();
+  $('scanRoom').onclick=()=>{
+    $('roomNotice').close();
+    if(!stream||detector)return;
+    labels=[];
+    let frames=0;
+    const seen=new Map();
+    const fail=()=>endSurvey('Room scan unavailable · Check your connection or try again');
+    try{
+      const worker=detector=new Worker('mira-objects.js?v=1');
+      room.querySelector('span').textContent='Cancel scan';pressed('room',true);
+      summary.hidden=false;summary.textContent='Loading object detector…';
+      deadline=setTimeout(fail,45000);
+      worker.onerror=()=>{if(worker===detector)fail();};
+      worker.onmessage=({data})=>{
+        if(worker!==detector||!stream)return;
+        if(data==='failed')return fail();
+        if(data!=='ready'){
+          const unique=new Set();
+          for(const {name,score} of data){
+            if(!objects.has(name)||!(score>=.55)||unique.has(name))continue;
+            unique.add(name);
+            seen.set(name,(seen.get(name)||0)+1);
+          }
+          if(++frames===5){
+            labels=[...seen].filter(([,count])=>count>=2).map(([name])=>name).slice(0,6);
+            endSurvey('');describeRoom();return;
+          }
+        }
+        summary.textContent='Center items slowly · '+(frames+1)+'/5';
+        // One image in flight at a time, cropped to the visible camera view.
+        timer=setTimeout(()=>{
+          if(worker!==detector||!stream)return;
+          try{
+            const video=$('feed'),surface=document.createElement('canvas');
+            surface.width=surface.height=300;
+            const ctx=surface.getContext('2d');
+            const ratio=stage.clientWidth/stage.clientHeight;
+            const w=Math.min(video.videoWidth,video.videoHeight*ratio);
+            const h=w/ratio;
+            if(!(w>0&&h>0))return fail();
+            const side=Math.min(w,h);
+            // Use the square in the middle, keeping objects in proportion.
+            ctx.drawImage(video,(video.videoWidth-side)/2,(video.videoHeight-side)/2,side,side,0,0,300,300);
+            const rgba=ctx.getImageData(0,0,300,300).data;
+            const rgb=new Uint8Array(300*300*3);
+            for(let i=0,j=0;i<rgba.length;i+=4){
+              rgb[j++]=rgba[i];rgb[j++]=rgba[i+1];rgb[j++]=rgba[i+2];
+            }
+            surface.width=0;
+            worker.postMessage(rgb,[rgb.buffer]);
+          }catch{fail();}
+        },650);
+      };
+      worker.postMessage('load');
+    }catch{fail();}
+  };
   function closeCamera(){
+    if($('roomNotice').open)$('roomNotice').close();
+    labels=[];endSurvey('');room.hidden=true;
     clearPin();
     cameraEpoch++; starting=false;
-    const current=stream;stream=null;
+    const current=stream;stream=null;pinState('Pin');
     current?.getTracks().forEach(track=>track.stop());
     $('feed').srcObject=null;$('feed').hidden=true;
     $('camera').querySelector('span').textContent='Camera';
@@ -332,7 +525,8 @@
       if(token!==cameraEpoch)return;
       feed.hidden=false;starting=false;pressed('camera',true);
       $('camera').querySelector('span').textContent='Turn off';
-      status('Tap to place · Pin to keep her on one spot');
+      room.hidden=false;pinState('Scan');
+      status('Scan to pin her feet · Scan room to identify objects');
       result.getVideoTracks()[0].onended=()=>{if(stream===result){closeCamera();status('Camera stopped');}};
     } catch {
       if(token===cameraEpoch){closeCamera();status('Camera unavailable. Open in Safari and allow camera access.');}
@@ -441,12 +635,18 @@
     if(/^(?:mira,? )?(?:please )?stop\b/.test(msg)){stop();return;}
     if(/\b(camera off|turn off (the )?camera)\b/.test(msg)){closeCamera();status('Camera off');return;}
     if(/\b(stay (here|there|put|still)|don't move|hold still|pin here)\b/.test(msg)){stay();return reply('stay');}
+    if(stream&&/\b(what (?:can |do )?you see|what(?:'s| is) in (?:the |this |my )?room)\b/.test(msg)){
+      if(detector)return;
+      if(labels.length)return describeRoom();
+      return status('Tap Scan room to look for objects');
+    }
     if(/\b(see|looking at|what am i doing|watch me)\b/.test(msg))return reply('camera');
     const command=msg.match(/^(?:mira,? )?(?:(?:can|could) you |please )?(sit|stand|walk|roam)\b/);
     if(command){
       if(!render)return status('3D unavailable · Try Safari with WebGL.');
       if(command[1]==='sit'){if(!sitting)sit();return reply(tone===1?'chair2':'chair');}
       if(command[1]==='stand'){if(sitting)sit();return reply('stand');}
+      if(locked||armed)return status('Unpin before moving');
       if(command[1]==='roam'){releaseForMove();roam(true);return reply('roam');}
       walk();return reply('walk');
     }

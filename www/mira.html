@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Mira · Earnly Realms</title>
   <link rel="stylesheet" href="public-info.css">
-  <link rel="stylesheet" href="mira.css?v=2">
+  <link rel="stylesheet" href="mira.css?v=3">
   <meta name="apple-mobile-web-app-title" content="Mira">
   <link rel="manifest" href="mira.webmanifest">
   <link rel="apple-touch-icon" href="mira-icon.png">
@@ -15,12 +15,13 @@
   <link rel="preload" href="mira-face.webp" as="image" fetchpriority="high">
   <script defer src="mira-model.js?v=4"></script>
   <script defer src="mira-start.js"></script>
-  <script defer src="mira.js?v=9"></script>
+  <script defer src="mira.js?v=10"></script>
 </head>
 <body>
 <main>
   <div id="stage">
     <video muted playsinline id="feed" hidden></video>
+    <div id="floorGuide" aria-hidden="true"></div>
     <div id="shadow"></div>
     <canvas width="738" height="1140" aria-label="Mira, a blue holographic companion"></canvas>
     <img id="portrait" alt="Mira" src="mira-face.webp">
@@ -31,6 +32,10 @@
     <button id="camera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>Camera</span></button>
     <button id="options" aria-label="Settings and privacy"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button>
   </header>
+  <div id="survey">
+    <button id="room" hidden aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="4"/></svg><span>Scan room</span></button>
+    <div id="roomSummary" role="status" hidden></div>
+  </div>
   <div id="dock">
     <button id="bubble" title="Tap to hear Mira" aria-live="polite"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span id="reply">Hey, I’m Mira. Come sit with me for a minute?</span></button>
     <div id="status" role="status">Tap her words to listen · Tap the floor to walk</div>
@@ -61,16 +66,22 @@
   <p>Mira uses a synthetic voice made in advance for these lines. Tap her words to replay them.</p>
   <button id="sample">Hear a sample</button>
   <p>Web preview uses short, scripted replies and voice commands. Try “walk over here,” “sit down,” or “how are you?”</p>
-  <p>Camera shows a live background only. Tap the floor to walk or pick Sit and tap a cushion. Pin tracks one visible detail on your device. Unpin before choosing a new spot. Roam moves across the screen without checking obstacles.</p>
+  <p>Scan tracks visual details near the spot you choose. It cannot measure depth or map a floor in 3D. Point back at the same details to recover a lost spot. Unpin before moving her. Scan room can suggest names for common objects. Roam moves across the screen without checking obstacles.</p>
   <p>The page never saves or uploads camera images. Your browser may process speech online. Stop turns off the camera, voice and movement.</p>
   <p>On iPhone, open this page in Safari and choose Share → Add to Home Screen to launch Mira directly.</p>
   <button id="done">Done</button>
 </dialog>
 <dialog id="pinNotice">
-  <h2>Pin Mira to a spot</h2>
-  <p>Tap a distinct floor pattern, or choose Sit first and tap a cushion seam. Keep it in sight and move your phone slowly.</p>
-  <p>Mira compares a small patch of your camera view on this device. No images are saved or sent. Tracking ends when you unpin, move Mira, leave the page or turn off the camera.</p>
-  <button id="enablePin">Choose a spot</button><button id="cancelPin">Cancel</button>
+  <h2>Scan a spot for Mira</h2>
+  <p>Aim at the floor or a cushion. Move slowly until you see blue dots, then tap where her feet or seat should go. Dots mark visual detail. You choose the surface.</p>
+  <p>Mira tracks nearby details on your device. She disappears if she loses the spot. Point back to find her again. No images are saved or sent. Unpin or stop the camera to clear the spot.</p>
+  <button id="enablePin">Start scanning</button><button id="cancelPin">Cancel</button>
+</dialog>
+<dialog id="roomNotice">
+  <h2>What’s in the room?</h2>
+  <p>Center furniture and everyday objects for a moment as you pan. Mira checks five views on this device and names objects she spots more than once. She may miss or misidentify things.</p>
+  <p>This downloads detection software and a model from jsDelivr and Google. Use Wi-Fi to save data. Camera images stay on this device. Keep people and private details out of view. Turning off the camera clears the results.</p>
+  <button id="scanRoom">Start room scan</button><button id="cancelRoom">Cancel</button>
 </dialog>
 <dialog id="notice"><h2>Talk to Mira</h2><p>Your browser may send audio to its speech service. Each tap listens for one phrase. You can also type.</p><button id="listen">Start listening</button><button id="cancel">Keep typing</button></dialog>
 </body></html>
