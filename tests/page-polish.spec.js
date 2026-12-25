@@ -74,3 +74,6 @@ require('./settings-polish.cases');
 require("./public-info.cases");
 
 require('./classic-game-ui.cases');
+
+// Sky Town Flyer public launch and flight regressions.
+require('./skytown.cases.js');
