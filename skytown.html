@@ -567,13 +567,13 @@ map.on('load',()=>{
     'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
 });
 
-// ---- light speed: climb high and rocket out over the ocean until tapped again ----
-const OCEAN={lng:-40,lat:30}, TOP=200000;                 // middle of the Atlantic; cruising height in metres
+// ---- light speed: climb high and fly as fast as the fastest spacecraft until tapped again ----
+const FASTEST=192220, TOP=250000;       // m/s: Parker Solar Probe's record, about 430,000 mph; height in metres
 let puffs=[];
 function lightSpeed(){
   if(warp){warp.on=false;$('warp').innerHTML='⚡ LIGHT<br>SPEED';say('Slowing down…');return;}
   chose=true; $('q').blur(); setBrake(false); setGear(0);
-  warp={on:true,f:0,from:Math.max(350,Math.min(18000,alt+lift)),steered:false};
+  warp={on:true,f:0,from:Math.max(350,Math.min(18000,alt+lift))};
   $('warp').innerHTML='✖ SLOW<br>DOWN'; say('Light speed!');
 }
 function stopRocket(){
@@ -583,13 +583,9 @@ function stopRocket(){
 function warpStep(t,dt){
   const g=warp; g.f=Math.max(0,Math.min(1,g.f+(g.on?dt/4:-dt/2.5)));       // 4 seconds up, 2.5 down
   const e=g.f*g.f*(3-2*g.f), view=Math.exp(Math.log(g.from)*(1-e)+Math.log(TOP)*e);
-  const move=130+e*e*120000;                                               // metres a second
+  const move=130+e*e*(FASTEST-130);                                               // metres a second
   bank+=(jx*30-bank)*Math.min(1,dt*3);
-  if(jx){g.steered=true;heading=(heading+jx*30*dt+360)%360;}
-  else if(!g.steered){                                                     // turn toward open water
-    const want=(Math.atan2((OCEAN.lng-pos.lng)*Math.cos(pos.lat*D),OCEAN.lat-pos.lat)/D+360)%360;
-    heading=(heading+(((want-heading+540)%360)-180)*Math.min(1,dt*1.5)+360)%360;
-  }
+  heading=(heading+jx*30*dt+360)%360;                                      // straight ahead unless steered
   const r=heading*D, k=Math.cos(pos.lat*D), pitch=74, H=$('map').clientHeight||900, ahead=view*Math.tan(pitch*D);
   pos.lat=Math.max(-70,Math.min(70,pos.lat+Math.cos(r)*move*dt/M));
   pos.lng=((pos.lng+Math.sin(r)*move*dt/(M*k)+540)%360)-180;
