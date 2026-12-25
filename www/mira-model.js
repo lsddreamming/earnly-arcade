@@ -303,7 +303,8 @@ function createMira(canvas, image) {
     const torso=node('torso',hips,0,3*sin(time*2),0,.245*sit+.11*sin(PI*sit),.072*step,.014*sin(time));
     const turn=-.32*yaw+.12*sin(time*.9)+.05*tilt*sin(time*1.3);
     // While walking she looks where she is going.
-    gl.uniform2f(gaze,...look(time,(yaw+turn)*(1-walk)));
+    const eyes=look(time,yaw+turn);
+    gl.uniform2f(gaze,eyes[0]*(1-walk),eyes[1]*(1-walk));
     node('headPivot',torso,0,535,8,-.216*sit-.055+.045*sin(time*1.9)+.085*dip,
         turn,.08+.045*cos(time)+.05*tilt*sin(time*2.1));
     for(const s of [-1,1]){

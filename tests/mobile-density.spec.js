@@ -941,9 +941,9 @@ for (const prefix of ['', 'www/']) {
         uniformMatrix4fv: (where, transpose, matrix) => joints.push([...matrix])
       }, { get: (own, key) => own[key] || (() => ({})) });
       const render = createMira({ getContext: () => gl }, null);
-      const frame = (time, yaw) => {
+      const frame = (time, yaw, walk = 0) => {
         pairs = []; joints = [];
-        render(time, 0, 0, yaw, false, 0);
+        render(time, 0, walk, yaw, false, 0);
         // Screen scale, face, then gaze; the head is the third joint drawn.
         return { gaze: pairs[2], head: joints[3][8] };
       };
@@ -952,12 +952,18 @@ for (const prefix of ['', 'www/']) {
       const still = at(.6), other = at(-.6);
       let widest = 0;
       for (let time = 100; time < 160; time += 1 / 30) widest = Math.max(widest, Math.abs(frame(time, 0).gaze[0]));
-      return { still, other, widest, stopped: frame(0, .6).gaze };
+      // Walking suppresses both head compensation and incidental glances.
+      let walking = 0, resumed = 0;
+      for (let time = 161; time < 181; time += 1 / 30) walking = Math.max(walking, ...frame(time, .6, 1).gaze.map(Math.abs));
+      for (let time = 182; time < 192; time += 1 / 30) resumed = Math.max(resumed, Math.abs(frame(time, -.6).gaze[0]));
+      return { still, other, widest, walking, resumed, stopped: frame(0, .6).gaze };
     });
     // The irises slide against the turn of the head.
     for (const { gaze, head } of [eyes.still, eyes.other]) expect(gaze[0] * head).toBeLessThan(0);
     expect(eyes.widest).toBeGreaterThan(.003);
     expect(eyes.widest).toBeLessThanOrEqual(.008);
+    expect(eyes.walking).toBe(0);
+    expect(eyes.resumed).toBeGreaterThan(.003);
     expect(eyes.stopped).toEqual([0, 0]);
   });
 }
