@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Sky Town Flyer (test)</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="preconnect" href="https://tiles.maps.eox.at" crossorigin>
+<link rel="preconnect" href="https://basemap.nationalmap.gov" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:radial-gradient(ellipse 22% 11% at 68% 17%,rgba(255,244,205,.95),rgba(255,226,160,.35) 40%,rgba(255,226,160,0) 100%),linear-gradient(#2f6fc4 0%,#8fc0ee 24%,#e8f1f7 37%,#e8f1f7 100%);touch-action:none;-webkit-user-select:none;user-select:none}
@@ -19,7 +23,7 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 #jet{position:absolute;left:50%;top:60%;width:264px;height:273px;margin:-106px 0 0 -148px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
 #stick{position:absolute;left:24px;bottom:calc(env(safe-area-inset-bottom) + 50px);width:120px;height:120px;border-radius:50%;background:#0007;z-index:3}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff;pointer-events:none}
-#world{position:absolute;left:-45%;width:190%;top:-10%;height:120%;background:linear-gradient(#2f6fc4 0%,#8fc0ee 16%,#e8f1f7 30%,#e8f1f7 100%);will-change:transform}
+#world{position:absolute;left:-30%;width:160%;top:-10%;height:120%;background:linear-gradient(#2f6fc4 0%,#8fc0ee 16%,#e8f1f7 30%,#e8f1f7 100%);will-change:transform}
 #haze{top:28%;height:9%;background:linear-gradient(rgba(232,241,247,0),rgba(232,241,247,.85) 12%,rgba(232,241,247,0))}
 #clouds{top:12%;height:13%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='220'%3E%3Cfilter id='c' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.00889 0.0273' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  3.4 0 0 0 -1.55'/%3E%3C/filter%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='black'/%3E%3Cstop offset='.35' stop-color='white'/%3E%3Cstop offset='.7' stop-color='white'/%3E%3Cstop offset='1' stop-color='black'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='900' height='220' fill='url(%23f)'/%3E%3C/mask%3E%3Cg mask='url(%23m)'%3E%3Crect width='900' height='220' filter='url(%23c)'/%3E%3C/g%3E%3C/svg%3E");background-size:900px 100%}
 #credit{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);font-size:8px;text-align:center;background:#fff9;z-index:3;padding:2px}
@@ -97,10 +101,13 @@ body.hyper .rise{display:block}
 body.planet #dive{display:block}
 body.planet #lever,body.planet #brake,body.planet #roll,body.planet #radar,body.planet #up{display:none}
 body.planet #globe{pointer-events:auto;touch-action:none}
+#sun{position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(circle,#fff 0 7%,#fff3c4cc 10%,#ffd77a55 24%,#ffd77a00 62%)}
+.dusk #sun{background:radial-gradient(circle,#fff6d0 0 11%,#ffb347dd 16%,#ff6a3d66 34%,#ff6a3d00 68%)}
+.night #sun{background:radial-gradient(circle,#f2f6ff 0 7%,#c9d8ff55 10%,#9fb8ff22 26%,#9fb8ff00 55%)}
 </style>
 </head>
 <body>
-<div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div><div id="space"></div><canvas id="sky"></canvas></div>
+<div id="world"><div id="map"></div><div id="clouds"></div><div id="haze"></div><div id="sun"></div><div id="space"></div><canvas id="sky"></canvas></div>
 <div id="credit"><span class="full">Imagery: USGS The National Map; <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX</a> (modified Copernicus Sentinel data 2016 &amp; 2017) · OpenFreeMap © OpenMapTiles · Data & traffic lights © OpenStreetMap contributors · Buildings: Microsoft, Google via VIDA (ODbL) · Earth from space: NASA Blue Marble · Borders: Natural Earth, US Census</span><span class="short">© OpenStreetMap · <a href="https://s2maps.eu">Sentinel-2 cloudless by EOX</a> · USGS · more ⓘ</span></div>
 <div id="hud"></div>
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
@@ -136,9 +143,12 @@ let bank=0, nose=0, speed=70, alt=350, floor=0, nextCheck=0, pos={lng:-90.0812,l
 
 if(!window.maplibregl){say('Could not load the map code. Check your internet and reload.');throw new Error('no maplibre');}
 
+let savedAt=0;
+try{const[x,y]=(localStorage.getItem('skytown-spot')||'').split(',').map(parseFloat); if(isFinite(x)&&isFinite(y))pos={lng:x,lat:y};}catch(e){}
 const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
-  center:[pos.lng,pos.lat],zoom:16,pitch:77,maxPitch:85,pixelRatio:Math.min(devicePixelRatio||1,1.5),interactive:false,attributionControl:false,maxTileCacheSize:200});
-map.on('load',()=>{map.setPadding({top:$('map').clientHeight*0.25,bottom:0,left:0,right:0});say('Flying to the Superdome. Finding you…');locate(true);requestAnimationFrame(frame);});
+  center:[pos.lng,pos.lat],zoom:16,pitch:77,maxPitch:85,pixelRatio:Math.min(devicePixelRatio||1,1.5),interactive:false,attributionControl:false,maxTileCacheSize:200,fadeDuration:0,refreshExpiredTiles:false});
+map.on('load',()=>{map.setPadding({top:$('map').clientHeight*0.25,bottom:0,left:0,right:0});say('Finding you…');locate(true);requestAnimationFrame(frame);});
+map.on('moveend',()=>{if(performance.now()-savedAt>5000){savedAt=performance.now();try{localStorage.setItem('skytown-spot',pos.lng.toFixed(4)+','+pos.lat.toFixed(4));}catch(e){}}});
 
 const M=111320, D=Math.PI/180;
 function tallest(){            // keep the plane above tall buildings nearby
@@ -178,11 +188,12 @@ function frame(t){
   map.jumpTo({center:[pos.lng+Math.sin(r)*ahead/(M*k),pos.lat+Math.cos(r)*ahead/M],bearing:heading,pitch,zoom});
   const horizon=(0.625-1.5*Math.tan((90-pitch)*D))*H;
   $('haze').style.top=(horizon-H*0.01)+'px';
+  placeSun(horizon,H);
   $('clouds').style.top=(horizon-H*0.18)+'px';
   $('clouds').style.backgroundPositionX=`${-heading*900/90}px`;
   const rush=Math.max(0,Math.min(1,(speed-200)/260));           // shake and pull away at high speed
   const jolt=()=>(Math.random()-.5)*Math.max(rush*5,t-brakedAt<450?16:0);
-  $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${-Math.max(-34,Math.min(34,bank*0.8))}deg)`;
+  $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${-Math.max(-20,Math.min(20,bank*0.6))}deg)`;
   $('jet').style.transform=`translate(${bank*0.7+jolt()}px,${-nose*1.2-rush*30+jolt()}px) scale(${1-rush*0.18})`;
   drawTraffic(dt,view,pitch);
   const spin=rolled(dt), attitude=bank*D*0.85+spin;
@@ -315,7 +326,7 @@ if(wx)map.on('load',()=>{
   const shore=(id,color,w,blur,o)=>map.addLayer({id,type:'line',source:'openmaptiles','source-layer':'water',minzoom:13,
     paint:{'line-color':color,'line-opacity':o,'line-blur':blur,'line-width':['interpolate',['exponential',2],['zoom'],13,w/6,17,w]}},above&&above.id);
   shore('shallows','#4fb3a6',14,7,.45); shore('foam','#eef8f6',2,1,.6);
-  setInterval(()=>{if(!document.hidden)map.updateImage('ripples',ripples(performance.now()));},120);
+  setInterval(()=>{if(!document.hidden&&!sat&&!warp&&speed<250)map.updateImage('ripples',ripples(performance.now()));},240);
 });
 
 // ---- road names, interstate, trees and traffic ----
@@ -560,6 +571,7 @@ map.on('load',()=>{
 });
 
 // ---- business signs and hospitals ----
+let chopperUp=false;
 const SIGNS={food:['#d9480f','<path d="M22 14v14a5 5 0 0 0 4 5v19h5V33a5 5 0 0 0 4-5V14h-3v13h-2V14h-3v13h-2V14zM42 14c-6 4-7 14-4 22h3v16h5V14z"/>'],
   cafe:['#7a4a21','<path d="M17 24h25v14a12 12 0 0 1-12 12h-1a12 12 0 0 1-12-12zM42 27h4a7 7 0 0 1 0 14h-5v-5h5a2 2 0 0 0 0-4h-4z"/>'],
   fuel:['#1864ab','<path d="M18 14h20v38H18zM22 19v10h12V19zM40 22l8 7v17a5 5 0 0 1-10 0V36h4v10a1.5 1.5 0 0 0 3 0V31l-6-6z" fill-rule="evenodd"/>'],
@@ -598,7 +610,8 @@ function findHospitals(){
 }
 function flyChopper(now){
   const h=hospitals[0];
-  if(!h){map.getSource('chopper').setData(fc([]));return;}
+  if(!h){if(chopperUp){chopperUp=false;map.getSource('chopper').setData(fc([]));}return;}
+  chopperUp=true;
   const t=now/1000%24;                           // fly in, sit on the pad, lift off
   const k=t<9?1-t/9:t<15?0:(t-15)/9, away=k*k*(3-2*k);
   const side=t<12?1:-1, c=shift(h.pad,side*170*away,60*away), z=20.4+55*away;
@@ -920,6 +933,14 @@ function boom(){
 }
 $('roll').addEventListener('click',()=>{if(!rolling){rolling=.001;rollWay=jx<0?-1:1;whoosh(200,2600,.9,.35);}});
 
+function placeSun(horizon,H){              // day: high in the south-east; sunset: low in the west; night: the moon
+  const el=$('sun'), at=[135,265,120][hour], off=((at-heading+540)%360)-180;
+  if(Math.abs(off)>55){el.style.opacity=0;return;}
+  const W=$('map').clientWidth||700;
+  el.style.opacity=1;
+  el.style.transform=`translate(${W/2+Math.tan(off*D)*1.5*H}px,${horizon-H*[.11,.035,.12][hour]}px)`;
+}
+
 // ---- day, sunset and night ----
 const TIMES=[
   {name:'',icon:'☀️',sun:{color:'#fff0da',intensity:.45,position:[1.4,225,40]},max:1,sat:.3,hue:0,grass:1,water:1},
@@ -930,7 +951,7 @@ function setTime(i){
   hour=i; const h=TIMES[i];
   for(const id of ['world','jet']){$(id).classList.remove('dusk','night');if(h.name)$(id).classList.add(h.name);}
   $('time').textContent=h.icon;
-  $('jet').style.filter={'':'brightness(1.3) drop-shadow(0 6px 4px #0006)',dusk:'brightness(1.15) sepia(.35) saturate(1.3) drop-shadow(0 6px 4px #0006)',night:'brightness(.75) saturate(.8) drop-shadow(0 0 10px #4a8cff88)'}[h.name];
+  $('jet').style.filter={'':'none',dusk:'sepia(.35) saturate(1.3)',night:'brightness(.6) saturate(.8)'}[h.name];
   map.setLight({anchor:'map',...h.sun});
   const set=(id,k,v)=>{if(map.getLayer(id))map.setPaintProperty(id,k,v);};
   for(const id of ['photo','globe']){set(id,'raster-brightness-max',h.max);set(id,'raster-saturation',h.sat);set(id,'raster-hue-rotate',h.hue);}
@@ -1014,7 +1035,7 @@ function drawRadar(){
   c.fillStyle='#8fe3ff'; c.font='bold 15px -apple-system,system-ui,sans-serif'; c.fillText(Math.round(km*.621)+' mi',R,208);
 }
 $('radar').addEventListener('click',()=>{range=(range+1)%RANGES.length;drawRadar();});
-map.on('load',()=>setInterval(()=>{if(!document.hidden)drawRadar();},250));
+map.on('load',()=>setInterval(()=>{if(!document.hidden)drawRadar();},600));
 
 // ---- keep it smooth: if the phone is struggling, draw the map a little less sharply ----
 let spent=0, frames=0, sharp=Math.min(devicePixelRatio||1,1.5);
@@ -1048,7 +1069,14 @@ function initOrbit(cv){
     #else
     precision mediump float;
     #endif
-    uniform sampler2D earth;uniform vec3 right,up,out0;uniform vec4 disc;
+    uniform sampler2D earth;uniform vec3 right,up,out0;uniform vec4 disc;uniform float time;
+    float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      vec2 a=i.xy+i.z*vec2(37.,17.);
+      #define H(o) fract(sin(dot(a+o,vec2(12.9898,78.233)))*43758.5453)
+      float x=mix(mix(H(vec2(0.,0.)),H(vec2(1.,0.)),f.x),mix(H(vec2(0.,1.)),H(vec2(1.,1.)),f.x),f.y);
+      a+=vec2(37.,17.);
+      float y=mix(mix(H(vec2(0.,0.)),H(vec2(1.,0.)),f.x),mix(H(vec2(0.,1.)),H(vec2(1.,1.)),f.x),f.y);
+      return mix(x,y,f.z);}
     float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){
       vec2 q=(vec2(gl_FragCoord.x,disc.w-gl_FragCoord.y)-disc.xy)/disc.z; q.y=-q.y; float d=dot(q,q);
@@ -1060,6 +1088,11 @@ function initOrbit(cv){
       vec3 c=texture2D(earth,uv).rgb;
       float sun=.42+.75*max(dot(local,normalize(vec3(-.5,.55,.65))),0.);
       float rim=pow(1.-local.z,2.5);
+      vec3 w=n*5.+vec3(time,0.,0.); w+=n3(n*9.)*.9;
+      float cloud=smoothstep(.52,.82,n3(w)*.55+n3(w*2.3)*.3+n3(w*5.1)*.15);
+      float sea=step(c.r*1.15,c.b);
+      float glint=sea*pow(max(dot(local,normalize(vec3(-.3,.33,.9))),0.),40.)*.55;
+      c=mix(c+glint*vec3(1.,.9,.7),vec3(1.),cloud*.7);
       gl_FragColor=vec4(c*sun*1.12+vec3(.2,.5,1.)*rim,1.);}`]]){
     const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(p,s);}
   gl.linkProgram(p); gl.useProgram(p);
@@ -1094,6 +1127,7 @@ function drawOrbit(height,show){
   gl.viewport(0,0,cv.width,cv.height);
   gl.uniform3fv(U('right'),right); gl.uniform3fv(U('up'),up); gl.uniform3fv(U('out0'),out);
   gl.uniform4f(U('disc'),cx*R,cy*R,r*R,cv.height); og.r=r;
+  gl.uniform1f(U('time'),(performance.now()/90000)%50);
   gl.drawArrays(gl.TRIANGLES,0,3);
   const c=labels.getContext('2d'); c.clearRect(0,0,W,H);
   c.textAlign='center'; c.font='800 13px -apple-system,system-ui,sans-serif'; c.lineWidth=3; c.strokeStyle='#04101c'; c.fillStyle='#fff';
@@ -1273,8 +1307,10 @@ function sayWhere(){
 }
 map.on('load',()=>{
   const base='https://cdn.jsdelivr.net/npm/';
+  setTimeout(()=>{
   loadAtlas(base+'world-atlas@2/countries-50m.json','countries','country').then(a=>{countries=a;nameEarth();}).catch(()=>{});
   loadAtlas(base+'us-atlas@3/states-10m.json','states','state').then(a=>states=a).catch(()=>{});
+  },3500);
   setInterval(()=>{if(!document.hidden)sayWhere();},400);
 });
 
@@ -1390,7 +1426,7 @@ function initJet(cv){
       float spec=pow(max(dot(n,normalize(sun+vec3(0.,0.,-1.))),0.),S>.9?60.:22.)*S;
       float rim=pow(1.-abs(n.z),3.);
       vec3 o=c*(.28+.3*sky+.7*lit)+spec*(S>.9?vec3(1.,.93,.75):vec3(.75))+rim*vec3(.12,.17,.24);
-      gl_FragColor=vec4(o,1.);}`);
+      gl_FragColor=vec4(o*1.28,1.);}`);
   const fire=prog(CAMERA+`attribute vec3 pos;attribute float core;uniform float len;varying float T,K;
     void main(){T=pos.z;K=core;gl_Position=project(vec3(pos.xy,-8.45-pos.z*len));}`,
   `varying float T,K;
