@@ -88,6 +88,15 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 #list{display:none;position:absolute;left:58px;top:calc(env(safe-area-inset-top) + 110px);max-height:46%;overflow-y:auto;z-index:6;padding:6px;border-radius:14px;background:#0d1621ee;border:1px solid #ffffff38;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #list.open{display:block}
 #list button{display:block;width:100%;padding:10px 14px;margin:0;border:0;background:none;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-align:left}
+.rise{display:none;position:absolute;left:10px;width:64px;height:54px;padding:0;z-index:4;border-radius:14px;background:#0d1621d9;border:2px solid #7fd4ff99;color:#fff;font:800 18px/1 -apple-system,system-ui,sans-serif;touch-action:manipulation}
+.rise small{display:block;font-size:10px;margin-top:3px}
+#up{top:calc(env(safe-area-inset-top) + 212px)}
+#down{top:calc(env(safe-area-inset-top) + 274px)}
+body.hyper .rise{display:block}
+#dive{display:none;position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:4;padding:18px 22px;border-radius:16px;border:2px solid #fff8;background:linear-gradient(135deg,#1e6bff,#7b2cff);color:#fff;font:900 16px -apple-system,system-ui,sans-serif}
+body.planet #dive{display:block}
+body.planet #lever,body.planet #brake,body.planet #roll,body.planet #radar,body.planet #up{display:none}
+body.planet #globe{pointer-events:auto;touch-action:none}
 </style>
 </head>
 <body>
@@ -103,6 +112,8 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 <button id="time" type="button" aria-label="day, sunset or night">☀️</button>
 <button id="orbit" type="button" aria-label="see the whole Earth">🌍</button>
 <button id="places" type="button" aria-label="places to visit">🧭</button><div id="list"></div>
+<button id="up" class="rise" type="button">▲<small>HIGHER</small></button><button id="down" class="rise" type="button">▼<small>LOWER</small></button>
+<button id="dive" type="button">⬇ DIVE HERE</button>
 <button id="roll" type="button">🌀<br>ROLL</button>
 <div id="where"></div>
 <div id="msg">Loading map…</div>
@@ -708,7 +719,7 @@ map.on('load',()=>{
   map.addSource('famous',{type:'geojson',data:fc(FAMOUS.map(([name,lat,lng])=>({type:'Feature',properties:{name},geometry:{type:'Point',coordinates:[lng,lat]}})))});
   map.addLayer({id:'nm-famous-dot',type:'circle',source:'famous',minzoom:8,paint:{'circle-radius':7,'circle-color':'#ffd23f','circle-stroke-color':'#3a2500','circle-stroke-width':2}});
   map.addLayer({id:'nm-famous',type:'symbol',source:'famous',minzoom:8,layout:{'text-field':['get','name'],'text-font':['Noto Sans Bold'],'text-size':17,
-    'text-anchor':'bottom','text-offset':[0,-.8],'text-allow-overlap':true},paint:{'text-color':'#ffd23f','text-halo-color':'#10161d','text-halo-width':2}});
+    'text-anchor':'bottom','text-offset':[0,-.8]},paint:{'text-color':'#ffd23f','text-halo-color':'#10161d','text-halo-width':2}});
 });
 
 // ---- hypersonic: climb high and race at 200,000 mph until tapped again; the thumb sets the height ----
@@ -716,35 +727,46 @@ const FASTEST=89408, TOP=60000;         // m/s (200,000 mph); starting cruise he
 let puffs=[];
 function lightSpeed(){
   if(warp){warp.trip=null;warp.on=false;$('warp').innerHTML='⚡ HYPER<br>SONIC';say('Slowing down…');return;}
-  chose=true; $('q').blur(); setBrake(false); setGear(0);
-  warp={on:true,f:0,cruise:TOP,speed:0,from:Math.max(350,Math.min(18000,alt+lift))};
-  $('warp').innerHTML='SLOW<br>DOWN'; say('Hypersonic! Throttle sets speed, thumb sets height, brake holds.');
+  chose=true; $('q').blur(); setBrake(false); setGear(1);
+  warp={on:true,f:0,cruise:TOP,aim:TOP,speed:0,from:Math.max(350,Math.min(18000,alt+lift))};
+  $('warp').innerHTML='SLOW<br>DOWN'; say('Thumb turns. Lever sets speed. ▲ ▼ change height.');
 }
 function stopRocket(){
-  warp=null; puffs=[]; lift=0; drawOrbit(1,0); $('orbit').textContent='🌍'; $('space').style.opacity=0; $('rush').getContext('2d').clearRect(0,0,9999,9999);
+  warp=null; puffs=[]; lift=0; skyMode(false,false); drawOrbit(1,0); $('orbit').textContent='🌍'; $('space').style.opacity=0; $('rush').getContext('2d').clearRect(0,0,9999,9999);
   $('warp').innerHTML='⚡ HYPER<br>SONIC';
 }
 function warpStep(t,dt){
   const g=warp; g.f=Math.max(0,Math.min(1,g.f+(g.on?dt/4:-dt/2.5)));       // 4 seconds up, 2.5 down
   const e=g.f*g.f*(3-2*g.f), view=Math.exp(Math.log(g.from)*(1-e)+Math.log(g.cruise)*e);
   bank+=(jx*30-bank)*Math.min(1,dt*3);
-  if(g.on&&g.f===1&&jy)g.cruise=Math.max(5000,Math.min(20000000,g.cruise*Math.exp(-jy*1.6*dt)));     // thumb up climbs, all the way to space
+  if(!g.trip)g.cruise=Math.exp(Math.log(g.cruise)+(Math.log(g.aim)-Math.log(g.cruise))*Math.min(1,dt*1.8));
+  const planet=g.on&&!g.trip&&g.aim>300000;
+  skyMode(g.on&&!g.trip,planet);
   heading=(heading+jx*30*dt+360)%360;                                      // straight ahead unless steered
   if(g.trip)tripStep(g,dt);
+  let spun=0;
+  if(planet){                                  // north stays up; you only move while you push
+    heading=0;
+    const lat=pos.lat;
+    pos.lat=Math.max(-75,Math.min(75,pos.lat-jy*35*dt));
+    pos.lng=((pos.lng+jx*45*dt+540)%360)-180;
+    spun=Math.hypot(pos.lat-lat,jx*45*dt*Math.cos(pos.lat*D))*111000/Math.max(dt,.001);
+    g.speed=0;
+  }
   const up=Math.max(0,Math.min(1,(view-250000)/250000));                  // 0 = over the map, 1 = seeing the planet
-  const paces=g.cruise>300000?SPACE:AIR, step=Math.min(2,Math.floor(gear));
+  const paces=AIR, step=Math.min(2,Math.floor(gear));
   const want=braking?0:paces[step]+(paces[step+1]-paces[step])*(gear-step);
-  g.speed+=(want*e-g.speed)*Math.min(1,dt*(braking?8:2));
-  const move=g.trip?g.trip.mph:g.speed;
+  g.speed+=((planet?0:want*e)-g.speed)*Math.min(1,dt*(braking||!want?5:2));
+  const move=g.trip?g.trip.mph:planet?spun:g.speed;
   // follow a great circle, so flying straight really does go around the world
-  const turn=g.trip?0:move*dt/6371000, p1=pos.lat*D, h1=heading*D;
+  const turn=g.trip||planet?0:move*dt/6371000, p1=pos.lat*D, h1=heading*D;
   const p2=Math.asin(Math.sin(p1)*Math.cos(turn)+Math.cos(p1)*Math.sin(turn)*Math.cos(h1));
   const dl=Math.atan2(Math.sin(h1)*Math.sin(turn)*Math.cos(p1),Math.cos(turn)-Math.sin(p1)*Math.sin(p2));
   if(turn>0)heading=(Math.atan2(Math.sin(dl)*Math.cos(p1),-(Math.cos(p2)*Math.sin(p1)-Math.sin(p2)*Math.cos(p1)*Math.cos(dl)))/D+360)%360;
   pos.lat=p2/D; pos.lng=((pos.lng+dl/D+540)%360)-180;
   const r=heading*D, k=Math.max(.05,Math.cos(pos.lat*D)), pitch=74, H=$('map').clientHeight||900, ahead=view*Math.tan(pitch*D);
   drawOrbit(view,up);
-  $('orbit').textContent=g.cruise>300000?'⬇️':'🌍';
+  $('orbit').textContent=planet?'⬇️':'🌍';
   if(up<1)  map.jumpTo({center:[pos.lng+Math.sin(r)*ahead/(M*k),Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*ahead/M))],
     bearing:heading,pitch,zoom:Math.log2(1.5*H*Math.cos(pitch*D)*40075016*k/(512*view))});
   levels(view);
@@ -1071,7 +1093,7 @@ function drawOrbit(height,show){
   const{gl,p}=og, U=n=>gl.getUniformLocation(p,n);
   gl.viewport(0,0,cv.width,cv.height);
   gl.uniform3fv(U('right'),right); gl.uniform3fv(U('up'),up); gl.uniform3fv(U('out0'),out);
-  gl.uniform4f(U('disc'),cx*R,cy*R,r*R,cv.height);
+  gl.uniform4f(U('disc'),cx*R,cy*R,r*R,cv.height); og.r=r;
   gl.drawArrays(gl.TRIANGLES,0,3);
   const c=labels.getContext('2d'); c.clearRect(0,0,W,H);
   c.textAlign='center'; c.font='800 13px -apple-system,system-ui,sans-serif'; c.lineWidth=3; c.strokeStyle='#04101c'; c.fillStyle='#fff';
@@ -1091,12 +1113,40 @@ function nameEarth(){          // biggest countries first, so they win the space
   }).filter(Boolean).sort((a,b)=>b.size-a.size);
 }
 
-const AIR=[4470,17880,44704,FASTEST], SPACE=[170000,450000,1000000,2000000];     // metres a second: off, low, med, high
+const AIR=[0,4470,22352,FASTEST];                  // metres a second: off (hover), low, med, high
+const HEIGHTS=[15000,60000,ORBIT];                  // states, whole countries, the planet
+let sky='';
+function skyMode(buttons,planet){              // which controls are showing
+  const now=(buttons?'b':'')+(planet?'p':''); if(now===sky)return; sky=now;
+  document.body.classList.toggle('hyper',buttons); document.body.classList.toggle('planet',planet);
+}
+function changeHeight(by){
+  const g=warp; if(!g||!g.on)return;
+  g.trip=null;
+  let i=0; HEIGHTS.forEach((h,n)=>{if(Math.abs(Math.log(g.aim/h))<Math.abs(Math.log(g.aim/HEIGHTS[i])))i=n;});
+  const next=Math.max(0,Math.min(2,i+by)); if(next===i)return;
+  g.aim=HEIGHTS[next];
+  if(next===2)say('Swipe the Earth to spin it. DIVE HERE drops to your jet.');
+  else if(i===2){setGear(0);say('Hovering. Push the lever to fly.');}
+}
+$('up').addEventListener('click',()=>changeHeight(1));
+$('down').addEventListener('click',()=>changeHeight(-1));
+$('dive').addEventListener('click',()=>changeHeight(-1));
+let grab=null;                                  // spin the planet with a finger
+const ball=$('globe');
+ball.addEventListener('pointerdown',e=>{grab={x:e.clientX,y:e.clientY};ball.setPointerCapture(e.pointerId);});
+ball.addEventListener('pointermove',e=>{
+  if(!grab||!og?.r)return;
+  pos.lng=((pos.lng-(e.clientX-grab.x)/og.r/D/Math.max(.35,Math.cos(pos.lat*D))+540)%360)-180;
+  pos.lat=Math.max(-75,Math.min(75,pos.lat+(e.clientY-grab.y)/og.r/D));
+  grab={x:e.clientX,y:e.clientY};
+});
+for(const n of['pointerup','pointercancel'])ball.addEventListener(n,()=>grab=null);
 $('orbit').addEventListener('click',()=>{
   if(warp)warp.trip=null;
-  if(warp&&warp.on&&warp.cruise>300000){warp.cruise=TOP;$('orbit').textContent='🌍';say('Coming back down…');return;}
+  if(warp&&warp.on&&warp.aim>300000){changeHeight(-1);return;}
   if(!warp||!warp.on){if(warp)stopRocket();lightSpeed();}
-  warp.cruise=ORBIT; $('orbit').textContent='⬇️'; say('Going to orbit. Drag the throttle to race around.');
+  warp.aim=ORBIT; say('Swipe the Earth to spin it. DIVE HERE drops to your jet.');
 });
 
 // ---- trips: pick a place, climb, cross the globe, dive down on it ----
@@ -1209,7 +1259,7 @@ function sayWhere(){
   $('where').innerHTML='';
   const b=document.createElement('b'); b.textContent=big;
   let next='';
-  if(warp){                                   // the next new place along this course
+  if(warp&&!(warp.aim>300000&&!warp.trip)){    // the next new place along this course
     const now=country&&(state?.name||country.name);
     for(let km=150;km<=6000&&!next;km+=150){
       const turn=km/6371, p1=pos.lat*D, h=heading*D, p2=Math.asin(Math.sin(p1)*Math.cos(turn)+Math.cos(p1)*Math.sin(turn)*Math.cos(h));
@@ -1219,7 +1269,7 @@ function sayWhere(){
       if(name!==now&&name!==big)next='\nAhead: '+name;
     }
   }
-  $('where').append(b,(big===country?.name||!country?'':(usa?'United States':country.name)+' · ')+'heading '+COMPASS[Math.round(heading/45)%8]+next);
+  $('where').append(b,(big===country?.name||!country?'':(usa?'United States':country.name)+' · ')+(warp&&warp.aim>300000&&!warp.trip?'':'heading '+COMPASS[Math.round(heading/45)%8]+next));
 }
 map.on('load',()=>{
   const base='https://cdn.jsdelivr.net/npm/';
