@@ -16,28 +16,23 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;
 #q{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:12px;border:0;box-shadow:0 2px 8px #0004;-webkit-user-select:text;user-select:text}
 button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px;background:#e02f2f;color:#fff;box-shadow:0 2px 8px #0004}
 #msg{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:10px;right:10px;text-align:center;z-index:3;font-weight:600;text-shadow:0 0 4px #fff,0 0 4px #fff}
-#jet{position:absolute;left:50%;top:60%;width:300px;height:310px;margin:-120px 0 0 -150px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
-#plane{position:absolute;left:50%;top:62%;width:190px;margin:-55px 0 0 -95px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
+#jet{position:absolute;left:50%;top:60%;width:264px;height:273px;margin:-106px 0 0 -148px;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 4px #0006)}
 #stick{position:absolute;left:24px;bottom:calc(env(safe-area-inset-bottom) + 50px);width:120px;height:120px;border-radius:50%;background:#0007;z-index:3}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff;pointer-events:none}
-#boost{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 60px);width:84px;height:84px;border-radius:50%;z-index:3}
 #world{position:absolute;left:-45%;width:190%;top:-10%;height:120%;background:linear-gradient(#2f6fc4 0%,#8fc0ee 16%,#e8f1f7 30%,#e8f1f7 100%);will-change:transform}
 #haze{top:28%;height:9%;background:linear-gradient(rgba(232,241,247,0),rgba(232,241,247,.85) 12%,rgba(232,241,247,0))}
 #clouds{top:12%;height:13%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='220'%3E%3Cfilter id='c' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.00889 0.0273' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  3.4 0 0 0 -1.55'/%3E%3C/filter%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='black'/%3E%3Cstop offset='.35' stop-color='white'/%3E%3Cstop offset='.7' stop-color='white'/%3E%3Cstop offset='1' stop-color='black'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='900' height='220' fill='url(%23f)'/%3E%3C/mask%3E%3Cg mask='url(%23m)'%3E%3Crect width='900' height='220' filter='url(%23c)'/%3E%3C/g%3E%3C/svg%3E");background-size:900px 100%}
 #credit{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);font-size:10px;text-align:center;background:#fff9;z-index:3;padding:2px}
 #hud{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 40px);z-index:3;color:#fff;font:700 13px ui-monospace,monospace;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre}
 .bird{position:absolute;width:34px;left:0;top:0;z-index:2;pointer-events:none;opacity:0}
-#slow,#swap{position:absolute;right:30px;z-index:3;width:72px;height:44px}
-#lever{display:none;position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 58px);width:84px;height:176px;border-radius:16px;background:#000a;z-index:3;touch-action:none;user-select:none;-webkit-user-select:none}
-#lever span{display:block;height:44px;line-height:44px;text-align:center;color:#fff9;font-weight:700;font-size:13px;position:relative}
-#lever i{position:absolute;left:6px;right:6px;top:136px;height:36px;border-radius:12px;background:#666;transition:top .12s,background .12s}
-#lever span.on{color:#fff}
-.jetmode #lever{display:block}
-.jetmode #boost{display:none}
-.jetmode #slow{bottom:calc(env(safe-area-inset-bottom) + 244px)}
-.jetmode #swap{bottom:calc(env(safe-area-inset-bottom) + 298px)}
-#slow{bottom:calc(env(safe-area-inset-bottom) + 156px);background:#1f57a8}
-#swap{bottom:calc(env(safe-area-inset-bottom) + 210px);background:#222c}
+#lever{position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom) + 56px);width:96px;height:220px;border-radius:22px;z-index:3;touch-action:none;user-select:none;-webkit-user-select:none;background:linear-gradient(90deg,#1b2027e6,#2c333de6 50%,#1b2027e6);border:2px solid #ffffff40;box-shadow:0 6px 16px #0007}
+#lever .slot{position:absolute;left:19px;top:22px;bottom:22px;width:10px;border-radius:5px;background:#05070a;box-shadow:inset 0 2px 4px #000}
+#lever .fill{position:absolute;left:21px;bottom:24px;width:6px;height:0;border-radius:3px;background:linear-gradient(0deg,#ffd14a,#ff5a1f,#ff2a2a)}
+#lever span{position:absolute;right:8px;width:42px;text-align:right;color:#ffffff8c;font:800 12px -apple-system,system-ui,sans-serif;pointer-events:none}
+#lever span.on{color:#fff;text-shadow:0 0 8px #ff8a3d}
+#grip{position:absolute;left:4px;width:58px;height:40px;border-radius:10px;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 5px,#0003 5px 7px),linear-gradient(#f4f6f8,#9aa3ad 55%,#6b737d);box-shadow:0 4px 8px #000a,inset 0 1px 0 #fff;border-bottom:4px solid #d92626}
+#brake{padding:0;position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom) + 288px);width:96px;height:60px;border-radius:14px;z-index:3;border:3px solid #c9ced6;color:#fff;font:900 16px -apple-system,system-ui,sans-serif;letter-spacing:1px;text-shadow:0 1px 3px #000;background:repeating-linear-gradient(0deg,#0000 0 7px,#0004 7px 10px),linear-gradient(#e0433c,#8e1515);box-shadow:0 5px 0 #4a0a0a,0 8px 14px #0008}
+#brake.on{transform:translateY(4px);box-shadow:0 1px 0 #4a0a0a,0 0 18px #ff4d3d;background:repeating-linear-gradient(0deg,#0000 0 7px,#0004 7px 10px),linear-gradient(#ff6a55,#c51f1f)}
 </style>
 </head>
 <body>
@@ -46,39 +41,22 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 <div id="hud"></div>
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
 <div id="msg">Loading map…</div>
-<svg id="plane" viewBox="0 0 190 110" aria-label="plane">
-  <defs>
-    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a6b"/><stop offset=".45" stop-color="#d92626"/><stop offset="1" stop-color="#7c0f14"/></linearGradient>
-    <radialGradient id="body" cx=".4" cy=".25" r=".85"><stop offset="0" stop-color="#ff8a75"/><stop offset=".5" stop-color="#cf2020"/><stop offset="1" stop-color="#5e0a0f"/></radialGradient>
-  </defs>
-  <ellipse id="prop" cx="95" cy="55" rx="34" ry="34" fill="#fff" opacity=".18"/>
-  <path d="M4 52 Q6 46 22 47 L95 52 L168 47 Q184 46 186 52 Q184 58 168 59 L95 68 L22 59 Q6 58 4 52Z" fill="url(#wing)"/>
-  <path d="M80 70 L70 92 M110 70 L120 92" stroke="#444" stroke-width="4"/>
-  <ellipse cx="69" cy="94" rx="5" ry="9" fill="#151515"/><ellipse cx="121" cy="94" rx="5" ry="9" fill="#151515"/>
-  <ellipse cx="95" cy="62" rx="20" ry="22" fill="url(#body)"/>
-  <path d="M82 46 Q95 27 108 46 Q95 53 82 46Z" fill="#bfe4ff" stroke="#35506a" stroke-width="1.5"/>
-  <path d="M54 66 Q95 58 136 66 Q138 72 132 73 Q95 68 58 73 Q52 72 54 66Z" fill="url(#wing)"/>
-  <path d="M92 66 Q93 26 97 25 Q103 28 101 66Z" fill="url(#wing)"/>
-  <circle cx="4" cy="52" r="3" fill="#ff3b30"/><circle cx="186" cy="52" r="3" fill="#35e06a"/>
-</svg>
-<canvas id="jet" aria-label="jet" style="display:none"></canvas>
+<canvas id="jet" aria-label="jet"></canvas>
 <div id="stick"><div id="knob"></div></div>
-<button id="boost" type="button">BOOST</button>
-<button id="slow" type="button">SLOW</button>
-<div id="lever" aria-label="boost lever"><i></i><span>HIGH</span><span>MED</span><span>LOW</span><span class="on">OFF</span></div>
-<button id="swap" type="button">✈ JET</button>
+<button id="brake" type="button" aria-pressed="false">BRAKE</button>
+<div id="lever" role="slider" aria-label="throttle, drag up to go faster"><div class="slot"></div><div class="fill"></div><div id="grip"></div><span style="top:14px">HIGH</span><span style="top:72px">MED</span><span style="top:130px">LOW</span><span style="top:188px" class="on">OFF</span></div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/dist/pmtiles.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t;
-let bank=0, nose=0, speed=70, alt=350, floor=0, nextCheck=0, pos={lng:-87.6298,lat:41.8781}, heading=0, jx=0, jy=0, boost=false, last=0;
+let bank=0, nose=0, speed=70, alt=350, floor=0, nextCheck=0, pos={lng:-90.0812,lat:29.9394}, heading=0, jx=0, jy=0, boost=false, last=0;
 
 if(!window.maplibregl){say('Could not load the map code. Check your internet and reload.');throw new Error('no maplibre');}
 
 const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',
   center:[pos.lng,pos.lat],zoom:16,pitch:77,maxPitch:85,pixelRatio:Math.min(devicePixelRatio||1,1.5),interactive:false,attributionControl:false,maxTileCacheSize:200});
-map.on('load',()=>{map.setPadding({top:$('map').clientHeight*0.25,bottom:0,left:0,right:0});say('Flying over Chicago. Type your town above.');requestAnimationFrame(frame);});
+map.on('load',()=>{map.setPadding({top:$('map').clientHeight*0.25,bottom:0,left:0,right:0});say('Flying to the Superdome. Finding you…');locate(true);requestAnimationFrame(frame);});
 
 const M=111320, D=Math.PI/180;
 function tallest(){            // keep the plane above tall buildings nearby
@@ -92,18 +70,16 @@ function tallest(){            // keep the plane above tall buildings nearby
 function frame(t){
   const dt=Math.min((t-last)/1000||0,0.05); last=t;
   const ease=r=>Math.min(1,dt*r);
-  bank+=(jx*(isJet?55:35)-bank)*ease(isJet?3.5:2.5);                 // roll into turns, level out on release
-  nose+=(-jy*(isJet?26:18)-nose)*ease(isJet?2.6:2);                  // thumb up = climb, thumb down = dive
-  if(isJet){             // spool up and down at a steady rate, like engines
-    const target=(slow?24:BOOSTS[gear||(boost?1:0)])-nose*1.6;
-    speed+=Math.max(-260,Math.min(150,(target-speed)*1.5))*dt;
-  }else speed+=((boost?230:slow?35:60)-nose*1.2-speed)*ease(boost?1.6:0.9);
-  speed=Math.max(20,speed);   // dives gain speed, climbs lose it
-  heading=(heading+Math.tan(bank*D)*(isJet?38*Math.min(1,Math.sqrt(150/speed)):55)*dt+360)%360;
+  bank+=(jx*55-bank)*ease(3.5);                 // roll into turns, level out on release
+  nose+=(-jy*26-nose)*ease(2.6);                  // thumb up = climb, thumb down = dive
+  const target=braking?3:throttle(Math.max(gear,boost?1:0))-nose*1.6;      // spool up and down like engines
+  speed+=Math.max(-260,Math.min(150,(target-speed)*1.5))*dt;
+  speed=Math.max(3,speed);
+  heading=(heading+Math.tan(bank*D)*38*Math.min(1,Math.sqrt(150/speed))*dt+360)%360;
   if(t>nextCheck){nextCheck=t+500;floor=sat?0:tallest();}
-  alt+=Math.min(speed,260)*Math.sin(nose*D)*1.6*(1+alt/1200)*dt;      // climbs faster the higher you are
+  alt+=Math.max(Math.min(speed,260),90)*Math.sin(nose*D)*1.6*(1+alt/1200)*dt;      // climbs faster the higher you are
   if(alt<floor)alt+=Math.min(floor-alt,150*dt);       // pull up
-  alt=Math.max(150,Math.min(isJet?18000:6000,alt));
+  alt=Math.max(150,Math.min(18000,alt));
   const r=heading*D, k=Math.cos(pos.lat*D);
   pos.lat=Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*speed*dt/M));
   pos.lng+=Math.sin(r)*speed*dt/(M*k);
@@ -123,9 +99,7 @@ function frame(t){
   const jolt=()=>(Math.random()-.5)*rush*5;
   $('world').style.transform=`translate(${jolt()}px,${jolt()}px) rotate(${-Math.max(-34,Math.min(34,bank*0.8))}deg)`;
   $('jet').style.transform=`translate(${bank*0.7+jolt()}px,${-nose*1.2-rush*30+jolt()}px) scale(${1-rush*0.18})`;
-  if(isJet)drawJet(bank*D*0.85,nose*D*0.7,!slow?gear||(boost?1:0):0,t);
-  $('plane').style.transform=`translate(${bank*0.6}px,${Math.sin(t/420)*3-nose*1.6}px) rotate(${bank*0.35}deg)`;
-  $('prop').setAttribute('opacity',0.12+Math.abs(Math.sin(t/25))*0.14);
+  drawJet(bank*D*0.85,nose*D*0.7,braking?0:Math.max(gear,boost?1:0),t);
   $('hud').textContent=`${Math.round(speed*2.237)} MPH\n${Math.round(view*3.281/10)*10} FT`;
   flyBirds(t);
   requestAnimationFrame(frame);
@@ -152,6 +126,7 @@ map.on('load',()=>{
     else if(l.type==='fill-extrusion'){set('fill-extrusion-color','#b9b2a8');set('fill-extrusion-opacity',1);}
     if(l.type==='line')set('line-opacity',0.55);
   }
+  map.setLight({anchor:'map',position:[1.4,225,40],color:'#fff0da',intensity:0.45});
   map.addSource('photo',{type:'raster',tileSize:256,maxzoom:16,bounds:[-180,17,-64,72],
     tiles:['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}']});
   const first=map.getStyle().layers.find(l=>l.type==='line'||l.type==='fill-extrusion'||l.type==='symbol');
@@ -542,25 +517,44 @@ function flyBirds(t){
   }
 }
 
-let isJet=false, slow=false, gear=0, lift=0;          // gear: 0 off, 1 low, 2 med, 3 high
+let braking=false, gear=0, lift=0;          // gear runs smoothly from 0 (off) to 3 (high)
 const BOOSTS=[130,447,1118,2235];                    // m/s: cruise, 1000, 2500, 5000 mph
-const lv=$('lever');
+const throttle=g=>{const i=Math.min(2,Math.floor(g));return BOOSTS[i]+(BOOSTS[i+1]-BOOSTS[i])*(g-i);};
+const lv=$('lever'), grip=$('grip'), fill=lv.querySelector('.fill'), brakeButton=$('brake');
 function setGear(g){
-  gear=g; const i=3-g;
-  lv.querySelector('i').style.top=(i*44+4)+'px';
-  lv.querySelector('i').style.background=['#666','#c98a12','#e25a12','#d92626'][g];
-  lv.querySelectorAll('span').forEach((e,n)=>e.classList.toggle('on',n===i));
+  gear=g;
+  grip.style.top=(2+(3-g)*58)+'px';                  // each stop is 58px apart
+  fill.style.height=(g*58)+'px';
+  lv.querySelectorAll('span').forEach((e,n)=>e.classList.toggle('on',n===3-Math.round(g)));
 }
-const pull=e=>setGear(3-Math.max(0,Math.min(3,Math.floor((e.clientY-lv.getBoundingClientRect().top)/44))));
-lv.addEventListener('pointerdown',e=>{lv.setPointerCapture(e.pointerId);pull(e);});
-lv.addEventListener('pointermove',e=>{if(e.buttons)pull(e);});
-$('swap').addEventListener('click',()=>{
-  isJet=!isJet; setGear(0); document.body.classList.toggle('jetmode',isJet); $('swap').textContent=isJet?'✈ PROP':'✈ JET';
-  $('jet').style.display=isJet?'':'none'; $('plane').style.display=isJet?'none':'';
+function setBrake(on){
+  braking=on; brakeButton.classList.toggle('on',on); brakeButton.setAttribute('aria-pressed',on);
+  brakeButton.textContent=on?'HOLDING':'BRAKE';
+  if(on)setGear(0);
+}
+const pull=e=>{const y=e.clientY-lv.getBoundingClientRect().top; if(braking)setBrake(false); setGear(Math.max(0,Math.min(3,3-(y-24)/58)));};
+let dragging=false;
+lv.addEventListener('pointerdown',e=>{dragging=true;lv.setPointerCapture(e.pointerId);pull(e);});
+lv.addEventListener('pointermove',e=>{if(dragging)pull(e);});
+['pointerup','pointercancel'].forEach(n=>lv.addEventListener(n,()=>{if(dragging){dragging=false;setGear(Math.round(gear));}}));
+brakeButton.addEventListener('pointerdown',()=>setBrake(!braking));      // tap to crawl, tap again to fly on
+setGear(0);
+
+// ---- the Superdome: bronze drum with a round white roof ----
+function dome(){
+  const at=[-90.0812,29.9511], k=mx(at[1]), out=[];
+  const disc=(r,base,top,color)=>out.push({type:'Feature',properties:{base,top,color},geometry:{type:'Polygon',
+    coordinates:[Array.from({length:49},(_,i)=>{const a=i%48/48*Math.PI*2;return[at[0]+Math.cos(a)*r/k,at[1]+Math.sin(a)*r/MY];})]}});
+  disc(112,0,12,'#6e5a45'); disc(110,12,66,'#a98a62'); disc(114,66,72,'#d8d2c4');
+  for(let i=0;i<16;i++){const h=i/16; disc(108*Math.sqrt(1-h*h),72+30*h,72+30*(i+1)/16,i%2?'#eef0f2':'#e2e5e9');}
+  disc(9,102,105,'#9aa1a8');
+  return fc(out);
+}
+map.on('load',()=>{
+  map.addSource('dome',{type:'geojson',data:dome()});
+  map.addLayer({id:'dome',type:'fill-extrusion',source:'dome',minzoom:12,paint:{'fill-extrusion-color':['get','color'],
+    'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
 });
-const sb=$('slow');
-sb.addEventListener('pointerdown',e=>{sb.setPointerCapture(e.pointerId);slow=true;if(isJet)setGear(0);});
-['pointerup','pointercancel'].forEach(n=>sb.addEventListener(n,()=>slow=false));
 
 // ---- traffic lights where OpenStreetMap records them ----
 let signals=[], signalsAt=null, signalWait=0, asking=false;
@@ -734,9 +728,6 @@ stick.addEventListener('pointerdown',e=>{id=e.pointerId;stick.setPointerCapture(
 stick.addEventListener('pointermove',move);
 stick.addEventListener('pointerup',end);
 stick.addEventListener('pointercancel',end);
-const bb=$('boost');
-bb.addEventListener('pointerdown',e=>{bb.setPointerCapture(e.pointerId);boost=true;});
-['pointerup','pointercancel'].forEach(n=>bb.addEventListener(n,()=>boost=false));
 
 // keyboard, for computers
 const keys={};
@@ -750,7 +741,7 @@ map.on('load',addNames);
 let searching=false;
 async function search(){
   const q=$('q').value.trim(); if(!q||searching)return;
-  searching=true; $('q').blur(); say('Searching…');
+  searching=true; chose=true; $('q').blur(); say('Searching…');
   try{
     const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q));
     if(!res.ok)throw new Error(res.status);
@@ -761,14 +752,17 @@ async function search(){
   setTimeout(()=>searching=false,1100);
 }
 $('go').addEventListener('click',search);
-$('me').addEventListener('click',()=>{
-  if(!navigator.geolocation){say('This browser cannot share location.');return;}
-  say('Finding you…');
+let chose=false;                       // once the player picks a place, a late location must not move them
+function locate(auto){
+  const stay=why=>say(auto?'Flying over New Orleans. Tap 📍 to fly your town.':why);
+  if(!navigator.geolocation){stay('This browser cannot share location.');return;}
+  if(!auto){chose=true;say('Finding you…');}
   navigator.geolocation.getCurrentPosition(
-    p=>{pos={lng:p.coords.longitude,lat:p.coords.latitude};alt=350;floor=0;say('Now flying over your location');},
-    err=>say(err.code===1?'Location is off. Allow it for this site in your settings.':'Could not find you. Try again or type your town.'),
+    p=>{if(auto&&chose)return;pos={lng:p.coords.longitude,lat:p.coords.latitude};alt=350;floor=0;say('Now flying over your location');},
+    err=>{if(auto&&chose)return;stay(err.code===1?'Location is off. Allow it for this site in your settings.':'Could not find you. Try again or type your town.');},
     {enableHighAccuracy:true,timeout:15000});
-});
+}
+$('me').addEventListener('click',()=>locate(false));
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
 let ready=false;
 map.on('load',()=>ready=true);
