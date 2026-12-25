@@ -796,11 +796,15 @@ for (const prefix of ['', 'www/']) {
     test(`Mira draws the pixels a ${ratio}x screen shows ` + (prefix || 'root/'), async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: ratio });
       const page = await context.newPage();
-      // CI WebKit has no WebGL. A stand-in context still sizes the real canvas.
+      // CI WebKit has no WebGL. Only there, a stand-in context lets the real
+      // canvas be sized; that checks the sizing, not WebGL drawing.
       await page.addInitScript(() => {
         const real = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
-          return type === 'webgl' ? new Proxy({}, { get: () => () => ({}) }) : real.call(this, type, ...rest);
+          const context = real.call(this, type, ...rest);
+          if (context || type !== 'webgl') return context;
+          window.standInWebGL = true;
+          return new Proxy({}, { get: () => () => ({}) });
         };
       });
       await page.goto('http://127.0.0.1:4173/' + prefix + 'mira.html');
@@ -808,6 +812,9 @@ for (const prefix of ['', 'www/']) {
       const size = () => page.locator('#stage canvas').evaluate(c =>
         ({ width: c.width, height: c.height, shown: c.clientHeight * devicePixelRatio }));
       await expect.poll(async () => (await size()).height).toBe(Math.min(1140, Math.ceil((await size()).shown / 64) * 64));
+      // Desktop Chromium must be drawing with real WebGL.
+      if (browser.browserType().name() === 'chromium')
+        expect(await page.evaluate(() => !!window.standInWebGL)).toBe(false);
       const { width, height } = await size();
       expect(width).toBe(Math.round(height * 738 / 1140));
       if (ratio === 3) expect(height).toBe(1140);
