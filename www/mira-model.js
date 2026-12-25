@@ -219,9 +219,10 @@ function createMira(canvas, image) {
     grinSeen=time;
     return grin;
   }
-  // Draw no more pixels than the screen shows, up to the canvas's full size.
+  // Draw no more pixels than the screen shows, up to the rig's full size. That
+  // size is fixed: a restored context reuses a canvas that may have shrunk.
   // Steps of 64 avoid a new buffer on every frame while she changes size.
-  const fullWidth=canvas.width, fullHeight=canvas.height;
+  const fullWidth=738, fullHeight=1140;
   function fit(){
     const shown=canvas.clientHeight*devicePixelRatio;
     if(!(shown>0))return;

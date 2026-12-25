@@ -810,6 +810,24 @@ for (const prefix of ['', 'www/']) {
   }
 }
 
+for (const prefix of ['', 'www/']) {
+  test('Mira grows back to full size after the 3D context is restored ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const sizes = await page.evaluate(() => {
+      const gl = new Proxy({}, { get: () => () => ({}) });
+      const canvas = { width: 738, height: 1140, clientHeight: 574 / devicePixelRatio, getContext: () => gl };
+      const draw = render => { render(1, 0, 0, 0, false, 0); return [canvas.width, canvas.height]; };
+      const small = draw(createMira(canvas, null));
+      // A restored context builds the renderer again on the same canvas.
+      const render = createMira(canvas, null);
+      canvas.clientHeight = 2000;
+      return { small, restored: draw(render) };
+    });
+    expect(sizes.small).toEqual([373, 576]);
+    expect(sizes.restored).toEqual([738, 1140]);
+  });
+}
+
 test('Mira opens her mouth with the sound of the clip and shuts it in pauses',async ({page})=>{
   await page.addInitScript(()=>{
     window.audio={time:5};
