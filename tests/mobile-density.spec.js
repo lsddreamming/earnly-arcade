@@ -791,6 +791,25 @@ for (const prefix of ['', 'www/']) {
   });
 }
 
+for (const prefix of ['', 'www/']) {
+  for (const ratio of [1, 3]) {
+    test(`Mira draws the pixels a ${ratio}x screen shows ` + (prefix || 'root/'), async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: ratio });
+      const page = await context.newPage();
+      await page.goto('http://127.0.0.1:4173/' + prefix + 'mira.html');
+      await expect(page.locator('#stage')).toHaveAttribute('data-view', '3d');
+      const size = () => page.locator('#stage canvas').evaluate(c =>
+        ({ width: c.width, height: c.height, shown: c.clientHeight * devicePixelRatio }));
+      await expect.poll(async () => (await size()).height).toBe(Math.min(1140, Math.ceil((await size()).shown / 64) * 64));
+      const { width, height } = await size();
+      expect(width).toBe(Math.round(height * 738 / 1140));
+      if (ratio === 3) expect(height).toBe(1140);
+      else expect(height).toBeLessThan(700);
+      await context.close();
+    });
+  }
+}
+
 test('Mira opens her mouth with the sound of the clip and shuts it in pauses',async ({page})=>{
   await page.addInitScript(()=>{
     window.audio={time:5};

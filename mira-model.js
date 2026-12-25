@@ -219,7 +219,19 @@ function createMira(canvas, image) {
     grinSeen=time;
     return grin;
   }
+  // Draw no more pixels than the screen shows, up to the canvas's full size.
+  // Steps of 64 avoid a new buffer on every frame while she changes size.
+  const fullWidth=canvas.width, fullHeight=canvas.height;
+  function fit(){
+    const shown=canvas.clientHeight*devicePixelRatio;
+    if(!(shown>0))return;
+    const height=min(fullHeight,Math.ceil(shown/64)*64);
+    if(canvas.height===height)return;
+    canvas.height=height;
+    canvas.width=Math.round(height*fullWidth/fullHeight);
+  }
   return (time,sit,walk,yaw,speaking,phase)=>{
+    fit();
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(unit,2/1230,2/1900);
