@@ -2,7 +2,9 @@ name: Realms unsigned iPhone preview
 on:
   push:
     branches: [main]
-    paths: &preview
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
       - 'native/EarnlyRealms.swift'
       - 'native/MiraFace.jpg'
       - 'scripts/realms-*.mjs'
@@ -31,9 +33,6 @@ on:
       - 'native-ads-entry.js'
       - 'earnly-studio*'
       - 'capacitor.config.json'
-  pull_request:
-    types: [opened, reopened, synchronize]
-    paths: *preview
 
 permissions:
   contents: read
