@@ -84,6 +84,10 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 #msg{left:58px;right:126px}
 #globe,#names{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;z-index:1}
 #orbit{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 110px);z-index:4;width:40px;height:40px;padding:0;border-radius:50%;background:#0d1621c4;border:1px solid #ffffff38;font-size:20px}
+#places{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 158px);z-index:4;width:40px;height:40px;padding:0;border-radius:50%;background:#0d1621c4;border:1px solid #ffffff38;font-size:20px}
+#list{display:none;position:absolute;left:58px;top:calc(env(safe-area-inset-top) + 110px);max-height:46%;overflow-y:auto;z-index:6;padding:6px;border-radius:14px;background:#0d1621ee;border:1px solid #ffffff38;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#list.open{display:block}
+#list button{display:block;width:100%;padding:10px 14px;margin:0;border:0;background:none;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-align:left}
 </style>
 </head>
 <body>
@@ -93,11 +97,12 @@ button{font-size:16px;font-weight:700;border:0;border-radius:12px;padding:0 16px
 <div id="bar"><input id="q" placeholder="Type a town or address" enterkeyhint="go"><button id="go" type="button">Fly</button><button id="me" type="button" aria-label="Find my location">📍</button></div>
 <canvas id="globe"></canvas><canvas id="names"></canvas>
 <div id="vignette"></div>
-<div id="start"><h1>SKY TOWN<br>FLYER</h1><p>🕹️ Thumb steers, climbs and dives<br>🔥 Drag the throttle up to go faster<br>🛑 Brake to stop and look around<br>⚡ Hypersonic for 200,000 mph<br>🌍 Orbit the whole Earth<br>🌙 Sunset and night · 🌀 Barrel rolls</p><button id="takeoff" type="button">TAKE OFF</button></div>
+<div id="start"><h1>SKY TOWN<br>FLYER</h1><p>🕹️ Thumb steers, climbs and dives<br>🔥 Drag the throttle up to go faster<br>🛑 Brake to stop and look around<br>⚡ Hypersonic for 200,000 mph<br>🌍 Orbit the whole Earth<br>🧭 Trips to famous places<br>🌙 Sunset and night · 🌀 Barrel rolls</p><button id="takeoff" type="button">TAKE OFF</button></div>
 <button id="sound" type="button" aria-label="sound on or off">🔊</button>
 <div id="boom"></div>
 <button id="time" type="button" aria-label="day, sunset or night">☀️</button>
 <button id="orbit" type="button" aria-label="see the whole Earth">🌍</button>
+<button id="places" type="button" aria-label="places to visit">🧭</button><div id="list"></div>
 <button id="roll" type="button">🌀<br>ROLL</button>
 <div id="where"></div>
 <div id="msg">Loading map…</div>
@@ -673,7 +678,7 @@ map.on('load',()=>{
 const FASTEST=89408, TOP=60000;         // m/s (200,000 mph); starting cruise height in metres
 let puffs=[];
 function lightSpeed(){
-  if(warp){warp.on=false;$('warp').innerHTML='⚡ HYPER<br>SONIC';say('Slowing down…');return;}
+  if(warp){warp.trip=null;warp.on=false;$('warp').innerHTML='⚡ HYPER<br>SONIC';say('Slowing down…');return;}
   chose=true; $('q').blur(); setBrake(false); setGear(0);
   warp={on:true,f:0,cruise:TOP,speed:0,from:Math.max(350,Math.min(18000,alt+lift))};
   $('warp').innerHTML='✖ SLOW<br>DOWN'; say('Hypersonic! Throttle sets speed, thumb sets height, brake holds.');
@@ -688,13 +693,14 @@ function warpStep(t,dt){
   bank+=(jx*30-bank)*Math.min(1,dt*3);
   if(g.on&&g.f===1&&jy)g.cruise=Math.max(5000,Math.min(20000000,g.cruise*Math.exp(-jy*1.6*dt)));     // thumb up climbs, all the way to space
   heading=(heading+jx*30*dt+360)%360;                                      // straight ahead unless steered
+  if(g.trip)tripStep(g,dt);
   const up=Math.max(0,Math.min(1,(view-250000)/250000));                  // 0 = over the map, 1 = seeing the planet
   const paces=g.cruise>300000?SPACE:AIR, step=Math.min(2,Math.floor(gear));
   const want=braking?0:paces[step]+(paces[step+1]-paces[step])*(gear-step);
   g.speed+=(want*e-g.speed)*Math.min(1,dt*(braking?8:2));
-  const move=g.speed;
+  const move=g.trip?g.trip.mph:g.speed;
   // follow a great circle, so flying straight really does go around the world
-  const turn=move*dt/6371000, p1=pos.lat*D, h1=heading*D;
+  const turn=g.trip?0:move*dt/6371000, p1=pos.lat*D, h1=heading*D;
   const p2=Math.asin(Math.sin(p1)*Math.cos(turn)+Math.cos(p1)*Math.sin(turn)*Math.cos(h1));
   const dl=Math.atan2(Math.sin(h1)*Math.sin(turn)*Math.cos(p1),Math.cos(turn)-Math.sin(p1)*Math.sin(p2));
   if(turn>0)heading=(Math.atan2(Math.sin(dl)*Math.cos(p1),-(Math.cos(p2)*Math.sin(p1)-Math.sin(p2)*Math.cos(p1)*Math.cos(dl)))/D+360)%360;
@@ -715,6 +721,7 @@ function warpStep(t,dt){
   rushClouds(e*Math.min(1,move/60000)*(1-up),dt);
   drawTraffic(dt,view,pitch);
   $('hud').textContent=`${Math.round(move*2.237).toLocaleString('en-US')} MPH\n${(Math.round(view*3.281/100)*100).toLocaleString('en-US')} FT`;
+  if(g.trip?.landed){const name=g.trip.name;alt=1500;floor=0;speed=130;nose=0;stopRocket();say('Welcome to '+name+'!');return;}
   if(!g.on&&g.f===0){alt=g.from;speed=130;nose=0;stopRocket();say('Press 📍 to fly home.');}
 }
 function rushClouds(e,dt){          // cloud wisps tearing past, so open water still feels fast
@@ -1047,10 +1054,57 @@ function nameEarth(){          // biggest countries first, so they win the space
 
 const AIR=[4470,17880,44704,FASTEST], SPACE=[170000,450000,1000000,2000000];     // metres a second: off, low, med, high
 $('orbit').addEventListener('click',()=>{
+  if(warp)warp.trip=null;
   if(warp&&warp.on&&warp.cruise>300000){warp.cruise=TOP;$('orbit').textContent='🌍';say('Coming back down…');return;}
   if(!warp||!warp.on){if(warp)stopRocket();lightSpeed();}
   warp.cruise=ORBIT; $('orbit').textContent='⬇️'; say('Going to orbit. Drag the throttle to race around.');
 });
+
+// ---- trips: pick a place, climb, cross the globe, dive down on it ----
+const PLACES=[['🏈 Superdome, New Orleans',29.9511,-90.0812],['🗽 New York City',40.7061,-74.0090],['🏜️ Grand Canyon',36.0986,-112.0964],
+  ['🌉 San Francisco',37.8199,-122.4783],['🎡 London',51.5007,-0.1246],['🗼 Paris',48.8584,2.2945],['🏛️ Rome',41.8902,12.4922],
+  ['🔺 Pyramids, Egypt',29.9792,31.1342],['🏙️ Dubai',25.1972,55.2744],['🏔️ Mount Everest',27.9881,86.9250],['🗾 Tokyo',35.6586,139.7454],
+  ['🎭 Sydney',-33.8568,151.2153],['⛰️ Rio de Janeiro',-22.9519,-43.2105]];
+function flyTo(lat,lng,name){
+  if(warp)stopRocket();
+  if(waiting){pos={lat,lng};alt=350;floor=0;say('Now over '+name);return;}
+  lightSpeed();
+  const a=vec(pos.lng,pos.lat), b=vec(lng,lat);
+  const angle=Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2]))), km=angle*6371;
+  warp.cruise=Math.max(40000,Math.min(6000000,km*900));
+  warp.trip={a,b,angle,lat,lng,name,t:0,mph:0,high:warp.cruise,secs:Math.max(3,Math.min(9,km/1200))};
+  say('Next stop: '+name);
+}
+function tripStep(g,dt){
+  const v=g.trip; if(braking){g.trip=null;return;}
+  v.t+=dt;
+  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  const k=smooth((v.t-2.5)/v.secs), before=v.done||0; v.done=k;
+  if(v.angle>1e-6){
+    const s0=Math.sin((1-k)*v.angle), s1=Math.sin(k*v.angle), c=v.a.map((x,i)=>(x*s0+v.b[i]*s1)/Math.sin(v.angle));
+    pos.lat=Math.atan2(c[2],Math.hypot(c[0],c[1]))/D; pos.lng=Math.atan2(c[1],c[0])/D;
+  }
+  if(k<.995){                                  // keep the nose pointed at where we are going
+    const p1=pos.lat*D, p2=v.lat*D, dl=(v.lng-pos.lng)*D;
+    heading=(Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/D+360)%360;
+  }else{pos.lat=v.lat;pos.lng=v.lng;}
+  v.mph=(k-before)*v.angle*6371000/Math.max(dt,.001);
+  const down=smooth((v.t-2.5-v.secs)/4);
+  g.cruise=Math.exp(Math.log(v.high)*(1-down)+Math.log(1500)*down);
+  v.landed=down>=1;
+}
+$('places').addEventListener('click',()=>$('list').classList.toggle('open'));
+for(const[label,lat,lng]of[['📍 My location'],...PLACES]){
+  const b=document.createElement('button'); b.type='button'; b.textContent=label;
+  b.addEventListener('click',()=>{
+    $('list').classList.remove('open'); chose=true;
+    if(lat!==undefined)return flyTo(lat,lng,label.slice(label.indexOf(' ')+1));
+    if(!navigator.geolocation)return say('Location is not available.');
+    say('Finding you…');
+    navigator.geolocation.getCurrentPosition(p=>flyTo(p.coords.latitude,p.coords.longitude,'your location'),()=>say('Could not get your location.'));
+  });
+  $('list').appendChild(b);
+}
 
 // ---- names to match the height: countries, then states, then towns, then streets ----
 let tier=-1, countries=[], states=[];
@@ -1318,7 +1372,7 @@ async function search(){
     if(!res.ok)throw new Error(res.status);
     const hit=(await res.json())[0];
     if(!hit){say('No match. Try adding the state, like "Town, TX".');}
-    else{if(warp)stopRocket();pos={lng:+hit.lon,lat:+hit.lat};alt=350;floor=0;say('Now over '+hit.display_name.split(',').slice(0,2).join(','));}
+    else flyTo(+hit.lat,+hit.lon,hit.display_name.split(',').slice(0,2).join(','));
   }catch(err){say('Search is not responding. Try again in a moment.');}
   setTimeout(()=>searching=false,1100);
 }
