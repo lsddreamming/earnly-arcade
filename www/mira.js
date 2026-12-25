@@ -69,13 +69,15 @@
     }
     for(let i=0;i<n;i++){ref[i]-=mean/n;energy+=ref[i]*ref[i];}
     if(energy<n*36)return null;
-    const grids=[1,.9,1.1,.8,1.2].map(scale=>{
+    // Nearer and farther copies of the patch, so stepping toward her or back
+    // does not lose the spot.
+    const grids=[1,.9,1.1,.8,1.2,.7,1.35,1.5].map(scale=>{
       const offsets=[];
       for(let j=-radius;j<=radius;j+=stride)for(let i=-radius;i<=radius;i+=stride)
         offsets.push(Math.round(j*scale)*w+Math.round(i*scale));
       return {scale,offsets,r:Math.round(radius*scale)};
     });
-    let px=sx,py=sy,zoom=1,lost=false;
+    let px=sx,py=sy,zoom=1,lost=false,misses=0;
     return function track(data,allowWide=true){
       if(lost&&!allowWide)return null;
       let best=-1,bx=0,by=0,bz=1;
@@ -97,7 +99,9 @@
       }
       // Reacquire only a strong, unique match when the original point reappears.
       const range=lost?Math.max(w,h):17;
-      const current=grids.find(g=>g.scale===zoom);
+      // A lost spot may come back at the size last seen or at the size she was
+      // pinned at, so take turns.
+      const current=lost&&misses++%2?grids[0]:grids.find(g=>g.scale===zoom);
       for(let j=Math.max(8,py-range);j<=Math.min(h-9,py+range);j++)
         for(let i=Math.max(8,px-range);i<=Math.min(w-9,px+range);i++)
           score(i,j,current);
@@ -114,7 +118,7 @@
       // Keep the current size unless another is clearly better, so noise
       // cannot make her grow and shrink while the view is still.
       if(held>best-.01){best=held;bx=hx;by=hy;bz=zoom;}
-      lost=false;px=bx;py=by;zoom=bz;
+      lost=false;misses=0;px=bx;py=by;zoom=bz;
       // Fit the peak between pixels: one sensor pixel is several on screen.
       const grid=grids.find(g=>g.scale===zoom);
       const between=(a,b)=>{
@@ -177,7 +181,7 @@
         const dx=q.m.x-p.m.x,dy=q.m.y-p.m.y;
         const a=(u*dx+v*dy)/d,b=(u*dy-v*dx)/d;
         const size=Math.hypot(a,b);
-        if(a<.72||size>1.27||Math.abs(b)>.29)continue;
+        if(a<.6||size>1.62||Math.abs(b)>.29)continue;
         let cost=0;
         const votes=matches.filter(r=>{
           const s=r.i-p.i,t=r.j-p.j;
