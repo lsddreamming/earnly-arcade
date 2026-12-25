@@ -243,6 +243,21 @@ function createMira(canvas, image) {
     canvas.height=height;
     canvas.width=Math.round(height*fullWidth/fullHeight);
   }
+  // One forearm lifts while she talks and beats with the louder syllables,
+  // the other follows a little. She changes the leading hand each line.
+  let raise=0, lead=1, quiet=true, raiseSeen=0;
+  function hands(time,speaking){
+    // Stop freezes the clock, so her arms stay down.
+    if(!time){quiet=true;return raise=0;}
+    const active=speaking===true||typeof speaking==='number';
+    // A new hand only once the last gesture has nearly come down.
+    if(active&&quiet&&raise<.1)lead=-lead;
+    quiet=!active;
+    const dt=min(.1,max(0,time-raiseSeen));
+    raiseSeen=time;
+    raise+=((active?1:0)-raise)*min(1,dt*2.5);
+    return raise;
+  }
   return (time,sit,walk,yaw,speaking,phase)=>{
     fit();
     gl.viewport(0,0,canvas.width,canvas.height);
@@ -252,6 +267,8 @@ function createMira(canvas, image) {
     gl.uniform2f(expression,blink(time),open);
     gl.uniform1f(smile,beam(time,speaking));
     const [dip,tilt]=gesture(time,speaking,open);
+    // Arms swing as she walks, and gestures stay small over her lap.
+    const talking=hands(time,speaking)*(1-walk)*(1-.55*sit);
     const step=cos(phase)*walk;
     const base=node('',null,0,0,0,.095,yaw);
     const hips=node('hips',base,19*sin(phase)*walk,870-333*sit-(12+22*cos(phase)**2)*walk,0,0,.056*step);
@@ -264,10 +281,12 @@ function createMira(canvas, image) {
       const leg=node('thigh',hips,87*s,0,0,-bend+.28*swing-flex/2);
       const knee=node('knee',leg,0,-415,0,bend+flex);
       node('ankle',knee,0,-413,0,-.28*swing-flex/2+.24*lift);
-      const arm=node('arm',torso,s*183,441,0,-.498*sit-swing*.22,-s*.16*sit,s*(.085-.175*sit));
-      const elbow=node('elbow',arm,0,-280,0,-.14-.613*sit-.19*walk);
+      const gesture=talking*(s===lead?1:.3), beat=gesture*(dip-.3);
+      const arm=node('arm',torso,s*183,441,0,-.498*sit-swing*.22-.12*gesture,-s*.16*sit,s*(.085-.175*sit+.05*gesture));
+      const elbow=node('elbow',arm,0,-280,0,-.14-.613*sit-.19*walk-.72*gesture-.2*beat);
       const wrist=node('',elbow,0,-269,26,.345*sit);
-      const palm=node('palm',wrist,0,0,0,0,-s*1.23*sit);
+      // Turn the palm a little toward the viewer.
+      const palm=node('palm',wrist,0,0,0,0,-s*(1.23*sit+.7*gesture));
       node('hand'+s,palm,0,0,0);
     }
   };
