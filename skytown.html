@@ -607,9 +607,9 @@ map.on('load',()=>{
   Object.keys(SIGNS).forEach(k=>{const img=new Image(64,84);
     img.onload=()=>{map.addImage('sign-'+k,img,{pixelRatio:2});map.triggerRepaint();};
     img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(signArt(k));});
-  map.addLayer({id:'signs',type:'symbol',source:'openmaptiles','source-layer':'poi',minzoom:15,
-    filter:['all',['has','name'],['match',['get','class'],['fast_food','restaurant','cafe','bar','beer','ice_cream','fuel','shop','grocery','clothing_store','pharmacy','bank','school','college','lodging','hospital'],true,false]],
-    layout:{'icon-padding':45,'text-padding':12,'symbol-sort-key':['get','rank'],'icon-image':['match',['get','class'],['fast_food','restaurant','bar','beer','ice_cream'],'sign-food','cafe','sign-cafe','fuel','sign-fuel','bank','sign-bank',['school','college'],'sign-school','lodging','sign-bed','hospital','sign-hospital','sign-shop'],
+  map.addLayer({id:'signs',type:'symbol',source:'openmaptiles','source-layer':'poi',minzoom:16,
+    filter:['all',['has','name'],['match',['get','class'],['fast_food','fuel','grocery','hospital'],true,false]],
+    layout:{'icon-padding':130,'text-padding':30,'symbol-sort-key':['get','rank'],'icon-image':['match',['get','class'],['fast_food','restaurant','bar','beer','ice_cream'],'sign-food','cafe','sign-cafe','fuel','sign-fuel','bank','sign-bank',['school','college'],'sign-school','lodging','sign-bed','hospital','sign-hospital','sign-shop'],
       'icon-anchor':'bottom','icon-offset':[0,-22],'icon-size':['interpolate',['linear'],['zoom'],14,0.7,17,1.15],
       'text-field':['coalesce',['get','name_en'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':13,'text-anchor':'top','text-offset':[0,-1.6],'text-max-width':9,
       'icon-pitch-alignment':'viewport','text-pitch-alignment':'viewport','text-rotation-alignment':'viewport'},
@@ -695,6 +695,20 @@ map.on('load',()=>{
   map.addSource('marks',{type:'geojson',data:landmarks()});
   map.addLayer({id:'marks',type:'fill-extrusion',source:'marks',minzoom:12,paint:{'fill-extrusion-color':['get','color'],
     'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top']}});
+});
+
+// ---- famous landmarks, marked by name ----
+const FAMOUS=[['Superdome',29.9511,-90.0812],['Jackson Square',29.9574,-90.0629],['Statue of Liberty',40.6892,-74.0445],['Empire State Building',40.7484,-73.9857],
+  ['Grand Canyon',36.0986,-112.0964],['Golden Gate Bridge',37.8199,-122.4783],['Hollywood Sign',34.1341,-118.3215],['White House',38.8977,-77.0365],
+  ['Gateway Arch',38.6247,-90.1848],['Mount Rushmore',43.8791,-103.4591],['Niagara Falls',43.0799,-79.0747],['Big Ben',51.5007,-0.1246],
+  ['Eiffel Tower',48.85837,2.29448],['Colosseum',41.8902,12.4922],['Pyramids of Giza',29.97923,31.1342],['Burj Khalifa',25.1972,55.2744],
+  ['Taj Mahal',27.1751,78.0421],['Mount Everest',27.9881,86.925],['Tokyo Tower',35.6586,139.7454],['Sydney Opera House',-33.8568,151.2153],
+  ['Christ the Redeemer',-22.9519,-43.2105]];
+map.on('load',()=>{
+  map.addSource('famous',{type:'geojson',data:fc(FAMOUS.map(([name,lat,lng])=>({type:'Feature',properties:{name},geometry:{type:'Point',coordinates:[lng,lat]}})))});
+  map.addLayer({id:'nm-famous-dot',type:'circle',source:'famous',minzoom:8,paint:{'circle-radius':7,'circle-color':'#ffd23f','circle-stroke-color':'#3a2500','circle-stroke-width':2}});
+  map.addLayer({id:'nm-famous',type:'symbol',source:'famous',minzoom:8,layout:{'text-field':['get','name'],'text-font':['Noto Sans Bold'],'text-size':17,
+    'text-anchor':'bottom','text-offset':[0,-.8],'text-allow-overlap':true},paint:{'text-color':'#ffd23f','text-halo-color':'#10161d','text-halo-width':2}});
 });
 
 // ---- hypersonic: climb high and race at 200,000 mph until tapped again; the thumb sets the height ----
@@ -796,16 +810,17 @@ function initLiners(cv){
       }
       if(C.r>.85&&M.z>8.&&M.y>.12&&M.y<.5)c=vec3(.08,.10,.15);                              // cockpit glass
       vec3 o=c*(.42+.22*(.5+.5*n.y)+.5*max(dot(n,sun),0.))+S*.5*pow(max(dot(n,normalize(sun+vec3(0.,0.,-1.))),0.),24.);
-      gl_FragColor=vec4(mix(o,vec3(.76,.84,.92),.8*smoothstep(1500.,6500.,far)),1.);}`]]){
+      gl_FragColor=vec4(mix(o,vec3(.76,.84,.92),.5*smoothstep(3000.,16000.,far)),1.);}`]]){
     const s=gl.createShader(type);gl.shaderSource(s,'precision mediump float;\n'+src);gl.compileShader(s);gl.attachShader(p,s);}
   gl.linkProgram(p);
   const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,LINERMESH,gl.STATIC_DRAW);
   return{gl,p,b};
 }
-function newLiner(view,near){
-  const off=(Math.random()-.5)*1400, d=near||1500+Math.random()*3200, r=heading*D, k=mx(pos.lat);
-  return{lng:pos.lng+(Math.sin(r)*d+Math.cos(r)*off)/k, lat:pos.lat+(Math.cos(r)*d-Math.sin(r)*off)/MY,
-    alt:view+Math.random()*260-170, heading:(heading+(Math.random()<.5?-1:1)*(60+Math.random()*110)+360)%360};
+let linerWait=30;                                   // seconds until the next one shows up
+function newLiner(view){
+  const off=(Math.random()-.5)*5000, d=10000+Math.random()*3000, r=heading*D, k=mx(pos.lat);
+  return{lng:pos.lng+(Math.sin(r)*d+Math.cos(r)*off)/k, lat:pos.lat+(Math.cos(r)*d-Math.sin(r)*off)/MY, age:0,
+    alt:view+600+Math.random()*500, heading:(heading+(Math.random()<.5?-1:1)*(70+Math.random()*40)+360)%360};
 }
 function drawTraffic(dt,view,pitch){
   const cv=$('sky'), W=cv.clientWidth||700, H=cv.clientHeight||900, R=Math.min(devicePixelRatio||1,1.5);
@@ -813,15 +828,15 @@ function drawTraffic(dt,view,pitch){
   if(!lg&&!(lg=initLiners(cv)))return;
   const {gl,p,b}=lg; gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(view>5000){liners=[];return;}                                  // none in the very high views
-  while(liners.length<3)liners.push(newLiner(view,900+liners.length*1300));
+  if(!liners.length&&(linerWait-=dt)<=0){liners=[newLiner(view)];linerWait=90+Math.random()*120;}
   gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.enable(gl.DEPTH_TEST);
   for(const[name,n,off]of[['pos',3,0],['nor',3,3],['col',3,6],['shine',1,9]]){const a=gl.getAttribLocation(p,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,40,off*4);}
   const U=n=>gl.getUniformLocation(p,n), h=heading*D, k=mx(pos.lat);
-  gl.uniform2f(U('size'),W,H); gl.uniform3f(U('cam'),(90-pitch)*D,1.5*H,4.6);
+  gl.uniform2f(U('size'),W,H); gl.uniform3f(U('cam'),(90-pitch)*D,1.5*H,7);
   liners.forEach((a,i)=>{
     const c=a.heading*D; a.lng+=Math.sin(c)*85*dt/k; a.lat+=Math.cos(c)*85*dt/MY;
     const e=(a.lng-pos.lng)*k, n=(a.lat-pos.lat)*MY, fwd=n*Math.cos(h)+e*Math.sin(h), right=e*Math.cos(h)-n*Math.sin(h);
-    if(fwd<-200||Math.hypot(e,n)>7000||Math.abs(a.alt-view)>900){liners[i]=newLiner(view);return;}
+    if((a.age+=dt)>90||fwd<-200||Math.hypot(e,n)>18000||a.alt-view<300||a.alt-view>2500){liners=[];return;}
     gl.uniform3f(U('rel'),right,a.alt-view,fwd); gl.uniform1f(U('yaw'),(a.heading-heading)*D);
     gl.drawArrays(gl.TRIANGLES,0,LINERMESH.length/10);
   });
