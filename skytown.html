@@ -568,7 +568,7 @@ map.on('load',()=>{
 });
 
 // ---- light speed: climb high and fly as fast as the fastest spacecraft until tapped again ----
-const FASTEST=192220, TOP=250000;       // m/s: Parker Solar Probe's record, about 430,000 mph; height in metres
+const FASTEST=192220, TOP=60000;        // m/s: Parker Solar Probe's record, about 430,000 mph; height in metres
 let puffs=[];
 function lightSpeed(){
   if(warp){warp.on=false;$('warp').innerHTML='⚡ LIGHT<br>SPEED';say('Slowing down…');return;}
