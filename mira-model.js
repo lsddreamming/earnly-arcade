@@ -44,12 +44,18 @@ function createMira(canvas, image) {
     varying vec2 uv;
     varying float material;
     uniform sampler2D portrait;
+    uniform vec2 gaze;
     void main(){
       vec3 N=normalize(n);
       float rim=pow(max(0.,1.-abs(N.z)),2.);
       float light=max(0.,dot(N,normalize(vec3(-.44,.73,.55))));
       vec3 c=vec3(.065,.49,.99)*(.58+.52*light);
-      if(material>6.5) c=texture2D(portrait,uv).rgb*(.91+.14*light);
+      if(material>6.5) {
+        // Slide each iris within its eye. The lids and the skin around stay put.
+        vec2 iris=vec2((abs(uv.x-.5)-.152)/.048,(uv.y-.405)/.028);
+        float move=1.-smoothstep(.65,1.,length(iris));
+        c=texture2D(portrait,uv-gaze*move).rgb*(.91+.14*light);
+      }
       else if(material>5.5) c*=1.3;
       else if(material>4.5) c*=1.12;
       else if(material>3.5){
@@ -171,6 +177,7 @@ function createMira(canvas, image) {
   const joint=gl.getUniformLocation(program,'joint'), unit=gl.getUniformLocation(program,'unit');
   const expression=gl.getUniformLocation(program,'expression');
   const smile=gl.getUniformLocation(program,'smile');
+  const gaze=gl.getUniformLocation(program,'gaze');
   function node(part,parent,x,y,z,rx=0,ry=0,rz=0){
     const a=sin(rx),b=cos(rx),c=sin(ry),d=cos(ry),e=sin(rz),f=cos(rz);
     const m=[f*d,e*d,-c,0, f*c*a-e*b,e*c*a+f*b,d*a,0, f*c*b+e*a,e*c*b-f*a,d*b,0, x,y,z,1];
@@ -219,27 +226,99 @@ function createMira(canvas, image) {
     grinSeen=time;
     return grin;
   }
+  // Her head moves with the line: the chin dips on louder syllables and she
+  // tilts a little from side to side, easing back to rest afterwards.
+  let nod=0, sway=0, gestureSeen=0;
+  function gesture(time,speaking,level){
+    // Stop freezes the clock, so the head stays level.
+    if(!time)return [nod=0,sway=0];
+    const dt=min(.1,max(0,time-gestureSeen));
+    gestureSeen=time;
+    nod+=(level-nod)*min(1,dt*8);
+    sway+=((speaking===true||typeof speaking==='number'?1:0)-sway)*min(1,dt*3);
+    return [nod,sway];
+  }
+  // Her eyes turn against her head so she keeps looking at you, with a small
+  // glance now and then. The offset is a distance across the portrait.
+  let glanceAt=3, glances=0, glanceX=0, glanceY=0, eyeX=0, eyeY=0, eyeSeen=0;
+  function look(time,turned){
+    // Stop freezes the clock, so her eyes settle straight ahead of her head.
+    if(!time)return [eyeX=0,eyeY=0];
+    if(time>glanceAt){
+      // Every other glance comes back to you. The sines only vary the timing
+      // and direction, leaving the random sequence to her blinks.
+      const away=++glances%2, mix=abs(sin(glances*12.9898));
+      glanceX=away?(sin(glances*4.7)<0?-1:1)*(.003+.003*mix):0;
+      glanceY=away?.0015*(mix-.5):0;
+      glanceAt=time+(away?.5+.7*mix:2+3*mix);
+    }
+    const dt=min(.1,max(0,time-eyeSeen));
+    eyeSeen=time;
+    // Eyes move in quick jumps, much faster than the head.
+    eyeX+=(max(-.008,min(.008,glanceX-.05*turned))-eyeX)*min(1,dt*18);
+    eyeY+=(glanceY-eyeY)*min(1,dt*18);
+    return [eyeX,eyeY];
+  }
+  // Draw no more pixels than the screen shows, up to the rig's full size. That
+  // size is fixed: a restored context reuses a canvas that may have shrunk.
+  // Steps of 64 avoid a new buffer on every frame while she changes size.
+  const fullWidth=738, fullHeight=1140;
+  function fit(){
+    const shown=canvas.clientHeight*devicePixelRatio;
+    if(!(shown>0))return;
+    const height=min(fullHeight,Math.ceil(shown/64)*64);
+    if(canvas.height===height)return;
+    canvas.height=height;
+    canvas.width=Math.round(height*fullWidth/fullHeight);
+  }
+  // One forearm lifts while she talks and beats with the louder syllables,
+  // the other follows a little. She changes the leading hand each line.
+  let raise=0, lead=1, quiet=true, raiseSeen=0;
+  function hands(time,speaking){
+    // Stop freezes the clock, so her arms stay down.
+    if(!time){quiet=true;return raise=0;}
+    const active=speaking===true||typeof speaking==='number';
+    // A new hand only once the last gesture has nearly come down.
+    if(active&&quiet&&raise<.1)lead=-lead;
+    quiet=!active;
+    const dt=min(.1,max(0,time-raiseSeen));
+    raiseSeen=time;
+    raise+=((active?1:0)-raise)*min(1,dt*2.5);
+    return raise;
+  }
   return (time,sit,walk,yaw,speaking,phase)=>{
+    fit();
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(unit,2/1230,2/1900);
-    gl.uniform2f(expression,blink(time),talk(time,speaking));
+    const open=talk(time,speaking);
+    gl.uniform2f(expression,blink(time),open);
     gl.uniform1f(smile,beam(time,speaking));
+    const [dip,tilt]=gesture(time,speaking,open);
+    // Arms swing as she walks, and gestures stay small over her lap.
+    const talking=hands(time,speaking)*(1-walk)*(1-.55*sit);
     const step=cos(phase)*walk;
     const base=node('',null,0,0,0,.095,yaw);
     const hips=node('hips',base,19*sin(phase)*walk,870-333*sit-(12+22*cos(phase)**2)*walk,0,0,.056*step);
     const torso=node('torso',hips,0,3*sin(time*2),0,.245*sit+.11*sin(PI*sit),.072*step,.014*sin(time));
-    node('headPivot',torso,0,535,8,-.216*sit-.055+.045*sin(time*1.9),-.32*yaw+.12*sin(time*.9),.08+.045*cos(time));
+    const turn=-.32*yaw+.12*sin(time*.9)+.05*tilt*sin(time*1.3);
+    // While walking she looks where she is going.
+    const eyes=look(time,yaw+turn);
+    gl.uniform2f(gaze,eyes[0]*(1-walk),eyes[1]*(1-walk));
+    node('headPivot',torso,0,535,8,-.216*sit-.055+.045*sin(time*1.9)+.085*dip,
+        turn,.08+.045*cos(time)+.05*tilt*sin(time*2.1));
     for(const s of [-1,1]){
       const swing=step*s, lift=max(0,sin(phase)*s)*walk;
       const bend=1.372*sit, flex=lift*.71+.16*walk;
       const leg=node('thigh',hips,87*s,0,0,-bend+.28*swing-flex/2);
       const knee=node('knee',leg,0,-415,0,bend+flex);
       node('ankle',knee,0,-413,0,-.28*swing-flex/2+.24*lift);
-      const arm=node('arm',torso,s*183,441,0,-.498*sit-swing*.22,-s*.16*sit,s*(.085-.175*sit));
-      const elbow=node('elbow',arm,0,-280,0,-.14-.613*sit-.19*walk);
+      const gesture=talking*(s===lead?1:.3), beat=gesture*(dip-.3);
+      const arm=node('arm',torso,s*183,441,0,-.498*sit-swing*.22-.12*gesture,-s*.16*sit,s*(.085-.175*sit+.05*gesture));
+      const elbow=node('elbow',arm,0,-280,0,-.14-.613*sit-.19*walk-.72*gesture-.2*beat);
       const wrist=node('',elbow,0,-269,26,.345*sit);
-      const palm=node('palm',wrist,0,0,0,0,-s*1.23*sit);
+      // Turn the palm a little toward the viewer.
+      const palm=node('palm',wrist,0,0,0,0,-s*(1.23*sit+.7*gesture));
       node('hand'+s,palm,0,0,0);
     }
   };

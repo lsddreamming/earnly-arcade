@@ -242,13 +242,13 @@ for (const width of [320, 390, 440]) {
     test(`catalog badges and Snake reward copy: ${prefix || 'root/'} ${width}px`, async ({ page, baseURL }, testInfo) => {
       await page.setViewportSize({ width, height: 956 });
       await page.goto(new URL('/' + prefix + 'games.html', process.env.EARNLY_CATALOG_BASE_URL || baseURL).href);
-      // Four refreshed games lead into the complete 33-game catalog.
+      // Four refreshed games lead into the complete 34-game catalog.
       await expect(page.locator('#games > .catalog-tile')).toHaveCount(4);
       const starters = await page.locator('#games > [data-game]').evaluateAll(cards => cards.map(card => card.dataset.game));
       expect(new Set(starters).size).toBe(4);
       await expect(page.locator('#games .game-preview')).toHaveCount(4);
       await page.locator('[data-filter=all]').click();
-      await expect(page.locator('#games > .catalog-tile')).toHaveCount(33);
+      await expect(page.locator('#games > .catalog-tile')).toHaveCount(34);
       await expect(page.getByRole('button', { name: 'Add Snake favorite', exact: true })).toBeVisible();
       await expect(page.locator('[data-game="snake"] .game-session-label')).toHaveText('⚡ Quick play');
       await expect(page.locator('[data-game="snake"] .game-reward-copy')).toHaveText('Grow the snake · up to 100 Arcade Coins per run');
@@ -336,7 +336,7 @@ for(const prefix of ['', 'www/']){
 
 
 for(const prefix of ['', 'www/']){
-  test('rotating Games starters cover all 33 titles across refreshes '+(prefix||'root/'),async({page,baseURL})=>{
+  test('rotating Games starters cover all 34 titles across refreshes '+(prefix||'root/'),async({page,baseURL})=>{
     await page.setViewportSize({width:390,height:844});
     await page.goto(new URL('/'+prefix+'games.html',process.env.EARNLY_CATALOG_BASE_URL||baseURL).href);
     const seen=new Set();
@@ -355,14 +355,14 @@ for(const prefix of ['', 'www/']){
       }));
       expect(overflowingNotes).toEqual([]);
       for(const game of batch){
-        if(seen.size<33)expect(seen.has(game),game+' repeated before all 33 titles appeared').toBe(false);
+        if(seen.size<34)expect(seen.has(game),game+' repeated before all 34 titles appeared').toBe(false);
         seen.add(game);
       }
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     }
-    expect(seen.size).toBe(33);
+    expect(seen.size).toBe(34);
     await page.locator('[data-filter=all]').click();
-    await expect(page.locator('#games > .catalog-tile')).toHaveCount(33);
+    await expect(page.locator('#games > .catalog-tile')).toHaveCount(34);
   });
 }
 
@@ -627,6 +627,31 @@ for (const prefix of ['', 'www/']) {
 // Run the browser preview checks in the standard mobile and desktop smoke matrix.
 require('./earnly-sleep-web.cases.js');
 
+test('Mira floor scan uses nearby texture through occlusion and returns to the original spot',async()=>{
+  const source=require('fs').readFileSync(require('path').join(__dirname,'../mira.js'),'utf8');
+  const body=source.slice(source.indexOf('function createMiraPin'),source.indexOf('let pin=null'));
+  const create=Function('bound',body+';return createFloorLock')((x,a,b)=>Math.max(a,Math.min(x,b)));
+  const w=102,h=220;
+  let seed=23;
+  const texture=Uint8Array.from({length:w*h},()=>255*(seed=seed*16807%2147483647)/2147483647);
+  const view=(dx,dy,cover=false)=>Uint8Array.from(texture,(_,i)=>{
+    const x=i%w-dx,y=Math.floor(i/w)-dy;
+    if(x<0||x>=w||y<0||y>=h||(cover&&Math.abs(x-50)<11&&Math.abs(y-145)<11))return 0;
+    return texture[y*w+x];
+  });
+  const flat=new Uint8Array(w*h);
+  expect(create(flat,w,h,50,145)).toBeNull();
+  const lock=create(texture,w,h,50,145);
+  for(const [dx,dy] of [[0,0],[8,-3],[14,-2]]){
+    const spot=lock(view(dx,dy,true));
+    expect(spot.x).toBeCloseTo(50+dx,0);
+    expect(spot.y).toBeCloseTo(145+dy,0);
+  }
+  expect(lock(flat)).toBeNull();
+  expect(lock(view(-12,6)).x).toBeCloseTo(38,0);
+  expect(lock(texture).y).toBeCloseTo(145,0);
+});
+
 // Exercises the pin tracker alone on a generated pattern, with no camera or page.
 test('Mira camera pin holds its size and follows movement between pixels',async ()=>{
   const source=require('fs').readFileSync(require('path').join(__dirname,'../mira.js'),'utf8');
@@ -766,6 +791,183 @@ for (const prefix of ['', 'www/']) {
   });
 }
 
+for (const prefix of ['', 'www/']) {
+  for (const ratio of [1, 3]) {
+    test(`Mira draws the pixels a ${ratio}x screen shows ` + (prefix || 'root/'), async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: ratio });
+      const page = await context.newPage();
+      // CI WebKit has no working WebGL. Only there, a stand-in context lets the
+      // real canvas be sized; that checks the sizing, not WebGL drawing.
+      await page.addInitScript(() => {
+        const real = HTMLCanvasElement.prototype.getContext;
+        const works = gl => {
+          if (!gl) return false;
+          const shader = gl.createShader(gl.VERTEX_SHADER);
+          if (!shader) return false;
+          gl.shaderSource(shader, 'void main(){gl_Position=vec4(0.);}');
+          gl.compileShader(shader);
+          return !!gl.getShaderParameter(shader, gl.COMPILE_STATUS);
+        };
+        HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+          const context = real.call(this, type, ...rest);
+          if (type !== 'webgl' || works(context)) return context;
+          window.standInWebGL = context ? 'unusable context' : 'no context';
+          return new Proxy({}, { get: () => () => ({}) });
+        };
+      });
+      await page.goto('http://127.0.0.1:4173/' + prefix + 'mira.html');
+      // If she fell back to 2D, say why the 3D model could not start.
+      const why = await page.evaluate(() => {
+        if (document.querySelector('#stage').dataset.view === '3d') return '';
+        try {
+          createMira(document.createElement('canvas'), document.querySelector('#portrait'));
+          return 'model builds on a new canvas';
+        } catch (error) { return `${window.standInWebGL || 'real WebGL'}: ${error.message}`; }
+      });
+      await expect(page.locator('#stage'), why).toHaveAttribute('data-view', '3d');
+      const size = () => page.locator('#stage canvas').evaluate(c =>
+        ({ width: c.width, height: c.height, shown: c.clientHeight * devicePixelRatio }));
+      await expect.poll(async () => (await size()).height).toBe(Math.min(1140, Math.ceil((await size()).shown / 64) * 64));
+      // Desktop Chromium must be drawing with real WebGL.
+      if (browser.browserType().name() === 'chromium')
+        expect(await page.evaluate(() => !!window.standInWebGL)).toBe(false);
+      const { width, height } = await size();
+      expect(width).toBe(Math.round(height * 738 / 1140));
+      if (ratio === 3) expect(height).toBe(1140);
+      else expect(height).toBeLessThan(700);
+      await context.close();
+    });
+  }
+}
+
+for (const prefix of ['', 'www/']) {
+  test('Mira grows back to full size after the 3D context is restored ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const sizes = await page.evaluate(() => {
+      const gl = new Proxy({}, { get: () => () => ({}) });
+      const canvas = { width: 738, height: 1140, clientHeight: 574 / devicePixelRatio, getContext: () => gl };
+      const draw = render => { render(1, 0, 0, 0, false, 0); return [canvas.width, canvas.height]; };
+      const small = draw(createMira(canvas, null));
+      // A restored context builds the renderer again on the same canvas.
+      const render = createMira(canvas, null);
+      canvas.clientHeight = 2000;
+      return { small, restored: draw(render) };
+    });
+    expect(sizes.small).toEqual([373, 576]);
+    expect(sizes.restored).toEqual([738, 1140]);
+  });
+}
+
+// Reads the head joint the 3D model sends to its shader.
+for (const prefix of ['', 'www/']) {
+  test('Mira moves her head as she speaks ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const poses = await page.evaluate(() => {
+      let joints = [];
+      const gl = new Proxy({ uniformMatrix4fv: (where, transpose, matrix) => joints.push([...matrix]) },
+        { get: (own, key) => own[key] || (() => ({})) });
+      // Two rigs see the same clock; only one of them hears speech.
+      const rigs = [0, 1].map(() => createMira({ getContext: () => gl }, null));
+      // The head is the third joint drawn, after the hips and torso.
+      const head = (rig, time, speaking) => { joints = []; rigs[rig](time, 0, 0, 0, speaking, 0); return joints[3]; };
+      const apart = (time, speaking) => {
+        const quiet = head(0, time, false), spoken = head(1, time, speaking);
+        return Math.max(...quiet.map((value, i) => i < 12 ? Math.abs(value - spoken[i]) : 0));
+      };
+      let talking = 0, last = 0;
+      for (let time = 100; time < 103; time += 1 / 30) talking = Math.max(talking, apart(time, .8));
+      for (let time = 103; time < 106; time += 1 / 30) last = apart(time, false);
+      return { talking, settled: last, stopped: apart(0, .8) };
+    });
+    expect(poses.talking).toBeGreaterThan(.04);
+    expect(poses.talking).toBeLessThan(.15);
+    expect(poses.settled).toBeLessThan(.001);
+    expect(poses.stopped).toBe(0);
+  });
+}
+
+// Reads where the 3D model puts each wrist.
+for (const prefix of ['', 'www/']) {
+  test('Mira lifts a hand as she speaks, changing hands each line ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const hands = await page.evaluate(() => {
+      let joints = [];
+      const gl = new Proxy({ uniformMatrix4fv: (where, transpose, matrix) => joints.push([...matrix]) },
+        { get: (own, key) => own[key] || (() => ({})) });
+      const rigs = [0, 1].map(() => createMira({ getContext: () => gl }, null));
+      // How much higher each wrist is than on a rig that hears nothing.
+      const rise = (time, speaking, sit = 0, walk = 0) => {
+        const [quiet, spoken] = [false, speaking].map((value, rig) => {
+          joints = []; rigs[rig](time, sit, walk, 0, value, 0);
+          return [joints[9][13], joints[17][13]];
+        });
+        return spoken.map((height, i) => height - quiet[i]);
+      };
+      const run = (from, to, ...pose) => {
+        let last;
+        for (let time = from; time < to; time += 1 / 30) last = rise(time, ...pose);
+        return last;
+      };
+      return {
+        first: run(100, 102, .8), settled: run(102, 106, false),
+        second: run(106, 108, .8),
+        walking: run(108, 110, .8, 0, 1), sitting: run(110, 112, .8, 1),
+        stopped: rise(0, .8)
+      };
+    });
+    const [left, right] = hands.first;
+    expect(left).toBeGreaterThan(80);
+    expect(right).toBeGreaterThan(10);
+    expect(right).toBeLessThan(left / 2);
+    for (const height of hands.settled) expect(Math.abs(height)).toBeLessThan(1);
+    expect(hands.second[1]).toBeGreaterThan(80);
+    expect(hands.second[0]).toBeLessThan(hands.second[1] / 2);
+    expect(hands.walking).toEqual([0, 0]);
+    // Smaller over her lap.
+    expect(Math.max(...hands.sitting)).toBeGreaterThan(10);
+    expect(Math.max(...hands.sitting)).toBeLessThan(left);
+    expect(hands.stopped).toEqual([0, 0]);
+  });
+}
+
+// Reads how far the 3D model slides each iris, and how far it turns her head.
+for (const prefix of ['', 'www/']) {
+  test('Mira keeps looking at you as her head turns ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const eyes = await page.evaluate(() => {
+      let pairs = [], joints = [];
+      const gl = new Proxy({
+        uniform2f: (where, a, b) => pairs.push([a, b]),
+        uniformMatrix4fv: (where, transpose, matrix) => joints.push([...matrix])
+      }, { get: (own, key) => own[key] || (() => ({})) });
+      const render = createMira({ getContext: () => gl }, null);
+      const frame = (time, yaw, walk = 0) => {
+        pairs = []; joints = [];
+        render(time, 0, walk, yaw, false, 0);
+        // Screen scale, face, then gaze; the head is the third joint drawn.
+        return { gaze: pairs[2], head: joints[3][8] };
+      };
+      // Before the first glance the eyes only answer the head.
+      const at = yaw => { let last; for (let k = 0; k < 30; k++) last = frame(1 + k / 60, yaw); return last; };
+      const still = at(.6), other = at(-.6);
+      let widest = 0;
+      for (let time = 100; time < 160; time += 1 / 30) widest = Math.max(widest, Math.abs(frame(time, 0).gaze[0]));
+      // Walking suppresses both head compensation and incidental glances.
+      let walking = 0, resumed = 0;
+      for (let time = 161; time < 181; time += 1 / 30) walking = Math.max(walking, ...frame(time, .6, 1).gaze.map(Math.abs));
+      for (let time = 182; time < 192; time += 1 / 30) resumed = Math.max(resumed, Math.abs(frame(time, -.6).gaze[0]));
+      return { still, other, widest, walking, resumed, stopped: frame(0, .6).gaze };
+    });
+    // The irises slide against the turn of the head.
+    for (const { gaze, head } of [eyes.still, eyes.other]) expect(gaze[0] * head).toBeLessThan(0);
+    expect(eyes.widest).toBeGreaterThan(.003);
+    expect(eyes.widest).toBeLessThanOrEqual(.008);
+    expect(eyes.walking).toBe(0);
+    expect(eyes.resumed).toBeGreaterThan(.003);
+    expect(eyes.stopped).toEqual([0, 0]);
+  });
+}
+
 test('Mira opens her mouth with the sound of the clip and shuts it in pauses',async ({page})=>{
   await page.addInitScript(()=>{
     window.audio={time:5};
@@ -833,6 +1035,81 @@ function fakeMiraCamera(){
     return {data};
   };
 }
+
+test('Mira object worker runs the small detector and disposes each input even on error',async()=>{
+  const source=require('fs').readFileSync(require('path').join(__dirname,'../mira-objects.js'),'utf8');
+  const replies=[],assets=[];
+  const self={postMessage:message=>replies.push(message)};
+  let released=0,backend,model;
+  const tf={async setBackend(name){backend=name;},async ready(){},
+    tensor3d(data,shape,type){
+      expect(data.length).toBe(270000);
+      expect(shape).toEqual([300,300,3]);
+      expect(type).toBe('int32');
+      return {dispose(){released++;}};
+    }};
+  const cocoSsd={async load(options){
+    model=options.base;
+    return {async detect(){
+      if(released)throw Error('inference failed');
+      return [{class:'chair',score:.9,bbox:[10,20,50,60]}];
+    }};
+  }};
+  Function('self','importScripts','tf','cocoSsd',source)(self,(...urls)=>assets.push(...urls),tf,cocoSsd);
+  expect(assets).toEqual([]);
+  await self.onmessage({data:'load'});
+  expect(assets).toHaveLength(2);
+  expect([backend,model]).toEqual(['cpu','lite_mobilenet_v2']);
+  for(let i=0;i<2;i++)await self.onmessage({data:new Uint8Array(270000)});
+  expect(replies).toEqual(['ready',[{name:'chair',score:.9}],'failed']);
+  expect(released).toBe(2);
+});
+
+test('Mira scans only on request, protects a pin and clears room results on stop',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(fakeMiraCamera);
+  await page.addInitScript(()=>{
+    window.workers=[];
+    window.Worker=class {
+      constructor(url){this.url=url;this.frames=0;window.workers.push(this);}
+      postMessage(data){
+        if(data==='load')return this.onmessage({data:'ready'});
+        if(data.length!==270000)throw Error('Bad frame size');
+        const objects=[{name:'chair',score:.8},{name:'person',score:.97},{name:'tv',score:.3}];
+        if(++this.frames===1)objects.push({name:'bed',score:.88},{name:'bed',score:.88});
+        this.onmessage({data:objects});
+      }
+      terminate(){this.closed=true;}
+    };
+  });
+  await page.goto('/mira.html');
+  const tap=id=>page.locator('#'+id).click();
+  const result=page.locator('#roomSummary');
+  await expect(page.locator('#room')).toBeHidden();
+  await tap('camera');
+  await tap('room');
+  await tap('cancelRoom');
+  expect(await page.evaluate(()=>[window.workers.length,window.fixture.reads])).toEqual([0,0]);
+  await tap('pin');
+  await tap('enablePin');
+  await expect(page.locator('#floorGuide i').first()).toBeVisible();
+  await page.locator('#stage').click({position:{x:195,y:530}});
+  await tap('roam');
+  await tap('walk');
+  await expect(page.locator('#pin')).toHaveText('Unpin');
+  await tap('room');
+  await tap('scanRoom');
+  await expect(result).toHaveText('I spotted chair',{timeout:15000});
+  expect(await page.evaluate(()=>workers.map(w=>[w.frames,w.closed]))).toEqual([[5,true]]);
+  await tap('room');
+  await tap('scanRoom');
+  await tap('stop');
+  await expect(result).toBeHidden();
+  await page.evaluate(()=>workers[1].onmessage({data:[{name:'bed',score:.99}]}));
+  expect(await page.evaluate(()=>workers[1].closed)).toBe(true);
+  await expect(result).toBeEmpty();
+  await expect(page.locator('#floorGuide i')).toHaveCount(0);
+});
 
 test('Mira keeps the same facing while a pinned spot moves across the screen',async ({page})=>{
   await page.setViewportSize({width:390,height:844});
@@ -1070,5 +1347,57 @@ for (const prefix of ['', 'www/']) {
     await expect(reply).not.toHaveText(greeting);
     await expect(pin).toHaveText('Unpin');
     await page.locator('#stop').click();
+  });
+}
+
+for (const prefix of ['', 'www/']) {
+  test('Mira holds demo and armed scan until explicitly released '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(fakeMiraCamera);
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      `window.drawn={};function createMira(canvas){return ()=>{
+        drawn={x:parseFloat(canvas.style.left),y:parseFloat(canvas.style.top)};};}`}));
+    await page.goto('/'+prefix+'mira.html');
+    await page.locator('#sound').evaluate(el=>{el.checked=false;});
+    const control=id=>page.locator('#'+id);
+    const tap=id=>control(id).click();
+    const command=async message=>{await control('message').fill(message);await tap('send');};
+    const position=()=>page.evaluate(()=>window.drawn.x);
+    await expect.poll(position).toBeCloseTo(50,0);
+    const assertHeld=async label=>{
+      for(const action of [()=>tap('walk'),()=>tap('roam'),()=>command('walk'),()=>command('roam'),()=>command('stay here')]){
+        await action();
+        await expect(control('pin')).toHaveText(label);
+        await expect(control('pin')).toHaveAttribute('aria-pressed','true');
+        await expect(control('roam')).toHaveAttribute('aria-pressed','false');
+        await expect(control('pinNotice')).not.toBeVisible();
+      }
+      await expect.poll(position).toBeCloseTo(50,0);
+    };
+    await tap('pin');
+    await assertHeld('Unpin');
+    await tap('pin');
+    await expect(control('pin')).toHaveText('Pin');
+    await tap('walk');
+    await expect.poll(position).toBeLessThan(40);
+    await command('roam');
+    await expect(control('roam')).toHaveAttribute('aria-pressed','true');
+    await tap('roam');
+    // Reset to the center on a fresh page, then check the armed camera scan.
+    await page.reload();
+    await control('sound').evaluate(el=>{el.checked=false;});
+    await expect.poll(position).toBeCloseTo(50,0);
+    await tap('camera');
+    await tap('pin');
+    await tap('enablePin');
+    await expect(control('stage')).toHaveAttribute('data-scanning','yes');
+    await assertHeld('Cancel');
+    await expect(control('stage')).toHaveAttribute('data-scanning','yes');
+    await tap('pin');
+    await expect(control('pin')).toHaveText('Scan');
+    await expect(control('stage')).not.toHaveAttribute('data-scanning','yes');
+    await tap('walk');
+    await expect.poll(position).toBeLessThan(40);
+    await tap('stop');
   });
 }

@@ -36,7 +36,7 @@ for(const prefix of ['/','/www/']){
       await expect(toggle).toBeFocused();
       await expect(reset).toBeHidden();
       await expect(page.locator('#gameBrowseCount')).toHaveText(/^[1-9]\d* games to explore$/);
-      await expect(page.locator('#games > .catalog-tile')).toHaveCount(33);
+      await expect(page.locator('#games > .catalog-tile')).toHaveCount(34);
       await expect(page.locator('#surpriseGame')).toBeEnabled();
 
       await page.getByRole('button',{name:'Fresh picks',exact:true}).click();
