@@ -105,11 +105,14 @@ Deno.serve(async req=>{
         return {...row,publication,url};
       }));
       const eligible=!!(acct&&(acct.pilot||cfg.public_enabled));
-      const pool=adConfigured&&eligible?checked(await db.from('studio_ad_pool').select('enabled,remaining,reward').single()):null;
+      // Trusted moderators must use the demo-only native test path, never their
+      // publisher's live rewarded inventory. Ordinary creator eligibility is unchanged.
+      const pool=adConfigured&&eligible&&!admin?checked(await db.from('studio_ad_pool').select('enabled,remaining,reward').single()):null;
       const models=checked(await db.from('studio_models').select('kind,credits').eq('enabled',true));
       const open=!!(cfg.enabled&&Date.parse(cfg.quote_expires)>Date.now());
       return response({community:!!(cfg.community_enabled&&acct?.community_eligible&&acct?.pilot),adOffer:!!(eligible&&pool?.enabled&&pool.remaining>=pool.reward&&open),prices:Object.fromEntries(models.map(m=>[m.kind,m.credits])),credits:acct?.credits||0,enabled:!!(eligible&&open),admin,jobs:rows});
     }
+    if(b.action==='ad_ticket' && admin)return response({error:'Live rewards are unavailable to Studio moderators'},403);
     if(b.action==='ad_ticket' && adConfigured)return response(checked(await db.rpc('studio_ad_ticket',{p_user:user.id,p_unit:adUnit})));
     if(b.action==='generate'){
       if(b.consent_version!=='2026-11-27')return response({error:'Permission to send this prompt to fal is required'},400);

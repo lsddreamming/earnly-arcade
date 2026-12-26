@@ -184,7 +184,14 @@ test('Shape Fit remains playable and settles its run when WebGL creation fails',
   await page.locator('.gate-canvas').evaluate(el=>{
     const ctx=el.getContext('2d'),setTransform=ctx.setTransform.bind(ctx);
     window.shapeFallbackPaints=0;
+    window.shapeFallbackBlurDraws=0;
     ctx.setTransform=(...args)=>{window.shapeFallbackPaints++;return setTransform(...args);};
+    // Software Canvas2D blur can allocate large temporary surfaces in WebKit.
+    // Count actual blurred fill/stroke operations, not just property assignments.
+    for(const method of ['fill','stroke','fillRect','strokeRect','fillText']){
+      const draw=ctx[method].bind(ctx);
+      ctx[method]=(...args)=>{if(ctx.shadowBlur>0)window.shapeFallbackBlurDraws++;return draw(...args);};
+    }
   });
   await page.clock.runFor(21500);
   await expect(page.locator('dialog.game-result-dialog')).toBeVisible();
@@ -192,6 +199,7 @@ test('Shape Fit remains playable and settles its run when WebGL creation fails',
   const paints=await page.evaluate(()=>window.shapeFallbackPaints);
   expect(paints).toBeGreaterThan(100);
   expect(paints).toBeLessThanOrEqual(680);
+  expect(await page.evaluate(()=>window.shapeFallbackBlurDraws)).toBe(0);
   await page.locator('dialog.game-result-dialog').getByRole('button',{name:/Play Again/}).click();
   await expect(page.locator('.gate-fallback')).toBeVisible();
   expect(errors).toEqual([]);

@@ -7,6 +7,7 @@ import {canFundPilotJob,preflight,preflightFailureReason,runRetention} from '../
 import './test-earnly-studio-reward-callback.mjs';
 import './test-earnly-studio-ad-evidence.mjs';
 import './test-earnly-studio-control.mjs';
+import './test-earnly-studio-ad-admin-exclusion.mjs';
 import './test-native-studio-preview.mjs';
 assert.equal(canFundPilotJob(100_000_000, 3_000), true);
 assert.equal(canFundPilotJob(75_003_000, 3_000), true);

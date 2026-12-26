@@ -2,7 +2,7 @@ import {runInNewContext} from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, mkdirSync,readFileSync,rmSync,writeFileSync,cpSync} from 'node:fs';
+import {mkdtempSync, mkdirSync,readFileSync,rmSync,writeFileSync,cpSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -31,7 +31,21 @@ test('Realms sync requires matching preview assets and does not leak into a regu
     cwd:root,encoding:'utf8',env:{PATH:process.env.PATH,EARNLY_REALMS_PREVIEW:flag,...other}
   });
   assert.equal(configure('0').status,0);
-  assert.doesNotMatch(read('Info.plist'),/EarnlyRealmsPreview|NSMicrophoneUsageDescription/);
+  const regularPlist = read('Info.plist');
+  // Apple validates linked voice APIs even when the private preview is disabled.
+  // Usage descriptions are required metadata, not a grant of permissions.
+  assert.doesNotMatch(regularPlist,/EarnlyRealmsPreview/);
+  for (const key of ['NSMicrophoneUsageDescription','NSSpeechRecognitionUsageDescription']) {
+    assert.equal(regularPlist.split('<key>'+key+'</key>').length,2,'Missing or duplicate '+key);
+    assert.match(regularPlist,new RegExp('<key>'+key+'</key>\\s*<string>[^<]*Realms voice features[^<]*</string>'));
+  }
+  for (const asset of ['realms-preview.js','realms-mira-face.jpg']) {
+    assert.equal(existsSync(join(app,'public',asset)),false,'Private preview asset leaked: '+asset);
+  }
+  // The native bridge must reject a regular app before asking for camera access,
+  // even though the required voice purpose strings are now present.
+  const regularDelegate = read('AppDelegate.swift');
+  assert.match(regularDelegate,/func companion\(_ call: CAPPluginCall\)[\s\S]*?guard Bundle\.main\.object\(forInfoDictionaryKey: "EarnlyRealmsPreview"\) as\? Bool == true,[\s\S]*?else \{\s*call\.reject\("Realms preview unavailable\."\); return\s*\}[\s\S]*?AVCaptureDevice\.requestAccess/);
   assert.notEqual(configure('1').status,0);
   const catalog = readFileSync(new URL('../apps.html',import.meta.url),'utf8');
   assert.doesNotMatch(catalog,/meetMira|realms-preview\.js|EarnlyRealms/);
