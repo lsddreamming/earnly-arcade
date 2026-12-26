@@ -1239,6 +1239,54 @@ test('Mira leans with a tilted camera picture and stands upright after unpinning
   await expect.poll(async()=>(await lean()).angle).toBeCloseTo(0,3);
 });
 
+// The tracker's size is stood in for, to walk up to 1.5x and back to 0.7x.
+for (const prefix of ['', 'www/']) {
+  test('Mira and her shadow grow with a pinned spot as you step closer '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(fakeMiraCamera);
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      `function createMira(){return ()=>{};}`}));
+    await page.route('**/mira.js*',async route=>{
+      const response=await route.fetch();
+      const body=await response.text();
+      // Tilt is held at zero: it changes the measured height of the wide,
+      // shallow shadow. The lean test covers tilt and standing up again.
+      await route.fulfill({response,body:body.replace('depth+=(p.scale-depth)*.35;','depth+=((window.near??p.scale)-depth)*.35;')
+        .replace('lean+=(p.roll-lean)*.35;','lean=0;')});
+    });
+    await page.goto('/'+prefix+'mira.html');
+    await page.locator('#camera').click();
+    // The largest size setting already reaches the width limit before pinning.
+    for(const size of ['100','125']){
+      await page.locator('#size').evaluate((input,value)=>{input.value=value;},size);
+      const drawn=()=>page.evaluate(()=>[document.querySelector('#stage canvas'),document.querySelector('#shadow')]
+        .map(node=>node.getBoundingClientRect().height));
+      // Wait for a frame to apply the setting, limited to the screen's width.
+      await expect.poll(()=>page.locator('#stage canvas').evaluate(node=>parseFloat(node.style.height)))
+        .toBeCloseTo(Math.min(size/100*.68,390*1.72/844)*100,3);
+      const unpinned=await drawn();
+      // Hold the pinned baseline at exactly 1x. The tracker's own reading
+      // differs from it by a fraction, more in some browsers than others.
+      await page.evaluate(()=>{window.near=1});
+      await page.locator('#pin').click();
+      await page.locator('#enablePin').click();
+      await page.locator('#stage').click({position:{x:250,y:600}});
+      await expect(page.locator('#pin')).toHaveText('Unpin');
+      await page.waitForTimeout(200);
+      const [tall,shadow]=await drawn();
+      for(const near of [1.5,.7]){
+        await page.evaluate(value=>{window.near=value},near);
+        await expect.poll(async()=>(await drawn())[0]/tall).toBeCloseTo(near,2);
+        await expect.poll(async()=>(await drawn())[1]/shadow).toBeCloseTo(near,2);
+      }
+      await page.evaluate(()=>{delete window.near});
+      await page.locator('#pin').click();
+      await expect.poll(async()=>(await drawn())[0]/unpinned[0]).toBeCloseTo(1,2);
+      await expect.poll(async()=>(await drawn())[1]/unpinned[1]).toBeCloseTo(1,2);
+    }
+  });
+}
+
 // Safari's toolbar changes the stage height, which recentres and can rescale
 // the video behind her. The pinned spot has to go with the picture.
 for (const prefix of ['', 'www/']) {
