@@ -179,9 +179,19 @@ test('Shape Fit remains playable and settles its run when WebGL creation fails',
   const pixel=await page.locator('.gate-canvas').evaluate(el=>[...el.getContext('2d').getImageData(10,10,1,1).data]);
   expect(pixel[3]).toBe(255);
   await page.screenshot({path:test.info().outputPath('gameplay-depth-shape-fallback.png')});
+  // Verify low-graphics painting does not run at full animation-frame rate,
+  // while the unchanged full-length flight still resolves all three misses.
+  await page.locator('.gate-canvas').evaluate(el=>{
+    const ctx=el.getContext('2d'),setTransform=ctx.setTransform.bind(ctx);
+    window.shapeFallbackPaints=0;
+    ctx.setTransform=(...args)=>{window.shapeFallbackPaints++;return setTransform(...args);};
+  });
   await page.clock.runFor(21500);
   await expect(page.locator('dialog.game-result-dialog')).toBeVisible();
   await expect(page.locator('#score')).toHaveText('0');
+  const paints=await page.evaluate(()=>window.shapeFallbackPaints);
+  expect(paints).toBeGreaterThan(100);
+  expect(paints).toBeLessThanOrEqual(680);
   await page.locator('dialog.game-result-dialog').getByRole('button',{name:/Play Again/}).click();
   await expect(page.locator('.gate-fallback')).toBeVisible();
   expect(errors).toEqual([]);
