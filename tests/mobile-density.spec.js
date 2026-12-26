@@ -248,7 +248,7 @@ for (const width of [320, 390, 440]) {
       expect(new Set(starters).size).toBe(4);
       await expect(page.locator('#games .game-preview')).toHaveCount(4);
       await page.locator('[data-filter=all]').click();
-      await expect(page.locator('#games > .catalog-tile')).toHaveCount(34);
+      await expect(page.locator('#games > .catalog-tile')).toHaveCount(35);
       await expect(page.getByRole('button', { name: 'Add Snake favorite', exact: true })).toBeVisible();
       await expect(page.locator('[data-game="snake"] .game-session-label')).toHaveText('⚡ Quick play');
       await expect(page.locator('[data-game="snake"] .game-reward-copy')).toHaveText('Grow the snake · up to 100 Arcade Coins per run');
@@ -362,7 +362,7 @@ for(const prefix of ['', 'www/']){
     }
     expect(seen.size).toBe(34);
     await page.locator('[data-filter=all]').click();
-    await expect(page.locator('#games > .catalog-tile')).toHaveCount(34);
+    await expect(page.locator('#games > .catalog-tile')).toHaveCount(35);
   });
 }
 

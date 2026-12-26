@@ -39,11 +39,19 @@ const GAMES: Record<string, { label:string; lower?:boolean; max:number }> = {
   wordBlitz:{label:"words",max:1000000},
   mazeSprint:{label:"mazes",max:1000000},
   bubbleChain:{label:"points",max:1000000000},
+  spudSlopes:{label:"points",max:1000000},
+  spudSlopesDaily:{label:"points",max:1000000},
 };
 
 const SERVER_REWARD_GAMES = new Set([
   "snake","blockDrop","tapRush","memory","dodger","brickBreaker","jungleHopper","towerStack"
 ]);
+
+// Daily boards only count scores set today (US Central, matching the game's mountain).
+const DAILY_GAMES = new Set(["spudSlopesDaily"]);
+const chicagoDay = (value: string | Date) => new Date(value).toLocaleDateString("en-CA", { timeZone:"America/Chicago" });
+const isToday = (value: string) => chicagoDay(value) === chicagoDay(new Date());
+const dayCutoff = () => new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString();
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
@@ -96,13 +104,18 @@ Deno.serve(async (req: Request) => {
       const limit = cleanLimit(body.limit);
       const ascending = !!GAMES[game].lower;
 
-      const { data:rows, error:scoreError } = await admin
+      let query = admin
         .from("leaderboard_scores")
         .select("user_id,game,score,verified,achieved_at")
-        .eq("game", game)
+        .eq("game", game);
+      if (DAILY_GAMES.has(game)) query = query.gte("achieved_at", dayCutoff());
+      const { data:found, error:scoreError } = await query
         .order("score", { ascending })
         .order("achieved_at", { ascending:true })
-        .limit(limit);
+        .limit(DAILY_GAMES.has(game) ? 1000 : limit);
+      const rows = DAILY_GAMES.has(game)
+        ? (found || []).filter((row:any) => isToday(row.achieved_at)).slice(0, limit)
+        : found;
 
       if (scoreError) throw scoreError;
 
@@ -217,13 +230,15 @@ Deno.serve(async (req: Request) => {
       verified = !!ledger?.length;
     }
 
-    const { data:current, error:currentError } = await admin
+    const { data:stored, error:currentError } = await admin
       .from("leaderboard_scores")
       .select("score,verified,achieved_at")
       .eq("user_id", userId)
       .eq("game", game)
       .maybeSingle();
     if (currentError) throw currentError;
+    // Yesterday's daily score never blocks today's.
+    const current = DAILY_GAMES.has(game) && stored && !isToday(stored.achieved_at) ? null : stored;
 
     const better = !current || (GAMES[game].lower ? score < Number(current.score) : score > Number(current.score));
     const same = !!current && Number(current.score) === score;
@@ -249,20 +264,33 @@ Deno.serve(async (req: Request) => {
     }
 
     const keptScore = better ? score : Number(current?.score || score);
-    const countQuery = admin
-      .from("leaderboard_scores")
-      .select("user_id", { count:"exact", head:true })
-      .eq("game", game);
-    const { count } = GAMES[game].lower
-      ? await countQuery.lt("score", keptScore)
-      : await countQuery.gt("score", keptScore);
+    let ahead = 0;
+    if (DAILY_GAMES.has(game)) {
+      const { data:higher } = await admin
+        .from("leaderboard_scores")
+        .select("achieved_at")
+        .eq("game", game)
+        .gt("score", keptScore)
+        .gte("achieved_at", dayCutoff())
+        .limit(1000);
+      ahead = (higher || []).filter((row:any) => isToday(row.achieved_at)).length;
+    } else {
+      const countQuery = admin
+        .from("leaderboard_scores")
+        .select("user_id", { count:"exact", head:true })
+        .eq("game", game);
+      const { count } = GAMES[game].lower
+        ? await countQuery.lt("score", keptScore)
+        : await countQuery.gt("score", keptScore);
+      ahead = count || 0;
+    }
 
     return json({
       ok:true,
       saved:better,
       game,
       score:keptScore,
-      rank:(count || 0) + 1,
+      rank:ahead + 1,
       verified:better ? verified : !!(current?.verified || (same && verified)),
       username:profile.username,
       avatarKey:profile.avatar_key || "gamepad"
