@@ -6,8 +6,9 @@ main{position:relative;height:100vh;height:100dvh;max-width: max(480px,75dvh);ma
 #stage{position:absolute;inset:0;background:#11223a url(mira-room.webp) center/100% 100% no-repeat;overflow:hidden;touch-action:manipulation}
 #stage>*{pointer-events:none;position:absolute}
 video{inset:0;width:100%;height:100%;object-fit:cover}
-canvas{transform:translate(-50%,-91.58%);opacity:.86;filter:drop-shadow(0 0 7px #2d9cffb3);height:80%;aspect-ratio:123/190;left:50%;top:71%}
+canvas{transform:translate(-50%,-91.58%) rotate(var(--lean,0rad));transform-origin:50% 91.58%;opacity:.86;filter:drop-shadow(0 0 7px #2d9cffb3);height:80%;aspect-ratio:123/190;left:50%;top:71%}
 #shadow{width:40%;height:4%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#159bff5e,transparent 70%)}
+#shadow{transform:translate(-50%,-50%) rotate(var(--lean,0rad))}
 #portrait{top:23%;left:50%;transform:translateX(-50%);width:min(52%,32dvh);border-radius:50%;box-shadow:0 0 48px #278fff80}
 header,#dock{position:absolute;left:0;right:0;display:flex;gap:9px;padding:16px}
 header{top:0;align-items:center;padding-top:max(13px,env(safe-area-inset-top));background:linear-gradient(#041122bb,transparent)}
