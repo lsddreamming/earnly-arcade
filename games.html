@@ -156,6 +156,7 @@
       <section class="card game-card compact-game catalog-tile" data-game="neonMaze"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">⚡</span><h2>Neon Maze</h2></div></div><p class="reward-rule">Collect energy cells · evade sentry drones</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="neonmaze.html" aria-label="Play Neon Maze">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="crystalCommand"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">◈</span><h2>Crystal Command</h2></div></div><p class="reward-rule">Full battle wins · 10–25 Coins</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="crystal-command.html" aria-label="Play Crystal Command">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="bubblePop"><div class="game-title-row"><h2>🫧 Bubble Pop</h2></div><p class="reward-rule">1,000 levels · First clears earn 15–35 Coins + milestones</p><a class="wide game-play-button" href="bubble-pop.html">Play</a></section>
+      <section class="card game-card compact-game catalog-tile" data-game="skyTownFlyer"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">✈️</span><h2>Sky Town Flyer</h2></div></div><p class="reward-rule">3D jet flight · satellite scenery, hypersonic and classic ring race · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="skytown.html" aria-label="Play Sky Town Flyer">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="earnlyStreetRacing"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🏎️</span><h2>Earnly Street Racing</h2></div></div><p class="reward-rule">Early access · drive, race and complete missions · device-local progression</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="street-racing.html" aria-label="Play Earnly Street Racing">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="spuddyEvolution"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🌱</span><h2>Spuddy Evolution</h2></div></div><p class="reward-rule">3D adventure · device-only saves · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="spuddy-evolution.html" aria-label="Play Spuddy Evolution">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="spudsEmpire"><div class="game-title-row"><h2>Spud’s Arcade Empire</h2></div><p class="reward-rule">Run the register, hire a crew, and grow your neighborhood arcade.</p><a class="wide game-play-button" href="spuds-arcade-empire.html" aria-label="Play Spud’s Arcade Empire">Play</a></section>
@@ -227,6 +228,7 @@
       { key:'starDefender', icon:'👾', name:'Star Defender', note:'Retro alien waves · dodge and fire', href:'stardefender.html?sd=20260925d' },
       { key:'neonMaze', icon:'⚡', name:'Neon Maze', note:'Collect energy cells · evade sentry drones', href:'neonmaze.html' },
       { key:'spuddyTurf', icon:'🗺️', name:'Spuddy Turf', note:'Claim land · cut bot trails · free solo territory battles', href:'spuddy-turf.html', freeBeta:true },
+      { key:'skyTownFlyer', icon:'✈️', name:'Sky Town Flyer', note:'3D jet flight · satellite scenery, hypersonic and classic ring race · no Arcade Coin rewards', href:'skytown.html', freeBeta:true },
       { key:'earnlyStreetRacing', icon:'🏎️', name:'Earnly Street Racing', note:'Early access · open-world driving · missions · AI races · local progress', href:'street-racing.html', freeBeta:true },
       { key:'spuddyEvolution', icon:'🌱', name:'Spuddy Evolution', note:'3D adventure · device-only saves · no Arcade Coin rewards', href:'spuddy-evolution.html', freeBeta:true },
       { key:'spudsEmpire', icon:'🕹️', name:'Spud’s Arcade Empire', note:'Run the register, hire a crew, and grow your neighborhood arcade.', href:'spuds-arcade-empire.html', freeBeta:true },
@@ -272,6 +274,7 @@
       spudsEmpire:['new','strategy'],
       spudsKitchen:['new','strategy'],
       metalMayhem:['new','action'],
+      skyTownFlyer:['new','action'],
       spuddyDefense:['new','strategy'],
       bigFishEnergy:['new','action']
     };
@@ -279,7 +282,7 @@
     // Add newly launched large games (like Spuddy Defense) only after release.
     const deepPlayKeys = new Set([
       'bubblePop','crystalCommand','neonBreach','spuddyTurf',
-      'spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
+      'skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
     ]);
     // Visiting or refreshing Games advances four picks through all available titles.
     // Do not advance during favorites, cloud updates, filtering or rerenders.
@@ -301,6 +304,7 @@
     }
     const starterKeys = nextStarterPicks();
     const gamePreviews = {
+      skyTownFlyer: {src:'sky-town-flyer.webp', label:'Fly familiar skies', description:'Fly a 3D jet over satellite scenery, explore the globe or enter a classic ring race.'},
       mergeRush: {src:'merge-rush.webp', label:'Merge the tiles'},
       colorMatch: {src:'color-match.webp', label:'Match the ink'},
       safeCracker: {src:'safe-cracker.webp', label:'Time the dial'},
@@ -453,7 +457,7 @@
         const matchesSearch = !gameSearchText || haystack.includes(gameSearchText);
         return matchesFilter && matchesSearch;
       });
-      const browseOrder = ['neonSlice','neonBreach','neonDrift','tapRush','snake','starDefender','brickBreaker','memory','coinCatch','jungleHopper'];
+      const browseOrder = ['neonSlice','neonBreach','skyTownFlyer','neonDrift','tapRush','snake','starDefender','brickBreaker','memory','coinCatch','jungleHopper'];
       const gamesToRender = activeGameFilter === 'starter' ? starterKeys.map(key => visibleGames.find(info => info.key === key)).filter(Boolean) : activeGameFilter === 'all' && !gameSearchText
         ? visibleGames.sort((a,b) => {
             const aIndex = browseOrder.indexOf(a.key);

@@ -65,7 +65,7 @@ test('Home starts with direct game choices; extras and progress stay secondary',
  const firstPicks=await page.locator('.home-game-card').evaluateAll(cards=>cards.map(card=>card.getAttribute('href')));
  expect(new Set(firstPicks).size).toBe(6);
  const publishedHrefs=new Set(require('../home-featured.js').catalog.map(game=>game.href));
- expect(publishedHrefs.size).toBe(33);
+ expect(publishedHrefs.size).toBe(34);
  for(const href of firstPicks) expect(publishedHrefs.has(href)).toBe(true);
  await page.reload();
  await expect(page.locator('.home-game-card')).toHaveCount(6);
@@ -242,13 +242,13 @@ for (const width of [320, 390, 440]) {
     test(`catalog badges and Snake reward copy: ${prefix || 'root/'} ${width}px`, async ({ page, baseURL }, testInfo) => {
       await page.setViewportSize({ width, height: 956 });
       await page.goto(new URL('/' + prefix + 'games.html', process.env.EARNLY_CATALOG_BASE_URL || baseURL).href);
-      // Four refreshed games lead into the complete 33-game catalog.
+      // Four refreshed games lead into the complete 34-game catalog.
       await expect(page.locator('#games > .catalog-tile')).toHaveCount(4);
       const starters = await page.locator('#games > [data-game]').evaluateAll(cards => cards.map(card => card.dataset.game));
       expect(new Set(starters).size).toBe(4);
       await expect(page.locator('#games .game-preview')).toHaveCount(4);
       await page.locator('[data-filter=all]').click();
-      await expect(page.locator('#games > .catalog-tile')).toHaveCount(33);
+      await expect(page.locator('#games > .catalog-tile')).toHaveCount(34);
       await expect(page.getByRole('button', { name: 'Add Snake favorite', exact: true })).toBeVisible();
       await expect(page.locator('[data-game="snake"] .game-session-label')).toHaveText('⚡ Quick play');
       await expect(page.locator('[data-game="snake"] .game-reward-copy')).toHaveText('Grow the snake · up to 100 Arcade Coins per run');
@@ -336,7 +336,7 @@ for(const prefix of ['', 'www/']){
 
 
 for(const prefix of ['', 'www/']){
-  test('rotating Games starters cover all 33 titles across refreshes '+(prefix||'root/'),async({page,baseURL})=>{
+  test('rotating Games starters cover all 34 titles across refreshes '+(prefix||'root/'),async({page,baseURL})=>{
     await page.setViewportSize({width:390,height:844});
     await page.goto(new URL('/'+prefix+'games.html',process.env.EARNLY_CATALOG_BASE_URL||baseURL).href);
     const seen=new Set();
@@ -355,14 +355,14 @@ for(const prefix of ['', 'www/']){
       }));
       expect(overflowingNotes).toEqual([]);
       for(const game of batch){
-        if(seen.size<33)expect(seen.has(game),game+' repeated before all 33 titles appeared').toBe(false);
+        if(seen.size<34)expect(seen.has(game),game+' repeated before all 34 titles appeared').toBe(false);
         seen.add(game);
       }
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     }
-    expect(seen.size).toBe(33);
+    expect(seen.size).toBe(34);
     await page.locator('[data-filter=all]').click();
-    await expect(page.locator('#games > .catalog-tile')).toHaveCount(33);
+    await expect(page.locator('#games > .catalog-tile')).toHaveCount(34);
   });
 }
 
@@ -1027,7 +1027,8 @@ function fakeMiraCamera(){
     if(!this.isFeed)return read.call(this,x,y,w,h);
     state.reads++;
     const data=new Uint8ClampedArray(w*h*4);
-    if(!state.flat)for(let i=0;i<w*h;i++){
+    // `blur` spoils that many reads, like a moment of motion blur.
+    if(!state.flat&&!(state.blur>0&&state.blur--))for(let i=0;i<w*h;i++){
       const a=i%w-state.dx,b=Math.floor(i/w);
       const v=50+((a*381+b*97+a*b*13)%151);
       data[4*i]=data[4*i+1]=data[4*i+2]=v;
@@ -1134,6 +1135,41 @@ test('Mira keeps the same facing while a pinned spot moves across the screen',as
   await page.waitForTimeout(500);
   expect((await drawn()).yaw).toBeCloseTo(before.yaw,3);
 });
+
+// Safari's toolbar changes the stage height, which recentres and can rescale
+// the video behind her. The pinned spot has to go with the picture.
+for (const prefix of ['', 'www/']) {
+  test('Mira stays on her pinned spot when the screen height changes '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(fakeMiraCamera);
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      `function createMira(){return ()=>{};}`}));
+    await page.goto('/'+prefix+'mira.html');
+    await page.locator('#camera').click();
+    await page.locator('#pin').click();
+    await page.locator('#enablePin').click();
+    await page.locator('#stage').click({position:{x:300,y:600}});
+    await expect(page.locator('#pin')).toHaveText('Unpin');
+    // Her feet and height in the camera picture, which is 390 by 844 here.
+    const inPicture=()=>page.evaluate(()=>{
+      const stage=document.querySelector('#stage'),mira=document.querySelector('canvas');
+      const W=stage.clientWidth,H=stage.clientHeight,fit=Math.max(W/390,H/844);
+      const at=(css,side,video)=>(parseFloat(css)/100*side-(side-video*fit)/2)/fit;
+      return [at(mira.style.left,W,390),at(mira.style.top,H,844),parseFloat(mira.style.height)/100*H/fit];
+    });
+    await page.waitForTimeout(400);
+    const [,,height]=await inPicture();
+    // Toolbar shown, stage taller than at the tap, then as it was.
+    for(const viewport of [780,900,844]){
+      await page.setViewportSize({width:390,height:viewport});
+      await expect.poll(async()=>{
+        const [x,y,tall]=await inPicture();
+        return Math.max(Math.abs(x-300),Math.abs(y-600),Math.abs(tall-height));
+      },{message:'stage height '+viewport}).toBeLessThan(4);
+      await expect(page.locator('#stage')).not.toHaveAttribute('data-lost','yes');
+    }
+  });
+}
 
 for (const prefix of ['', 'www/']) {
   test('Mira starts with the full voice download blocked '+(prefix||'root/'),async ({page})=>{
@@ -1311,6 +1347,31 @@ for (const prefix of ['', 'www/']) {
 }
 
 for (const prefix of ['', 'www/']) {
+  test('Mira stays visible through a momentary camera blur '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(fakeMiraCamera);
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      'function createMira(){return ()=>{};}'}));
+    await page.goto('/'+prefix+'mira.html');
+    await page.locator('#camera').click();
+    await page.locator('#pin').click();
+    await page.locator('#enablePin').click();
+    await page.locator('#stage').click({position:{x:195,y:600}});
+    await expect(page.locator('#pin')).toHaveText('Unpin');
+    await page.evaluate(()=>{
+      window.hid=0;
+      const stage=document.getElementById('stage');
+      new MutationObserver(()=>{if(stage.dataset.lost)window.hid++;})
+        .observe(stage,{attributes:true,attributeFilter:['data-lost']});
+      window.fixture.blur=2;
+    });
+    await expect.poll(()=>page.evaluate(()=>window.fixture.blur)).toBe(0);
+    // The camera moves once the blur clears, and she follows.
+    await page.evaluate(()=>{window.fixture.dx=9;});
+    await expect.poll(()=>page.locator('canvas').evaluate(el=>parseFloat(el.style.left))).toBeGreaterThan(57);
+    expect(await page.evaluate(()=>window.hid)).toBe(0);
+    await page.locator('#stop').click();
+  });
   test('Mira only greets taps on a visible pin '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
     await page.addInitScript(fakeMiraCamera);

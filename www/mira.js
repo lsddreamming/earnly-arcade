@@ -290,7 +290,7 @@
   function follow(ms){
     if(armed)return guideFloor(ms);
     if(!pin||!stream||ms<scanAt)return;
-    scanAt=ms+(lostAt?190:50);
+    scanAt=ms+(stage.dataset.lost?190:50);
     const ratio=stage.clientWidth/stage.clientHeight;
     if(Math.abs(ratio/pin.ratio-1)>.14){
       lostAt=ms;stage.dataset.lost='yes';
@@ -300,13 +300,23 @@
     try {p=pin.track(readPatch());}catch{p=null;}
     if(!p){
       if(!lostAt)lostAt=ms;
-      if(!stage.dataset.lost){
+      // One blurred frame should not blink her out. Hold her where she was
+      // and keep looking, and hide her only if the spot stays missing.
+      if(!stage.dataset.lost&&ms-lostAt>=250){
         stage.dataset.lost='yes';status('Spot out of view · Point back to find her');
       }
       return;
     }
-    if(lostAt){lostAt=0;stage.removeAttribute('data-lost');status('Pinned · Unpin to move');}
-    pin.x=p.x/sensor.width;pin.y=p.y/sensor.height;
+    lostAt=0;
+    if(stage.dataset.lost){stage.removeAttribute('data-lost');status('Pinned · Unpin to move');}
+    // Safari's toolbar resizes the stage, which crops the video differently
+    // from the sensor sized at the tap. Map through the video to the screen.
+    const feed=$('feed'),vw=feed.videoWidth,vh=feed.videoHeight;
+    const shown=Math.max(stage.clientWidth/vw,stage.clientHeight/vh)/
+      Math.max(sensor.width/vw,sensor.height/vh);
+    pin.zoom=shown*sensor.height/stage.clientHeight;
+    pin.x=.5+(p.x/sensor.width-.5)*shown*sensor.width/stage.clientWidth;
+    pin.y=.5+(p.y/sensor.height-.5)*pin.zoom;
     depth+=(p.scale-depth)*.35;
   }
   function releaseForMove(){
@@ -350,7 +360,7 @@
   $('walk').onclick=walk;
   $('roam').onclick=()=>{if(locked||armed)return status('Unpin before roaming');clearPin();paused=false;roam(!auto);if(!auto){tx=x;ty=y;status('Roam off');}};
   function scale(posture=bend){
-    const target=+($('size').value)/100;
+    const target=+($('size').value)/100*(pin?.zoom??1);
     return Math.min(target*depth*(.68+.105*posture),stage.clientWidth*1.72/stage.clientHeight);
   }
   // Her face and shoulders, measured in rig units up from her feet (see
