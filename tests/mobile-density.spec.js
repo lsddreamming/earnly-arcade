@@ -680,6 +680,39 @@ test('Mira camera pin holds its size and follows movement between pixels',async 
   for(let k=1;k<=12;k++)expect(Math.abs(track(view(k*.25,1,0)).x-50-k*.25)).toBeLessThan(.2);
 });
 
+test('Mira stays on her spot as you step closer or back',async ()=>{
+  const source=require('fs').readFileSync(require('path').join(__dirname,'../mira.js'),'utf8');
+  const body=source.slice(source.indexOf('function createMiraPin'),source.indexOf('let pin=null'));
+  const create=Function('bound',body+';return createFloorLock')((x,a,b)=>Math.max(a,Math.min(x,b)));
+  const w=102,h=220;
+  let seed=1;
+  const random=()=>(seed=seed*16807%2147483647)/2147483647;
+  const cells=Array.from({length:128*128},()=>30+200*random());
+  const texture=(x,y)=>{
+    x=x/6+40;y=y/6+40;
+    const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
+    const at=(u,v)=>cells[v*128+u];
+    return (at(i,j)*(1-a)+at(i+1,j)*a)*(1-b)+(at(i,j+1)*(1-a)+at(i+1,j+1)*a)*b;
+  };
+  // The floor seen from nearer (above 1) or farther away, around the pinned spot.
+  const view=zoom=>Uint8Array.from({length:w*h},(_,k)=>texture((k%w-50)/zoom+50,(Math.floor(k/w)-150)/zoom+150));
+  const elsewhere=Uint8Array.from({length:w*h},(_,k)=>texture(k%w+300,Math.floor(k/w)+200));
+  for(const end of [1.6,.6]){
+    const lock=create(view(1),w,h,50,150);
+    for(let k=1;k<=30;k++){
+      const spot=lock(view(1+(end-1)*k/30));
+      expect(spot,'held at step '+k+' toward '+end).not.toBeNull();
+      expect(Math.hypot(spot.x-50,spot.y-150)).toBeLessThan(1.5);
+    }
+    // Look away, then come back to where she was pinned from.
+    for(let k=0;k<6;k++)expect(lock(elsewhere)).toBeNull();
+    let found=null;
+    for(let k=0;k<6&&!found;k++)found=lock(view(1));
+    expect(found,'found again after '+end).not.toBeNull();
+    expect(found.scale).toBeCloseTo(1,1);
+  }
+});
+
 // Stands in for the 3D model to record what the page asks it to draw.
 test('Mira steps with the ground she covers, not with the clock',async ({page})=>{
   await page.setViewportSize({width:390,height:844});
