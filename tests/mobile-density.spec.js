@@ -1258,6 +1258,13 @@ for (const prefix of ['', 'www/']) {
       await page.locator('#size').evaluate((input,value)=>{input.value=value;},size);
       const drawn=()=>page.evaluate(()=>[document.querySelector('#stage canvas'),document.querySelector('#shadow')]
         .map(node=>node.getBoundingClientRect().height));
+      // Wait for a frame to apply the setting, limited to the screen's width.
+      await expect.poll(()=>page.locator('#stage canvas').evaluate(node=>parseFloat(node.style.height)))
+        .toBeCloseTo(Math.min(size/100*.68,390*1.72/844)*100,3);
+      const unpinned=await drawn();
+      // Hold the pinned baseline at exactly 1x. The tracker's own reading
+      // differs from it by a fraction, more in some browsers than others.
+      await page.evaluate(()=>{window.near=1});
       await page.locator('#pin').click();
       await page.locator('#enablePin').click();
       await page.locator('#stage').click({position:{x:250,y:600}});
@@ -1271,8 +1278,8 @@ for (const prefix of ['', 'www/']) {
       }
       await page.evaluate(()=>{delete window.near});
       await page.locator('#pin').click();
-      await expect.poll(async()=>(await drawn())[0]/tall).toBeCloseTo(1,2);
-      await expect.poll(async()=>(await drawn())[1]/shadow).toBeCloseTo(1,2);
+      await expect.poll(async()=>(await drawn())[0]/unpinned[0]).toBeCloseTo(1,2);
+      await expect.poll(async()=>(await drawn())[1]/unpinned[1]).toBeCloseTo(1,2);
     }
   });
 }
