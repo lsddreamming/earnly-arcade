@@ -1249,7 +1249,10 @@ for (const prefix of ['', 'www/']) {
     await page.route('**/mira.js*',async route=>{
       const response=await route.fetch();
       const body=await response.text();
-      await route.fulfill({response,body:body.replace('depth+=(p.scale-depth)*.35;','depth+=((window.near??p.scale)-depth)*.35;')});
+      // Tilt is held at zero: it changes the measured height of the wide,
+      // shallow shadow. The lean test covers tilt and standing up again.
+      await route.fulfill({response,body:body.replace('depth+=(p.scale-depth)*.35;','depth+=((window.near??p.scale)-depth)*.35;')
+        .replace('lean+=(p.roll-lean)*.35;','lean=0;')});
     });
     await page.goto('/'+prefix+'mira.html');
     await page.locator('#camera').click();
