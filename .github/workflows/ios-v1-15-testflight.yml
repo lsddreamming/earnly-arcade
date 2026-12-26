@@ -112,6 +112,10 @@ jobs:
           grep -q 'id="lever"' ios/App/App/public/skytown.html
           grep -q 's2cloudless' ios/App/App/public/skytown.html
           test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSLocationWhenInUseUsageDescription' ios/App/App/Info.plist)"
+          # Apple processing requires purpose strings for linked voice APIs (ITMS-90683).
+          for key in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
+            test -n "$(/usr/libexec/PlistBuddy -c "Print :$key" ios/App/App/Info.plist)"
+          done
 
       - name: Verify native release mode
         run: |
@@ -203,6 +207,10 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$APP_PLIST")" = 'false'
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PLIST")" = "1.15"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PLIST")" = "$EARNLY_IOS_BUILD_NUMBER"
+          # Apple processing requires purpose strings for linked voice APIs (ITMS-90683).
+          for key in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
+            test -n "$(/usr/libexec/PlistBuddy -c "Print :$key" "$APP_PLIST")"
+          done
           test -s build/EarnlyArcade.xcarchive/Products/Applications/App.app/Assets.car
 
       - name: Create App Store export options
@@ -276,6 +284,10 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$RUNNER_TEMP/upload-info.plist")" = "$((1400 + GITHUB_RUN_NUMBER))"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$RUNNER_TEMP/upload-info.plist")" = 'com.earnly.arcade'
           test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSLocationWhenInUseUsageDescription' "$RUNNER_TEMP/upload-info.plist")"
+          # Apple processing requires purpose strings for linked voice APIs (ITMS-90683).
+          for key in NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
+            test -n "$(/usr/libexec/PlistBuddy -c "Print :$key" "$RUNNER_TEMP/upload-info.plist")"
+          done
           # Fail closed if the signed package lost the tested photo game or artwork.
           unzip -p ipa/App.ipa Payload/App.app/public/skytown.html > "$RUNNER_TEMP/skytown.html"
           unzip -p ipa/App.ipa Payload/App.app/public/skytown-race.html > "$RUNNER_TEMP/skytown-race.html"
