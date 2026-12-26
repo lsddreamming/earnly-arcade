@@ -264,7 +264,7 @@
     return nextPair(items, saved, random, 3, key => (played.has(key) ? 0 : 1) + (isNewGame(key, now) ? 2 : 0));
   }
   const previewImages = {
-    "spudSlopes": "game-preview-spud-slopes.webp",
+    "spudSlopes": "spud-slopes.webp",
     "skyTownFlyer": "sky-town-flyer.webp",
     "spuddyDefense": "spuddy-defense-cover.webp",
     "mergeRush": "merge-rush.webp",
