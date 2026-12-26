@@ -3,6 +3,7 @@
 <title>Spud Slopes</title>
 <meta name="claude:search" content="A 3D downhill snowboarding game for phones. Drag to carve, tap to jump, hold to spin, and stay ahead of the avalanche on a new mountain each day. A snowboard endless runner starring a potato rider.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="public-info.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#9fc6f0;font-family:ui-rounded,-apple-system,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;display:block}
@@ -22,13 +23,16 @@ button{font:900 20px system-ui;border:0;border-radius:40px;padding:16px 0;width:
 button.alt{background:#fff;box-shadow:0 5px 0 #9bb0c9;font-size:16px;padding:12px 0}
 #mute{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 62px);width:44px;height:44px;margin:0;padding:0;font-size:18px;background:#0004;box-shadow:none}
 [hidden]{display:none!important}
+.panel{overflow-y:auto;justify-content:flex-start;touch-action:pan-y}.panel>:first-child{margin-top:auto}.panel>*{flex-shrink:0}
+#start{padding-top:calc(env(safe-area-inset-top) + 16px);padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+.panel .public-footer{margin:10px 0 0;padding:4px 0 0;border:0}.panel .public-footer a{margin:0;color:#fff;font-size:12px}
 #pause{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 62px);width:44px;height:44px;margin:0;padding:0;font-size:18px;background:#0004;box-shadow:none;color:#fff}
 #target,#hint{position:fixed;left:0;right:0;text-align:center;pointer-events:none;font-weight:800;text-shadow:0 1px 5px #000b}
 #target{top:calc(env(safe-area-inset-top) + 70px);font-size:14px}#hint{bottom:calc(env(safe-area-inset-bottom) + 70px);font-size:17px}
 #missions{list-style:none;margin:6px 0;padding:10px 16px;background:#0006;border-radius:16px;text-align:left;font-size:14px;line-height:1.8}
 #streak{font-weight:800}#best{font-size:13px!important}#won{white-space:pre-line}
 a{color:#fff;font-weight:700;margin-top:14px}
-#boards{justify-content:center;background:#0a1c3af2;padding-top:env(safe-area-inset-top);overflow:auto}
+#boards>:first-child{margin-top:auto}#boards>:last-child{margin-bottom:auto}#boards{background:#0a1c3af2;padding-top:calc(env(safe-area-inset-top) + 16px)}
 .tabs{display:flex;gap:8px;width:min(300px,100%)}.tabs button{font-size:15px;padding:10px 0;background:#ffffff33;color:#fff;box-shadow:none}.tabs button[aria-pressed=true]{background:#fff;color:#123}
 #rows{list-style:none;padding:0;width:min(320px,100%);margin:6px 0}#rows li{display:flex;justify-content:space-between;padding:7px 12px;border-bottom:1px solid #fff2}
 </style>
@@ -37,7 +41,7 @@ a{color:#fff;font-weight:700;margin-top:14px}
 <div id="target"></div><div id="hint"></div>
 <div id="gapw" hidden>AVALANCHE<div id="bar"><div id="fill"></div></div></div>
 <div id="pop"></div>
-<div id="start" class="panel"><h1>SPUD<br>SLOPES</h1><p id="day"></p><p>Drag to carve · Tap to jump<br>Hold in the air to spin, let go to land</p><p id="streak"></p><ul id="missions"></ul><p id="best"></p><button id="go">Drop in</button><button id="boardBtn" class="alt">🏆 Leaderboard</button><a id="back" href="games.html">← All games</a><p id="err" hidden>The 3D engine didn't load. Check your connection and reopen.</p></div>
+<div id="start" class="panel"><h1>SPUD<br>SLOPES</h1><p id="day"></p><p>Drag to carve · Tap to jump<br>Hold in the air to spin, let go to land</p><p id="streak"></p><ul id="missions"></ul><p id="best"></p><button id="go">Drop in</button><button id="boardBtn" class="alt">🏆 Leaderboard</button><footer class="public-footer"><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer><p id="err" hidden>The 3D engine didn't load. Check your connection and reopen.</p></div>
 <div id="over" class="panel" hidden><h1 id="why">BURIED!</h1><p id="res"></p><p id="rec"></p><p id="won"></p><p id="net"></p><button id="again">Ride again</button><button id="boardBtn2" class="alt">🏆 Leaderboard</button><button id="share" class="alt">Copy challenge for a friend</button></div>
 <button id="mute" aria-label="Sound">🔊</button>
 <button id="pause" aria-label="Pause" hidden>⏸</button>
@@ -275,7 +279,7 @@ function reset(){S={x:0,tx:0,z:-4,y:0,vy:0,air:false,spin:0,speed:18,gap:30,coin
  chunks.forEach((c,i)=>fill(c,i));S.y=ground(0,S.z)}
 const score=()=>Math.floor(-S.z-4+S.bonus);
 function start(){window.EarnlyPlayHistory?.mark('spudSlopes');audio();reset();paused=false;$('pause').hidden=false;$('menuPanel').hidden=true;hintT=rec.runs<3?6:0;nextTarget=null;state='play';$('start').hidden=$('over').hidden=true;$('hud').hidden=$('gapw').hidden=false;pop('GO!')}
-function end(){state='over';$('pause').hidden=true;$('target').textContent='';
+function end(){state='over';$('pause').hidden=true;$('target').textContent='';$('hint').textContent='';$('pop').style.opacity=0;popT=0;
  const sc=score(),dist=Math.floor(-S.z-4),oldDay=day.best,oldAll=rec.score,run={dist,coins:S.coins,spins:S.spins};
  day.best=Math.max(day.best,sc);rec.score=Math.max(rec.score,sc);rec.dist=Math.max(rec.dist,dist);rec.spin=Math.max(rec.spin,S.maxSpin);rec.runs++;
  if(rec.last!==dayStr){rec.streak=shownStreak()+1;rec.last=dayStr}
