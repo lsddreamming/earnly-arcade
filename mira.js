@@ -69,14 +69,27 @@
     }
     for(let i=0;i<n;i++){ref[i]-=mean/n;energy+=ref[i]*ref[i];}
     if(energy<n*36)return null;
-    const grids=[1,.9,1.1,.8,1.2].map(scale=>{
-      const offsets=[];
-      for(let j=-radius;j<=radius;j+=stride)for(let i=-radius;i<=radius;i+=stride)
-        offsets.push(Math.round(j*scale)*w+Math.round(i*scale));
-      return {scale,offsets,r:Math.round(radius*scale)};
-    });
-    let px=sx,py=sy,zoom=1,lost=false;
-    return function track(data,allowWide=true){
+    // Nearer and farther copies of the patch, so stepping toward her or back
+    // does not lose the spot. Each set is turned to match a sideways phone tilt.
+    const turned=new Map(),step=.07;
+    function gridsAt(turn){
+      let set=turned.get(turn);
+      if(set)return set;
+      const c=Math.cos(turn*step),s=Math.sin(turn*step);
+      set=[1,.9,1.1,.8,1.2,.7,1.35,1.5].map(scale=>{
+        const offsets=[];let r=0;
+        for(let j=-radius;j<=radius;j+=stride)for(let i=-radius;i<=radius;i+=stride){
+          const u=Math.round((i*c-j*s)*scale),v=Math.round((i*s+j*c)*scale);
+          r=Math.max(r,Math.abs(u),Math.abs(v));
+          offsets.push(v*w+u);
+        }
+        return {scale,offsets,r};
+      });
+      turned.set(turn,set);
+      return set;
+    }
+    let px=sx,py=sy,zoom=1,turn=0,lost=false,misses=0;
+    return function track(data,allowWide=true,roll=0){
       if(lost&&!allowWide)return null;
       let best=-1,bx=0,by=0,bz=1;
       const candidates=[];
@@ -97,7 +110,13 @@
       }
       // Reacquire only a strong, unique match when the original point reappears.
       const range=lost?Math.max(w,h):17;
-      const current=grids.find(g=>g.scale===zoom);
+      // Some hysteresis, so a tilt between two steps does not flicker.
+      if(Math.abs(roll/step-turn)>.75)turn=Math.round(roll/step);
+      // A lost spot may come back at the size and tilt last seen or as she was
+      // pinned, so take turns.
+      const pinned=lost&&misses++%2;
+      const grids=gridsAt(pinned?0:turn);
+      const current=pinned?grids[0]:grids.find(g=>g.scale===zoom);
       for(let j=Math.max(8,py-range);j<=Math.min(h-9,py+range);j++)
         for(let i=Math.max(8,px-range);i<=Math.min(w-9,px+range);i++)
           score(i,j,current);
@@ -114,7 +133,7 @@
       // Keep the current size unless another is clearly better, so noise
       // cannot make her grow and shrink while the view is still.
       if(held>best-.01){best=held;bx=hx;by=hy;bz=zoom;}
-      lost=false;px=bx;py=by;zoom=bz;
+      lost=false;misses=0;px=bx;py=by;zoom=bz;
       // Fit the peak between pixels: one sensor pixel is several on screen.
       const grid=grids.find(g=>g.scale===zoom);
       const between=(a,b)=>{
@@ -158,14 +177,14 @@
       if(bx!==undefined)add(bx,by);
     }
     if(points.length<2)return null;
-    let tick=0,missing=false;
+    let tick=0,missing=false,roll=0;
     return data=>{
       const matches=[];
       // While locked, stagger full-frame recovery of missing neighbors.
       // When the entire spot goes missing, follow() slows down the scan.
       const retry=tick++%points.length;
       for(const p of points){
-        const m=p.track(data,missing||points[retry]===p);
+        const m=p.track(data,missing||points[retry]===p,roll);
         if(m)matches.push({...p,m});
       }
       // Vote for a common translation, rotation and scale. Ignore a moving
@@ -177,7 +196,8 @@
         const dx=q.m.x-p.m.x,dy=q.m.y-p.m.y;
         const a=(u*dx+v*dy)/d,b=(u*dy-v*dx)/d;
         const size=Math.hypot(a,b);
-        if(a<.72||size>1.27||Math.abs(b)>.29)continue;
+        // Allow up to about 30 degrees of sideways tilt.
+        if(size<.6||size>1.62||Math.abs(b)>a*.6)continue;
         let cost=0;
         const votes=matches.filter(r=>{
           const s=r.i-p.i,t=r.j-p.j;
@@ -198,10 +218,11 @@
       const d=avg(p=>(p.i-i)**2+(p.j-j)**2);
       const a=avg(p=>(p.i-i)*(p.m.x-cx)+(p.j-j)*(p.m.y-cy))/d;
       const b=avg(p=>(p.i-i)*(p.m.y-cy)-(p.j-j)*(p.m.x-cx))/d;
-      return {x:cx+a*(x-i)-b*(y-j),y:cy+b*(x-i)+a*(y-j),scale:Math.hypot(a,b)};
+      roll=Math.atan2(b,a);
+      return {x:cx+a*(x-i)-b*(y-j),y:cy+b*(x-i)+a*(y-j),scale:Math.hypot(a,b),roll};
     };
   }
-  let pin=null,armed=false,locked=false,depth=1,scanAt=0,lostAt=0;
+  let pin=null,armed=false,locked=false,depth=1,lean=0,scanAt=0,lostAt=0;
   const sensor=document.createElement('canvas');
   const pixels=sensor.getContext('2d',{willReadFrequently:true});
   function pinState(label){
@@ -209,7 +230,7 @@
   }
   function clearPin(){
     if($('pinNotice').open)$('pinNotice').close();
-    pin=null;armed=locked=false;depth=1;lostAt=0;scanAt=0;
+    pin=null;armed=locked=false;depth=1;lean=0;lostAt=0;scanAt=0;
     delete stage.dataset.scanning;
     guide.replaceChildren();
     stage.removeAttribute('data-lost');
@@ -318,6 +339,7 @@
     pin.x=.5+(p.x/sensor.width-.5)*shown*sensor.width/stage.clientWidth;
     pin.y=.5+(p.y/sensor.height-.5)*pin.zoom;
     depth+=(p.scale-depth)*.35;
+    lean+=(p.roll-lean)*.35;
   }
   function releaseForMove(){
     clearPin();roam(false);paused=false;
@@ -363,12 +385,18 @@
     const target=+($('size').value)/100*(pin?.zoom??1);
     return Math.min(target*depth*(.68+.105*posture),stage.clientWidth*1.72/stage.clientHeight);
   }
+  // How far her seat is from her feet, along the floor's own upright.
+  function seatDrop(){
+    const d=.245*scale(1);
+    return {x:-Math.sin(lean)*d*stage.clientHeight/stage.clientWidth,y:Math.cos(lean)*d};
+  }
   // Her face and shoulders, measured in rig units up from her feet (see
   // mira-model). Sitting lowers them. A tap there is for her, not the floor.
   function onHer(px,py){
     const unit=scale()*stage.clientHeight/1900;
-    const across=(px-x*stage.clientWidth)/unit;
-    const up=(y*stage.clientHeight-py)/unit+333*bend;
+    const dx=px-x*stage.clientWidth,dy=py-y*stage.clientHeight;
+    const across=(Math.cos(lean)*dx+Math.sin(lean)*dy)/unit;
+    const up=(Math.sin(lean)*dx-Math.cos(lean)*dy)/unit+333*bend;
     return Math.abs(across)<240&&up>900&&up<1750;
   }
   stage.onclick=e=>{
@@ -399,8 +427,9 @@
     }
     follow(ms);
     if(pin){
-      x=tx=pin.x;
-      y=ty=pin.y+(pin.seat?.245*scale(1):0);
+      const drop=pin.seat?seatDrop():{x:0,y:0};
+      x=tx=pin.x+drop.x;
+      y=ty=pin.y+drop.y;
     }
     const d=Math.hypot(tx-x,ty-y), moving=d>.001;
     const target=paused?bend:(sitting&&!moving?1:0);
@@ -424,6 +453,8 @@
     canvas.style.height=h*100+'%';
     canvas.style.left=$('shadow').style.left=x*100+'%';
     canvas.style.top=$('shadow').style.top=y*100+'%';
+    // Lean with the camera picture so she stays upright on a tilted view.
+    stage.style.setProperty('--lean',lean.toFixed(3)+'rad');
     render(paused?0:t,bend,amount,turn,voice(),stride);
   }
   requestAnimationFrame(frame);

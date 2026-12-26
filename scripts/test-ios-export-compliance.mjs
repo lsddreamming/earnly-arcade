@@ -51,6 +51,10 @@ test('regenerated iOS project carries one top-level exempt declaration after rep
     assert.equal(plist.CFBundleDisplayName, 'Earnly fixture');
     assert.ok(plist.NSUserTrackingUsageDescription);
     assert.ok(plist.NSCameraUsageDescription);
+    assert.match(plist.NSLocationWhenInUseUsageDescription, /Sky Town Flyer.*search for a town/);
+    assert.equal(readFileSync(f.plist, 'utf8').split('<key>NSLocationWhenInUseUsageDescription</key>').length, 2);
+    assert.equal(plist.NSLocationAlwaysUsageDescription, undefined);
+    assert.equal(plist.NSLocationAlwaysAndWhenInUseUsageDescription, undefined);
     assert.ok(plist.SKAdNetworkItems.length >= 50);
     assert.equal(readFileSync(f.plist, 'utf8').match(/<key>ITSAppUsesNonExemptEncryption<\/key>/g).length, 1);
   }
