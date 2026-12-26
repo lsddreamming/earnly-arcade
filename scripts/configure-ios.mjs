@@ -146,6 +146,17 @@ if (realmsPreview) {
 } else if (!plist.includes('<key>NSCameraUsageDescription</key>')) {
   plist = plist.replace('</dict>\n</plist>', '<key>NSCameraUsageDescription</key>\n<string>Place realm surfaces and aquariums in your room.</string>\n</dict>\n</plist>');
 }
+// Only the regular Arcade app uses this permission for Sky Town Flyer's map.
+// Keep the choice optional and foreground-only, including after a fresh cap sync.
+if (!internalStudio && !realmsPreview && process.env.EARNLY_STUDIO_PREVIEW !== '1' &&
+    process.env.EARNLY_ALIEN_AR_PREVIEW !== '1') {
+  const key = '<key>NSLocationWhenInUseUsageDescription</key>';
+  const purpose = 'Sky Town Flyer can use your location to start a flight over your area. You can also search for a town without sharing your location.';
+  if (!plist.includes(key)) {
+    plist = plist.replace(/<\/dict>\s*<\/plist>\s*$/, key + '\n<string>' + purpose + '</string>\n</dict>\n</plist>\n');
+  }
+  if (!plist.includes(key)) throw new Error('Missing Sky Town location purpose in iOS Info.plist');
+}
 await writeFile(plistPath, plist);
 
 let project = await readFile(projectPath, 'utf8');
