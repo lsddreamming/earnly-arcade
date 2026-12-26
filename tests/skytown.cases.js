@@ -28,7 +28,7 @@ async function setup(page, {searchResult=[town],prefix='/'}={}) {
   await page.route('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js',r=>r.fulfill({body:MAP_JS,contentType:'application/javascript'}));
   await page.route('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css',r=>r.fulfill({body:'',contentType:'text/css'}));
   await page.route('https://nominatim.openstreetmap.org/search?**',r=>r.fulfill({json:searchResult,headers:{'access-control-allow-origin':'*'}}));
-  await page.goto(prefix+'skytown.html',{waitUntil:'domcontentloaded'});
+  await page.goto(prefix+'skytown-race.html',{waitUntil:'domcontentloaded'});
   await page.clock.runFor(150);
   await expect(page.locator('#race')).toBeEnabled();
 }
@@ -38,11 +38,11 @@ async function touch(page,el,type,point,id=7) {
   // exercise pointer handlers; its capture methods are shimmed only for this fixture.
   await page.locator(el).dispatchEvent(type,{pointerId:id,pointerType:'touch',isPrimary:true,bubbles:true,...point});
 }
-test('static footer remains public, accessible and usable at narrow phone widths without map code',async({page})=>{
+test('classic race static footer remains public, accessible and usable at narrow phone widths without map code',async({page})=>{
   await page.route('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/**',r=>r.abort());
   for(const size of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){
     await page.setViewportSize(size);
-    await page.goto('/skytown.html',{waitUntil:'domcontentloaded'});
+    await page.goto('/skytown-race.html',{waitUntil:'domcontentloaded'});
     await expect(page.locator('meta[name=robots][content*=noindex]')).toHaveCount(0);
     await expect(page.locator('#race')).toBeDisabled();
     const nav=page.getByRole('navigation',{name:'Site information',exact:true});
@@ -65,7 +65,9 @@ test('static footer remains public, accessible and usable at narrow phone widths
     await expect(page.locator('#games .catalog-tile')).toHaveCount(1);
     await expect(page.locator('[data-game="skyTownFlyer"] a.game-play-button')).toHaveAttribute('href','skytown.html');
     await page.locator('[data-game="skyTownFlyer"] a.game-play-button').click();
-    await expect(page.getByRole('heading',{name:'Sky Town Flyer'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:/sky town flyer/i})).toBeVisible();
+    await expect(page.locator('#takeoff')).toBeVisible();
+    await expect(page.locator('#classic-race')).toHaveAttribute('href','skytown-race.html');
   }
 });
 test('town search moves the stationary menu camera and preserves the selected query',async({page})=>{
@@ -157,10 +159,10 @@ for(const [prefix,mode] of [['/','free'],['/www/','race']]){
     await expect(banner).not.toHaveAttribute('data-unlock','');
   });
 }
-test('live provider map and explicit town search (opt in, internet required)',async({page})=>{
+test('classic race live provider map and explicit town search (opt in, internet required)',async({page})=>{
   test.skip(process.env.SKYTOWN_LIVE_MAP!=='1','Separate live-provider check; deterministic suite never hits external services.');
   test.setTimeout(90000);
-  await page.goto('/skytown.html',{waitUntil:'domcontentloaded'});
+  await page.goto('/skytown-race.html',{waitUntil:'domcontentloaded'});
   await expect(page.locator('#free')).toBeEnabled({timeout:45000});
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
   await page.locator('#q').fill('Ponchatoula, Louisiana');
@@ -168,4 +170,131 @@ test('live provider map and explicit town search (opt in, internet required)',as
   await expect(page.locator('#menustatus')).toContainText('Ponchatoula',{timeout:20000});
   await page.locator('#free').click();
   await expect(page.locator('#spd')).toHaveText('168');
+});
+
+// Corrected launch: the full, user-tested Claude photo cockpit is the canonical game.
+// Original source: skytown-photo@f43a93a2ec01ed5a77252d58df656c34835c74fa.
+// A deterministic map fixture isolates flight behavior from the external network.
+// It leaves the original jet mesh, flight physics, effects and controls running.
+const PHOTO_MAP = `
+window.maplibregl = {
+ Map: class {
+  constructor(opts){
+    this.camera={center:opts.center,bearing:0,zoom:opts.zoom}; this.layers=[{id:'base',type:'line',source:'openmaptiles','source-layer':'transportation',layout:{},paint:{}}]; this.sources={openmaptiles:{}};
+    this.listeners=[];window.__photoMap=this;setTimeout(()=>{this.listeners.forEach(fn=>fn());},60);
+  }
+  on(name,fn){if(name==='load')this.listeners.push(fn);}
+  addLayer(l){this.layers.push({...l,layout:{...l.layout},paint:{...l.paint}});}
+  addSource(k,v){this.sources[k]={...v,setData(d){this.data=d;}};}
+  getSource(k){return this.sources[k];} getLayer(id){return this.layers.find(l=>l.id===id);}
+  getStyle(){return {layers:this.layers};}
+  getLayoutProperty(id,k){return this.getLayer(id)?.layout[k];}
+  setLayoutProperty(id,k,v){if(this.getLayer(id))this.getLayer(id).layout[k]=v;}
+  setPaintProperty(id,k,v){if(this.getLayer(id))this.getLayer(id).paint[k]=v;}
+  setPadding(){} addImage(){} updateImage(){} setLight(){} setPixelRatio(){} triggerRepaint(){}
+  querySourceFeatures(){return [];}
+  jumpTo(v){this.camera={...this.camera,...v};}
+  unproject(){return {lat:30.4388041,lng:-90.4414762};}
+ }
+};
+`;
+async function photoSetup(page,prefix='/',query=''){
+  await page.addInitScript(()=>{
+    localStorage.setItem('skytown-quiet','1');
+    Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_ok,fail){fail({code:1});}}});
+  });
+  await page.route('https://**/*',r=>r.abort());
+  await page.route('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js',r=>r.fulfill({body:PHOTO_MAP,contentType:'application/javascript'}));
+  await page.route('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css',r=>r.fulfill({body:'',contentType:'text/css'}));
+  await page.route('https://nominatim.openstreetmap.org/search?**',r=>r.fulfill({json:[town],headers:{'access-control-allow-origin':'*'}}));
+  await page.goto(prefix+'skytown.html'+query,{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#takeoff')).toBeEnabled();
+}
+test('upgraded photo cockpit and complete information nav survive unavailable map services',async({page})=>{
+  await page.route('https://**/*',r=>r.abort());
+  for(const prefix of ['/','/www/']){
+    for(const size of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){
+      await page.setViewportSize(size);
+      await page.goto(prefix+'skytown.html',{waitUntil:'domcontentloaded'});
+      await expect(page.getByRole('heading',{name:/sky town flyer/i})).toBeVisible();
+      await expect(page.locator('#takeoff')).toBeDisabled();
+      await expect(page.locator('meta[name=robots][content*=noindex]')).toHaveCount(0);
+      await expect(page.locator('#classic-race')).toHaveAttribute('href','skytown-race.html');
+      const nav=page.getByRole('navigation',{name:'Site information',exact:true});
+      for(const target of ['index.html','games.html','about.html','game-guides.html','support.html','privacy.html','terms.html']){
+        const link=nav.locator('a[href="'+target+'"]');
+        await link.scrollIntoViewIfNeeded();
+        await expect(link).toBeVisible();
+        expect(await link.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+        expect((await page.request.get(prefix+target)).ok()).toBeTruthy();
+      }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width+1);
+    }
+  }
+});
+test('upgraded original satellite sources, 3D jet, throttle, braking and weather are retained',async({page})=>{
+  test.setTimeout(60000);
+  await photoSetup(page);
+  const layers=await page.evaluate(()=>({sources:window.__photoMap.sources,layers:window.__photoMap.layers.map(l=>l.id)}));
+  expect(layers.sources.globe.tiles[0]).toContain('s2cloudless');
+  expect(layers.sources.photo.tiles[0]).toContain('USGSImageryOnly');
+  expect(layers.layers).toEqual(expect.arrayContaining(['dome','marks','nm-famous','nm-pin-dot','glow-road']));
+  await page.locator('#takeoff').click();
+  await expect(page.locator('#start')).toHaveClass(/gone/);
+  for(const id of ['jet','radar','lever','brake','roll','warp','time','orbit','places','stick'])await expect(page.locator('#'+id)).toBeVisible();
+  expect(await page.locator('#jet').evaluate(c=>c instanceof HTMLCanvasElement)).toBe(true);
+  await expect.poll(async()=>Number((await page.locator('#hud').textContent()).match(/([0-9,]+) MPH/)?.[1].replaceAll(',','')||0),{timeout:15000}).toBeGreaterThan(80);
+  await page.locator('#lever').evaluate(e=>{e.setPointerCapture=()=>{};});
+  const lever=await page.locator('#lever').boundingBox();
+  await touch(page,'#lever','pointerdown',{clientX:lever.x+20,clientY:lever.y+25});
+  await touch(page,'#lever','pointerup',{clientX:lever.x+20,clientY:lever.y+25});
+  await expect(page.locator('#lever span.on')).toHaveText('HIGH');
+  await expect.poll(async()=>Number((await page.locator('#hud').textContent()).match(/([0-9,]+) MPH/)?.[1].replaceAll(',','')||0),{timeout:18000}).toBeGreaterThan(300);
+  await page.locator('#brake').dispatchEvent('pointerdown');
+  await expect(page.locator('#brake')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#lever span.on')).toHaveText('OFF');
+  await expect.poll(async()=>Number((await page.locator('#hud').textContent()).match(/([0-9,]+) MPH/)?.[1].replaceAll(',','')||0),{timeout:12000}).toBeLessThan(30);
+  await page.locator('#roll').click();
+  await page.locator('#time').click(); await expect(page.locator('#world')).toHaveClass(/dusk/);
+  await page.locator('#time').click(); await expect(page.locator('#world')).toHaveClass(/night/);
+  await page.locator('#places').click(); await expect(page.locator('#list')).toHaveClass(/open/);
+  await expect(page.locator('#list').getByRole('button',{name:/Paris/})).toBeVisible();
+  await page.locator('#places').click();
+  await page.locator('#flight-menu').click(); await expect(page.locator('#start')).not.toHaveClass(/gone/);
+  const camera=await page.evaluate(()=>window.__photoMap.camera.center);
+  await page.waitForTimeout(500);expect(await page.evaluate(()=>window.__photoMap.camera.center)).toEqual(camera);
+  await page.locator('#takeoff').click();await expect(page.locator('#start')).toHaveClass(/gone/);
+});
+test('upgraded hypersonic and orbit preserve pin diving and shareable town search',async({page})=>{
+  test.setTimeout(60000);
+  await photoSetup(page,'/','?town=Ponchatoula%2C+Louisiana');
+  await expect(page.locator('#start-status')).toContainText('Ponchatoula');
+  await expect(page.locator('#q')).toHaveValue('Ponchatoula, Louisiana');
+  await page.locator('#takeoff').click();
+  await page.locator('#q').fill('Ponchatoula, Louisiana');
+  await page.waitForTimeout(1150);
+  await page.locator('#q').press('Enter');
+  await expect(page.locator('#msg')).toContainText('Next stop: Ponchatoula');
+  // Exercise the original destination trip, then a separate hypersonic and globe flight.
+  await page.locator('#flight-menu').click();
+  await expect(page.locator('#shareTown')).toBeVisible();
+  await page.locator('#takeoff').click();
+  // Give the existing trip time to settle; starting orbit also safely ends its trip.
+  await page.locator('#orbit').click();
+  await expect(page.locator('body')).toHaveClass(/hyper/,{timeout:10000});
+  await expect(page.locator('body')).toHaveClass(/planet/,{timeout:10000});
+  await expect(page.locator('#dive')).toBeVisible();
+  await expect(page.locator('#down')).toBeVisible();
+  await page.locator('#dive').click();
+  await expect(page.locator('#msg')).toContainText('Diving');
+});
+test('upgraded default game records play history without changing Arcade Coins',async({page})=>{
+  await photoSetup(page,'/www/');
+  await page.evaluate(()=>{localStorage.setItem('points','123');localStorage.setItem('arcadeRecentGames','["snake"]');});
+  await page.locator('#takeoff').click();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('arcadeRecentGames')))).toEqual(['skyTownFlyer','snake']);
+  expect(await page.evaluate(()=>localStorage.getItem('points'))).toBe('123');
+  await page.goto('/www/index.html');
+  const banner=page.locator('#homeContinueTrack a').first();
+  await expect(banner).toHaveAttribute('href','skytown.html');
 });
