@@ -4,7 +4,7 @@ import {world, meridianWorld} from '../street-racing-world.js';
 import {createGame} from '../street-racing-gameplay.js';
 import {createCareerGame} from '../street-racing-career.js';
 import {guidance} from '../street-racing-navigation.js';
-import {travel,earnHarbor} from './street-racing-route-driver.mjs';
+import {drive,travel,earnHarbor} from './street-racing-route-driver.mjs';
 
 const node = id => world.nodes.find(n => n.id === id);
 const road = id => world.roads.find(r => r.id === id);
@@ -153,4 +153,59 @@ test('Neon Avenue return clears the southbound Skybridge posts with both cars',(
       assert.ok(gap>=0&&gap<.12);
     }
   }
+});
+
+// Drive from Dock Gate, then follow the same type of pinned return as the HUD.
+// A small offset used to send the two approaches off opposite sides of the road.
+for (const carId of ['CAR-001','CAR-002']) test(carId+' follows the U-turn arrow back to Dock Gate',()=>{
+  for (const [target,side] of [[{x:-1,z:180},'right'],[{x:228,z:-1},'left']]) {
+    const g=createGame(world,{carId}), s=g.state;
+    drive(g,120,target);
+    const checkpoint={...node('HB-1'),radius:9,requiresStop:true};
+    const mission={status:'active',hold:0,instruction:'Reach contact'};
+    const cues=[];
+    let previous;
+    for (let frame=0;frame<900;frame++) {
+      const d=Math.hypot(s.x,s.z);
+      if (d<1 && s.speed===0) break;
+      const {aim,text}=guidance({...s,checkpoint,mission},world);
+      if (text!==cues.at(-1)) cues.push(text);
+      const delta=Math.atan2(aim.x-s.x,aim.z-s.z)-s.heading;
+      const error=Math.atan2(Math.sin(delta),Math.cos(delta));
+      if (previous!=null && Math.hypot(target.x-s.x,target.z-s.z)<12)
+        assert.ok(Math.abs(Math.atan2(Math.sin(error-previous),Math.cos(error-previous)))<.35);
+      previous=error;
+      // Aim with the arrow at 30 Hz. Brake by the actual marker distance.
+      const v=Math.min(Math.abs(error)>.3?5:19,Math.sqrt(Math.max(0,d-.2)*17));
+      const input=d<.85 ? {brake:+(s.speed>0)} :
+        {throttle:+(v>s.speed+.2),brake:+(s.speed>v+.5),steer:Math.abs(error)<.035?0:Math.sign(error)};
+      for (let i=0;i<4;i++) {
+        g.step(1/120,input);
+        assert.ok(!s.offroad && !s.collision,side+' return at frame '+frame);
+      }
+    }
+    assert.ok(Math.hypot(s.x,s.z)<1 && s.speed===0);
+    assert.deepEqual(cues,['Slow U-turn '+side,'Turn '+side+' now','Stop at the marker','Brake for the stop','Stop inside the marker']);
+  }
+});
+
+test('U-turn guidance preserves the route and leaves recovery and parking cues in control',()=>{
+  const checkpoint={...node('HB-2'),radius:9,requiresStop:true};
+  const state={x:0,z:0,heading:Math.PI,speed:5,checkpoint,mission:{status:'active',hold:0}};
+  const cue=change=>guidance({...state,...change},world);
+  const turn=cue();
+  assert.deepEqual(turn.points,[{x:0,z:0},{x:0,z:180}]);
+  assert.equal(turn.metres,180);
+  assert.equal(turn.text,'Slow U-turn left');
+  // Beyond the usual 10 m handoff, don't point right while calling left.
+  const edge=cue({x:11,heading:-40*Math.PI/180});
+  assert.notEqual(edge.text,'Turn left now');
+  assert.equal(edge.metres,191);
+  assert.equal(cue({x:-10}).text,'Return to the road');
+  assert.equal(cue({z:200,heading:0}).text,'Brake to a stop');
+  assert.equal(cue({z:184,speed:-1,brake:1}).text,'Release Rev, then tap Gas');
+  for (const change of [{speed:-1},{speed:19},{checkpoint:{...checkpoint,parking:{heading:0}}}])
+    assert.equal(cue(change).text,'Wrong way · turn around');
+  const meridianTarget=meridianWorld.nodes.find(n=>n.id==='HB-2');
+  assert.equal(guidance({...state,checkpoint:meridianTarget},meridianWorld).text,'Wrong way · turn around');
 });
