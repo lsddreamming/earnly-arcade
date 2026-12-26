@@ -382,9 +382,12 @@
   $('walk').onclick=walk;
   $('roam').onclick=()=>{if(locked||armed)return status('Unpin before roaming');clearPin();paused=false;roam(!auto);if(!auto){tx=x;ty=y;status('Roam off');}};
   function scale(posture=bend){
-    const target=+($('size').value)/100*(pin?.zoom??1);
-    return Math.min(target*depth*(.68+.105*posture),stage.clientWidth*1.72/stage.clientHeight);
+    const size=+($('size').value)/100*(.68+.105*posture);
+    // Fit the screen first. A pinned spot then sizes her as the camera sees it,
+    // so she keeps growing as you step closer, even past the screen's edges.
+    return Math.min(size,stage.clientWidth*1.72/stage.clientHeight)*nearness();
   }
+  function nearness(){return depth*(pin?.zoom??1);}
   // How far her seat is from her feet, along the floor's own upright.
   function seatDrop(){
     const d=.245*scale(1);
@@ -455,6 +458,8 @@
     canvas.style.top=$('shadow').style.top=y*100+'%';
     // Lean with the camera picture so she stays upright on a tilted view.
     stage.style.setProperty('--lean',lean.toFixed(3)+'rad');
+    // Her shadow covers the same patch of floor at any distance.
+    stage.style.setProperty('--near',nearness().toFixed(3));
     render(paused?0:t,bend,amount,turn,voice(),stride);
   }
   requestAnimationFrame(frame);
