@@ -243,10 +243,17 @@
       }
       scene.add(environment);
     }
-    function renderFallback(){
+    let lastFallbackDraw=-Infinity;
+    function renderFallback(force=true){
       if(!fallback||!gate)return;
-      const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,1.5);
+      // Low graphics mode still updates the flight simulation each animation
+      // frame, but bounds Canvas2D painting to about 30 fps at CSS resolution.
+      // Safari software rendering can otherwise stall input and run settlement.
+      const now=performance.now();
+      if(!force&&now-lastFallbackDraw<32)return;
+      const w=canvas.clientWidth,h=canvas.clientHeight,dpr=1;
       if(!w||!h)return;
+      lastFallbackDraw=now;
       if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
         canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
       }
@@ -333,8 +340,8 @@
       fallback=canvas.getContext('2d');host.classList.add('gate-fallback');
       announce('FLY THROUGH THE NEXT PORTAL',2.8);renderFallback();
     }
-    function render(){
-      if(!renderer){renderFallback();return;}
+    function render(forceFallback=true){
+      if(!renderer){renderFallback(forceFallback);return;}
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(w!==viewWidth||h!==viewHeight){
         viewWidth=w;viewHeight=h;renderer.setSize(w,h,false);
@@ -487,7 +494,7 @@
       if(lights&&!reduced.matches)lights.intensity=42+Math.sin(t*.0018)*5;
       if(notice>0){notice=Math.max(0,notice-delta);if(!notice)callout.textContent='';}
       flightHud();
-      render();
+      render(false);
     }
     function onPointerDown(e){if(e.isPrimary===false)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};}
     function onPointerUp(e){

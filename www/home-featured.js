@@ -183,7 +183,7 @@
     "icon": "🗺️",
     "description": "Claim land and cut rival trails"
   },
-  {"key":"skyTownFlyer","name":"Sky Town Flyer","href":"skytown.html","icon":"✈️","description":"Fly over real towns and race through rings."},
+  {"key":"skyTownFlyer","name":"Sky Town Flyer","href":"skytown.html","icon":"✈️","description":"Fly a 3D jet over real towns, go hypersonic and explore the globe."},
   {
     "key": "earnlyStreetRacing",
     "name": "Earnly Street Racing",
