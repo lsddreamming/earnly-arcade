@@ -32,7 +32,6 @@ function createMira(canvas, image) {
         vec2 brow=vec2((abs(p.x)-32.)/20.,(p.y-162.)/8.);
         pos.x+=sign(p.x)*lift*3.;
         pos.y+=lift*5.+smile*exp(-dot(brow,brow))*2.;
-        pos.y-=expression.y*smoothstep(0.,4.,76.+.005*p.x*p.x-p.y)*exp(-pow(abs(p.x)/29.,4.))*9.;
       }
       vec4 q=joint*vec4(pos,1.);
       gl_Position=vec4(q.x*unit.x,(q.y-790.)*unit.y,-q.z*.0009,1.);
@@ -44,7 +43,7 @@ function createMira(canvas, image) {
     varying vec2 uv;
     varying float material;
     uniform sampler2D portrait;
-    uniform vec2 gaze;
+    uniform vec2 gaze, expression;
     void main(){
       vec3 N=normalize(n);
       float rim=pow(max(0.,1.-abs(N.z)),2.);
@@ -54,7 +53,19 @@ function createMira(canvas, image) {
         // Slide each iris within its eye. The lids and the skin around stay put.
         vec2 iris=vec2((abs(uv.x-.5)-.152)/.048,(uv.y-.405)/.028);
         float move=1.-smoothstep(.65,1.,length(iris));
-        c=texture2D(portrait,uv-gaze*move).rgb*(.91+.14*light);
+        // Speech parts her lips. The face mesh is too coarse for that, so it is
+        // done per pixel: x and y are the face's millimetres under this pixel.
+        // Her painted mouth sits a little to one side of the face's midline.
+        float x=(uv.x-.5)*215.-2.5, y=233.-214.434*uv.y;
+        float lip=73.3+.000006*x*x*x*x;
+        float gap=expression.y*9.*max(0.,1.-x*x/625.);
+        // The lower lip drops as one piece and the chin eases the difference.
+        float drop=gap*(1.-smoothstep(10.,40.,lip-gap-y))*step(y,lip-gap*.5);
+        c=texture2D(portrait,uv-gaze*move-vec2(0.,drop/214.434)).rgb*(.91+.14*light);
+        // Inside: shadow, with the edge of her upper teeth under the top lip.
+        float inside=smoothstep(-.6,.6,lip-y)*smoothstep(-.6,.6,y-lip+gap)*min(1.,gap);
+        float teeth=(1.-smoothstep(1.8,3.,lip-y))*smoothstep(2.,5.,gap)*(1.-smoothstep(9.,17.,abs(x)));
+        c=mix(c,mix(vec3(.02,.07,.2),vec3(.36,.6,.82),teeth),inside);
       }
       else if(material>5.5) c*=1.3;
       else if(material>4.5) c*=1.12;
