@@ -156,6 +156,21 @@ if (!internalStudio && !realmsPreview && process.env.EARNLY_STUDIO_PREVIEW !== '
     plist = plist.replace(/<\/dict>\s*<\/plist>\s*$/, key + '\n<string>' + purpose + '</string>\n</dict>\n</plist>\n');
   }
   if (!plist.includes(key)) throw new Error('Missing Sky Town location purpose in iOS Info.plist');
+  // The ordinary Arcade binary also links EarnlyRealms.swift, including its
+  // optional voice conversation APIs, even without the private Realms launcher.
+  // Apple validates linked API usage during processing (ITMS-90683). These
+  // strings describe the existing opt-in features; they do not request access.
+  for (const [name, description] of Object.entries({
+    NSMicrophoneUsageDescription: 'When you use Realms voice features, microphone access lets you talk to Mira by tapping Talk or enabling hands-free conversation.',
+    NSSpeechRecognitionUsageDescription: 'When you use Realms voice features, speech recognition converts your spoken requests to text on this iPhone.'
+  })) {
+    const tag = '<key>' + name + '</key>';
+    const existing = new RegExp('\\s*' + tag + '\\s*<string>[^<]*</string>', 'g');
+    plist = plist.replace(existing, '');
+    if (plist.includes(tag)) throw new Error('Invalid iOS purpose string for ' + name);
+    plist = plist.replace(/<\/dict>\s*<\/plist>\s*$/, tag + '\n<string>' + description + '</string>\n</dict>\n</plist>\n');
+    if (!plist.includes(tag)) throw new Error('Missing iOS purpose string for ' + name);
+  }
 }
 await writeFile(plistPath, plist);
 
