@@ -830,6 +830,48 @@ test('Mira blinks unevenly and closes her mouth between syllables', async ({ pag
   expect(result.loudness).toBeCloseTo(.4, 2);
 });
 
+// Draws the real face, so this needs working WebGL.
+for (const prefix of ['', 'www/']) {
+  test('Mira opens her mouth instead of stretching her lips ' + (prefix || 'root/'), async ({ page }) => {
+    await page.goto('/' + prefix + 'mira.html');
+    const drawn = await page.evaluate(async () => {
+      const portrait = document.querySelector('#portrait');
+      await portrait.decode();
+      const canvas = document.createElement('canvas');
+      // A detached canvas is not sized to the screen. Use the rig's full size.
+      canvas.width = 738;
+      canvas.height = 1140;
+      let render;
+      try { render = createMira(canvas, portrait); } catch { return null; }
+      const flat = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      // Time zero holds her still, so only the mouth differs between frames.
+      const shot = level => {
+        render(0, 0, 0, 0, level, 0);
+        flat.canvas.width = canvas.width;
+        flat.canvas.height = canvas.height;
+        flat.drawImage(canvas, 0, 0);
+        return flat.getImageData(0, 0, canvas.width, canvas.height).data;
+      };
+      const shut = shot(0), open = shot(1);
+      const dark = (data, i) => data[i + 3] > 250 && data[i] < 30 && data[i + 1] < 45;
+      let inside = 0, left = canvas.width, right = 0;
+      for (let i = 0; i < open.length; i += 4) {
+        if (dark(open, i) && !dark(shut, i)) inside++;
+        if (Math.abs(open[i + 1] - shut[i + 1]) > 8) {
+          const x = i / 4 % canvas.width;
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+        }
+      }
+      return { inside, spread: right - left };
+    });
+    test.skip(!drawn, 'No working WebGL on this machine');
+    // A shadowed opening appears, and nothing outside her mouth and chin moves.
+    expect(drawn.inside).toBeGreaterThan(30);
+    expect(drawn.spread).toBeLessThan(60);
+  });
+}
+
 // Records the smile the 3D model sends to its shader.
 for (const prefix of ['', 'www/']) {
   test('Mira smiles as she speaks and relaxes afterwards ' + (prefix || 'root/'), async ({ page }) => {
