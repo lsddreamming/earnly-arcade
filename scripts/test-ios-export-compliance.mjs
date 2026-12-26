@@ -51,6 +51,12 @@ test('regenerated iOS project carries one top-level exempt declaration after rep
     assert.equal(plist.CFBundleDisplayName, 'Earnly fixture');
     assert.ok(plist.NSUserTrackingUsageDescription);
     assert.ok(plist.NSCameraUsageDescription);
+    assert.match(plist.NSMicrophoneUsageDescription, /Realms voice features.*Talk.*hands-free/);
+    assert.match(plist.NSSpeechRecognitionUsageDescription, /Realms voice features.*spoken requests.*this iPhone/);
+    for (const key of ['NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription']) {
+      assert.equal(readFileSync(f.plist, 'utf8').split('<key>' + key + '</key>').length, 2);
+    }
+    assert.equal(plist.EarnlyRealmsPreview, undefined);
     assert.match(plist.NSLocationWhenInUseUsageDescription, /Sky Town Flyer.*search for a town/);
     assert.equal(readFileSync(f.plist, 'utf8').split('<key>NSLocationWhenInUseUsageDescription</key>').length, 2);
     assert.equal(plist.NSLocationAlwaysUsageDescription, undefined);
@@ -68,5 +74,23 @@ for (const value of ['<true/>', '<string>false</string>']) {
     assert.notEqual(run.status, 0);
     assert.match(run.stderr, /Review the changed iOS encryption declaration/);
     assert.equal(readFileSync(f.plist, 'utf8'), before);
+  });
+}
+
+// Reject non-string purposes, and replace stale strings without duplicates.
+for (const key of ['NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription']) {
+  test('ordinary build repairs duplicate or stale ' + key, t => {
+    const f = fixture(t, `<key>${key}</key><string>Old placeholder</string><key>${key}</key><string></string>`);
+    const run = f.run();
+    assert.equal(run.status, 0, run.stderr);
+    const result = readFileSync(f.plist, 'utf8');
+    assert.equal(result.split(`<key>${key}</key>`).length, 2);
+    assert.match(result, new RegExp(`<key>${key}</key>\\s*<string>When you use Realms voice features`));
+  });
+  test('ordinary build rejects a non-string ' + key, t => {
+    const f = fixture(t, `<key>${key}</key><true/>`);
+    const run = f.run();
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /Invalid iOS purpose string/);
   });
 }
