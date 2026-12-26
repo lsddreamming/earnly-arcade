@@ -5,8 +5,75 @@ test('simulation ends after three misses, pauses safely, ramps and stays bounded
 test.beforeEach(async({page})=>{await page.route('https://**',r=>r.abort());await page.addInitScript(()=>localStorage.setItem('arcadeOnboardingSeen','1'));});
 test('signed-out free play starts, pauses and resumes without economy changes',async({page})=>{await page.goto('/neon-slice.html');const before=await page.evaluate(()=>({coins:localStorage.getItem('points'),plays:localStorage.getItem('plays')}));await page.getByRole('button',{name:'Play',exact:true}).click();await expect(page.locator('#sliceOverlay')).toBeHidden();await page.getByRole('button',{name:'Pause',exact:true}).click();await expect(page.locator('#sliceHeading')).toHaveText('Paused');await page.locator('#sliceStart').click();await expect(page.locator('#sliceOverlay')).toBeHidden();await expect(page.locator('#sliceContinue')).toBeHidden();expect(await page.evaluate(()=>({coins:localStorage.getItem('points'),plays:localStorage.getItem('plays')}))).toEqual(before);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth));});
 test('public game is listed, indexable and mirrored',async({request})=>{for(const f of ['neon-slice.html','neon-slice.js','neon-slice.css','neon-slice-engine.js','neon-slice-rewards.js','neon-slice-presentation.js']){const a=await request.get('/'+f),b=await request.get('/www/'+f);expect(a.ok()).toBe(true);expect(await a.text()).toBe(await b.text());}expect(await(await request.get('/neon-slice.html')).text()).not.toContain('noindex,nofollow');expect(await(await request.get('/games.html')).text()).toContain('neon-slice');});
-test('a real drag cuts airborne fruit and keeps a local best after misses',async({page})=>{await page.addInitScript(()=>{Math.random=()=>.5;});await page.goto('/neon-slice.html');await page.evaluate(()=>{const start=NeonSliceEngine.Game.prototype.start;NeonSliceEngine.Game.prototype.start=function(){start.call(this);window.__observedGame=this;};});await page.locator('#sliceStart').click();const box=await page.locator('#sliceCanvas').boundingBox();await page.waitForFunction(()=>window.__observedGame.items.some(o=>!o.bomb&&o.y<400&&o.y>200));const target=await page.evaluate(()=>{const food=window.__observedGame.items.find(o=>!o.bomb&&o.y<400&&o.y>200);return {x:food.x};});const swipeX=box.x+target.x/360*box.width;await page.mouse.move(swipeX,box.y+20);await page.mouse.down();await page.mouse.move(swipeX,box.y+box.height-10,{steps:8});await page.mouse.up();await expect.poll(async()=>Number(await page.locator('#sliceScore').innerText())).toBeGreaterThanOrEqual(10);await expect(page.locator('#sliceOverlay')).toBeVisible({timeout:15000});expect(Number(await page.locator('#sliceBest').innerText())).toBeGreaterThanOrEqual(10);await page.reload();expect(Number(await page.locator('#sliceBest').innerText())).toBeGreaterThanOrEqual(10);});
-test('ad continue requires an earned reward and is offered once per run',async({page})=>{test.setTimeout(45000);await page.goto('/neon-slice.html');await page.evaluate(()=>{window.EarnlyNativeAds={isNative:true,showRewarded:async()=>({earned:window.__earned===true})};});await page.locator('#sliceStart').click();await expect(page.locator('#sliceContinue')).toBeVisible({timeout:16000});await page.locator('#sliceContinue').click();await page.getByRole('button',{name:'📺 Watch Ad · Continue',exact:true}).click();await expect(page.getByText('Ad closed without a reward.',{exact:false})).toBeVisible();await expect(page.locator('#sliceOverlay')).toBeVisible();await page.evaluate(()=>{window.__earned=true;});await page.getByRole('button',{name:'📺 Watch Ad · Continue',exact:true}).click();await expect(page.locator('#sliceOverlay')).toBeHidden();await expect(page.locator('#sliceMisses')).toHaveText('0 / 3');await expect(page.locator('#sliceOverlay')).toBeVisible({timeout:16000});await expect(page.locator('#sliceContinue')).toBeHidden();});
+// Exercise the real frame loop, spawning, gravity and input against a bounded
+// simulation clock. Slow hosted WebKit renderers can otherwise take much longer
+// than wall time to deliver the game's deliberately capped frame deltas.
+async function openClockedSlice(page){
+ await page.clock.install({time:new Date('2026-11-01T12:00:00Z')});
+ await page.goto('/neon-slice.html');
+ await page.clock.pauseAt(new Date('2026-11-01T12:02:00Z'));
+}
+async function advanceSliceUntil(page,ready,maxSimulationMs,interval=100){
+ for(let elapsed=0;elapsed<maxSimulationMs;elapsed+=interval){
+  if(await ready())return;
+  await page.clock.runFor(Math.min(interval,maxSimulationMs-elapsed));
+ }
+ expect(await ready(),'Condition must be reached within '+maxSimulationMs+' simulation ms').toBe(true);
+}
+async function swipeAirborneIngredient(page){
+ const box=await page.locator('#sliceCanvas').boundingBox();
+ const target=()=>page.evaluate(()=>window.__observedGame.items.some(o=>!o.bomb&&o.y<400&&o.y>200));
+ await advanceSliceUntil(page,target,3000);
+ const foodX=await page.evaluate(()=>window.__observedGame.items.find(o=>!o.bomb&&o.y<400&&o.y>200).x);
+ const swipeX=box.x+foodX/360*box.width;
+ await page.mouse.move(swipeX,box.y+20);await page.mouse.down();
+ for(let step=1;step<=8;step++){
+  await page.mouse.move(swipeX,box.y+20+(box.height-30)*step/8);
+  await page.clock.runFor(10);
+ }
+ await page.mouse.up();
+}
+async function awaitThreeMisses(page){
+ await advanceSliceUntil(page,()=>page.locator('#sliceStats').isVisible(),12000,250);
+ await expect(page.locator('#sliceOverlay')).toBeVisible();
+ await expect(page.locator('#sliceMisses')).toHaveText('3 / 3');
+}
+test('a real drag cuts airborne fruit and keeps a local best after misses',async({page})=>{
+ await page.addInitScript(()=>{Math.random=()=>.5;});
+ await openClockedSlice(page);
+ await page.evaluate(()=>{const start=NeonSliceEngine.Game.prototype.start;NeonSliceEngine.Game.prototype.start=function(){start.call(this);window.__observedGame=this;};});
+ await page.locator('#sliceStart').click();
+ await expect(page.locator('#sliceOverlay')).toBeHidden();
+ await swipeAirborneIngredient(page);
+ await expect.poll(async()=>Number(await page.locator('#sliceScore').innerText())).toBeGreaterThanOrEqual(10);
+ await awaitThreeMisses(page);
+ expect(await page.evaluate(()=>window.__observedGame.reason)).toBe('Three ingredients missed');
+ const best=Number(await page.locator('#sliceBest').innerText());
+ expect(best).toBeGreaterThanOrEqual(10);
+ await page.reload();await expect(page.locator('#sliceBest')).toHaveText(String(best));
+});
+test('ad continue requires an earned reward and is offered once per run',async({page})=>{
+ test.setTimeout(45000);
+ await page.addInitScript(()=>{Math.random=()=>.5;});
+ await openClockedSlice(page);
+ await page.evaluate(()=>{window.EarnlyNativeAds={isNative:true,showRewarded:async()=>({earned:window.__earned===true})};});
+ await page.locator('#sliceStart').click();
+ await expect(page.locator('#sliceOverlay')).toBeHidden();
+ await awaitThreeMisses(page);await expect(page.locator('#sliceContinue')).toBeVisible();
+ await page.locator('#sliceContinue').click();await page.getByRole('button',{name:'📺 Watch Ad · Continue',exact:true}).click();
+ // The dialog runs its callback on the next real animation frame after closing.
+ const denied=page.getByText('Ad closed without a reward.',{exact:false});
+ await advanceSliceUntil(page,()=>denied.isVisible(),500);
+ await expect(denied).toBeVisible();
+ await expect(page.locator('#sliceOverlay')).toBeVisible();
+ await expect(page.locator('#sliceMisses')).toHaveText('3 / 3');
+ await page.evaluate(()=>{window.__earned=true;});
+ await page.getByRole('button',{name:'📺 Watch Ad · Continue',exact:true}).click();
+ await advanceSliceUntil(page,()=>page.locator('#sliceOverlay').isHidden(),500);
+ await expect(page.locator('#sliceOverlay')).toBeHidden();
+ await expect(page.locator('#sliceMisses')).toHaveText('0 / 3');
+ await awaitThreeMisses(page);await expect(page.locator('#sliceContinue')).toBeHidden();
+});
 test('phone arena preserves round fruit and visible controls',async({page})=>{for(const [width,height] of [[320,568],[390,664],[440,844]]){await page.setViewportSize({width,height});await page.goto('/neon-slice.html');const c=await page.locator('#sliceCanvas').boundingBox();expect(c.width/c.height).toBeCloseTo(2/3,1);await expect(page.locator('#sliceStart')).toBeInViewport();await expect(page.locator('#slicePause')).toBeHidden();await expect(page.locator('#sliceQuit')).toBeHidden();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);}await page.screenshot({path:'test-results/neon-slice-preview.png'});});
 test('transient window blur does not pause swiping, but backgrounding does',async({page})=>{
   await page.goto('/neon-slice.html');await page.locator('#sliceStart').click();
@@ -47,17 +114,12 @@ test('failed claim remains pending and retry is explicit',async({page})=>{
  await page.locator('#sliceStart').click();await expect(page.locator('#sliceReward')).toContainText('Reward pending');await expect(page.locator('#sliceRetry')).toBeVisible();await page.locator('#sliceRetry').click();await expect(page.locator('#sliceReward')).toContainText('No pending rewards for this account');
 });
 test('recorded signed-in swipe and pause inputs replay to the exact displayed score',async({page})=>{
- await page.goto('/neon-slice.html');await page.evaluate(()=>{const start=NeonSliceEngine.Game.prototype.start;NeonSliceEngine.Game.prototype.start=function(){start.call(this);window.__observedGame=this;};window.NeonSliceRewards={retry:async()=>[],start:async()=>({id:'round',seed:17,userId:'user',remaining:3}),claim:async(round,events,ticks)=>{const r=NeonSliceEngine.verify(round.seed,events,ticks,3);window.__verifiedRun={...r,events};return {amount:r.coins,remaining:3-(r.coins>0?1:0)};}};});
+ await openClockedSlice(page);await page.evaluate(()=>{const start=NeonSliceEngine.Game.prototype.start;NeonSliceEngine.Game.prototype.start=function(){start.call(this);window.__observedGame=this;};window.NeonSliceRewards={retry:async()=>[],start:async()=>({id:'round',seed:17,userId:'user',remaining:3}),claim:async(round,events,ticks)=>{const r=NeonSliceEngine.verify(round.seed,events,ticks,3);window.__verifiedRun={...r,events};return {amount:r.coins,remaining:3-(r.coins>0?1:0)};}};});
  await page.locator('#sliceStart').click();const box=await page.locator('#sliceCanvas').boundingBox();
- await page.waitForFunction(()=>window.__observedGame.items.some(o=>!o.bomb&&o.y<400&&o.y>200));
- // Follow an actual full-width launch; a fixed-height horizontal swipe can
- // pass above/below fast-moving food before reaching its random lane.
- const foodX=await page.evaluate(()=>window.__observedGame.items.find(o=>!o.bomb&&o.y<400&&o.y>200).x);
- const swipeX=box.x+foodX/360*box.width;
- await page.mouse.move(swipeX,box.y+20);await page.mouse.down();await page.mouse.move(swipeX,box.y+box.height-10,{steps:8});await page.mouse.up();
+ await swipeAirborneIngredient(page);
  expect(Number(await page.locator('#sliceScore').innerText())).toBeGreaterThan(0);
  await page.mouse.move(box.x+5,box.y+5);await page.mouse.down();await page.mouse.move(box.x+35,box.y+5,{steps:5});await page.mouse.up();
- await page.locator('#slicePause').click();await page.locator('#sliceStart').click();await expect(page.locator('#sliceStats')).toBeVisible({timeout:16000});
+ await page.locator('#slicePause').click();await page.locator('#sliceStart').click();await awaitThreeMisses(page);
  await expect.poll(()=>page.evaluate(()=>window.__verifiedRun?.score)).toBe(Number(await page.locator('#sliceResultScore').innerText()));await expect(page.locator('#sliceRetry')).toBeHidden();expect(await page.evaluate(()=>window.__verifiedRun.events.some(e=>e.length===5&&e[2]<20&&e[4]<20))).toBe(true);
 });
 
