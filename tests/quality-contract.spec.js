@@ -532,3 +532,11 @@ test('Spud Slopes gear matches its shop items, artwork and shop categories', () 
     for (const prefix of ['', 'www/']) expect(fs.existsSync(path.join(ROOT, prefix, asset)), prefix + asset).toBe(true);
   }
 });
+
+test('Spud Slopes always offers a clear way out when paused or after a wipeout', () => {
+  const game = read('spud-slopes.html');
+  for (const id of ['menuPanel', 'over']) {
+    const panel = game.match(new RegExp('<div id="' + id + '"[^\\n]*'))[0];
+    expect(panel).toContain('<a class="exit" href="games.html">Exit to games</a>');
+  }
+});

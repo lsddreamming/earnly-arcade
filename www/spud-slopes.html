@@ -32,6 +32,8 @@ button.alt{background:#fff;box-shadow:0 5px 0 #9bb0c9;font-size:16px;padding:12p
 #missions{list-style:none;margin:6px 0;padding:10px 16px;background:#0006;border-radius:16px;text-align:left;font-size:14px;line-height:1.8}
 #streak{font-weight:800}#best{font-size:13px!important}#won{white-space:pre-line}
 a{color:#fff;font-weight:700;margin-top:14px}
+.exit{display:block;box-sizing:border-box;width:min(300px,100%);min-height:48px;margin-top:14px;padding:13px 0;border:2px solid #ffffffb0;border-radius:40px;background:#17325e;font-size:16px;font-weight:900;text-decoration:none}
+.panel .note{font-size:13px;margin:10px 0 0}
 #boards>:first-child{margin-top:auto}#boards>:last-child{margin-bottom:auto}#boards{background:#0a1c3af2;padding-top:calc(env(safe-area-inset-top) + 16px)}
 .tabs{display:flex;gap:8px;width:min(300px,100%)}.tabs button{font-size:15px;padding:10px 0;background:#ffffff33;color:#fff;box-shadow:none}.tabs button[aria-pressed=true]{background:#fff;color:#123}
 .pair{display:flex;gap:10px;width:min(300px,100%)}.pair button{font-size:15px;white-space:nowrap}
@@ -50,10 +52,10 @@ a{color:#fff;font-weight:700;margin-top:14px}
 <div id="gapw" hidden>AVALANCHE<div id="bar"><div id="fill"></div></div></div>
 <div id="pop"></div>
 <div id="start" class="panel"><h1>SPUD<br>SLOPES</h1><p id="day"></p><p>Drag to carve · Tap to jump<br>Hold in the air to spin, let go to land</p><p id="streak"></p><ul id="missions"></ul><p id="best"></p><button id="go">Drop in</button><div class="pair"><button id="boardBtn" class="alt">🏆 Leaderboard</button><button id="gearBtn" class="alt">🎿 Gear</button></div><footer class="public-footer"><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer><p id="err" hidden>The 3D engine didn't load. Check your connection and reopen.</p></div>
-<div id="over" class="panel" hidden><h1 id="why">BURIED!</h1><p id="res"></p><p id="rec"></p><p id="won"></p><p id="net"></p><button id="again">Ride again</button><div class="pair"><button id="boardBtn2" class="alt">🏆 Leaderboard</button><button id="gearBtn2" class="alt">🎿 Gear</button></div><button id="share" class="alt">Copy challenge for a friend</button></div>
+<div id="over" class="panel" hidden><h1 id="why">BURIED!</h1><p id="res"></p><p id="rec"></p><p id="won"></p><p id="net"></p><button id="again">Ride again</button><div class="pair"><button id="boardBtn2" class="alt">🏆 Leaderboard</button><button id="gearBtn2" class="alt">🎿 Gear</button></div><button id="share" class="alt">Copy challenge for a friend</button><a class="exit" href="games.html">Exit to games</a></div>
 <button id="mute" aria-label="Sound">🔊</button>
 <button id="pause" aria-label="Pause" hidden>⏸</button>
-<div id="menuPanel" class="panel" hidden><h1>Paused</h1><button id="resume">Keep riding</button><button id="restart" class="alt">Restart run</button><a href="games.html">← All games</a></div>
+<div id="menuPanel" class="panel" hidden><h1>Paused</h1><button id="resume">Keep riding</button><button id="restart" class="alt">Restart run</button><a class="exit" href="games.html">Exit to games</a><p class="note">Exiting ends this run without saving its score.</p></div>
 <section id="gear" aria-label="Gear shop" hidden><div class="gearTop"><h2>Gear</h2><span id="gearCoins"></span><button id="gearDone">Done</button></div>
 <div class="tabs gearTabs"><button data-gear="snowboard" aria-pressed="true">Boards</button><button data-gear="snowjacket" aria-pressed="false">Jackets</button><button data-gear="snowtrail" aria-pressed="false">Trails</button></div>
 <div id="gearCards"></div><p id="gearMsg" role="status"></p><div id="gearActs"><button id="gearAct"></button><button id="gearCancel" class="alt" hidden>Cancel</button></div><a id="gearLink" hidden></a></section>
@@ -303,7 +305,7 @@ function pop(t){$('pop').textContent=t;$('pop').style.opacity=1;popT=1.1}
 function reset(){S={x:0,tx:0,z:-4,y:0,vy:0,air:false,spin:0,speed:18,gap:30,coins:0,spins:0,maxSpin:0,bonus:0,crash:0,safe:0,time:0,shake:0};
  chunks.forEach((c,i)=>fill(c,i));S.y=ground(0,S.z)}
 const score=()=>Math.floor(-S.z-4+S.bonus);
-function start(){window.EarnlyPlayHistory?.mark('spudSlopes');audio();reset();paused=false;$('pause').hidden=false;$('menuPanel').hidden=true;hintT=rec.runs<3?6:0;nextTarget=null;state='play';$('start').hidden=$('over').hidden=true;$('hud').hidden=$('gapw').hidden=false;pop('GO!')}
+function start(){window.EarnlyPlayHistory?.mark('spudSlopes');audio();reset();paused=false;$('pause').hidden=$('hint').hidden=false;$('menuPanel').hidden=true;hintT=rec.runs<3?6:0;nextTarget=null;state='play';$('start').hidden=$('over').hidden=true;$('hud').hidden=$('gapw').hidden=false;pop('GO!')}
 function end(){state='over';$('pause').hidden=true;$('target').textContent='';$('hint').textContent='';$('pop').style.opacity=0;popT=0;
  const sc=score(),dist=Math.floor(-S.z-4),oldDay=day.best,oldAll=rec.score,run={dist,coins:S.coins,spins:S.spins};
  day.best=Math.max(day.best,sc);rec.score=Math.max(rec.score,sc);rec.dist=Math.max(rec.dist,dist);rec.spin=Math.max(rec.spin,S.maxSpin);rec.runs++;
@@ -410,7 +412,7 @@ for(const e of['earnly-cloud-ready','earnly-cloud-auth-change'])addEventListener
 
 // pause
 let paused=false,hintT=0;
-function setPause(v){if(state!=='play')return;paused=v;$('menuPanel').hidden=!v;down=null;holding=false}
+function setPause(v){if(state!=='play')return;paused=v;$('menuPanel').hidden=!v;$('gapw').hidden=$('pause').hidden=$('hint').hidden=v;down=null;holding=false}
 $('pause').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('restart').onclick=start;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);ac?.suspend()}else ac?.resume()});
 $('go').onclick=$('again').onclick=start;
