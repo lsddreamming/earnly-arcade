@@ -317,14 +317,14 @@ test('Compact shop cards keep readable controls and one price at phone widths',a
  await expect(page.getByRole('button',{name:'Try on Neon Phantom',exact:true})).toHaveCount(0);
  });
 
-test('Six category dropdowns expose every slot without horizontal scrolling or purchases',async({page})=>{
+test('Seven category dropdowns expose every slot without horizontal scrolling or purchases',async({page})=>{
  const f=await setup(page);
  await page.getByRole('button',{name:'Style studio',exact:true}).click();
  const groups=page.locator('[data-shop-group]');
- await expect(groups).toHaveCount(6);
+ await expect(groups).toHaveCount(7);
  await expect(page.locator('.shop-tabs')).toBeHidden();
  const slots=await groups.locator('option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean));
- expect(new Set(slots).size).toBe(23);
+ expect(new Set(slots).size).toBe(26);
  for(const width of [320,390,440]){
   await page.setViewportSize({width,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
