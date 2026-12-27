@@ -94,7 +94,7 @@ function objectKeysNear(source, label) {
     .map(match => match[1]);
 }
 
-test('34 catalog games retain historical reward records for the unlisted racer', () => {
+test('35 catalog games retain historical reward records for the unlisted racer', () => {
   const arcade = read('arcade.js');
   const games = read('games.html');
   const mini = read('mini-games.js');
@@ -104,8 +104,8 @@ test('34 catalog games retain historical reward records for the unlisted racer',
   const miniConfigs = objectKeysNear(mini, 'const configs');
   const catalog = [...games.matchAll(/\{\s*key:'([^']+)'/g)].map(match => match[1]);
 
-  expect(new Set(catalog).size).toBe(34);
-  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
+  expect(new Set(catalog).size).toBe(35);
+  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
   expect([...names].sort()).toEqual([...expectedGameKeys].sort());
   expect([...bestConfig].sort()).toEqual([...expectedGameKeys, 'dodger'].sort());
   expect([...miniConfigs].sort()).toEqual([
@@ -460,7 +460,7 @@ test('Games starter refresh cycles every published title before repeating', () =
   const vm=require('node:vm');
   const {nextBatch}=require('../games-starter-rotation.js');
   const gameInfo=vm.runInNewContext('(' + read('games.html').match(/const gameInfo = (\[[\s\S]*?\n    \]);/)[1] + ')');
-  expect(gameInfo).toHaveLength(34);
+  expect(gameInfo).toHaveLength(35);
   expect(read('games-starter-rotation.js')).toBe(read('www/games-starter-rotation.js'));
   for(const random of [()=>0,()=>0.999999,Math.random]){
     let saved=null,previous=[];
@@ -511,4 +511,11 @@ test('Tap Rush web and native page assets stay byte-for-byte synchronized', () =
 test('Street Racing public build preserves career completion, isolated local save and adaptive resolution contracts', () => {
   const {execFileSync}=require('node:child_process');
   execFileSync(process.execPath, ['--test','tests/street-racing-market.test.mjs','tests/street-racing-storage.test.mjs','tests/street-racing-adaptive.test.mjs'],{stdio:'inherit',timeout:25000});
+});
+
+test('every Games preview picture exists in both packages', () => {
+  const images = [...read('games.html').matchAll(/\{\s*src:'([^']+)'/g)].map(match => match[1]);
+  expect(images.length).toBeGreaterThan(0);
+  for (const image of images) for (const prefix of ['', 'www/'])
+    expect(fs.existsSync(path.join(ROOT, prefix, 'game-preview-' + image)), prefix + image).toBe(true);
 });

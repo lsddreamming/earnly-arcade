@@ -65,7 +65,7 @@ test('Home starts with direct game choices; extras and progress stay secondary',
  const firstPicks=await page.locator('.home-game-card').evaluateAll(cards=>cards.map(card=>card.getAttribute('href')));
  expect(new Set(firstPicks).size).toBe(6);
  const publishedHrefs=new Set(require('../home-featured.js').catalog.map(game=>game.href));
- expect(publishedHrefs.size).toBe(34);
+ expect(publishedHrefs.size).toBe(35);
  for(const href of firstPicks) expect(publishedHrefs.has(href)).toBe(true);
  await page.reload();
  await expect(page.locator('.home-game-card')).toHaveCount(6);
@@ -242,13 +242,13 @@ for (const width of [320, 390, 440]) {
     test(`catalog badges and Snake reward copy: ${prefix || 'root/'} ${width}px`, async ({ page, baseURL }, testInfo) => {
       await page.setViewportSize({ width, height: 956 });
       await page.goto(new URL('/' + prefix + 'games.html', process.env.EARNLY_CATALOG_BASE_URL || baseURL).href);
-      // Four refreshed games lead into the complete 34-game catalog.
+      // Four refreshed games lead into the complete 35-game catalog.
       await expect(page.locator('#games > .catalog-tile')).toHaveCount(4);
       const starters = await page.locator('#games > [data-game]').evaluateAll(cards => cards.map(card => card.dataset.game));
       expect(new Set(starters).size).toBe(4);
       await expect(page.locator('#games .game-preview')).toHaveCount(4);
       await page.locator('[data-filter=all]').click();
-      await expect(page.locator('#games > .catalog-tile')).toHaveCount(34);
+      await expect(page.locator('#games > .catalog-tile')).toHaveCount(35);
       await expect(page.getByRole('button', { name: 'Add Snake favorite', exact: true })).toBeVisible();
       await expect(page.locator('[data-game="snake"] .game-session-label')).toHaveText('⚡ Quick play');
       await expect(page.locator('[data-game="snake"] .game-reward-copy')).toHaveText('Grow the snake · up to 100 Arcade Coins per run');
@@ -336,7 +336,7 @@ for(const prefix of ['', 'www/']){
 
 
 for(const prefix of ['', 'www/']){
-  test('rotating Games starters cover all 34 titles across refreshes '+(prefix||'root/'),async({page,baseURL})=>{
+  test('rotating Games starters cover all 35 titles across refreshes '+(prefix||'root/'),async({page,baseURL})=>{
     await page.setViewportSize({width:390,height:844});
     await page.goto(new URL('/'+prefix+'games.html',process.env.EARNLY_CATALOG_BASE_URL||baseURL).href);
     const seen=new Set();
@@ -355,14 +355,14 @@ for(const prefix of ['', 'www/']){
       }));
       expect(overflowingNotes).toEqual([]);
       for(const game of batch){
-        if(seen.size<34)expect(seen.has(game),game+' repeated before all 34 titles appeared').toBe(false);
+        if(seen.size<35)expect(seen.has(game),game+' repeated before all 35 titles appeared').toBe(false);
         seen.add(game);
       }
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     }
-    expect(seen.size).toBe(34);
+    expect(seen.size).toBe(35);
     await page.locator('[data-filter=all]').click();
-    await expect(page.locator('#games > .catalog-tile')).toHaveCount(34);
+    await expect(page.locator('#games > .catalog-tile')).toHaveCount(35);
   });
 }
 
@@ -561,13 +561,18 @@ for (const prefix of ['', 'www/']) {
       expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
     await expect.poll(()=>available.locator('.apps-poop-clock-art img').evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
-    await expect(page.getByRole('region',{name:'Coming soon'}).getByRole('heading',{name:'Earnly Studio'})).toBeVisible();
-    const realms=available.locator('.apps-realms');
+    const comingSoon=page.getByRole('region',{name:'Coming soon'});
+    const studio=comingSoon.locator('.apps-card').filter({has:page.getByRole('heading',{name:'Earnly Studio',exact:true})});
+    await expect(studio.getByRole('heading',{name:'Earnly Studio'})).toBeVisible();
+    await expect(studio.locator('.apps-status')).toHaveText('In development');
+    const realms=comingSoon.locator('.apps-realms');
+    await expect(realms).toHaveCount(1);
     await expect(realms.getByRole('heading',{name:'Earnly Realms'})).toBeVisible();
-    await expect(realms.getByRole('link',{name:'Open Earnly Realms preview'})).toHaveAttribute('href','mira.html');
-    await expect(page.getByRole('region',{name:'Coming soon'}).locator('.apps-realms')).toHaveCount(0);
-    await expect(page.locator('#meetMira,script[src*="realms-preview"]')).toHaveCount(0);
-    await expect(available.locator('.apps-realms')).toHaveCount(1);
+    await expect(realms.locator('.apps-status')).toBeVisible();
+    await expect(realms.locator('.apps-status')).toHaveText('In development');
+    await expect(realms.getByRole('link')).toHaveCount(0);
+    await expect(page.locator('#meetMira,script[src*="realms-preview"],a[href*="mira.html"]')).toHaveCount(0);
+    await expect(available.locator('.apps-realms')).toHaveCount(0);
     await expect(available.getByRole('link',{name:'Open Earnly Sleep preview'})).toHaveAttribute('href','earnly-sleep.html');
     await expect(page.locator('a[href*="studio"], a[href*="realms"]')).toHaveCount(0);
     for (const width of [320,390,440]) {

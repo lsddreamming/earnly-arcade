@@ -183,6 +183,7 @@
     "icon": "🗺️",
     "description": "Claim land and cut rival trails"
   },
+  {"key":"spudSlopes","name":"Spud Slopes","href":"spud-slopes.html","icon":"🏂","description":"Outrun the avalanche on a new mountain every day."},
   {"key":"skyTownFlyer","name":"Sky Town Flyer","href":"skytown.html","icon":"✈️","description":"Fly a 3D jet over real towns, go hypersonic and explore the globe."},
   {
     "key": "earnlyStreetRacing",
@@ -238,10 +239,11 @@
   // Match the existing Games tab classification. A contract checks parity.
   const deepPlayKeys = new Set([
     'bubblePop','crystalCommand','neonBreach','spuddyTurf',
-    'skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
+    'spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
   ]);
   // UTC dates when the titles joined the public Games catalog.
   const firstPublished = {
+    spudSlopes: '2026-12-26',
     skyTownFlyer: '2026-12-25',
     earnlyStreetRacing: '2026-12-20',
     spuddyTurf: '2026-11-10',
@@ -262,6 +264,7 @@
     return nextPair(items, saved, random, 3, key => (played.has(key) ? 0 : 1) + (isNewGame(key, now) ? 2 : 0));
   }
   const previewImages = {
+    "spudSlopes": "spud-slopes.webp",
     "skyTownFlyer": "sky-town-flyer.webp",
     "spuddyDefense": "spuddy-defense-cover.webp",
     "mergeRush": "merge-rush.webp",
