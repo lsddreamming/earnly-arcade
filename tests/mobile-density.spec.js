@@ -561,13 +561,18 @@ for (const prefix of ['', 'www/']) {
       expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
     await expect.poll(()=>available.locator('.apps-poop-clock-art img').evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
-    await expect(page.getByRole('region',{name:'Coming soon'}).getByRole('heading',{name:'Earnly Studio'})).toBeVisible();
-    const realms=available.locator('.apps-realms');
+    const comingSoon=page.getByRole('region',{name:'Coming soon'});
+    const studio=comingSoon.locator('.apps-card').filter({has:page.getByRole('heading',{name:'Earnly Studio',exact:true})});
+    await expect(studio.getByRole('heading',{name:'Earnly Studio'})).toBeVisible();
+    await expect(studio.locator('.apps-status')).toHaveText('In development');
+    const realms=comingSoon.locator('.apps-realms');
+    await expect(realms).toHaveCount(1);
     await expect(realms.getByRole('heading',{name:'Earnly Realms'})).toBeVisible();
-    await expect(realms.getByRole('link',{name:'Open Earnly Realms preview'})).toHaveAttribute('href','mira.html');
-    await expect(page.getByRole('region',{name:'Coming soon'}).locator('.apps-realms')).toHaveCount(0);
-    await expect(page.locator('#meetMira,script[src*="realms-preview"]')).toHaveCount(0);
-    await expect(available.locator('.apps-realms')).toHaveCount(1);
+    await expect(realms.locator('.apps-status')).toBeVisible();
+    await expect(realms.locator('.apps-status')).toHaveText('In development');
+    await expect(realms.getByRole('link')).toHaveCount(0);
+    await expect(page.locator('#meetMira,script[src*="realms-preview"],a[href*="mira.html"]')).toHaveCount(0);
+    await expect(available.locator('.apps-realms')).toHaveCount(0);
     await expect(available.getByRole('link',{name:'Open Earnly Sleep preview'})).toHaveAttribute('href','earnly-sleep.html');
     await expect(page.locator('a[href*="studio"], a[href*="realms"]')).toHaveCount(0);
     for (const width of [320,390,440]) {
