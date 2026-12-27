@@ -32,8 +32,18 @@ button.alt{background:#fff;box-shadow:0 5px 0 #9bb0c9;font-size:16px;padding:12p
 #missions{list-style:none;margin:6px 0;padding:10px 16px;background:#0006;border-radius:16px;text-align:left;font-size:14px;line-height:1.8}
 #streak{font-weight:800}#best{font-size:13px!important}#won{white-space:pre-line}
 a{color:#fff;font-weight:700;margin-top:14px}
+.exit{display:block;box-sizing:border-box;width:min(300px,100%);min-height:48px;margin-top:14px;padding:13px 0;border:2px solid #ffffffb0;border-radius:40px;background:#17325e;font-size:16px;font-weight:900;text-decoration:none}
+.panel .note{font-size:13px;margin:10px 0 0}
 #boards>:first-child{margin-top:auto}#boards>:last-child{margin-bottom:auto}#boards{background:#0a1c3af2;padding-top:calc(env(safe-area-inset-top) + 16px)}
 .tabs{display:flex;gap:8px;width:min(300px,100%)}.tabs button{font-size:15px;padding:10px 0;background:#ffffff33;color:#fff;box-shadow:none}.tabs button[aria-pressed=true]{background:#fff;color:#123}
+.pair{display:flex;gap:10px;width:min(300px,100%)}.pair button{font-size:15px;white-space:nowrap}
+#gear{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);background:#0a1c3aeb;border-radius:22px 22px 0 0;text-align:center;box-sizing:border-box;touch-action:pan-x pan-y;max-height:62%;overflow-y:auto}
+.gearTop{display:flex;align-items:center;gap:10px}.gearTop h2{margin:0;font-size:22px}#gearCoins{flex:1;text-align:left;font-weight:800;color:#ffe25c}
+#gearDone{width:auto;margin:0;padding:12px 20px;font-size:15px;min-height:44px}.gearTabs{width:100%;margin-top:2px}.gearTabs button{min-height:44px;margin-top:8px}
+#gearCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+#gearCards button{width:100%;margin:0;padding:6px 2px 8px;border-radius:14px;background:#ffffff1c;color:#fff;box-shadow:none;font-size:11px;line-height:1.25}
+#gearCards button[aria-pressed=true]{background:#ffffff3d;outline:3px solid #ffcf33}#gearCards img{display:block;width:100%;height:78px;object-fit:contain}#gearCards small{display:block;font-weight:700;color:#ffe9a0;margin-top:2px}
+#gearMsg{min-height:19px;margin:10px 0 0;font-size:14px}#gearActs{display:flex;gap:10px;justify-content:center}#gearActs button{font-size:16px;padding:14px 0;margin-top:8px}#gearAct:disabled{opacity:.55}#gearLink{display:inline-block;padding:12px}
 #rows{list-style:none;padding:0;width:min(320px,100%);margin:6px 0}#rows li{display:flex;justify-content:space-between;padding:7px 12px;border-bottom:1px solid #fff2}
 </style>
 <canvas id="c"></canvas><div id="white"></div>
@@ -41,11 +51,14 @@ a{color:#fff;font-weight:700;margin-top:14px}
 <div id="target"></div><div id="hint"></div>
 <div id="gapw" hidden>AVALANCHE<div id="bar"><div id="fill"></div></div></div>
 <div id="pop"></div>
-<div id="start" class="panel"><h1>SPUD<br>SLOPES</h1><p id="day"></p><p>Drag to carve · Tap to jump<br>Hold in the air to spin, let go to land</p><p id="streak"></p><ul id="missions"></ul><p id="best"></p><button id="go">Drop in</button><button id="boardBtn" class="alt">🏆 Leaderboard</button><footer class="public-footer"><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer><p id="err" hidden>The 3D engine didn't load. Check your connection and reopen.</p></div>
-<div id="over" class="panel" hidden><h1 id="why">BURIED!</h1><p id="res"></p><p id="rec"></p><p id="won"></p><p id="net"></p><button id="again">Ride again</button><button id="boardBtn2" class="alt">🏆 Leaderboard</button><button id="share" class="alt">Copy challenge for a friend</button></div>
+<div id="start" class="panel"><h1>SPUD<br>SLOPES</h1><p id="day"></p><p>Drag to carve · Tap to jump<br>Hold in the air to spin, let go to land</p><p id="streak"></p><ul id="missions"></ul><p id="best"></p><button id="go">Drop in</button><div class="pair"><button id="boardBtn" class="alt">🏆 Leaderboard</button><button id="gearBtn" class="alt">🎿 Gear</button></div><footer class="public-footer"><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer><p id="err" hidden>The 3D engine didn't load. Check your connection and reopen.</p></div>
+<div id="over" class="panel" hidden><h1 id="why">BURIED!</h1><p id="res"></p><p id="rec"></p><p id="won"></p><p id="net"></p><button id="again">Ride again</button><div class="pair"><button id="boardBtn2" class="alt">🏆 Leaderboard</button><button id="gearBtn2" class="alt">🎿 Gear</button></div><button id="share" class="alt">Copy challenge for a friend</button><a class="exit" href="games.html">Exit to games</a></div>
 <button id="mute" aria-label="Sound">🔊</button>
 <button id="pause" aria-label="Pause" hidden>⏸</button>
-<div id="menuPanel" class="panel" hidden><h1>Paused</h1><button id="resume">Keep riding</button><button id="restart" class="alt">Restart run</button><a href="games.html">← All games</a></div>
+<div id="menuPanel" class="panel" hidden><h1>Paused</h1><button id="resume">Keep riding</button><button id="restart" class="alt">Restart run</button><a class="exit" href="games.html">Exit to games</a><p class="note">Exiting ends this run without saving its score.</p></div>
+<section id="gear" aria-label="Gear shop" hidden><div class="gearTop"><h2>Gear</h2><span id="gearCoins"></span><button id="gearDone">Done</button></div>
+<div class="tabs gearTabs"><button data-gear="snowboard" aria-pressed="true">Boards</button><button data-gear="snowjacket" aria-pressed="false">Jackets</button><button data-gear="snowtrail" aria-pressed="false">Trails</button></div>
+<div id="gearCards"></div><p id="gearMsg" role="status"></p><div id="gearActs"><button id="gearAct"></button><button id="gearCancel" class="alt" hidden>Cancel</button></div><a id="gearLink" hidden></a></section>
 <div id="boards" class="panel" hidden><h2>Leaderboard</h2><div class="tabs"><button data-tab="spudSlopesDaily" aria-pressed="true">Today</button><button data-tab="spudSlopes" aria-pressed="false">All time</button></div><p id="boardMsg"></p><ol id="rows"></ol><button id="boardClose">Close</button></div>
 <script src="home-play-history.js"></script>
 <script src="arcade.js"></script>
@@ -189,22 +202,33 @@ const chunks=Array.from({length:NC},makeChunk);
 const spud=new THREE.Group(),body=new THREE.Group(),rider=new THREE.Group();rider.rotation.y=-1.05;body.add(rider);
 const add=(geo,m,x,y,z,p=rider)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o};
 const skin=new THREE.MeshStandardMaterial({color:0xc98f4e,roughness:.6,normalMap:bumpTex(64,1.2,[3,2])}),dark=mat(0x23150c),red=mat(0xe8433f),white=mat(0xffffff);
+const hatM=mat(0xe8433f),pomM=mat(0xffffff),scarfM=mat(0xe8433f),coatM=new THREE.MeshStandardMaterial({color:0x4c9be0,roughness:.6}),trimM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}),coat=[];
 add(new THREE.SphereGeometry(.55,20,16),skin,0,.95,0).scale.set(1,1.25,.9);
-add(new THREE.SphereGeometry(.45,16,10,0,7,0,1.3),red,0,1.38,0);add(new THREE.SphereGeometry(.15,10,8),white,0,1.86,0);
+add(new THREE.SphereGeometry(.45,16,10,0,7,0,1.3),hatM,0,1.38,0);add(new THREE.SphereGeometry(.15,10,8),pomM,0,1.86,0);
 for(const s of[-1,1]){add(new THREE.SphereGeometry(.13,10,8),white,s*.19,1.12,-.44);add(new THREE.SphereGeometry(.07,8,6),dark,s*.19,1.12,-.55);
  add(new THREE.CapsuleGeometry(.1,.4,4,8),skin,s*.62,.95,0).rotation.z=s*1.1;add(new THREE.CapsuleGeometry(.13,.2,4,8),dark,0,.3,s*.36,body)}
-const scarf=add(new THREE.BoxGeometry(.25,.14,.9),red,.2,.75,.75,body);
-const board=new THREE.Mesh(new THREE.CapsuleGeometry(.28,1.65,4,12),new THREE.MeshPhysicalMaterial({color:0x7b4dff,metalness:.75,roughness:.22,clearcoat:1}));board.rotation.z=Math.PI/2;board.scale.set(1,1,.3);board.rotation.order='YXZ';board.rotation.set(Math.PI/2,Math.PI/2,Math.PI/2);board.position.y=.16;body.add(board);
+{const smile=add(new THREE.TorusGeometry(.1,.018,6,14,Math.PI),dark,0,1.03,-.5);smile.rotation.set(.12,0,Math.PI)}
+// jacket: a shell over the lower body, sleeves, a collar and a zip
+{const shell=add(new THREE.SphereGeometry(.6,24,14,0,Math.PI*2,1.5,1.3),coatM,0,.95,0);shell.scale.set(1,1.22,.92);
+ const collar=add(new THREE.TorusGeometry(.585,.055,8,28),trimM,0,.99,0);collar.rotation.x=Math.PI/2;collar.scale.set(1,.92,1);
+ const zip=add(new THREE.BoxGeometry(.05,.5,.05),trimM,0,.7,-.52);zip.rotation.x=-.32;coat.push(shell,collar,zip);
+ for(const s of[-1,1]){const sleeve=add(new THREE.CapsuleGeometry(.14,.3,4,10),coatM,s*.6,.96,0);sleeve.rotation.z=s*1.1;coat.push(sleeve)}}
+const scarf=add(new THREE.BoxGeometry(.25,.14,.9),scarfM,.2,.75,.75,body);
+const boardM=new THREE.MeshPhysicalMaterial({color:0x7b4dff,metalness:.75,roughness:.22,clearcoat:1}),board=new THREE.Mesh(new THREE.CapsuleGeometry(.28,1.65,6,16),boardM);{const q=board.geometry.attributes;for(let i=0;i<q.uv.count;i++)q.uv.setXY(i,q.position.getX(i)/.56+.5,q.position.getY(i)/2.21+.5)}board.rotation.z=Math.PI/2;board.scale.set(1,1,.3);board.rotation.order='YXZ';board.rotation.set(Math.PI/2,Math.PI/2,Math.PI/2);board.position.y=.16;body.add(board);
 spud.add(body);scene.add(spud);spud.rotation.x=-Math.atan(SLOPE);
 const shade=new THREE.Mesh(shadowGeo,shadowM);shade.scale.set(.75,1,1.25);shade.rotation.x=-Math.atan(SLOPE);scene.add(shade);
 
 function dot(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.5,'#fffc');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
 const tex=dot();
 function cloud(n,size,op){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3).fill(-999),3));
- const p=new THREE.Points(g,new THREE.PointsMaterial({map:tex,size,transparent:true,opacity:op,depthWrite:false}));p.frustumCulled=false;scene.add(p);return{p,a:g.attributes.position,v:Array.from({length:n},()=>[0,0,0,0]),i:0}}
+ const p=new THREE.Points(g,new THREE.PointsMaterial({map:tex,size,transparent:true,opacity:op,depthWrite:false}));p.frustumCulled=false;scene.add(p);return{p,g,a:g.attributes.position,v:Array.from({length:n},()=>[0,0,0,0]),i:0}}
 const spray=cloud(300,.55,.9),flakes=cloud(350,.18,.85),slide=cloud(420,5,.8);
+const sprayC=new THREE.BufferAttribute(new Float32Array(900).fill(1),3);spray.g.setAttribute('color',sprayC);spray.p.material.vertexColors=true;spray.p.material.needsUpdate=true;
+let trailLook=null,trailN=0;
+// The equipped trail: brighter, floatier flakes behind the board. Looks only.
+function trail(x,y,z,n,sp){if(!trailLook)return puff(x,y,z,n,sp);for(let k=0;k<n+2;k++){puff(x,y+.12+Math.random()*.25,z+(Math.random()-.5)*.7,1,sp);const i=spray.i,c=trailLook[trailN++%trailLook.length];sprayC.setXYZ(i,c[0],c[1],c[2]);spray.v[i][1]=.4+Math.random()*1.4;spray.v[i][3]=1.1;spray.v[i][4]=1.5}sprayC.needsUpdate=true}
 for(let i=0;i<350;i++)flakes.a.setXYZ(i,(Math.random()-.5)*40,Math.random()*18,-Math.random()*50);
-function puff(x,y,z,n,sp){for(let k=0;k<n;k++){const i=spray.i=(spray.i+1)%300;spray.a.setXYZ(i,x,y,z);spray.v[i]=[(Math.random()-.5)*sp,Math.random()*sp*.7,Math.random()*sp*.5,.6]}}
+function puff(x,y,z,n,sp){for(let k=0;k<n;k++){const i=spray.i=(spray.i+1)%300;spray.a.setXYZ(i,x,y,z);spray.v[i]=[(Math.random()-.5)*sp,Math.random()*sp*.7,Math.random()*sp*.5,.6,9];sprayC.setXYZ(i,1,1,1)}sprayC.needsUpdate=true}
 const slideSeed=Array.from({length:420},()=>[(Math.random()-.5)*44,Math.pow(Math.random(),1.8)*9,Math.random()*16,Math.random()*9]);
 
 // sound
@@ -281,7 +305,7 @@ function pop(t){$('pop').textContent=t;$('pop').style.opacity=1;popT=1.1}
 function reset(){S={x:0,tx:0,z:-4,y:0,vy:0,air:false,spin:0,speed:18,gap:30,coins:0,spins:0,maxSpin:0,bonus:0,crash:0,safe:0,time:0,shake:0};
  chunks.forEach((c,i)=>fill(c,i));S.y=ground(0,S.z)}
 const score=()=>Math.floor(-S.z-4+S.bonus);
-function start(){window.EarnlyPlayHistory?.mark('spudSlopes');audio();reset();paused=false;$('pause').hidden=false;$('menuPanel').hidden=true;hintT=rec.runs<3?6:0;nextTarget=null;state='play';$('start').hidden=$('over').hidden=true;$('hud').hidden=$('gapw').hidden=false;pop('GO!')}
+function start(){window.EarnlyPlayHistory?.mark('spudSlopes');audio();reset();paused=false;$('pause').hidden=$('hint').hidden=false;$('menuPanel').hidden=true;hintT=rec.runs<3?6:0;nextTarget=null;state='play';$('start').hidden=$('over').hidden=true;$('hud').hidden=$('gapw').hidden=false;pop('GO!')}
 function end(){state='over';$('pause').hidden=true;$('target').textContent='';$('hint').textContent='';$('pop').style.opacity=0;popT=0;
  const sc=score(),dist=Math.floor(-S.z-4),oldDay=day.best,oldAll=rec.score,run={dist,coins:S.coins,spins:S.spins};
  day.best=Math.max(day.best,sc);rec.score=Math.max(rec.score,sc);rec.dist=Math.max(rec.dist,dist);rec.spin=Math.max(rec.spin,S.maxSpin);rec.runs++;
@@ -318,9 +342,77 @@ function target(){const sc=score();const above=(boards.spudSlopesDaily||[]).filt
  $('target').textContent=above?`Next: @${above.username} ${above.score.toLocaleString()}`:day.best>=sc?`Beat today's ${day.best.toLocaleString()}`:rec.score>=sc?`Record: ${rec.score.toLocaleString()}`:'Record territory!'}
 setTimeout(()=>{if(online())online().leaderboard('spudSlopesDaily',10).then(d=>boards.spudSlopesDaily=d.entries||[]).catch(()=>{})},800);
 
+// Gear: looks only, nothing here changes speed, steering or scoring.
+// Prices, coins and ownership always come from Earnly's server.
+const hx=(...c)=>c.map(h=>{const k=new THREE.Color(h);return[k.r,k.g,k.b]}),glow=(cs,m)=>cs.map(c=>c.map(v=>v*m));
+function boardMap(stops,deco){const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d'),q=x.createLinearGradient(0,0,0,256);stops.forEach((s,i)=>q.addColorStop(i/(stops.length-1),s));x.fillStyle=q;x.fillRect(0,0,64,256);deco?.(x);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const bands=color=>x=>{x.fillStyle=color;for(let y=22;y<256;y+=48)x.fillRect(0,y,64,8)};
+const LOOK={
+ 'no-snowboard':{color:0x7b4dff},
+ 'ember-snowboard':{stops:['#ffd257','#ff6a2b','#a51717','#ff6a2b','#ffd257'],deco:bands('#fff0a8'),lit:.35},
+ 'aurora-snowboard':{stops:['#5cffc9','#3aa6ff','#a14dff','#3aa6ff','#5cffc9'],deco:bands('#eafff8'),lit:.5},
+ 'golden-snowboard':{stops:['#fff0a0','#ffc72e','#d8950f','#ffc72e','#fff0a0'],deco:bands('#fffbe0'),lit:.45,rough:.12},
+ 'no-snowjacket':{hat:0xe8433f,pom:0xffffff,scarf:0xe8433f},
+ 'frost-snowjacket':{coat:0x4c9be0,trim:0xffffff,hat:0x2f6fb5,pom:0xffffff,scarf:0xffffff},
+ 'neon-snowjacket':{coat:0x1d1640,trim:0x4dfff0,lit:1.9,hat:0xff3fa4,pom:0x4dfff0,scarf:0xff3fa4},
+ 'royal-snowjacket':{coat:0x8a1f3d,trim:0xffd76a,hat:0xffcf3a,pom:0xffe9a0,scarf:0xffcf3a},
+ 'no-snowtrail':{},
+ 'ember-snowtrail':{trail:glow(hx('#ff6a2b','#ffb347','#ff3d1f'),1.9)},
+ 'neon-snowtrail':{trail:glow(hx('#2dffe8','#ff2f9c'),1.9)},
+ 'rainbow-snowtrail':{trail:glow(hx('#ff3347','#ff9a2e','#ffe23d','#37e060','#2f9dff','#a04dff'),1.7)}
+};
+const GEAR=[['no-snowboard','Classic Purple'],['ember-snowboard','Ember'],['aurora-snowboard','Aurora'],['golden-snowboard','Golden Spud'],['no-snowjacket','Bare Spud'],['frost-snowjacket','Frost Parka'],['neon-snowjacket','Neon Night'],['royal-snowjacket','Mountain King'],['no-snowtrail','Fresh Powder'],['ember-snowtrail','Ember'],['neon-snowtrail','Neon'],['rainbow-snowtrail','Rainbow']].map(([id,name])=>({id,name,slot:id.split('-')[1]}));
+const SLOTS=['snowboard','snowjacket','snowtrail'],classic=()=>Object.fromEntries(SLOTS.map(s=>[s,'no-'+s]));
+const maps={};
+function wear(look){
+ const b=LOOK[look.snowboard]||LOOK['no-snowboard'],j=LOOK[look.snowjacket]||LOOK['no-snowjacket'],t=LOOK[look.snowtrail];
+ const map=b.stops?(maps[look.snowboard]??=boardMap(b.stops,b.deco)):null;
+ boardM.map=boardM.emissiveMap=map;boardM.color.set(map?0xffffff:b.color);boardM.emissive.set(map?0xffffff:0);boardM.emissiveIntensity=b.lit||0;boardM.metalness=map?.45:.75;boardM.roughness=b.rough||.22;boardM.needsUpdate=true;
+ for(const m of coat)m.visible=!!j.coat;if(j.coat){coatM.color.set(j.coat);trimM.color.set(j.trim);trimM.emissive.set(j.lit?j.trim:0);trimM.emissiveIntensity=j.lit||0}
+ hatM.color.set(j.hat);pomM.color.set(j.pom);scarfM.color.set(j.scarf);trailLook=t?.trail||null}
+const okLook=v=>Object.fromEntries(SLOTS.map(s=>[s,LOOK[v?.[s]]&&v[s].endsWith(s)?v[s]:'no-'+s]));
+let worn=okLook(read('spudSlopesGear',null)),tryOn={...worn},gearTab='snowboard',player=null,prices=null,buying=null,busy=false,gearSeq=0;wear(worn);
+const API='https://zdwziebtbpuolusztede.supabase.co/functions/v1/avatars/api';
+async function gearApi(path,body,key){const session=await online()?.session?.();
+ const r=await fetch(API+path,{method:body?'POST':'GET',cache:'no-store',headers:{...(session?{Authorization:'Bearer '+session.access_token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(key?{'Idempotency-Key':key}:{})},body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error?.message||'The shop did not answer. Try again.');e.code=d.error?.code;throw e}return d}
+function setPlayer(user){player=user;worn=okLook(Object.fromEntries(SLOTS.map(s=>[s,user?.equipped?.[s]?.id])));write('spudSlopesGear',worn);if($('gear').hidden){tryOn={...worn};wear(worn)}}
+async function loadGear(){const seq=++gearSeq;try{
+  if(!online()){if(!$('gear').hidden){prices??={};paintGear()}return}
+  const session=await online().session();const[me,shop]=await Promise.all([session?gearApi('/me'):null,$('gear').hidden?null:gearApi('/shop')]);if(seq!==gearSeq)return;
+  if(shop)prices=Object.fromEntries(shop.items.filter(i=>SLOTS.includes(i.slot)).map(i=>[i.id,i.coinPrice]));setPlayer(me?.user||null);if(!$('gear').hidden)paintGear()
+ }catch(e){if(seq===gearSeq&&!$('gear').hidden){paintGear();$('gearMsg').textContent=e.message}}}
+const owns=id=>id.startsWith('no-')||!!player?.inventory?.includes(id),coins=n=>Number(n).toLocaleString();
+function paintGear(){const id=tryOn[gearTab],item=GEAR.find(i=>i.id===id),price=prices?.[id],act=$('gearAct'),link=$('gearLink'),msg=$('gearMsg');
+ $('gearCoins').textContent=player?'🪙 '+coins(player.coins):'';
+ for(const b of document.querySelectorAll('[data-gear]'))b.setAttribute('aria-pressed',b.dataset.gear===gearTab);
+ $('gearCards').replaceChildren(...GEAR.filter(i=>i.slot===gearTab).map(i=>{const b=document.createElement('button'),img=document.createElement('img'),tag=document.createElement('small');b.dataset.item=i.id;b.setAttribute('aria-pressed',i.id===id);img.src='cosmetic-'+i.id+'.svg';img.alt='';
+  tag.textContent=worn[gearTab]===i.id?'✓ Wearing':owns(i.id)?'Owned':prices?.[i.id]!=null?'🪙 '+coins(prices[i.id]):'Soon';b.append(img,i.name,tag);b.disabled=busy;b.onclick=()=>{buying=null;tryOn[gearTab]=i.id;wear(tryOn);paintGear()};return b}));
+ link.hidden=true;$('gearCancel').hidden=!buying;act.disabled=busy;act.onclick=null;msg.textContent='';
+ if(worn[gearTab]===id){act.textContent='Wearing';act.disabled=true}
+ else if(!player){act.textContent=prices?'Sign in to unlock':'Loading…';act.disabled=!prices||!online();msg.textContent=!prices?'':online()?'Trying on '+item.name:'Gear unlocks work on earnlyarcade.com';act.onclick=()=>location.href='account.html'}
+ else if(owns(id)){act.textContent='Wear '+item.name;act.onclick=()=>saveGear('/user/equip',item)}
+ else if(price==null){act.textContent='Coming soon';act.disabled=true}
+ else if(Number(player.coins)<price){act.textContent='🪙 '+coins(price);act.disabled=true;msg.textContent='You need '+coins(price-Number(player.coins))+' more coins.';link.textContent='Play games to earn coins →';link.href='games.html';link.hidden=false}
+ else if(buying?.id===id){act.textContent='Confirm · 🪙 '+coins(price);msg.textContent='Unlock '+item.name+'? You will have '+coins(Number(player.coins)-price)+' coins left.';act.onclick=()=>saveGear('/shop/buy',item,buying.key)}
+ else{act.textContent='Unlock · 🪙 '+coins(price);msg.textContent='Trying on '+item.name;act.onclick=()=>{buying={id,key:crypto.randomUUID()};paintGear()}}}
+async function saveGear(path,item,key){if(busy)return;busy=true;paintGear();$('gearMsg').textContent='Saving…';let note;
+ try{if(key)await online()?.syncServerRewards?.();const d=await gearApi(path,{itemId:item.id},key);++gearSeq;buying=null;setPlayer(d.user);
+  try{if(typeof Arcade!=='undefined')Arcade.applyServerWallet?.({balance:d.user.coins,lifetime_earned:d.user.lifetimeEarned})}catch{}
+  note=key?item.name+' unlocked and on!':'Now wearing '+item.name+'.';beep(520,.3,'triangle',1200)
+ }catch(e){note=e.message;if(e.code)buying=null} // no server code means the answer was lost: keep the same key so a retry can't charge twice
+ finally{busy=false;paintGear();$('gearMsg').textContent=note}}
+function openGear(){if(state==='over'){state='menu';reset();S.z=-20;S.y=ground(S.x,S.z);$('over').hidden=true;$('hud').hidden=true}
+ $('start').hidden=$('mute').hidden=true;$('gear').hidden=false;tryOn={...worn};buying=null;paintGear();loadGear()}
+$('gearBtn').onclick=$('gearBtn2').onclick=openGear;
+$('gearDone').onclick=()=>{if(busy)return;tryOn={...worn};wear(worn);buying=null;$('gear').hidden=true;$('start').hidden=$('mute').hidden=false};
+$('gearCancel').onclick=()=>{buying=null;paintGear()};
+for(const b of document.querySelectorAll('[data-gear]'))b.onclick=()=>{if(busy)return;buying=null;gearTab=b.dataset.gear;tryOn={...worn,[gearTab]:tryOn[gearTab]};wear(tryOn);paintGear()};
+for(const e of['earnly-cloud-ready','earnly-cloud-auth-change'])addEventListener(e,loadGear);if(online())loadGear();
+
 // pause
 let paused=false,hintT=0;
-function setPause(v){if(state!=='play')return;paused=v;$('menuPanel').hidden=!v;down=null;holding=false}
+function setPause(v){if(state!=='play')return;paused=v;$('menuPanel').hidden=!v;$('gapw').hidden=$('pause').hidden=$('hint').hidden=v;down=null;holding=false}
 $('pause').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('restart').onclick=start;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);ac?.suspend()}else ac?.resume()});
 $('go').onclick=$('again').onclick=start;
@@ -347,8 +439,8 @@ function step(dt){
   if(holding&&(down?!down.moved&&performance.now()-down.t>120:!S.jumpHeld))S.spin+=dt*8.5;
   else if(S.spin>0){const t=Math.round(S.spin/6.283)*6.283;S.spin+=Math.max(-dt*7,Math.min(dt*7,t-S.spin))}
   if(S.y<=g){S.y=g;S.air=false;const turns=Math.round(S.spin/6.283),off=Math.abs(S.spin-turns*6.283);
-   if(off>1.1)crash('WIPEOUT!');else{puff(S.x,g+.2,S.z,30,6);if(turns){S.spins+=Math.abs(turns);S.maxSpin=Math.max(S.maxSpin,Math.abs(turns)*360);const pts=turns*turns*150;S.bonus+=pts;S.gap+=4*turns;pop((turns*360)+'°  +'+pts);beep(520,.3,'triangle',1200)}S.spin=0}}}
- else{S.y=g;if(Math.abs(lean)>3)puff(S.x-Math.sign(lean)*.4,g+.15,S.z+.6,2,4);else puff(S.x,g+.1,S.z+.8,1,2)}
+   if(off>1.1)crash('WIPEOUT!');else{trail(S.x,g+.2,S.z,30,6);if(turns){S.spins+=Math.abs(turns);S.maxSpin=Math.max(S.maxSpin,Math.abs(turns)*360);const pts=turns*turns*150;S.bonus+=pts;S.gap+=4*turns;pop((turns*360)+'°  +'+pts);beep(520,.3,'triangle',1200)}S.spin=0}}}
+ else{S.y=g;if(Math.abs(lean)>3)trail(S.x-Math.sign(lean)*.4,g+.15,S.z+.6,2,4);else trail(S.x,g+.1,S.z+.8,1,2)}
  for(const c of chunks){
   for(const o of c.objs){
    if(o.done)continue;const dx=Math.abs(o.x-S.x),high=S.y-ground(o.x,o.z);
@@ -365,7 +457,7 @@ function step(dt){
  if(S.gap<=0)end();
 }
 
-let last=performance.now();reset();S.z=-20;
+let last=performance.now();reset();S.z=-20;S.y=ground(S.x,S.z);
 function frame(now){
  const raw=(now-last)/1000,dt=Math.min(.033,raw);last=now;if(!window.__t.off&&raw<.2)adapt(raw);
  if(state==='play'&&!paused){step(dt);if(state==='play'){target();if(hintT>0){hintT-=dt;$('hint').textContent=hintT>3?'Drag left or right to carve':hintT>0?'Tap to jump, then hold to spin':''}else $('hint').textContent=''}}
@@ -380,10 +472,14 @@ function frame(now){
  S.shake=Math.max(0,S.shake-dt);const near=Math.max(0,1-S.gap/18);
  const sh=(S.shake+near*.25)*(state==='play'?1:0);
  cam.position.set(S.x*.8+(Math.random()-.5)*sh,S.y+4.3+(Math.random()-.5)*sh,S.z+8);
- cam.lookAt(S.x*.9,S.y-1.2,S.z-9);
- const fov=66+(S.speed-18)*.6;if(Math.abs(cam.fov-fov)>.1){cam.fov=fov;cam.updateProjectionMatrix()}
+ const room=!$('gear').hidden;
+ if(room){const side=gearTab==='snowtrail';body.rotation.set(0,side?0:.35+Math.sin(now*.0006)*.9,0);
+  if(side){cam.position.set(S.x+6.6,S.y+3.2,S.z-1.6);cam.lookAt(S.x,S.y-1.1,S.z+.75)}else{cam.position.set(S.x+3.4,S.y+2.2,S.z-4.3);cam.lookAt(S.x,S.y-1,S.z)}
+  for(let k=Math.random()<dt*45?1:0;k--;){const n0=spray.i;trail(S.x,ground(S.x,S.z)+.6,S.z+1,1,2);for(let i=n0;i!==spray.i;){i=(i+1)%300;spray.v[i][2]=3+Math.random();spray.v[i][1]=.9+Math.random()*.9;spray.v[i][4]=.6}}}
+ else cam.lookAt(S.x*.9,S.y-1.2,S.z-9);
+ const fov=room?52:66+(S.speed-18)*.6;if(Math.abs(cam.fov-fov)>.1){cam.fov=fov;cam.updateProjectionMatrix()}
  sky.position.copy(cam.position);peaks.position.set(cam.position.x*.9,cam.position.y,cam.position.z);
- for(let i=0;i<300;i++){const v=spray.v[i];if(v[3]<=0)continue;v[3]-=dt;v[1]-=9*dt;if(v[3]<=0){spray.a.setY(i,-999);continue}spray.a.setXYZ(i,spray.a.getX(i)+v[0]*dt,spray.a.getY(i)+v[1]*dt,spray.a.getZ(i)+v[2]*dt)}
+ for(let i=0;i<300;i++){const v=spray.v[i];if(v[3]<=0)continue;v[3]-=dt;v[1]-=v[4]*dt;if(v[3]<=0){spray.a.setY(i,-999);continue}spray.a.setXYZ(i,spray.a.getX(i)+v[0]*dt,spray.a.getY(i)+v[1]*dt,spray.a.getZ(i)+v[2]*dt)}
  spray.a.needsUpdate=true;
  flakes.p.position.set(cam.position.x,cam.position.y-10,cam.position.z);
  for(let i=0;i<350;i++){let y=flakes.a.getY(i)-dt*2,z=flakes.a.getZ(i)+(state==='play'?S.speed*dt*.5:0);if(y<0)y+=18;if(z>0)z-=50;flakes.a.setY(i,y);flakes.a.setZ(i,z)}

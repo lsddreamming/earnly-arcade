@@ -310,3 +310,7 @@ body.studio-dashboard #shop-grid .item-art[data-slot=jewelry][data-detail=true] 
   background: radial-gradient(ellipse at 28% 19%, #314c60, transparent 65%),
     radial-gradient(ellipse at 87% 80%, #443457, transparent 62%), #172237;
 }
+
+/* Spud Slopes gear: a wide seventh department with its own art. */
+.studio-dashboard .shop-category-group[data-department="snow"] { --accent: #b9ecff; --tile-light: #2b6285; grid-column: 1 / -1; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; justify-items: start; }
+.studio-dashboard .shop-category-group[data-department="snow"]::before { grid-row: 1 / 3; background: url("cosmetic-aurora-snowboard.svg") center / contain no-repeat; -webkit-mask-image: none; mask-image: none; mix-blend-mode: normal; }
