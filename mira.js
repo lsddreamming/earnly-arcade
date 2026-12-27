@@ -180,9 +180,10 @@
     let tick=0,missing=false,roll=0;
     return data=>{
       const matches=[];
-      // While locked, stagger full-frame recovery of missing neighbors.
-      // When the entire spot goes missing, follow() slows down the scan.
-      const retry=tick++%points.length;
+      // While locked, stagger full-frame recovery of missing neighbors: one
+      // search on every other frame at most, as each costs far more than a
+      // held point. When the whole spot goes missing, follow() slows down.
+      const retry=tick++%(points.length*2);
       for(const p of points){
         const m=p.track(data,missing||points[retry]===p,roll);
         if(m)matches.push({...p,m});
@@ -311,7 +312,9 @@
   function follow(ms){
     if(armed)return guideFloor(ms);
     if(!pin||!stream||ms<scanAt)return;
-    scanAt=ms+(stage.dataset.lost?190:50);
+    // A held spot is read on every drawn frame, or she trails the camera
+    // picture. A missed frame searches further, so wait longer after one.
+    scanAt=ms+(stage.dataset.lost?190:lostAt?50:25);
     const ratio=stage.clientWidth/stage.clientHeight;
     if(Math.abs(ratio/pin.ratio-1)>.14){
       lostAt=ms;stage.dataset.lost='yes';
@@ -338,8 +341,8 @@
     pin.zoom=shown*sensor.height/stage.clientHeight;
     pin.x=.5+(p.x/sensor.width-.5)*shown*sensor.width/stage.clientWidth;
     pin.y=.5+(p.y/sensor.height-.5)*pin.zoom;
-    depth+=(p.scale-depth)*.35;
-    lean+=(p.roll-lean)*.35;
+    depth+=(p.scale-depth)*.2;
+    lean+=(p.roll-lean)*.2;
   }
   function releaseForMove(){
     clearPin();roam(false);paused=false;

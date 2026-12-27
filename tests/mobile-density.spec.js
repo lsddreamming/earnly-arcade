@@ -1217,7 +1217,7 @@ test('Mira leans with a tilted camera picture and stands upright after unpinning
   await page.route('**/mira.js*',async route=>{
     const response=await route.fetch();
     const body=await response.text();
-    await route.fulfill({response,body:body.replace('lean+=(p.roll-lean)*.35;','lean+=((window.tilt??p.roll)-lean)*.35;')});
+    await route.fulfill({response,body:body.replace('lean+=(p.roll-lean)*.2;','lean+=((window.tilt??p.roll)-lean)*.2;')});
   });
   await page.goto('/mira.html');
   await page.locator('#camera').click();
@@ -1251,8 +1251,8 @@ for (const prefix of ['', 'www/']) {
       const body=await response.text();
       // Tilt is held at zero: it changes the measured height of the wide,
       // shallow shadow. The lean test covers tilt and standing up again.
-      await route.fulfill({response,body:body.replace('depth+=(p.scale-depth)*.35;','depth+=((window.near??p.scale)-depth)*.35;')
-        .replace('lean+=(p.roll-lean)*.35;','lean=0;')});
+      await route.fulfill({response,body:body.replace('depth+=(p.scale-depth)*.2;','depth+=((window.near??p.scale)-depth)*.2;')
+        .replace('lean+=(p.roll-lean)*.2;','lean=0;')});
     });
     await page.goto('/'+prefix+'mira.html');
     await page.locator('#camera').click();
@@ -1521,6 +1521,28 @@ for (const prefix of ['', 'www/']) {
     await page.evaluate(()=>{window.fixture.dx=9;});
     await expect.poll(()=>page.locator('canvas').evaluate(el=>parseFloat(el.style.left))).toBeGreaterThan(57);
     expect(await page.evaluate(()=>window.hid)).toBe(0);
+    await page.locator('#stop').click();
+  });
+  test('Mira follows a pinned spot on every frame she draws '+(prefix||'root/'),async ({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(fakeMiraCamera);
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      'function createMira(){return ()=>{window.draws=(window.draws||0)+1;};}'}));
+    await page.goto('/'+prefix+'mira.html');
+    await page.locator('#camera').click();
+    await page.locator('#pin').click();
+    await page.locator('#enablePin').click();
+    await page.locator('#stage').click({position:{x:195,y:600}});
+    await expect(page.locator('#pin')).toHaveText('Unpin');
+    // Count camera reads against frames drawn, so a slow machine still passes.
+    const share=await page.evaluate(()=>new Promise(resolve=>{
+      const draws=window.draws,reads=window.fixture.reads;
+      (function wait(){
+        if(window.draws-draws<30)return requestAnimationFrame(wait);
+        resolve((window.fixture.reads-reads)/(window.draws-draws));
+      })();
+    }));
+    expect(share).toBeGreaterThan(.9);
     await page.locator('#stop').click();
   });
   test('Mira only greets taps on a visible pin '+(prefix||'root/'),async ({page})=>{
