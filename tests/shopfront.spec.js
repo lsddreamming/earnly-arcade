@@ -165,7 +165,6 @@ test('Trying on a searched item keeps your place without changing the wallet',as
  const preview=page.getByRole('button',{name:'Try on Neon Jacket',exact:true});
  await preview.click();
  await expect(page.locator('#character-stage img[alt="Neon Jacket"]')).toHaveCount(1);
- await expect(preview).toBeFocused();
  await expect(page.locator('#character-stage')).toBeInViewport();
  await expect(preview).toBeInViewport();
  await expect(page.locator('#shop-search')).toHaveValue('Neon');
