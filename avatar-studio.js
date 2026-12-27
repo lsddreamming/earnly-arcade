@@ -26,6 +26,7 @@
   const fmt = (value) => BigInt(value ?? 0).toLocaleString();
   const slots = ["avatar", "eyes", "brows", "nose", "mouth", "hair", "marks", "outfit", "jewelry", "shoes", "backpack", "face", "beard", "head", "weapon", "pet", "frame", "pose", "effect", "army", "commander", "building", "battlefx", "snowboard", "snowjacket", "snowtrail"];
   const prettySlot = { avatar: "Potato", eyes: "Eyes", brows: "Eyebrows", nose: "Nose", mouth: "Mouth", hair: "Hair", marks: "Face details", outfit: "Outfit", jewelry: "Jewelry", shoes: "Shoes", backpack: "Backpack", face: "Facewear", beard: "Beard", head: "Headwear", weapon: "Weapon", pet:"Pet", frame:"Profile frame", pose:"Victory pose", effect:"Effect", army:"Army skin", commander:"Commander", building:"Building skin", battlefx:"Battle effects", snowboard:"Snowboard", snowjacket:"Snow jacket", snowtrail:"Snow trail" };
+  const closeUps = ["outfit","jewelry","shoes","backpack","face","beard","head","weapon"];
   function el(tag, classes, text) {
     const node = document.createElement(tag);
     if (classes) node.className = classes;
@@ -53,10 +54,10 @@
   }
   function character(equipped, focusSlot) {
     const root = el("div", "character");
-    const military=['army','commander','building','battlefx','snowboard','snowjacket','snowtrail'];
-    const focus=focusSlot;
+    const military=['army','commander','building','battlefx'];
+    const focus=focusSlot, rig=window.EarnlyPotatoRig;
     if(military.includes(focus)&&equipped[focus])root.append(image(equipped[focus]));
-    else for (const item of window.EarnlyPotatoRig.compose(equipped)) root.append(image(item));
+    else for (const item of rig.snowSlots.includes(focus) ? rig.composeSnow(equipped, focus) : rig.compose(equipped)) root.append(image(item));
     return root;
   }
   function summary(root, equipped) {
@@ -107,17 +108,8 @@
     $("nav-name").textContent = user ? "@" + user.username : "Guest";
     if (equipped.avatar) {
       $("nav-avatar").replaceChildren(character(saved));
-      $("character-name").textContent = equipped.avatar.name;
-      $("character-rarity").textContent = equipped.avatar.rarity;
-      $("character-rarity").className = "badge " + equipped.avatar.rarity;
     }
-    $("character-stage").replaceChildren(character(equipped,state.previewFocus));
-    $("character-owner").textContent = user
-      ? "@" + user.username
-      : "Sign in to save your look";
-    summary($("loadout-summary"), equipped);
-    $("preview-note").textContent = Object.keys(state.preview).length ? "Preview only · your saved look is unchanged" : "Your saved look";
-    $("reset-preview").hidden = !Object.keys(state.preview).length;
+    renderStage();
     $("my-profile").disabled = !user;
     $("my-profile").setAttribute("aria-label", user ? "Open @" + user.username + " profile" : "Player profile");
     $("view-profile").disabled = !user;
@@ -126,9 +118,31 @@
     renderLooks();
     renderShop();
   }
+  // Close-ups follow whatever is being styled, so there is nothing to set by hand.
+  const zoom = {eyes:"face",brows:"face",mouth:"face",nose:"face",marks:"face",beard:"face",face:"face",shoes:"shoes"};
+  function renderStage() {
+    const equipped = { ...(state.user?.equipped || starterLoadout()), ...state.preview };
+    $("character-stage").dataset.focus = zoom[state.previewFocus] || "full";
+    $("character-stage").replaceChildren(character(equipped, state.previewFocus));
+    summary($("loadout-summary"), equipped);
+  }
+  function tryOn(item) {
+    state.preview = { ...state.preview, [item.slot]: item };
+    state.previewFocus = item.slot;
+    renderStage(); renderPreviewActions();
+    for (const card of document.querySelectorAll("#shop-grid .item-card")) markTryOn(card);
+  }
+  function markTryOn(card) {
+    const on = Object.values(state.preview).some(item => item.id === card.dataset.itemId && state.user?.equipped[item.slot]?.id !== item.id);
+    card.classList.toggle("is-trying-on", on);
+    card.querySelector(".item-art-trigger").setAttribute("aria-pressed", String(on));
+    const tag = card.querySelector(".tryon-state");
+    if (on && !tag) card.querySelector(".item-art").append(el("span", "tryon-state", "Trying on"));
+    if (!on) tag?.remove();
+  }
   function renderShop() {
     renderPreviewActions();
-    const battlePreview=['army','commander','building','battlefx','snowboard','snowjacket','snowtrail'].includes(state.slot);
+    const battlePreview=!closeUps.includes(state.slot);
     document.querySelector('.gear-view').hidden=battlePreview;
     $("shop-grid").replaceChildren();
     const filtered = state.items.filter(i =>
@@ -140,7 +154,7 @@
       (i.name + " " + prettySlot[i.slot]).toLowerCase().includes(state.search));
     if (state.sort === "price") filtered.sort((a,b) => a.coinPrice - b.coinPrice || a.name.localeCompare(b.name));
     if (state.sort === "name") filtered.sort((a,b) => a.name.localeCompare(b.name));
-    $("shop-result-count").textContent = filtered.length + " " + (filtered.length === 1 ? "item" : "items") + (state.search ? " across all categories" : " in this category");
+    $("shop-result-count").textContent = filtered.length + " " + (filtered.length === 1 ? "item" : "items") + (state.search ? " across all categories" : "");
     $("affordable-only").disabled = !state.user;
     $("affordable-help").textContent = state.user ? "Your balance: " + fmt(state.user.coins) + " coins" : "Sign in to filter by your balance";
     for (const item of filtered) {
@@ -151,15 +165,13 @@
       const artTrigger = el("button", "item-art-trigger");
       artTrigger.type = "button";
       artTrigger.setAttribute("aria-label", "Try on " + item.name);
-      const tryingOn = state.preview[item.slot]?.id === item.id;
-      artTrigger.setAttribute("aria-pressed", String(tryingOn));
-      card.classList.toggle("is-trying-on", tryingOn);
-      artTrigger.addEventListener("click", () => { state.preview[item.slot] = item; state.previewFocus = item.slot; renderUser(); showPreview(item.id); });
+      artTrigger.addEventListener("click", () => tryOn(item));
+      card.dataset.itemId = item.id;
       card.classList.toggle("is-equipped", !!equipped);
       card.classList.toggle("is-owned", !!owned);
       art.dataset.slot = item.slot;
       card.dataset.slot = item.slot;
-      const detail=state.gearDetail && ['outfit','jewelry','shoes','backpack','face','beard','head','weapon'].includes(item.slot);
+      const detail=state.gearDetail && closeUps.includes(item.slot);
       art.dataset.detail=String(detail);
       let artwork;
       if(detail){
@@ -171,7 +183,6 @@
       // One status per card. The saved state replaces the acquisition label.
       if (owned) art.append(el("span", "item-state", equipped ? "✓ Equipped" : "✓ Owned"));
       else art.append(el("span", "badge " + item.rarity, item.coinPrice === 0 ? "FREE" : item.rarity.toUpperCase()));
-      if(tryingOn)art.append(el("span","tryon-state","Trying on"));
       art.append(artTrigger);
       const button = el(
         "button",
@@ -195,19 +206,15 @@
         (equipped ? "Equipped" : owned ? "Equip" : "Buy") + " " + item.name,
       );
       button.addEventListener("click", () => item.vipOnly ? equip(item) : chooseItem(item));
-      const preview = el("button", "preview-item", tryingOn ? "View try-on" : "Try on");
-      preview.type = "button";
-      preview.dataset.previewItemId = item.id;
-      preview.setAttribute("aria-label", "Preview " + item.name);
-      preview.addEventListener("click", () => { state.preview[item.slot] = item; state.previewFocus = item.slot; renderUser(); showPreview(item.id); });
       const actions = el("div", "item-actions");
-      actions.append(preview, button);
+      actions.append(button);
       card.append(
         art,
         el("h3", "", item.name),
-        el("p", "item-category", prettySlot[item.slot]),
+        ...(state.search || state.collection !== "all" ? [el("p", "item-category", prettySlot[item.slot])] : []),
         actions,
       );
+      markTryOn(card);
       $("shop-grid").append(card);
     }
     if (!filtered.length) {
@@ -224,8 +231,14 @@
       empty.append(reset); $("shop-grid").append(empty);
     }
   }
+  function canGet(item) {
+    if (item.vipOnly) return !!window.EarnlyPass?.active;
+    const now = Date.now();
+    return !!state.user?.inventory.includes(item.id) || !((item.availableFrom && now < Date.parse(item.availableFrom)) || (item.availableUntil && now >= Date.parse(item.availableUntil)));
+  }
   function chooseItem(item) {
     if (state.busy) return;
+    if ($("tryon-modal").open) $("tryon-modal").close();
     if (!state.user) { $("auth-modal").showModal(); return; }
     if (state.user.inventory.includes(item.id)) { equip(item); return; }
     state.pending = { item, key: crypto.randomUUID() };
@@ -249,15 +262,38 @@
     root.hidden = !changed.length;
     const total = changed.reduce((sum,item) => sum + (state.user?.inventory.includes(item.id) ? 0n : BigInt(item.coinPrice)), 0n);
     $("tryon-summary").hidden = !changed.length;
-    $("compare-look").hidden = !changed.length;
-    if ($("compare-look").getAttribute("aria-pressed") === "true") {
-      $("character-stage").replaceChildren(character({...(state.user?.equipped || starterLoadout()), ...state.preview},state.previewFocus));
-      $("preview-note").textContent = changed.length ? "Preview only · your saved look is unchanged" : "Your saved look";
-    }
+    if (!changed.length && $("tryon-modal").open) $("tryon-modal").close();
+    if ($("compare-look").getAttribute("aria-pressed") === "true") renderStage();
     $("compare-look").setAttribute("aria-pressed", "false");
-    $("compare-look").textContent = "Compare saved look";
+    $("compare-look").textContent = "Compare";
+    // The pinned panel talks about one thing: the piece tapped last.
+    // Snow and battle pieces only show on their own preview, so they only speak up there.
+    const scene = slot => window.EarnlyPotatoRig.snowSlots.includes(slot) ? "snow" : ["army","commander","building","battlefx"].includes(slot) ? slot : "";
+    const shown = Object.values(state.preview).filter(item => scene(item.slot) === scene(state.previewFocus));
+    const current = shown.find(item => item.slot === state.previewFocus) || shown.filter(item => changed.includes(item)).at(-1), act = $("tryon-action");
+    const wearing = !!current && !changed.includes(current);
+    act.hidden = !current || wearing;
+    $("reset-preview").hidden = $("compare-look").hidden = !changed.length;
+    $("tryon-all").hidden = !(changed.length > 1 || (changed.length && (!current || wearing)));
+    $("tryon-all").textContent = "All (" + changed.length + ")";
+    $("tryon-all").setAttribute("aria-label", "See everything you are trying on");
+    if (current) {
+      const mine = state.user?.inventory.includes(current.id);
+      $("preview-note").textContent = wearing ? "Your saved look" : "Preview only";
+      $("character-name").textContent = current.name;
+      $("character-owner").textContent = wearing ? "You’re wearing this" : "";
+      act.textContent = mine || (current.vipOnly && window.EarnlyPass?.active) ? "Wear it" : current.vipOnly ? "VIP only" : current.coinPrice === 0 ? "Wear it · Free" : "Buy · ◈ " + fmt(current.coinPrice);
+      if (!canGet(current) && !current.vipOnly) act.textContent = "Not on sale now";
+      act.disabled = state.busy || !canGet(current);
+      act.setAttribute("aria-label", act.textContent + " " + current.name);
+      act.onclick = () => current.vipOnly ? equip(current) : chooseItem(current);
+    } else {
+      $("preview-note").textContent = "Your saved look";
+      $("character-name").textContent = state.user ? "@" + state.user.username : "Your Spuddy";
+      $("character-owner").textContent = state.user ? "Tap anything to try it on" : "Try on anything. Sign in to save it.";
+    }
     $("tryon-total").textContent = total === 0n ? "No coins needed" : fmt(total) + " coins to unlock";
-    $("tryon-detail").textContent = changed.length + " " + (changed.length === 1 ? "piece" : "pieces") + " in your try-on · Unlock items individually below.";
+    $("tryon-detail").textContent = changed.length + " " + (changed.length === 1 ? "piece" : "pieces") + " · Unlock them one at a time.";
     for (const item of changed) {
       const owned = state.user?.inventory.includes(item.id);
       const row = el("div", "preview-action");
@@ -265,7 +301,7 @@
       copy.append(el("strong", "", item.name), el("small", "", owned ? "Owned · ready to wear" : item.coinPrice === 0 ? "Free essential" : fmt(item.coinPrice) + " coins"));
       const button = el("button", owned ? "subtle" : "buy", owned ? "Equip" : item.coinPrice === 0 ? "Use free" : "Unlock");
       button.type = "button";
-      button.disabled = state.busy;
+      button.disabled = state.busy || !canGet(item);
       button.setAttribute("aria-label", (owned ? "Equip preview " : "Unlock preview ") + item.name);
       button.addEventListener("click", () => item.vipOnly ? equip(item) : chooseItem(item));
       row.append(copy, button);root.append(row);
@@ -279,16 +315,6 @@
     {name:"Garden Day",edition:"FREE PERSONALITY",description:"Clover eyes, cocoa curls and a fresh pair of overalls.",ids:["russet-potato","eyes-green","brows-bold","nose-tiny","mouth-grin","hair-curls","marks-freckles","garden-overalls","no-handheld"]},
     {name:"Petal Party",edition:"FREE PERSONALITY",description:"Soft lashes, rosy cheeks and a golden ponytail. Make it yours.",ids:["cream-potato","eyes-lashes","brows-soft","nose-round","mouth-rose","hair-ponytail","marks-blush","petal-dress","no-handheld"]},
   ];
-  let previewSourceId = null;
-  function showPreview(itemId = null) {
-    previewSourceId = itemId;
-    $("back-to-collection").hidden = false;
-    $("character-stage").dataset.focus = "full";
-    for (const option of document.querySelectorAll(".focus-controls [data-focus]"))
-      option.setAttribute("aria-pressed", String(option.dataset.focus === "full"));
-    $("character-stage").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    $("compare-look").focus({preventScroll:true});
-  }
   function renderFundingOptions(needed) {
     const root = $("purchase-funding"); root.replaceChildren(); root.hidden = !needed;
     if (!needed) return;
@@ -317,7 +343,7 @@
       const detail = el("p", "look-detail", state.user ? owned.length + " of " + pieces.length + " pieces owned · Items unlock separately" : pieces.length + " pieces · Items unlock separately");
       const button = el("button", "subtle", "Try this look →"); button.type = "button";
       button.setAttribute("aria-label", "Preview " + look.name);
-      button.addEventListener("click", () => { state.preview = {...equipped}; state.previewFocus = null; renderUser(); showPreview(); });
+      button.addEventListener("click", () => { state.preview = {...equipped}; state.previewFocus = null; renderUser(); requestAnimationFrame(() => $("character-name").focus({preventScroll:true})); });
       const progress = el("div", "look-progress");
       progress.setAttribute("aria-hidden", "true");
       for (const piece of pieces) progress.append(el("span", state.user?.inventory.includes(piece.id) ? "owned" : ""));
@@ -467,7 +493,7 @@
     }
   }
   for(const button of document.querySelectorAll('[data-collection]'))button.addEventListener('click',()=>{
-    state.collection=button.dataset.collection; $('ion-pack-preview').hidden=state.collection!=='crystal'; if(state.collection==='vip')$('vip-pass').open=true; state.search=''; $('shop-search').value='';
+    state.collection=button.dataset.collection; state.previewFocus=null; renderStage(); $('ion-pack-preview').hidden=state.collection!=='crystal'; if(state.collection==='vip')$('vip-pass').open=true; state.search=''; $('shop-search').value='';
     for(const b of document.querySelectorAll('[data-collection]'))b.setAttribute('aria-pressed',String(b===button));
     $('collection-window').textContent=({halloween:'Halloween collection · October 1–November 1, 2026 (UTC). Owned items remain yours.',christmas:'Christmas collection · December 1, 2026–January 5, 2027 (UTC). Preview now; unlocks open December 1.',crystal:'Crystal Command · cosmetic changes only. No damage, speed, visibility, or ranking advantages.',slopes:'Spud Slopes · snowboards, jackets and trails you wear in the game. Looks only, no speed or score advantages.',vip:'VIP cosmetics are available while your subscription is active.'})[state.collection]||'Free essentials and coin unlocks. Preview everything before buying.';
     renderShop();
@@ -487,47 +513,41 @@
     const button = $("compare-look"), compare = button.getAttribute("aria-pressed") !== "true";
     const saved = state.user?.equipped || starterLoadout();
     button.setAttribute("aria-pressed", String(compare));
-    button.textContent = compare ? "Back to your try-on" : "Compare saved look";
+    button.textContent = compare ? "Try-on" : "Compare";
     $("character-stage").replaceChildren(character(compare ? saved : {...saved,...state.preview},compare ? null : state.previewFocus));
-    $("preview-note").textContent = compare ? "Showing your saved look · Preview only, nothing has changed" : "Preview only · your saved look is unchanged";
+    $("preview-note").textContent = compare ? "Showing your saved look" : "Preview only";
   });
   $("owned-only").addEventListener("change", e=>{state.ownedOnly=e.target.checked;renderShop();});
   $("shop-search").addEventListener("input", e=>{state.search=e.target.value.trim().toLowerCase();renderShop();});
-  for(const button of document.querySelectorAll("[data-focus]")) button.addEventListener("click",()=>{
-    $("character-stage").dataset.focus=button.dataset.focus;
-    for(const option of document.querySelectorAll("[data-focus]")) option.setAttribute("aria-pressed",String(option===button));
-  });
   $("free-only").addEventListener("change", (event) => { state.freeOnly = event.target.checked; renderShop(); });
-  $("back-to-collection").addEventListener("click", () => {
-    const card = Array.from(document.querySelectorAll(".item-card"))
-      .find(node => node.querySelector("[data-preview-item-id=\"" + CSS.escape(previewSourceId || "") + "\"]"));
-    const target = card?.querySelector(".item-art-trigger");
-    const destination = card || $("collection");
-    destination.scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
-    (target || $("shop-search")).focus({preventScroll: true});
-  });
-  $("reset-preview").addEventListener("click", () => { state.preview = {}; state.previewFocus = null; renderUser(); document.querySelector(".browse-styles").focus({preventScroll:true}); });
-  for (const button of document.querySelectorAll(".shop-tabs button[data-slot]"))
+  $("tryon-all").addEventListener("click", () => $("tryon-modal").showModal());
+  $("reset-preview").addEventListener("click", () => { state.preview = {}; state.previewFocus = stageSlot(state.slot); renderUser(); $("character-name").focus({preventScroll:true}); });
+  // Snow gear is shown on a Spuddy dressed for the slopes; everything else on the everyday look.
+  const stageSlot = slot => window.EarnlyPotatoRig.snowSlots.includes(slot) || zoom[slot] ? slot : null;
+  const tabs = [...document.querySelectorAll(".shop-tabs button[data-slot]")], groups = [...document.querySelectorAll("button[data-shop-group]")];
+  function showGroup(name) {
+    for (const group of groups) group.setAttribute("aria-pressed", String(group.dataset.shopGroup === name));
+    for (const tab of tabs) tab.hidden = tab.dataset.group !== name;
+    const themes = name === "Themes";
+    document.querySelector(".shop-tabs").hidden = themes;
+    document.querySelector(".shop-collections").hidden = $("collection-window").hidden = !themes;
+  }
+  for (const button of tabs)
     button.addEventListener("click", () => {
       state.slot = button.dataset.slot;
+      state.collection = "all"; $("ion-pack-preview").hidden = true;
+      state.search = ""; $("shop-search").value = "";
+      state.previewFocus = stageSlot(state.slot);
       setGearDetail(state.slot === "jewelry");
       $("studio-category").value = state.slot;
-      for (const select of document.querySelectorAll('[data-shop-group]')) {
-        const active = Array.from(select.options).some(option => option.value === state.slot);
-        select.value = active ? state.slot : '';
-        select.closest('label').classList.toggle('is-active', active);
-      }
-      for (const tab of document.querySelectorAll(".shop-tabs button[data-slot]"))
-        tab.setAttribute("aria-pressed", String(tab === button));
-      renderShop();
+      showGroup(button.dataset.group);
+      for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab === button));
+      renderStage(); renderShop();
     });
-  for (const select of document.querySelectorAll('[data-shop-group]')) {
-    select.closest('label').classList.toggle('is-active', select.value === state.slot);
-    select.addEventListener('change', () => {
-      const button = document.querySelector('.shop-tabs button[data-slot="' + select.value + '"]');
-      if (button) button.click();
-    });
-  }
+  for (const group of groups) group.addEventListener("click", () => {
+    if (group.dataset.shopGroup !== "Themes") { tabs.find(tab => tab.dataset.group === group.dataset.shopGroup).click(); return; }
+    showGroup("Themes"); document.querySelector("[data-collection]").click();
+  });
   $("studio-category").addEventListener("change", event => {
     const selected = document.querySelector('.shop-tabs [data-slot="' + event.target.value + '"]');
     if (selected) selected.click();
