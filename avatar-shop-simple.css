@@ -11,7 +11,7 @@ body.studio-dashboard .shop-category-group[data-department=clothes]{--art:100% 0
 body.studio-dashboard .shop-category-group[data-department=gear]{--art:0% 100%}
 body.studio-dashboard .shop-category-group[data-department=extras]{--art:50% 100%}
 body.studio-dashboard .shop-category-group[data-department=battle]{--art:100% 100%}
-body.studio-dashboard .shop-category-group[data-department=snow]::before{background:url("studio-snow.svg") center/contain no-repeat;-webkit-mask-image:none;mask-image:none;mix-blend-mode:normal;transform:rotate(32deg)}
+body.studio-dashboard .shop-category-group[data-department=snow]::before{background:url("shop-snow.svg") center/contain no-repeat;-webkit-mask-image:none;mask-image:none;mix-blend-mode:normal;transform:rotate(32deg)}
 body.studio-dashboard .shop-category-group[data-department=themes]::before{content:"✨";display:grid;place-items:center;background:none;-webkit-mask-image:none;mask-image:none;mix-blend-mode:normal;font-size:26px}
 body.studio-dashboard .shop-category-group[aria-pressed=true]{border-color:#6ff0dc;background:#1b4a58;color:#fff;box-shadow:0 0 0 1px #6ff0dc}
 body.studio-dashboard .shop-category-group:focus-visible{outline:3px solid #9bf4f0;outline-offset:2px}
