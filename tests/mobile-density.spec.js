@@ -652,6 +652,36 @@ test('Mira floor scan uses nearby texture through occlusion and returns to the o
   expect(lock(texture).y).toBeCloseTo(145,0);
 });
 
+// The point trackers are stood in for, to see when wide searches are allowed.
+for (const prefix of ['', 'www/']) {
+  test('Mira spaces out searches for dropped points '+(prefix||'root/'),async ()=>{
+    const source=require('fs').readFileSync(require('path').join(__dirname,'../'+prefix+'mira.js'),'utf8');
+    const body=source.slice(source.indexOf('function detail'),source.indexOf('let pin=null'));
+    let count=0,lost=new Set(),wide=[];
+    const fakePin=(frame,w,h,i,j)=>{
+      const id=count++;
+      return (data,allowWide=true)=>{
+        if(allowWide)wide.push(id);
+        return lost.has(id)?null:{x:i,y:j,scale:1,roll:0};
+      };
+    };
+    const create=Function('createMiraPin',body+';return createFloorLock')(fakePin);
+    let seed=1;
+    const frame=Uint8Array.from({length:102*220},()=>255*(seed=seed*16807%2147483647)/2147483647);
+    const lock=create(frame,102,220,50,150);
+    expect(count).toBe(5);
+    lost=new Set([2,3,4]);
+    const searched=Array.from({length:20},()=>{wide=[];expect(lock(frame)).not.toBeNull();return wide;});
+    // One point on every other read, each in turn, and none in between.
+    expect(searched.map(ids=>ids.length)).toEqual(Array.from({length:20},(_,k)=>k%2?0:1));
+    expect(searched.flat()).toEqual([0,1,2,3,4,0,1,2,3,4]);
+    // Once the whole spot is missing, every point searches at once.
+    lost=new Set([0,1,2,3,4]);
+    lock(frame);wide=[];lock(frame);
+    expect(wide).toEqual([0,1,2,3,4]);
+  });
+}
+
 // Exercises the pin tracker alone on a generated pattern, with no camera or page.
 test('Mira camera pin holds its size and follows movement between pixels',async ()=>{
   const source=require('fs').readFileSync(require('path').join(__dirname,'../mira.js'),'utf8');

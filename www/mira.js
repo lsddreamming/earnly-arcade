@@ -183,7 +183,8 @@
       // While locked, stagger full-frame recovery of missing neighbors: one
       // search on every other frame at most, as each costs far more than a
       // held point. When the whole spot goes missing, follow() slows down.
-      const retry=tick++%(points.length*2);
+      const retry=tick%2?-1:tick/2%points.length;
+      tick++;
       for(const p of points){
         const m=p.track(data,missing||points[retry]===p,roll);
         if(m)matches.push({...p,m});
