@@ -846,9 +846,15 @@ for (const prefix of ['', 'www/']) {
       // A detached canvas is not sized to the screen. Use the rig's full size.
       canvas.width = 738;
       canvas.height = 1140;
-      // Skip only without a context. Shader and setup errors must fail the test.
+      // Skip only where WebGL cannot compile even a trivial shader: CI WebKit
+      // hands out a context that fails that. Mira's own errors fail the test.
       // createMira gets this same context back.
-      if (!canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false })) return null;
+      const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false });
+      const probe = gl && gl.createShader(gl.VERTEX_SHADER);
+      if (!probe) return null;
+      gl.shaderSource(probe, 'void main(){gl_Position=vec4(0.);}');
+      gl.compileShader(probe);
+      if (!gl.getShaderParameter(probe, gl.COMPILE_STATUS)) return null;
       const render = createMira(canvas, portrait);
       const flat = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
       // Time zero holds her still, so only the mouth differs between frames.
