@@ -1247,7 +1247,7 @@ test('Mira leans with a tilted camera picture and stands upright after unpinning
   await page.route('**/mira.js*',async route=>{
     const response=await route.fetch();
     const body=await response.text();
-    await route.fulfill({response,body:body.replace('lean+=(p.roll-lean)*.2;','lean+=((window.tilt??p.roll)-lean)*.2;')});
+    await route.fulfill({response,body:body.replace('lean+=(p.roll-lean)*ease;','lean+=((window.tilt??p.roll)-lean)*ease;')});
   });
   await page.goto('/mira.html');
   await page.locator('#camera').click();
@@ -1281,8 +1281,8 @@ for (const prefix of ['', 'www/']) {
       const body=await response.text();
       // Tilt is held at zero: it changes the measured height of the wide,
       // shallow shadow. The lean test covers tilt and standing up again.
-      await route.fulfill({response,body:body.replace('depth+=(p.scale-depth)*.2;','depth+=((window.near??p.scale)-depth)*.2;')
-        .replace('lean+=(p.roll-lean)*.2;','lean=0;')});
+      await route.fulfill({response,body:body.replace('depth+=(p.scale-depth)*ease;','depth+=((window.near??p.scale)-depth)*ease;')
+        .replace('lean+=(p.roll-lean)*ease;','lean=0;')});
     });
     await page.goto('/'+prefix+'mira.html');
     await page.locator('#camera').click();

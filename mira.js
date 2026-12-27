@@ -224,7 +224,7 @@
       return {x:cx+a*(x-i)-b*(y-j),y:cy+b*(x-i)+a*(y-j),scale:Math.hypot(a,b),roll};
     };
   }
-  let pin=null,armed=false,locked=false,depth=1,lean=0,scanAt=0,lostAt=0;
+  let pin=null,armed=false,locked=false,depth=1,lean=0,scanAt=0,lostAt=0,easedAt=0;
   const sensor=document.createElement('canvas');
   const pixels=sensor.getContext('2d',{willReadFrequently:true});
   function pinState(label){
@@ -342,8 +342,12 @@
     pin.zoom=shown*sensor.height/stage.clientHeight;
     pin.x=.5+(p.x/sensor.width-.5)*shown*sensor.width/stage.clientWidth;
     pin.y=.5+(p.y/sensor.height-.5)*pin.zoom;
-    depth+=(p.scale-depth)*.2;
-    lean+=(p.roll-lean)*.2;
+    // Ease by the time since the last reading, so size and tilt settle at
+    // the same speed however often the camera can be read.
+    const ease=1-.65**(Math.min(200,ms-easedAt)/67);
+    easedAt=ms;
+    depth+=(p.scale-depth)*ease;
+    lean+=(p.roll-lean)*ease;
   }
   function releaseForMove(){
     clearPin();roam(false);paused=false;
