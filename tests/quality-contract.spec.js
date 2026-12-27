@@ -512,3 +512,10 @@ test('Street Racing public build preserves career completion, isolated local sav
   const {execFileSync}=require('node:child_process');
   execFileSync(process.execPath, ['--test','tests/street-racing-market.test.mjs','tests/street-racing-storage.test.mjs','tests/street-racing-adaptive.test.mjs'],{stdio:'inherit',timeout:25000});
 });
+
+test('every Games preview picture exists in both packages', () => {
+  const images = [...read('games.html').matchAll(/\{\s*src:'([^']+)'/g)].map(match => match[1]);
+  expect(images.length).toBeGreaterThan(0);
+  for (const image of images) for (const prefix of ['', 'www/'])
+    expect(fs.existsSync(path.join(ROOT, prefix, 'game-preview-' + image)), prefix + image).toBe(true);
+});
