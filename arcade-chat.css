@@ -8,3 +8,16 @@
 /* The shop account row includes Chat and must wrap on compact phones. */
 .studio-dashboard .account-bar{flex-wrap:wrap;min-width:0;max-width:100%;row-gap:8px}
 .studio-dashboard .header{flex-wrap:wrap}
+
+/* Guest gate has no message area, so size to content rather than the chat feed. */
+.arcade-chat.chat-signed-out{min-height:0}
+.arcade-chat.chat-signed-out .chat-messages{display:none!important;min-height:0}
+.arcade-chat.chat-signed-out .chat-gate{max-height:none;flex-shrink:1;overflow:auto}
+.arcade-chat .chat-gate .chat-sign-in{
+  display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;
+  min-height:50px;width:100%;margin:4px 0 16px;padding:10px 14px;border-radius:999px;
+  background:linear-gradient(105deg,#89e8db,#80c7f1);color:#0a2632;
+  font-size:15px;font-weight:800;text-decoration:none;box-shadow:none;
+}
+.arcade-chat .chat-gate .chat-sign-in:hover{filter:brightness(1.06)}
+.arcade-chat .chat-gate .chat-sign-in:focus-visible{outline:2px solid #bbffb5;outline-offset:3px}
