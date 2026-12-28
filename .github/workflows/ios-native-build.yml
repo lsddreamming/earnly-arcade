@@ -37,8 +37,8 @@ concurrency:
 
 jobs:
   simulator-build:
-    runs-on: macos-26
-    timeout-minutes: 25
+    runs-on: macos-26-intel
+    timeout-minutes: 40
     env:
       EARNLY_ADMOB_TEST_MODE: '1'
 
