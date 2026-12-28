@@ -9,6 +9,6 @@ BEGIN
     AND conname='leaderboard_scores_game_check';
   IF position('rainlineHeron' in rule)=0 THEN
     ALTER TABLE public.leaderboard_scores DROP CONSTRAINT leaderboard_scores_game_check;
-    EXECUTE format('ALTER TABLE public.leaderboard_scores ADD CONSTRAINT leaderboard_scores_game_check CHECK ((%s) OR game IN (%L, %L, %L, %L, %L, %L, %L)))', rule, 'rainlineHeron', 'rainlineKumo', 'rainlineLantern', 'rainlineFrostbite', 'rainlineCanyon', 'rainlineVolcano', 'rainlineFree');
+    EXECUTE format('ALTER TABLE public.leaderboard_scores ADD CONSTRAINT leaderboard_scores_game_check CHECK ((%s) OR game IN (%L, %L, %L, %L, %L, %L, %L))', rule, 'rainlineHeron', 'rainlineKumo', 'rainlineLantern', 'rainlineFrostbite', 'rainlineCanyon', 'rainlineVolcano', 'rainlineFree');
   END IF;
 END $$;
