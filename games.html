@@ -156,6 +156,7 @@
       <section class="card game-card compact-game catalog-tile" data-game="neonMaze"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">⚡</span><h2>Neon Maze</h2></div></div><p class="reward-rule">Collect energy cells · evade sentry drones</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="neonmaze.html" aria-label="Play Neon Maze">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="crystalCommand"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">◈</span><h2>Crystal Command</h2></div></div><p class="reward-rule">Full battle wins · 10–25 Coins</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="crystal-command.html" aria-label="Play Crystal Command">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="bubblePop"><div class="game-title-row"><h2>🫧 Bubble Pop</h2></div><p class="reward-rule">1,000 levels · First clears earn 15–35 Coins + milestones</p><a class="wide game-play-button" href="bubble-pop.html">Play</a></section>
+      <section class="card game-card compact-game catalog-tile" data-game="spudLaunch"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🚀</span><h2>Spud Launch</h2></div></div><p class="reward-rule">3D cannon launch · new town and leaderboard daily · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="spud-launch.html" aria-label="Play Spud Launch">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="spudSlopes"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🏂</span><h2>Spud Slopes</h2></div></div><p class="reward-rule">3D snowboarding · daily mountain and leaderboard · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="spud-slopes.html" aria-label="Play Spud Slopes">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="skyTownFlyer"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">✈️</span><h2>Sky Town Flyer</h2></div></div><p class="reward-rule">3D jet flight · satellite scenery, hypersonic and classic ring race · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="skytown.html" aria-label="Play Sky Town Flyer">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="earnlyStreetRacing"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🏎️</span><h2>Earnly Street Racing</h2></div></div><p class="reward-rule">Early access · drive, race and complete missions · device-local progression</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="street-racing.html" aria-label="Play Earnly Street Racing">Play</a></div></section>
@@ -229,6 +230,7 @@
       { key:'starDefender', icon:'👾', name:'Star Defender', note:'Retro alien waves · dodge and fire', href:'stardefender.html?sd=20260925d' },
       { key:'neonMaze', icon:'⚡', name:'Neon Maze', note:'Collect energy cells · evade sentry drones', href:'neonmaze.html' },
       { key:'spuddyTurf', icon:'🗺️', name:'Spuddy Turf', note:'Claim land · cut bot trails · free solo territory battles', href:'spuddy-turf.html', freeBeta:true },
+      { key:'spudLaunch', icon:'🚀', name:'Spud Launch', note:'Daily 3D cannon launch · no Arcade Coin rewards', href:'spud-launch.html', freeBeta:true },
       { key:'spudSlopes', icon:'🏂', name:'Spud Slopes', note:'Daily 3D snowboarding · no Arcade Coin rewards', href:'spud-slopes.html', freeBeta:true },
       { key:'skyTownFlyer', icon:'✈️', name:'Sky Town Flyer', note:'3D jet flight and ring race · no Arcade Coin rewards', href:'skytown.html', freeBeta:true },
       { key:'earnlyStreetRacing', icon:'🏎️', name:'Earnly Street Racing', note:'Early access · open-world driving · missions · AI races · local progress', href:'street-racing.html', freeBeta:true },
@@ -276,6 +278,7 @@
       spudsEmpire:['new','strategy'],
       spudsKitchen:['new','strategy'],
       metalMayhem:['new','action'],
+      spudLaunch:['new','action'],
       spudSlopes:['new','action'],
       skyTownFlyer:['new','action'],
       spuddyDefense:['new','strategy'],
@@ -285,7 +288,7 @@
     // Add newly launched large games (like Spuddy Defense) only after release.
     const deepPlayKeys = new Set([
       'bubblePop','crystalCommand','neonBreach','spuddyTurf',
-      'spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
+      'spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
     ]);
     // Visiting or refreshing Games advances four picks through all available titles.
     // Do not advance during favorites, cloud updates, filtering or rerenders.
@@ -307,6 +310,7 @@
     }
     const starterKeys = nextStarterPicks();
     const gamePreviews = {
+      spudLaunch: {src:'spud-launch.webp', label:'Fire the cannon', description:'Fire Spuddy across town and smash everything.'},
       spudSlopes: {src:'spud-slopes.webp', label:'Outrun the avalanche', description:'Outrun an avalanche on a new daily mountain.'},
       skyTownFlyer: {src:'sky-town-flyer.webp', label:'Fly familiar skies', description:'Fly a 3D jet over real satellite scenery.'},
       mergeRush: {src:'merge-rush.webp', label:'Merge the tiles'},
