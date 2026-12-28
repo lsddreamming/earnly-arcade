@@ -65,7 +65,7 @@ test('Home starts with direct game choices; extras and progress stay secondary',
  const firstPicks=await page.locator('.home-game-card').evaluateAll(cards=>cards.map(card=>card.getAttribute('href')));
  expect(new Set(firstPicks).size).toBe(6);
  const publishedHrefs=new Set(require('../home-featured.js').catalog.map(game=>game.href));
- expect(publishedHrefs.size).toBe(36);
+ expect(publishedHrefs.size).toBe(37);
  for(const href of firstPicks) expect(publishedHrefs.has(href)).toBe(true);
  await page.reload();
  await expect(page.locator('.home-game-card')).toHaveCount(6);
@@ -242,13 +242,13 @@ for (const width of [320, 390, 440]) {
     test(`catalog badges and Snake reward copy: ${prefix || 'root/'} ${width}px`, async ({ page, baseURL }, testInfo) => {
       await page.setViewportSize({ width, height: 956 });
       await page.goto(new URL('/' + prefix + 'games.html', process.env.EARNLY_CATALOG_BASE_URL || baseURL).href);
-      // Four refreshed games lead into the complete 36-game catalog.
+      // Four refreshed games lead into the complete 37-game catalog.
       await expect(page.locator('#games > .catalog-tile')).toHaveCount(4);
       const starters = await page.locator('#games > [data-game]').evaluateAll(cards => cards.map(card => card.dataset.game));
       expect(new Set(starters).size).toBe(4);
       await expect(page.locator('#games .game-preview')).toHaveCount(4);
       await page.locator('[data-filter=all]').click();
-      await expect(page.locator('#games > .catalog-tile')).toHaveCount(36);
+      await expect(page.locator('#games > .catalog-tile')).toHaveCount(37);
       await expect(page.getByRole('button', { name: 'Add Snake favorite', exact: true })).toBeVisible();
       await expect(page.locator('[data-game="snake"] .game-session-label')).toHaveText('⚡ Quick play');
       await expect(page.locator('[data-game="snake"] .game-reward-copy')).toHaveText('Grow the snake · up to 100 Arcade Coins per run');
@@ -336,11 +336,11 @@ for(const prefix of ['', 'www/']){
 
 
 for(const prefix of ['', 'www/']){
-  test('rotating Games starters cover all 36 titles across refreshes '+(prefix||'root/'),async({page,baseURL})=>{
+  test('rotating Games starters cover all 37 titles across refreshes '+(prefix||'root/'),async({page,baseURL})=>{
     await page.setViewportSize({width:390,height:844});
     await page.goto(new URL('/'+prefix+'games.html',process.env.EARNLY_CATALOG_BASE_URL||baseURL).href);
     const seen=new Set();
-    for(let turn=0;turn<9;turn++){
+    for(let turn=0;turn<10;turn++){
       if(turn)await page.reload();
       await expect(page.locator('#games.starter-grid > .catalog-tile')).toHaveCount(4);
       const batch=await page.locator('#games.starter-grid > [data-game]').evaluateAll(cards=>cards.map(card=>card.dataset.game));
@@ -355,14 +355,14 @@ for(const prefix of ['', 'www/']){
       }));
       expect(overflowingNotes).toEqual([]);
       for(const game of batch){
-        if(seen.size<36)expect(seen.has(game),game+' repeated before all 36 titles appeared').toBe(false);
+        if(seen.size<37)expect(seen.has(game),game+' repeated before all 37 titles appeared').toBe(false);
         seen.add(game);
       }
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     }
-    expect(seen.size).toBe(36);
+    expect(seen.size).toBe(37);
     await page.locator('[data-filter=all]').click();
-    await expect(page.locator('#games > .catalog-tile')).toHaveCount(36);
+    await expect(page.locator('#games > .catalog-tile')).toHaveCount(37);
   });
 }
 
