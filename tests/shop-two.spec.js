@@ -46,24 +46,24 @@ async function setup(page,{coins='1250',signedIn=true,native=false}={}) {
 }
 
 test('Collections preview without spending and future seasonal items cannot be purchased',async({page})=>{
- const f=await setup(page);await page.getByRole('button',{name:'❄ Christmas',exact:true}).click();
+ const f=await setup(page);await page.locator('[data-shop-group="Themes"]').click();await page.getByRole('button',{name:'❄ Christmas',exact:true}).click();
  await expect(page.locator('.item-card h3')).toHaveText(['Snow Sprite']);await expect(page.getByRole('button',{name:'Buy Snow Sprite',exact:true})).toBeDisabled();
  await page.getByRole('button',{name:'Try on Snow Sprite',exact:true}).click();await expect(page.locator('#character-stage img[alt="Snow Sprite"]')).toBeVisible();expect(f.writes).toHaveLength(0);
 });
 test('Pet purchases retain confirmation and equipped states; Crystal art previews correctly',async({page})=>{
- const f=await setup(page);await page.getByRole('button',{name:'✦ Neon nights',exact:true}).click();await page.getByRole('button',{name:'Buy Orbit Bot',exact:true}).click();
+ const f=await setup(page);await page.locator('[data-shop-group="Themes"]').click();await page.getByRole('button',{name:'✦ Neon nights',exact:true}).click();await page.getByRole('button',{name:'Buy Orbit Bot',exact:true}).click();
  await expect(page.locator('#purchase-modal')).toBeVisible();expect(f.writes).toHaveLength(0);await page.locator('#confirm-purchase').click();await expect(page.getByRole('button',{name:'Equipped Orbit Bot',exact:true})).toBeDisabled();
- await page.getByRole('button',{name:'◆ Crystal Command',exact:true}).click();await expect(page.locator('.item-card img[alt="Ion Legion"]')).toBeVisible();await page.getByRole('button',{name:'Try on Ion Legion',exact:true}).click();await expect(page.locator('#character-stage img')).toHaveCount(1);expect(f.writes).toHaveLength(1);
+ await page.locator('[data-shop-group="Themes"]').click();await page.getByRole('button',{name:'◆ Crystal Command',exact:true}).click();await expect(page.locator('.item-card img[alt="Ion Legion"]')).toBeVisible();await page.getByRole('button',{name:'Try on Ion Legion',exact:true}).click();await expect(page.locator('#character-stage img')).toHaveCount(1);expect(f.writes).toHaveLength(1);
 });
 test('VIP stays disabled before configuration and narrow layouts retain readable wallet and controls',async({page})=>{
- await page.setViewportSize({width:390,height:844});await setup(page);await expect(page.locator('#pass-buy')).toBeDisabled();await page.getByRole('button',{name:'VIP Pass',exact:true}).click();await expect(page.locator('#pass-disclosure')).toContainText('auto-renewing');await page.getByRole('button',{name:'Style studio',exact:true}).click();await page.getByRole('button',{name:'♛ VIP',exact:true}).click();await expect(page.getByRole('button',{name:'Buy VIP Marquee',exact:true})).toBeDisabled();
+ await page.setViewportSize({width:390,height:844});await setup(page);await expect(page.locator('#pass-buy')).toBeDisabled();await page.getByRole('button',{name:'VIP Pass',exact:true}).click();await expect(page.locator('#pass-disclosure')).toContainText('auto-renewing');await page.getByRole('button',{name:'Style studio',exact:true}).click();await page.locator('[data-shop-group="Themes"]').click();await page.getByRole('button',{name:'♛ VIP',exact:true}).click();await expect(page.getByRole('button',{name:'Buy VIP Marquee',exact:true})).toBeDisabled();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/shop-two-phone.png',fullPage:true});
 });
 test('Complete Crystal collection shows a server quote and charges only after confirmation',async({page})=>{
  const f=await setup(page);let charges=0,expected;
  await page.route('**/avatars/api/ion-pack',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({price:750,remaining:4})}));
  await page.route('**/avatars/api/shop/ion-pack',r=>{if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type,idempotency-key','Access-Control-Allow-Methods':'POST'}});charges++;expected=r.request().postDataJSON().expectedPrice;return r.fulfill({contentType:'application/json',body:JSON.stringify({user:f.user,charged:true,amount:750})});});
- await page.getByRole('button',{name:'◆ Crystal Command',exact:true}).click();await page.locator('#ion-pack-preview').click();await expect(page.locator('.ion-pack-dialog')).toBeVisible();expect(charges).toBe(0);await expect(page.locator('.ion-pack-art img')).toHaveCount(4);await page.getByRole('button',{name:'Confirm · 750 coins',exact:true}).click();await expect(page.locator('.ion-pack-dialog')).toContainText('owned and equipped');expect(charges).toBe(1);expect(expected).toBe(750);
+ await page.locator('[data-shop-group="Themes"]').click();await page.getByRole('button',{name:'◆ Crystal Command',exact:true}).click();await page.locator('#ion-pack-preview').click();await expect(page.locator('.ion-pack-dialog')).toBeVisible();expect(charges).toBe(0);await expect(page.locator('.ion-pack-art img')).toHaveCount(4);await page.getByRole('button',{name:'Confirm · 750 coins',exact:true}).click();await expect(page.locator('.ion-pack-dialog')).toContainText('owned and equipped');expect(charges).toBe(1);expect(expected).toBe(750);
 });
 
 test('VIP furniture previews show the paid-month rotation and delivery without enabling checkout',async({page})=>{

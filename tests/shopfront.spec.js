@@ -1,4 +1,4 @@
-const {selectShopSlot}=require('./shop-category-helper');
+const {selectShopSlot,openShopFilter}=require('./shop-category-helper');
 const { test, expect } = require('@playwright/test');
 // Deterministic test-only catalog and wallet. No calls reach real purchase APIs.
 const data = [
@@ -76,7 +76,7 @@ test('Compare saved look toggles back to try-on without changing the wallet',asy
 });
 test('Buying one preview item updates remaining look cost and preserves other previews',async({page})=>{
  const f=await setup(page);await page.getByRole('button',{name:'Featured & rooms',exact:true}).click();await page.getByRole('button',{name:'Preview Aurora Vanguard',exact:true}).click();
- await page.getByRole('button',{name:'Unlock preview Neon Phantom',exact:true}).click();await page.locator('#confirm-purchase').click();
+ await page.locator('#tryon-all').click();await page.getByRole('button',{name:'Unlock preview Neon Phantom',exact:true}).click();await page.locator('#confirm-purchase').click();
  await expect(page.locator('#coin-balance')).toHaveText('1,000');await expect(page.locator('#tryon-total')).toHaveText('2,950 coins to unlock');
  await expect(page.locator('.look-card').nth(1).locator('.look-price')).toContainText('2,950');
  await expect(page.locator('#character-stage img[alt="Aurora Armor"]')).toBeVisible();
@@ -97,7 +97,7 @@ test('Within my balance uses server funds and retains owned items',async({page})
 });
 test('Insufficient funds offers next steps, never charges, and preserves the preview',async({page})=>{
  const f=await setup(page,{coins:'100'});await page.getByRole('button',{name:'Try on Neon Phantom',exact:true}).click();
- await page.getByRole('button',{name:'Unlock preview Neon Phantom',exact:true}).click();await expect(page.locator('#confirm-purchase')).toBeDisabled();
+ await page.locator('#tryon-action').click();await expect(page.locator('#confirm-purchase')).toBeDisabled();
  await expect(page.locator('#purchase-remaining')).toContainText('150 more coins');await page.getByRole('link',{name:'See coin options',exact:true}).click();
  await expect(page.locator('#purchase-modal')).not.toBeVisible();await expect(page.locator('#character-stage img[alt="Neon Phantom"]')).toHaveCount(1);
  await expect(page).toHaveURL(/#coin-shop$/);expect(f.writes).toHaveLength(0);
@@ -110,7 +110,7 @@ test('Native shortfall links to the unified shop and free earning',async({page})
 test('Guests can compare looks but must sign in before any purchase',async({page})=>{
  const f=await setup(page,{signedIn:false});await page.getByRole('button',{name:'Featured & rooms',exact:true}).click();await page.getByRole('button',{name:'Preview Aurora Vanguard',exact:true}).click();
  await expect(page.locator('#auth-modal')).not.toBeVisible();await expect(page.locator('#affordable-only')).toBeDisabled();
- await page.getByRole('button',{name:'Unlock preview Neon Phantom',exact:true}).click();await expect(page.locator('#auth-modal')).toBeVisible();expect(f.writes).toHaveLength(0);
+ await page.locator('#tryon-all').click();await page.getByRole('button',{name:'Unlock preview Neon Phantom',exact:true}).click();await expect(page.locator('#auth-modal')).toBeVisible();expect(f.writes).toHaveLength(0);
 });
 test('Signing out clears preview totals and comparison state',async({page})=>{
  await setup(page);await page.getByRole('button',{name:'Featured & rooms',exact:true}).click();await page.getByRole('button',{name:'Preview Aurora Vanguard',exact:true}).click();await page.locator('#compare-look').click();await page.locator('#auth-button').click();
@@ -121,7 +121,7 @@ test('Lookbook stays contained at seven phone, tablet and desktop widths with mo
  for(const width of [320,390,440,680,768,1024,1280]){
   await page.setViewportSize({width,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`page overflow at ${width}px`).toBeTruthy();
-  const targets=await page.locator('.shop-category-group select,.look-card button:visible').evaluateAll(bs=>bs.map(b=>b.getBoundingClientRect().height));for(const height of targets)expect(height).toBeGreaterThanOrEqual(44);
+  const targets=await page.locator('.shop-category-group,.shop-tabs button:visible,.look-card button:visible').evaluateAll(bs=>bs.map(b=>b.getBoundingClientRect().height));for(const height of targets)expect(height).toBeGreaterThanOrEqual(44);
  }
  await page.getByRole('button',{name:'Coin packs',exact:true}).click();
  await expect(page.locator('#coin-packs button')).toHaveCount(3);for(const button of await page.locator('#coin-packs button').all())await expect(button).toBeDisabled();
@@ -157,7 +157,7 @@ test('Phone coin rail reveals its last pack without decorative layers blocking b
  await expect(last).toBeDisabled();expect(f.writes).toHaveLength(0);
  await expect(page.locator('.header')).toHaveCSS('position','relative');
 });
-test('Continue browsing returns to a searched item without changing the preview or wallet',async({page})=>{
+test('Trying on a searched item keeps your place without changing the wallet',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  const f=await setup(page);
  await page.locator('#shop-search').fill('Neon');
@@ -165,8 +165,7 @@ test('Continue browsing returns to a searched item without changing the preview 
  const preview=page.getByRole('button',{name:'Try on Neon Jacket',exact:true});
  await preview.click();
  await expect(page.locator('#character-stage img[alt="Neon Jacket"]')).toHaveCount(1);
- await page.getByRole('button',{name:'Continue browsing',exact:true}).click();
- await expect(preview).toBeFocused();
+ await expect(page.locator('#character-stage')).toBeInViewport();
  await expect(preview).toBeInViewport();
  await expect(page.locator('#shop-search')).toHaveValue('Neon');
  await expect(page.locator('#shop-sort')).toHaveValue('price');
@@ -174,12 +173,11 @@ test('Continue browsing returns to a searched item without changing the preview 
  await expect(page.locator('#coin-balance')).toHaveText('1,250');
  expect(f.writes).toHaveLength(0);
 });
-test('Lookbook continue browsing opens the collection with a keyboard destination',async({page})=>{
+test('Lookbook try-on lands on the pinned Spuddy with a keyboard destination',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await setup(page);
  await page.getByRole('button',{name:'Featured & rooms',exact:true}).click();await page.getByRole('button',{name:'Preview Aurora Vanguard',exact:true}).click();
- await page.getByRole('button',{name:'Continue browsing',exact:true}).click();
- await expect(page.locator('#shop-search')).toBeFocused();
- await expect(page.locator('#shop-title')).toBeInViewport();
+ await expect(page.locator('#character-name')).toBeFocused();
+ await expect(page.locator('#character-stage')).toBeInViewport();
 });
 
 test('Coin comparisons follow current prices and the collection stays one tap away',async({page})=>{
@@ -190,7 +188,7 @@ test('Coin comparisons follow current prices and the collection stays one tap aw
  await page.getByRole('button',{name:'Coin packs',exact:true}).click();await page.locator('#coin-shop').scrollIntoViewIfNeeded();
  await page.screenshot({path:test.info().outputPath('shop-wallet.png')});
  await page.getByRole('link',{name:'Explore what you can unlock'}).click();
- await expect(page.locator('#shop-title')).toBeInViewport();
+ await expect(page.locator('.shop-category-groups')).toBeInViewport();
  await page.screenshot({path:test.info().outputPath('shop-collection.png')});
  expect(f.writes).toHaveLength(0);
  await page.route('**/coin-shop/**',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({available:false,packs:[{id:'starter',coins:500,priceCents:99},{id:'vault',coins:4000,priceCents:999}]})}));
@@ -257,7 +255,7 @@ test('Shop departments survive reload and browser history, with World furniture 
 
 test('Close-up isolates pieces, resets by category and never changes ownership',async({page})=>{
  if(test.info().project.name==='desktop-chromium')await page.setViewportSize({width:390,height:844});
- const f=await setup(page);const saved=JSON.stringify(f.user.equipped);
+ const f=await setup(page);const saved=JSON.stringify(f.user.equipped);await openShopFilter(page);
  for(const slot of ['outfit','shoes','backpack','face','head']){
   await selectShopSlot(page,slot);
   await expect(page.getByRole('button',{name:'On avatar',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -308,40 +306,50 @@ test('Compact shop cards keep readable controls and one price at phone widths',a
  await expect(page.locator('.shop-refine')).not.toHaveAttribute('open','');
  await page.getByRole('button',{name:'Try on Neon Phantom',exact:true}).click();
  await expect(page.locator('#shop-grid .is-trying-on .tryon-state')).toHaveText('Trying on');
- await expect(page.locator('#preview-actions')).toContainText('Neon Phantom');
+ await expect(page.locator('#character-name')).toHaveText('Neon Phantom');
+ await expect(page.locator('#tryon-action')).toContainText('250');
  expect(writes).toHaveLength(0);
- await page.locator('#back-to-collection').click();
- await expect(page.getByRole('button',{name:'Try on Neon Phantom',exact:true})).toBeFocused();
  await page.locator('.shop-refine summary').click();
  await page.locator('#owned-only').check();
  await expect(page.getByRole('button',{name:'Try on Neon Phantom',exact:true})).toHaveCount(0);
  });
 
-test('Six category dropdowns expose every slot without horizontal scrolling or purchases',async({page})=>{
- const f=await setup(page);
- await page.getByRole('button',{name:'Style studio',exact:true}).click();
- const groups=page.locator('[data-shop-group]');
- await expect(groups).toHaveCount(6);
- await expect(page.locator('.shop-tabs')).toBeHidden();
- const slots=await groups.locator('option').evaluateAll(options=>options.map(o=>o.value).filter(Boolean));
- expect(new Set(slots).size).toBe(23);
+test('Every item type is two taps away and nothing scrolls sideways',async({page})=>{
+ const f=await setup(page);const groups=page.locator('[data-shop-group]');
+ await expect(groups).toHaveCount(8);
+ const slots=await page.locator('.shop-tabs [data-slot]').evaluateAll(tabs=>tabs.map(t=>t.dataset.slot));
+ expect(new Set(slots).size).toBe(26);
  for(const width of [320,390,440]){
   await page.setViewportSize({width,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-  for(const select of await groups.all()){
-   await expect(select).toBeVisible();
-   expect((await select.boundingBox()).height).toBeGreaterThanOrEqual(44);
-  }
+  for(const group of await groups.all())expect((await group.boundingBox()).height).toBeGreaterThanOrEqual(44);
  }
  for(const slot of slots){
   await selectShopSlot(page,slot);
   await expect(page.locator('#studio-category')).toHaveValue(slot);
-  await expect(page.locator('.shop-category-group.is-active')).toHaveCount(1);
+  await expect(page.locator('[data-shop-group][aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.locator('.shop-tabs [aria-pressed="true"]:visible')).toHaveCount(1);
  }
+ await selectShopSlot(page,'building');await expect(page.locator('.gear-view')).toBeHidden();
+ await page.locator('[data-shop-group="Themes"]').click();
+ await expect(page.locator('.shop-collections')).toBeVisible();await expect(page.locator('.shop-tabs')).toBeHidden();
+ await selectShopSlot(page,'eyes');await expect(page.locator('.shop-collections')).toBeHidden();
  expect(f.writes).toHaveLength(0);
- await selectShopSlot(page,'building');
- await expect(page.locator('.gear-view')).toBeHidden();
- await selectShopSlot(page,'eyes');
- await page.locator('#collection').scrollIntoViewIfNeeded();
- await page.screenshot({path:test.info().outputPath('grouped-shop-phone.png')});
+});
+test('Spuddy stays pinned while browsing and snow gear goes on the player\'s own Spuddy',async({page})=>{
+ await page.setViewportSize({width:390,height:844});const f=await setup(page);
+ await selectShopSlot(page,'outfit');
+ await page.locator('.item-card').last().scrollIntoViewIfNeeded();
+ const stage=await page.locator('#character-stage').boundingBox();expect(stage.y).toBeGreaterThanOrEqual(0);expect(stage.y).toBeLessThan(60);
+ const before=await page.evaluate(()=>scrollY);
+ await page.locator('.item-art-trigger').last().evaluate(b=>b.click());
+ expect(Math.abs(await page.evaluate(()=>scrollY)-before)).toBeLessThan(3);
+ await expect(page.locator('#tryon-action')).toBeInViewport();
+ await selectShopSlot(page,'snowjacket');
+ const layers=await page.locator('#character-stage img').evaluateAll(imgs=>imgs.map(i=>i.dataset.slot));
+ expect(layers).toContain('avatar');expect(layers.at(-1)).toBe('snowjacket');
+ for(const slot of ['outfit','weapon','backpack','jewelry','hair'])expect(layers).not.toContain(slot);
+ await selectShopSlot(page,'outfit');
+ expect(await page.locator('#character-stage img').evaluateAll(imgs=>imgs.map(i=>i.dataset.slot))).toContain('outfit');
+ expect(f.writes).toHaveLength(0);
 });

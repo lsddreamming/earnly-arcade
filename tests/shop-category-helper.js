@@ -1,2 +1,4 @@
-async function selectShopSlot(page,slot){const groups={"avatar": "Potato", "hair": "Potato", "eyes": "Face", "brows": "Face", "mouth": "Face", "nose": "Face", "marks": "Face", "beard": "Face", "outfit": "Clothes", "shoes": "Clothes", "head": "Clothes", "jewelry": "Gear", "face": "Gear", "backpack": "Gear", "weapon": "Gear", "pet": "Extras", "frame": "Extras", "pose": "Extras", "effect": "Extras", "army": "Battle", "commander": "Battle", "building": "Battle", "battlefx": "Battle"};await page.getByLabel(groups[slot]+' category',{exact:true}).selectOption(slot);}
-module.exports={selectShopSlot};
+// Pick an item type the way a player does: tap the category, then the type.
+async function selectShopSlot(page,slot){const tab=page.locator('.shop-tabs [data-slot="'+slot+'"]');const group=await tab.getAttribute('data-group');await page.locator('[data-shop-group="'+group+'"]').click();await tab.click();}
+async function openShopFilter(page){await page.locator('.shop-refine').evaluate(el=>{el.open=true;});}
+module.exports={selectShopSlot,openShopFilter};

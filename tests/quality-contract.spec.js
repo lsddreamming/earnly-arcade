@@ -519,3 +519,24 @@ test('every Games preview picture exists in both packages', () => {
   for (const image of images) for (const prefix of ['', 'www/'])
     expect(fs.existsSync(path.join(ROOT, prefix, 'game-preview-' + image)), prefix + image).toBe(true);
 });
+
+test('Spud Slopes gear matches its shop items, artwork and shop categories', () => {
+  const sql = read('supabase/migrations/20261227170000_spud_slopes_gear.sql');
+  const items = [...sql.matchAll(/\('([a-z-]+)','[^']+','(snow\w+)',(\d+),'\w+','(cosmetic-[a-z-]+\.svg)'/g)];
+  expect(items).toHaveLength(12);
+  const game = read('spud-slopes.html');
+  for (const [, id, slot, , asset] of items) {
+    expect(game).toContain("'" + id + "'");
+    expect(read('avatar-studio.js')).toContain('"' + slot + '"');
+    expect(read('avatars.html')).toContain('data-slot="' + slot + '"');
+    for (const prefix of ['', 'www/']) expect(fs.existsSync(path.join(ROOT, prefix, asset)), prefix + asset).toBe(true);
+  }
+});
+
+test('Spud Slopes always offers a clear way out when paused or after a wipeout', () => {
+  const game = read('spud-slopes.html');
+  for (const id of ['menuPanel', 'over']) {
+    const panel = game.match(new RegExp('<div id="' + id + '"[^\\n]*'))[0];
+    expect(panel).toContain('<a class="exit" href="games.html">Exit to games</a>');
+  }
+});
