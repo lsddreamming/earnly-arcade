@@ -198,8 +198,8 @@ for (const width of [320, 390, 440]) {
     }
     const question = page.getByText('How do free plays work?', { exact:true });
     await question.click();
-    await expect(page.locator('details[open]')).toContainText('Bubble Pop does not use daily plays.');
-    await expect(page.getByRole('link', { name:'Email support', exact:true })).toHaveAttribute('href', /^mailto:Jusfreed92@yahoo.com/);
+    await expect(page.locator('details[open]')).toContainText('Most games include three free plays with a daily refill. Bubble Pop has unlimited plays (no daily limit).');
+    await expect(page.getByRole('link', { name:'Email support', exact:true })).toHaveAttribute('href', 'mailto:support@earnlyarcade.com?subject=Earnly%20Arcade%20Support');
     const terms = page.locator('.help-legal-links a[href="terms.html"]');
     await terms.scrollIntoViewIfNeeded();
     const box = await terms.boundingBox();

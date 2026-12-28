@@ -6,7 +6,7 @@
 .breach-page{background:radial-gradient(ellipse at 50% 0,#14243b 0,#060d18 65%);color:#e1f3ff}
 .breach-page .container{max-width:620px;padding-inline:12px}
 .breach-page .page-header{background:transparent!important;border:0!important;box-shadow:none!important}
-.breach-page h1{letter-spacing:-.8px;font-size:24px!important}.breach-mark{color:#6aeaff;text-shadow:0 0 12px #26d6ff;font-size:30px;vertical-align:-2px}
+.breach-page h1{letter-spacing:-.8px;font-size:24px!important}.breach-mark{color:#6aeaff;filter:drop-shadow(0 0 6px #26d6ff);vertical-align:-4px;flex:none}
 .breach-page .game-title-status-row{gap:10px}.breach-page .game-status{font-size:10px;padding:5px 10px;letter-spacing:.5px;text-transform:uppercase}
 .breach-page .meta-pill{border-radius:7px;background:#0b1827;border-color:#284256;color:#90adbf;padding:6px 3px;font-size:10px}.breach-page .meta-pill b{color:#f1faff;margin-left:3px;font-variant-numeric:tabular-nums}.breach-page .meta-pill.critical{background:#341822;border-color:#ad405b}.breach-page .meta-pill.critical b{color:#ff92a5}
 .breach-arena{border:1px solid #468aab;border-radius:15px;box-shadow:0 0 0 4px #0b1c2b,0 14px 45px #0006;isolation:isolate;margin-top:8px}

@@ -622,19 +622,35 @@ test('Neon Breach shows separate browser play and App Store paths', async ({ pag
   const appStore = 'https://apps.apple.com/us/app/earnly-arcade/id6814277509';
   await page.setViewportSize({ width: 320, height: 780 });
   for (const prefix of ['', '/www']) {
+    const playable = prefix + '/neonbreach.html';
+    const canonical = url => url.pathname === playable;
+
     await page.goto(prefix + '/index.html');
     const promotion = page.getByRole('region', { name: 'Earnly Arcade for iPhone and Neon Breach' });
     await expect(promotion.getByRole('link', { name: /Download on the App Store/ })).toHaveAttribute('href', appStore);
     await expect(page.locator('#installCard')).toBeVisible();
-    await promotion.getByRole('link', { name: /Discover Neon Breach/ }).click();
-    await expect(page).toHaveURL(new RegExp(prefix + '/neon-breach[.]html$'));
+    const play = promotion.getByRole('link', { name: /Play Neon Breach/ });
+    await expect(play).toHaveAttribute('href', 'neonbreach.html');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+    await play.click();
+    await expect(page).toHaveURL(canonical);
     await expect(page.getByRole('heading', { name: 'Neon Breach', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Download on the App Store/ })).toHaveAttribute('href', appStore);
-    await expect(page.locator('.neon-promo-art')).toHaveJSProperty('naturalWidth', 384);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-    await page.getByRole('link', { name: /Play in your browser/ }).click();
-    await expect(page).toHaveURL(new RegExp(prefix + '/neonbreach[.]html$'));
     await expect(page.getByRole('button', { name: /Sector Run/ })).toBeVisible();
+    await expect(page.locator('#startButton')).toBeVisible();
+
+    // Keep legacy campaign links working without a second indexable game URL.
+    const legacy = await page.request.get(prefix + '/neon-breach.html');
+    expect(legacy.ok()).toBe(true);
+    const fallback = await legacy.text();
+    expect(fallback).toContain('rel="canonical" href="https://earnlyarcade.com/neonbreach.html"');
+    expect(fallback).toContain('http-equiv="refresh" content="0;url=neonbreach.html"');
+    expect(fallback).toContain('href="neonbreach.html">Play in your browser');
+    expect(fallback).toContain('href="' + appStore + '"');
+
+    await page.goto(prefix + '/neon-breach.html', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(canonical);
+    await expect(page.getByRole('button', { name: /Sector Run/ })).toBeVisible();
+    await expect(page.locator('#startButton')).toBeVisible();
   }
 });
 

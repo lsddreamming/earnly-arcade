@@ -3756,11 +3756,25 @@ const Arcade = (() => {
     tickerTrack.className = 'compact-leaderboard-ticker-track';
     ticker.append(tickerTrack);
     const updateTicker = (message) => {
-      ticker.setAttribute('aria-label', message);
+      ticker.setAttribute('aria-label', game === 'neonBreach' ? message.split('     ✦     ').join(' · ') : message);
       tickerTrack.replaceChildren();
       for (let i = 0; i < 2; i++) {
         const segment = document.createElement('span');
-        segment.textContent = '✦  ' + message + '  ✦';
+        if (game === 'neonBreach') {
+          // Inline SVG avoids missing decorative star glyphs; score text remains text.
+          const sparkle = () => {
+            const ns = 'http://www.w3.org/2000/svg';
+            const icon = document.createElementNS(ns, 'svg');
+            for (const [name, value] of Object.entries({width:'12',height:'12',viewBox:'0 0 24 24',fill:'currentColor','aria-hidden':'true',focusable:'false'})) icon.setAttribute(name,value);
+            icon.style.verticalAlign = '-2px';
+            const path = document.createElementNS(ns, 'path');
+            path.setAttribute('d','M12 1.5 14.7 9.3 22.5 12 14.7 14.7 12 22.5 9.3 14.7 1.5 12 9.3 9.3Z');
+            icon.append(path);
+            return icon;
+          };
+          segment.append(sparkle());
+          for (const part of message.split('     ✦     ')) segment.append(document.createTextNode('  '+part+'  '),sparkle());
+        } else segment.textContent = '✦  ' + message + '  ✦';
         segment.setAttribute('aria-hidden', 'true');
         tickerTrack.append(segment);
       }

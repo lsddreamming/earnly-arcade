@@ -93,7 +93,7 @@ test('Home header shows the guest avatar and updates after claiming the existing
   await page.addInitScript(() => localStorage.setItem('points','2232'));
   await page.goto('/index.html');
   await expect(page.getByRole('heading',{name:'Earnly Arcade',exact:true})).toBeVisible();
-  await expect(page.locator('#homeHeaderGreeting')).toHaveText('Welcome to the arcade');
+  await expect(page.locator('#homeHeaderGreeting')).toHaveText('35+ free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.');
   await expect(page.locator('#homeHeaderAvatar img')).toHaveAttribute('src','cosmetic-cream-potato.svg');
   await expect(page.locator('#points')).toHaveText('2,232');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
