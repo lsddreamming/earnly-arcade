@@ -3,10 +3,11 @@
 <title>Spud Launch</title>
 <meta name="claude:search" content="A 3D launch game for phones. Pull back a giant cannon, fire a potato down a sunset town, steer him in the air, burp hot sauce for a boost and smash through fruit stands, donuts and billboards. Ends with a slow-motion replay.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="public-info.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#e89a6a;font-family:ui-rounded,-apple-system,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;display:block;width:100%;height:100%}
-[hidden]{display:none!important}
+[hidden],#arcadeBottomNav{display:none!important}
 #hud{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);display:flex;justify-content:space-between;align-items:flex-start;font-weight:900;text-shadow:0 2px 6px #0009;pointer-events:none}
 #dist{font-size:40px;line-height:1}#next{font-size:13px;margin-top:4px}#pts{font-size:22px;text-align:right}#combo{font-size:15px;color:#ffe25c;text-align:right}
 #sauce{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;justify-content:center;gap:10px;pointer-events:none}
@@ -28,8 +29,15 @@ button.alt{background:#fff;box-shadow:0 5px 0 #c9a3a0;font-size:16px;min-height:
 #mute{right:12px}#pause{left:12px}
 #tasks{list-style:none;margin:8px 0;padding:10px 16px;background:#0006;border-radius:16px;text-align:left;font-size:15px;line-height:1.75}
 #big{font-size:64px;font-weight:900;line-height:1;text-shadow:0 4px 0 #a6321a}
-#menuPanel{background:#3a1030cc;justify-content:center}
+.panel{justify-content:flex-start;touch-action:pan-y}.panel>:first-child{margin-top:auto}.panel>*{flex-shrink:0}
+a{color:#fff;font-weight:700}.panel .public-footer{margin:12px 0 0;padding:0;border:0}.panel .public-footer a{margin:0;color:#fff;font-size:12px}
+.exit{display:block;box-sizing:border-box;width:min(320px,100%);min-height:48px;margin-top:14px;padding:13px 0;border:2px solid #ffffffb0;border-radius:40px;background:#5a1c3c;font-size:16px;font-weight:900;text-decoration:none}
+.pair{display:flex;gap:10px;width:min(320px,100%)}.pair button{font-size:15px;white-space:nowrap}
+#boards{background:#3a1030f2;justify-content:flex-start}#boards>:last-child{margin-bottom:auto}.tabs{display:flex;gap:8px;width:min(320px,100%)}.tabs button{font-size:15px;min-height:44px;background:#ffffff33;color:#fff;box-shadow:none}.tabs button[aria-pressed=true]{background:#fff;color:#401}
+#rows{list-style:none;padding:0;width:min(320px,100%);margin:6px 0}#rows li{display:flex;justify-content:space-between;padding:7px 12px;border-bottom:1px solid #fff2}
+#menuPanel{background:#3a1030cc}#menuPanel>:last-child{margin-bottom:auto}
 @media (orientation:landscape) and (max-height:560px){.panel{padding-left:52%;justify-content:center;background:linear-gradient(90deg,#3a103000 40%,#3a1030d9 62%)!important}.panel h1{font-size:40px}#menuPanel{padding-left:24px}#tasks{margin:4px 0;padding:6px 14px}}
+@media (orientation:portrait) and (max-height:660px){.panel h1{font-size:40px}#tasks{font-size:14px;margin:4px 0;padding:6px 14px}button,.exit{margin-top:8px;min-height:44px}#go,#again{min-height:50px}.exit{padding:10px 0}#best{display:none}#why{height:0;overflow:hidden}#big{font-size:46px}.panel p{font-size:14px}.panel .public-footer{margin-top:4px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <canvas id="c"></canvas><div id="flash"></div>
@@ -37,10 +45,15 @@ button.alt{background:#fff;box-shadow:0 5px 0 #c9a3a0;font-size:16px;min-height:
 <div id="sauce" hidden><i></i><i></i><i></i></div><div id="hint"></div><div id="pop"></div>
 <div class="bars" id="barT">SLOW-MO REPLAY</div><div class="bars" id="barB">Tap to skip</div>
 <button id="pause" class="round" aria-label="Pause" hidden>❚❚</button><button id="mute" class="round" aria-label="Sound on">♪</button>
-<div id="start" class="panel"><h1>SPUD<br>LAUNCH</h1><p id="best"></p><ul id="tasks"></ul><button id="go">Load the cannon</button><p id="err" hidden>The 3D engine didn't load. Check your connection and reopen.</p></div>
-<div id="over" class="panel" hidden><p id="why"></p><div id="big"></div><p id="res"></p><p id="rec"></p><p id="won"></p><button id="again">Launch again</button><button id="rewatch" class="alt">Watch the replay</button></div>
-<div id="menuPanel" class="panel" hidden><h1>Paused</h1><button id="resume">Keep flying</button><button id="restart" class="alt">Back to the cannon</button></div>
-<script src="potato-rig.js"></script>
+<div id="start" class="panel"><h1>SPUD<br>LAUNCH</h1><p id="best"></p><ul id="tasks"></ul><button id="go">Load the cannon</button><div class="pair"><button id="boardBtn" class="alt">🏆 Leaderboard</button><button id="exitBtn" class="alt">Exit to games</button></div><footer class="public-footer"><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer><p id="err" hidden>The 3D engine didn't load. Check your connection and reopen.</p></div>
+<div id="over" class="panel" hidden><p id="why"></p><div id="big"></div><p id="res"></p><p id="rec"></p><p id="won"></p><p id="net"></p><button id="again">Launch again</button><div class="pair"><button id="rewatch" class="alt">Watch replay</button><button id="boardBtn2" class="alt">🏆 Leaderboard</button></div><button id="share" class="alt">Copy challenge for a friend</button><a class="exit" href="games.html">Exit to games</a></div>
+<div id="menuPanel" class="panel" hidden><h1>Paused</h1><button id="resume">Keep flying</button><button id="restart" class="alt">Back to the cannon</button><a class="exit" href="games.html">Exit to games</a><p>Exiting ends this launch without saving its score.</p></div>
+<div id="boards" class="panel" hidden><h2>Leaderboard</h2><div class="tabs"><button data-tab="spudLaunchDaily" aria-pressed="true">Today</button><button data-tab="spudLaunch" aria-pressed="false">All time</button></div><p id="boardMsg"></p><ol id="rows"></ol><button id="boardClose">Close</button></div>
+<script src="home-play-history.js"></script>
+<script src="potato-rig.js?v=snow1"></script>
+<script src="arcade.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
+<script src="cloud.js"></script>
 <script type="module">
 let THREE;
 try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js')}catch(e){document.getElementById('err').hidden=false;throw e}
@@ -55,7 +68,7 @@ function meta(){$('tasks').replaceChildren(...TASK.map(([t],i)=>{const li=docume
 meta();
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'})}
-catch(e){$('err').textContent="This browser can't show 3D graphics.";$('err').hidden=false;$('go').hidden=true;throw e}
+catch(e){$('err').textContent="This browser can't show 3D graphics. Try Safari or Chrome with 3D graphics (WebGL) turned on.";$('boardBtn').onclick=()=>location.href='leaderboards.html';$('exitBtn').onclick=()=>location.href='games.html';$('err').hidden=false;$('go').hidden=true;throw e}
 let ratio=Math.min(devicePixelRatio,2);renderer.setPixelRatio(ratio);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xd98d7c,90,340);
@@ -349,7 +362,7 @@ const GRAV=19,RAD=.95,MUZ=V();let state='menu',S,T=0,ts=1,shake=0,paused=false,p
 const say=(t,s=36)=>{$('pop').textContent=t;$('pop').style.fontSize=s+'px';popT=1};
 function pose(){const el=state==='menu'?1.02:.5+aim.p*.1;barrel.rotation.set(-(Math.PI/2-el),0,0);cannon.rotation.y=-aim.yaw;cannon.updateMatrixWorld(true);MUZ.set(0,2.75,0);barrel.localToWorld(MUZ);return el}
 function reset(){gone=new Map();now=0;chunks.forEach(c=>c.i=null);S={p:V(),v:V(),q:new THREE.Quaternion(),w:V(),boost:3,smashed:0,pts:0,combo:0,maxCombo:0,air:0,rest:0,tx:0,grounded:0,lastPuff:0,steer:false,done:false};tapeA=[];best=null;stars.visible=false;aim={p:0,yaw:0,on:false};ensure(0);for(const s of[fire,smoke,drops,sparks])s.q.forEach(q=>q.life=0);dq.forEach(q=>q.life=0);limbs.forEach(l=>{l.a=[...l.rest];l.v=[0,0]})}
-function toCannon(){reset();state='aim';paused=false;for(const i of['start','over','menuPanel','pause'])$(i).hidden=true;$('hud').hidden=true;$('sauce').hidden=true;$('hint').textContent='Pull back, then let go';document.body.classList.remove('cine');mood(0)}
+function toCannon(){window.EarnlyPlayHistory?.mark('spudLaunch');reset();state='aim';paused=false;for(const i of['start','over','menuPanel','pause'])$(i).hidden=true;$('hud').hidden=true;$('sauce').hidden=true;$('hint').textContent='Pull back, then let go';document.body.classList.remove('cine');mood(0)}
 const speedOf=p=>18+p*34;
 function fireOff(){const el=pose(),v=speedOf(aim.p);S.p.copy(MUZ);S.v.set(Math.sin(aim.yaw)*Math.cos(el),Math.sin(el),-Math.cos(aim.yaw)*Math.cos(el)).multiplyScalar(v);S.w.set(0,0,0);aligned(S.q,S.v);state='fly';dots.visible=false;recoil=1;shake=1.1;kick=1;$('hint').textContent='';$('hud').hidden=$('sauce').hidden=$('pause').hidden=false;$('hint').textContent=rec.runs<3?'Drag to steer · Tap for hot sauce':'';sauceUi();mood(1);sfx.boom();say('FIRE!',46);
  emit(fire,60,MUZ,9,{life:.6,size:1.5,c:[[4,1.6,.3],[5,2.8,.7],[3,.7,.1]],vx:S.v.x*.35,vy:S.v.y*.35,vz:S.v.z*.35});emit(smoke,60,MUZ,8,{life:1.9,size:1.5,al:.55,c:[[.9,.66,.6],[.65,.48,.52],[1,.8,.66]],vx:S.v.x*.18,vy:S.v.y*.18,vz:S.v.z*.18});emit(sparks,60,MUZ,16,{life:.9,size:.16,c:[[7,4,1],[8,6,2]],vx:S.v.x*.4,vy:S.v.y*.4,vz:S.v.z*.4})}
@@ -410,9 +423,29 @@ function stepReplay(dt){const R_=replay,near=Math.abs(R_.t-best.t)<.42?.16:.5;R_
 const tv=V(),tv2=V();let replayOnly=false;
 function endReplay(){document.body.classList.remove('cine');replay=null;const l=tapeA.at(-1);S.p.fromArray(l.p);S.q.fromArray(l.q);now=1e9;chunks.forEach(c=>c.i=null);ensure(S.p.z);if(replayOnly){replayOnly=false;state='over';snapTo=true;$('over').hidden=false}else finish()}
 let snapTo=false;function finish(){state='over';snapTo=true;const dist=Math.max(0,Math.round(-S.p.z)),sc=dist*2+S.pts,run={dist,smashed:S.smashed,maxCombo:S.maxCombo},od=day.best,oa=rec.score;day.best=Math.max(od,sc);rec.score=Math.max(oa,sc);rec.dist=Math.max(rec.dist,dist);rec.runs++;
- const fresh=TASK.map(([,f],i)=>f(run)>=goal[i]&&!day.done.includes(i)?i:-1).filter(i=>i>=0);day.done.push(...fresh);write('spudLaunchRecords',rec);write('spudLaunchDay',day);meta();
+ const fresh=TASK.map(([,f],i)=>f(run)>=goal[i]&&!day.done.includes(i)?i:-1).filter(i=>i>=0);day.done.push(...fresh);write('spudLaunchRecords',rec);write('spudLaunchDay',day);meta();lastScore=sc;$('share').textContent='Copy challenge for a friend';publish(sc);
  $('why').textContent=S.pool?'Perfect landing. Sort of.':['He walked it off.','He says do it again.','Slightly mashed.','Nothing a little butter can\'t fix.'][rec.runs%4];$('big').textContent=dist+' m';$('res').textContent=`${sc.toLocaleString()} points · ${S.smashed} smashed · best combo ${S.maxCombo}x`;$('rec').textContent=sc>oa?'New record!':sc>od?'New best today!':`${(od-sc+1).toLocaleString()} more to beat today's best`;$('won').textContent=fresh.map(i=>'✅ '+TASK[i][0]).join(' ');
  for(const i of['hud','sauce','pause'])$(i).hidden=true;$('hint').textContent='';$('rewatch').hidden=!best;$('over').hidden=false;stars.visible=!S.pool;mood(1);if(sc>oa)[523,659,784,1047].forEach((f,i)=>tone(f,f,.25,.15,'triangle',i*.1))}
+
+/* ---------- online boards and the player's own Spuddy ---------- */
+let tab='spudLaunchDaily',boards={},loadSeq=0,lastScore=0;
+const online=()=>window.EarnlyCloud,centralDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
+async function publish(sc){const note=$('net');note.textContent='';if(sc<1)return;if(!online()){note.textContent='World rankings work on earnlyarcade.com';return}
+ try{const keys=centralDay()===dayStr?['spudLaunchDaily','spudLaunch']:['spudLaunch'];let out;for(const k of keys){const r=await online().submitLeaderboardScore(k,sc);out??=r;if(r?.skipped)break}
+  if(sc!==lastScore)return;if(out?.skipped==='signed-out')note.innerHTML='<a href="account.html">Sign in</a> to put your score on the board';else if(out?.skipped)note.textContent='Pick a username in Profile to get on the board';else if(out?.rank)note.textContent=(keys.length>1?"Today's world rank: #":'World rank: #')+out.rank}
+ catch{note.textContent="Your score didn't reach the leaderboard. It's still saved on this phone."}refresh()}
+async function refresh(){const seq=++loadSeq,key=tab,msg=$('boardMsg');if(!online()){msg.textContent='World rankings work on earnlyarcade.com. Your records are saved on this phone.';return}
+ msg.textContent=boards[key]?'':'Loading…';try{boards[key]=(await online().leaderboard(key,10)).entries||[]}catch{if(seq===loadSeq)msg.textContent="The leaderboard didn't load. Try again in a minute.";return}
+ if(seq!==loadSeq)return;const e=boards[key];msg.textContent=e.length?`Score to beat: ${e[0].score.toLocaleString()} by @${e[0].username}`:'Nobody yet. Take the top spot.';
+ $('rows').replaceChildren(...e.map(r=>{const li=document.createElement('li'),b=document.createElement('b');li.textContent=`${r.rank}. @${r.username}`;b.textContent=r.score.toLocaleString();li.append(b);return li}))}
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{tab=b.dataset.tab;for(const o of document.querySelectorAll('[data-tab]'))o.setAttribute('aria-pressed',o===b);$('rows').replaceChildren();refresh()};
+$('boardBtn').onclick=$('boardBtn2').onclick=()=>{$('boards').hidden=false;refresh()};$('boardClose').onclick=()=>$('boards').hidden=true;$('exitBtn').onclick=()=>location.href='games.html';
+$('share').onclick=async()=>{const t=`I launched a potato for ${lastScore.toLocaleString()} points in Spud Launch. Beat that: https://earnlyarcade.com/spud-launch.html`;try{await navigator.clipboard.writeText(t);$('share').textContent='Copied! Paste it to a friend'}catch{$('share').textContent='Copy is blocked in this browser'}};
+// the number to chase while flying
+function chase(sc,m){const above=(boards.spudLaunchDaily||[]).filter(r=>r.score>=sc).at(-1);return above?`Next: @${above.username} ${above.score.toLocaleString()}`:m>rec.dist&&rec.runs?'Farthest ever!':rec.runs?`Farthest: ${rec.dist} m`:''}
+async function loadPlayer(){if(!online())return;online().leaderboard('spudLaunchDaily',10).then(d=>boards.spudLaunchDaily=d.entries||[]).catch(()=>{});
+ try{const s=await online().session();if(!s)return;const r=await fetch('https://zdwziebtbpuolusztede.supabase.co/functions/v1/avatars/api/me',{cache:'no-store',headers:{Authorization:'Bearer '+s.access_token}});if(r.ok)wearFace((await r.json()).user?.equipped)}catch{}}
+setTimeout(loadPlayer,600);
 
 /* ---------- touch ---------- */
 let ptr=null;const cv=$('c');
@@ -436,7 +469,7 @@ function frame(tms){const raw=Math.min(.05,(tms-last)/1000||.016);last=tms;if(!w
  else if(state==='fly'){sim=dt*(calm?1:ts);if(!paused){T+=sim;now=T;if(!S.done)for(let k=0;k<3;k++)physics(sim/3);else{S.rest+=sim;if(S.pool)S.p.y=Math.max(.7,S.p.y-sim*1.4)+Math.sin(T*3)*.004;if(S.pool){tq.setFromAxisAngle(X,-1.35);S.q.slerp(tq,sim*3)}}if(S.rest>.55&&!S.pool){tq.setFromEuler(eu.set(Math.sin(T*4)*.08,Math.sin(T*1.5)*.25+look(),Math.sin(T*5)*.1));S.q.slerp(tq,Math.min(1,sim*5));S.v.set(0,0,0);S.w.set(0,0,0);S.done=S.done||'up';if(S.p.y<2)S.p.x+=(clamp(S.p.x,-5.2,5.2)-S.p.x)*Math.min(1,sim*4)}snapFrame();floppy(sim,S.v.length(),S.w.length(),S.done&&!S.pool?'sit':S.grounded>0||S.done?'roll':'fly');if(S.rest>.75||T-tapeA[0].t>90){if(S.rest>.75&&!S.set){S.set=1;stars.visible=!S.pool}if(S.rest>2.1)startReplay()}}
   if(state==='fly'){ensure(S.p.z);sp=clamp((S.v.length()-24)/26,0,1);const slowEnd=S.rest>.2||S.done,inB=Math.abs(S.p.x)<12;if(slowEnd){cp.set(Math.abs(S.p.x)>5.6?S.p.x-Math.sign(S.p.x)*4.6:S.p.x+1.5,S.p.y+2,S.p.z-4.6);cl.copy(S.p)}else{const back=7+sp*2.5;cp.set(inB?clamp(S.p.x*.8,-8.5,8.5):S.p.x*.8,Math.max(2.2,S.p.y+2.5-S.v.y*.035),S.p.z+back);if(!inB)cp.y=Math.max(cp.y,S.p.y+3.2);cl.set(S.p.x*.93,S.p.y+.6+S.v.y*.05,S.p.z-7)}
    const kx=1-Math.exp(-raw*(slowEnd?3.2:7)),kz=slowEnd?kx:1-Math.exp(-raw*16);camPos.x+=(cp.x-camPos.x)*kx;camPos.y+=(cp.y-camPos.y)*kx;camPos.z+=(cp.z-camPos.z)*kz;camLook.x+=(cl.x-camLook.x)*kx;camLook.y+=(cl.y-camLook.y)*(1-Math.exp(-raw*10));camLook.z+=(cl.z-camLook.z)*kz;
-   const m=Math.max(0,Math.round(-S.p.z));$('dist').textContent=m+' m';$('pts').textContent=S.pts.toLocaleString();$('combo').textContent=S.combo>1?`${S.combo}x combo`:'';$('next').textContent=m>rec.dist&&rec.runs?'Farthest ever!':rec.runs?`Farthest: ${rec.dist} m`:'';if(T-tapeA[0].t>4&&!S.h)S.h=1,$('hint').textContent=''}}
+   const m=Math.max(0,Math.round(-S.p.z));$('dist').textContent=m+' m';$('pts').textContent=S.pts.toLocaleString();$('combo').textContent=S.combo>1?`${S.combo}x combo`:'';$('next').textContent=chase(m*2+S.pts,m);if(T-tapeA[0].t>4&&!S.h)S.h=1,$('hint').textContent=''}}
  else if(state==='replay'){const k=stepReplay(raw);sim=raw*k;T+=sim;if(replay.t>=replay.b)endReplay()}
  else if(state==='over'){T+=dt;floppy(dt,0,.8,S.pool?'roll':'sit');if(!S.pool){tq.setFromEuler(eu.set(Math.sin(T*3)*.06,Math.sin(T*1.2)*.25+look(),Math.sin(T*3.7)*.08));S.q.slerp(tq,Math.min(1,dt*4))}const a=Math.sin(mt0*.22)*.7;if(Math.abs(S.p.x)>5.6)cp.set(S.p.x-Math.sign(S.p.x)*4.6,S.p.y+1.9,S.p.z-3.4);else cp.set(S.p.x+Math.sin(a)*5.4,S.p.y+2.1,S.p.z-Math.cos(a)*5.4);cl.set(S.p.x,S.p.y-1.7,S.p.z);camPos.lerp(cp,snapTo?1:Math.min(1,raw*2.5));camLook.lerp(cl,snapTo?1:Math.min(1,raw*4));snapTo=false}
  recoil=Math.max(0,recoil-raw*1.6);cannon.position.z=recoil*recoil*2.2;wheels.forEach(w=>w.rotation.z=recoil*2);

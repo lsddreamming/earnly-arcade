@@ -94,7 +94,7 @@ function objectKeysNear(source, label) {
     .map(match => match[1]);
 }
 
-test('35 catalog games retain historical reward records for the unlisted racer', () => {
+test('36 catalog games retain historical reward records for the unlisted racer', () => {
   const arcade = read('arcade.js');
   const games = read('games.html');
   const mini = read('mini-games.js');
@@ -104,8 +104,8 @@ test('35 catalog games retain historical reward records for the unlisted racer',
   const miniConfigs = objectKeysNear(mini, 'const configs');
   const catalog = [...games.matchAll(/\{\s*key:'([^']+)'/g)].map(match => match[1]);
 
-  expect(new Set(catalog).size).toBe(35);
-  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
+  expect(new Set(catalog).size).toBe(36);
+  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'spudLaunch', 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
   expect([...names].sort()).toEqual([...expectedGameKeys].sort());
   expect([...bestConfig].sort()).toEqual([...expectedGameKeys, 'dodger'].sort());
   expect([...miniConfigs].sort()).toEqual([
@@ -460,7 +460,7 @@ test('Games starter refresh cycles every published title before repeating', () =
   const vm=require('node:vm');
   const {nextBatch}=require('../games-starter-rotation.js');
   const gameInfo=vm.runInNewContext('(' + read('games.html').match(/const gameInfo = (\[[\s\S]*?\n    \]);/)[1] + ')');
-  expect(gameInfo).toHaveLength(35);
+  expect(gameInfo).toHaveLength(36);
   expect(read('games-starter-rotation.js')).toBe(read('www/games-starter-rotation.js'));
   for(const random of [()=>0,()=>0.999999,Math.random]){
     let saved=null,previous=[];
@@ -533,10 +533,23 @@ test('Spud Slopes gear matches its shop items, artwork and shop categories', () 
   }
 });
 
-test('Spud Slopes always offers a clear way out when paused or after a wipeout', () => {
-  const game = read('spud-slopes.html');
+for (const file of ['spud-slopes.html', 'spud-launch.html']) test(file + ' always offers a clear way out when paused or after a run', () => {
+  const game = read(file);
   for (const id of ['menuPanel', 'over']) {
     const panel = game.match(new RegExp('<div id="' + id + '"[^\\n]*'))[0];
     expect(panel).toContain('<a class="exit" href="games.html">Exit to games</a>');
   }
+});
+
+test('Spud Launch boards are accepted by the leaderboard service, database and rankings page', () => {
+  const service = read('supabase/functions/leaderboard/index.ts');
+  const migration = read('supabase/migrations/20261228140000_spud_launch_leaderboard.sql');
+  const game = read('spud-launch.html');
+  for (const key of ['spudLaunch', 'spudLaunchDaily']) {
+    expect(service).toContain('  ' + key + ':{label:"points"');
+    expect(migration).toContain("'" + key + "'");
+    expect(game).toContain('data-tab="' + key + '"');
+    for (const prefix of ['', 'www/']) expect(read(prefix + 'leaderboards.html')).toContain("['" + key + "'");
+  }
+  expect(service).toMatch(/DAILY_GAMES = new Set\(\[[^\]]*"spudLaunchDaily"/);
 });

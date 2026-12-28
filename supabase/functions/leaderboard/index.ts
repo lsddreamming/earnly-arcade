@@ -41,14 +41,16 @@ const GAMES: Record<string, { label:string; lower?:boolean; max:number }> = {
   bubbleChain:{label:"points",max:1000000000},
   spudSlopes:{label:"points",max:1000000},
   spudSlopesDaily:{label:"points",max:1000000},
+  spudLaunch:{label:"points",max:250000},
+  spudLaunchDaily:{label:"points",max:250000},
 };
 
 const SERVER_REWARD_GAMES = new Set([
   "snake","blockDrop","tapRush","memory","dodger","brickBreaker","jungleHopper","towerStack"
 ]);
 
-// Daily boards only count scores set today (US Central, matching the game's mountain).
-const DAILY_GAMES = new Set(["spudSlopesDaily"]);
+// Daily boards only count scores set today (US Central, matching each game's daily course).
+const DAILY_GAMES = new Set(["spudSlopesDaily","spudLaunchDaily"]);
 const chicagoDay = (value: string | Date) => new Date(value).toLocaleDateString("en-CA", { timeZone:"America/Chicago" });
 const isToday = (value: string) => chicagoDay(value) === chicagoDay(new Date());
 const dayCutoff = () => new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString();
