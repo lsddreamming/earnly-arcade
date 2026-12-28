@@ -239,6 +239,7 @@ body.home-dashboard .home-container {
   font-size:.82rem;
 }
 #homeHeaderGreeting {flex:none}
+.home-header-player:has(#homeHeaderName:empty) #homeHeaderGreeting {flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 #homeHeaderName {
   min-width:0;
   color:#f1f7ff;

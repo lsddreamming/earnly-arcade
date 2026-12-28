@@ -413,7 +413,7 @@ body.home-dashboard.home-polish-ready .home-continue { animation:ea-enter 360ms 
 @media (min-width:700px) {
   body.home-dashboard .home-container { padding-inline:22px; }
   .home-arcade-header { grid-template-columns:minmax(0,1fr) auto; }
-  .home-header-welcome { width:max-content; }
+  .home-header-welcome { width:max-content;max-width:100%; }
   .home-continue-slide { height:238px; }
   .home-discovery-row { grid-auto-columns:minmax(170px,1fr);grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:initial;overflow:visible; }
   .home-shortcuts a,.home-dashboard #homeChatSlot .arcade-chat-launcher { min-height:68px;padding:10px 13px; }
@@ -444,3 +444,13 @@ body.home-dashboard.home-polish-ready .home-continue { animation:ea-enter 360ms 
 .reduce-motion .home-continue-track,.reduce-motion .home-discovery-row { scroll-behavior:auto; }
 .reduce-motion .home-arcade-header,.reduce-motion .home-continue,.reduce-motion .home-game-picker,
 .reduce-motion .daily-gift,.reduce-motion .home-explore,.reduce-motion .public-footer { animation:none!important;opacity:1!important;transform:none!important; }
+
+/* Match the neighboring footer links without changing the onboarding action. */
+body.home-dashboard .public-footer nav .home-help-link {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  margin:0;padding:7px 10px;border:0;border-radius:9px;background:transparent!important;
+  box-shadow:none!important;text-shadow:none!important;font:inherit;color:#829bb3!important;
+  text-decoration:none;transform:none;
+}
+body.home-dashboard .public-footer nav .home-help-link:hover {background:#142c42!important;text-decoration:underline}
+body.home-dashboard .public-footer nav .home-help-link:focus-visible {outline:2px solid #67e8f9;outline-offset:3px}

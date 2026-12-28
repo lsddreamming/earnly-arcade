@@ -92,12 +92,17 @@ console.log('PASS Studio library keeps accessible private previews when a single
 const reviewId='00000000-0000-4000-8000-000000000123';
 const evidence={id:reviewId,kind:'video',state:'output_review',hidden:false,
   private_path:reviewId+'.mp4',reference_path:null,provider_request:'fixture-receipt',
-  reserved_usd_micro:30000,billed_usd_micro:26000,prompt:'An original paper boat',created_at:'2026-12-16T12:00:00Z'};
-let reviewRow,reviewIdentity,reviewHandle,race,storageUnavailable,reviewEvents,queueRows,unavailablePaths,throwPaths;
+  reserved_usd_micro:30000,billed_usd_micro:26000,prompt:'An original paper boat',ratio:'9:16',created_at:'2026-12-16T12:00:00Z'};
+let reviewRow,reviewIdentity,reviewHandle,race,storageUnavailable,reviewEvents,queueRows,unavailablePaths,throwPaths,queueReads;
 const resetReview=(overrides={})=>{
   reviewRow={...evidence,...overrides};
   reviewIdentity={id:'moderator',app_metadata:{studio_admin:true},is_anonymous:false};
-  race=null;storageUnavailable=false;reviewEvents=[];queueRows=null;unavailablePaths=new Set();throwPaths=new Set();
+  race=null;storageUnavailable=false;reviewEvents=[];queueRows=null;unavailablePaths=new Set();throwPaths=new Set();queueReads=0;
+};
+const microTime=value=>BigInt(Date.parse(value))*1000n+BigInt((value.match(/\.(\d+)/)?.[1]??'').padEnd(6,'0').slice(3)||0);
+const reviewOrder=(a,b)=>{
+  const delta=microTime(a.created_at)-microTime(b.created_at);
+  return delta<0n?-1:delta>0n?1:a.id.localeCompare(b.id);
 };
 const unavailable=()=>({data:null,error:new Error('Fixture row unavailable')});
 const reviewDb={
@@ -105,16 +110,29 @@ const reviewDb={
   rpc:async name=>{assert.equal(name,'studio_overview');return ok({});},
   from(table){
     const filters={},sets={};
-    let write=null,approvedReference=false;
+    let write=null,approvedReference=false,after=null;
+    const ordering=[];
     const matches=(row=reviewRow)=>Object.entries(filters).every(([name,value])=>row[name]===value)
       &&Object.entries(sets).every(([name,values])=>values.includes(row[name]))
       &&(!approvedReference||row.kind!=='animation'||row.reference_path!=null);
     const chain={
       select(){return this;},eq(name,value){filters[name]=value;return this;},
-      in(name,values){sets[name]=values;return this;},order(){return this;},
-      or(expression){assert.equal(expression,'kind.neq.animation,reference_path.not.is.null');approvedReference=true;return this;},
+      is(name,value){assert.equal(value,null);filters[name]=value;return this;},
+      in(name,values){sets[name]=values;return this;},order(name,options){assert.equal(options.ascending,true);ordering.push(name);return this;},
+      or(expression){
+        if(expression==='kind.neq.animation,reference_path.not.is.null')approvedReference=true;
+        else {
+          const parts=expression.match(/^created_at\.gt\."([^"]+)",and\(created_at\.eq\."([^"]+)",id\.gt\.([0-9a-f-]+)\)$/i);
+          assert.ok(parts,'only the fixed keyset filter is accepted');assert.equal(parts[1],parts[2]);
+          after={created_at:parts[1],id:parts[3]};
+        }
+        return this;
+      },
       update(values){assert.equal(table,'studio_jobs');write=values;return this;},
-      limit(max){assert.equal(table,'studio_jobs');assert.equal(max,30);return ok((queueRows??[reviewRow]).filter(row=>matches(row)).map(row=>({...row})));},
+      limit(max){
+        assert.equal(table,'studio_jobs');assert.equal(max,31);assert.deepEqual(ordering,['created_at','id']);queueReads++;
+        return ok((queueRows??[reviewRow]).filter(row=>matches(row)&&(!after||reviewOrder(row,after)>0)).sort(reviewOrder).slice(0,max).map(row=>({...row})));
+      },
       single(){
         if(table==='studio_control')return ok({enabled:false,public_enabled:false,community_enabled:false});
         assert.equal(table,'studio_jobs');
@@ -149,7 +167,7 @@ const reviewAction=body=>reviewHandle(new Request('https://fixture.invalid/studi
   method:'POST',headers:{authorization:'Bearer fixture-token'},body:JSON.stringify(body)
 }));
 const approveOutput=()=>reviewAction({action:'approve',id:reviewId,stage:'output_review'});
-const adminQueue=()=>reviewAction({action:'admin'});
+const adminQueue=(cursor=null)=>reviewAction({action:'admin',queue_cursor:cursor});
 
 resetReview();
 const readyQueue=await (await adminQueue()).json();
@@ -201,11 +219,63 @@ for(const changed of [
   assert.equal(reviewRow.state,changed.state??'output_review');
   assert.deepEqual(reviewEvents.map(e=>e[0]),['read-evidence','sign-preview','conditional-update']);
 }
-// The existing prompt-review step does not require a provider receipt or bill.
-resetReview({state:'review',provider_request:null,billed_usd_micro:null,private_path:null});
-assert.equal((await reviewAction({action:'approve',id:reviewId,stage:'review'})).status,200);
-assert.equal(reviewRow.state,'queued');
-assert.ok(!reviewEvents.some(e=>e[0]==='sign-preview'));
+// A prompt may be queued only while the visible, unsubmitted reservation and
+// reviewed input evidence remain unchanged; no provider call or credit mutation.
+const approvePrompt=()=>reviewAction({action:'approve',id:reviewId,stage:'review'});
+const resetPrompt=(overrides={})=>resetReview({state:'review',provider_request:null,billed_usd_micro:null,private_path:null,...overrides});
+for(const invalid of [
+  {hidden:true},{prompt:'[deleted]'},{prompt:'  '},{prompt:'x'.repeat(1201)},
+  {kind:'unsupported'},{ratio:'2:1'},{reserved_usd_micro:0},{reserved_usd_micro:1.5},
+  {provider_request:'already-submitted'},{billed_usd_micro:0},{private_path:reviewId+'.mp4'},
+  {reference_path:reviewId+'-reference.jpg'},
+  {kind:'animation',reference_path:null},{kind:'animation',reference_path:'unexpected.jpg'}
+]){
+  resetPrompt(invalid);
+  assert.notEqual((await approvePrompt()).status,200,'must deny invalid prompt evidence: '+JSON.stringify(invalid));
+  assert.equal(reviewRow.state,'review');
+  assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
+}
+for(const kind of ['image','video','animation']){
+  const reference_path=kind==='animation'?reviewId+'-reference.jpg':null;
+  resetPrompt({kind,reference_path});
+  assert.equal((await approvePrompt()).status,200);
+  assert.equal(reviewRow.state,'queued');
+  assert.equal(reviewRow.provider_request,null);
+  assert.equal(reviewRow.billed_usd_micro,null);
+  assert.deepEqual(reviewEvents.map(e=>e[0]),kind==='animation'?
+    ['read-evidence','sign-preview','conditional-update']:['read-evidence','conditional-update']);
+  assert.deepEqual(reviewEvents.at(-1),['conditional-update',
+    ['billed_usd_micro','hidden','id','kind','private_path','prompt','provider_request','ratio','reference_path','reserved_usd_micro','state'],
+    {state:'queued'}]);
+  assert.notEqual((await approvePrompt()).status,200,'cannot queue twice');
+}
+resetPrompt({kind:'animation',reference_path:reviewId+'-reference.jpg'});
+storageUnavailable=true;
+assert.notEqual((await approvePrompt()).status,200);
+assert.equal(reviewRow.state,'review');
+assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
+resetPrompt({kind:'animation',reference_path:reviewId+'-reference.jpg'});
+throwPaths.add(reviewRow.reference_path);
+assert.notEqual((await approvePrompt()).status,200);
+assert.equal(reviewRow.state,'review');
+assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
+for(const changed of [
+  {hidden:true},{state:'failed'},{kind:'image'},{prompt:'Changed prompt'},
+  {ratio:'1:1'},{reserved_usd_micro:29999},{provider_request:'new-receipt'},
+  {billed_usd_micro:0},{private_path:'output.mp4'},{reference_path:'changed.jpg'}
+]){
+  resetPrompt({kind:'animation',reference_path:reviewId+'-reference.jpg'});
+  race=changed;
+  assert.notEqual((await approvePrompt()).status,200,'must deny changed prompt evidence: '+JSON.stringify(changed));
+  assert.equal(reviewRow.state,changed.state??'review');
+  assert.deepEqual(reviewEvents.map(e=>e[0]),['read-evidence','sign-preview','conditional-update']);
+}
+resetPrompt();
+reviewIdentity={id:'ordinary',user_metadata:{studio_admin:true},app_metadata:{},is_anonymous:false};
+assert.equal((await approvePrompt()).status,403);
+assert.equal(reviewRow.state,'review');
+assert.deepEqual(reviewEvents,[]);
+console.log('PASS Studio prompt approval binds unchanged visible, unsubmitted evidence and available deterministic reference');
 resetReview({kind:'animation',reference_path:'fixture-reference.jpg'});
 race={reference_path:null};
 assert.notEqual((await approveOutput()).status,200);
@@ -241,3 +311,211 @@ assert.notEqual((await approveOutput()).status,200);
 assert.equal(reviewRow.state,'output_review');
 assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
 console.log('PASS Studio output release requires reconciled bill, matching private media and receipt, trusted moderator and unchanged evidence');
+
+// The oldest 30 uncertain jobs cannot strand later actionable reviews.
+// Preserve microseconds and use UUID as a deterministic tie breaker.
+resetReview();
+const pagedRows=Array.from({length:62},(_,index)=>{
+  const id=`00000000-0000-4000-8000-${String(index+200).padStart(12,'0')}`;
+  return {...evidence,id,kind:index===35?'image':'video',private_path:id+(index===35?'.jpg':'.mp4'),state:index<35?'uncertain':'output_review',
+    created_at:index<31?'2026-12-17T12:00:00.123456+00:00':'2026-12-17T12:00:00.123457+00:00'};
+});
+queueRows=[...pagedRows].reverse();
+queueRows.push({...pagedRows[0],id:'00000000-0000-4000-8000-000000000999',hidden:true});
+const firstPage=await (await adminQueue()).json();
+assert.deepEqual(firstPage.jobs.map(j=>j.id),pagedRows.slice(0,30).map(j=>j.id));
+assert.deepEqual(firstPage.next_cursor,{created_at:pagedRows[29].created_at,id:pagedRows[29].id});
+assert.equal(reviewEvents.filter(e=>e[0]==='sign-preview').length,30,'do not sign lookahead row');
+const secondPage=await (await adminQueue(firstPage.next_cursor)).json();
+assert.deepEqual(secondPage.jobs.map(j=>j.id),pagedRows.slice(30,60).map(j=>j.id));
+assert.ok(secondPage.jobs.some(j=>j.release_ready===true));
+const thirdPage=await (await adminQueue(secondPage.next_cursor)).json();
+assert.deepEqual(thirdPage.jobs.map(j=>j.id),pagedRows.slice(60).map(j=>j.id));
+assert.equal(thirdPage.next_cursor,null);
+assert.equal(reviewEvents.filter(e=>e[0]==='sign-preview').length,62);
+assert.ok(!reviewEvents.some(e=>e[0]==='conditional-update'));
+for(const bad of [[],0,{}, {created_at:'2026-12-17T12:00:00Z',id:'bad'},
+  {created_at:'2026-12-17T12:00:00Z',id:reviewId+'\n'},
+  {created_at:'2026-12-17T12:00:00Z\n',id:reviewId},
+  {created_at:'2026-12-17T12:00:00Z",hidden.eq.true',id:reviewId},
+  {created_at:'2026-99-99T12:00:00Z',id:reviewId}]) {
+  const reads=queueReads;
+  assert.equal((await adminQueue(bad)).status,400);
+  assert.equal(queueReads,reads);
+}
+reviewIdentity={id:'ordinary',app_metadata:{},is_anonymous:false};
+assert.equal((await adminQueue(firstPage.next_cursor)).status,403);
+assert.equal(queueReads,3);
+console.log('PASS Studio moderation pages reach later eligible rows without duplicate, hidden, or lookahead preview exposure');
+
+// Exercise the real moderator page's navigation with a minimal DOM and
+// mocked function responses. No real browser, storage or backend is used.
+const adminSource=await readFile(new URL('../earnly-studio-admin.js',import.meta.url),'utf8');
+assert.equal(adminSource,await readFile(new URL('../www/earnly-studio-admin.js',import.meta.url),'utf8'));
+const makeNode=tag=>({tag,children:[],textContent:'',value:'',disabled:false,checked:false,events:{},
+  addEventListener(name,fn){(this.events[name]??=[]).push(fn);},
+  emit(name){for(const fn of this.events[name]??[])fn();},
+  append(...children){this.children.push(...children);},replaceChildren(...children){this.children=[...children];}});
+const nodes=new Map();
+const getNode=id=>{if(!nodes.has(id))nodes.set(id,makeNode('fixture'));return nodes.get(id);};
+getNode('setting').value='daily_limit';
+const invocations=[];
+const tokens=[];
+const sessionA={user:{id:'moderator-a'},access_token:'fixture-a'};
+const sessionB={user:{id:'moderator-b'},access_token:'fixture-b'};
+let authChange, pendingAdmin, pendingCommunity, pendingMutation;
+let deferAdmin=false,deferCommunity=false,deferMutation=false;
+compileFunction(adminSource,['document','window','location'])({createElement:makeNode,getElementById:getNode},
+  {EarnlyCloud:{client:{auth:{onAuthStateChange(callback){
+    authChange=callback;callback('INITIAL_SESSION',sessionA);
+    return {data:{subscription:{unsubscribe(){}}}};
+  }},functions:{async invoke(name,{body,headers}){
+    assert.equal(name,'earnly-studio');invocations.push(body);tokens.push(headers?.Authorization);
+    if(body.action==='community_queue'){
+      if(deferCommunity){deferCommunity=false;return new Promise(resolve=>{pendingCommunity=resolve;});}
+      return ok({posts:[],comments:[],reports:[]});
+    }
+    if(body.action==='approve'){
+      if(deferMutation){deferMutation=false;return new Promise(resolve=>{pendingMutation=resolve;});}
+      return ok({ok:true});
+    }
+    assert.equal(body.action,'admin');
+    if(deferAdmin){deferAdmin=false;return new Promise(resolve=>{pendingAdmin=resolve;});}
+    if(body.queue_cursor){assert.deepEqual(body.queue_cursor,firstPage.next_cursor);return ok(secondPage);}
+    return ok(firstPage);
+  }}}}}, {protocol:'https:',hostname:'fixture.invalid',search:''});
+const settle=async()=>{await new Promise(resolve=>setTimeout(resolve,0));await new Promise(resolve=>setImmediate(resolve));};
+const walk=node=>[node,...node.children.flatMap(walk)];
+const findButton=label=>walk(getNode('queue')).find(n=>n.tag==='button'&&n.textContent===label);
+const reviewCards=()=>getNode('queue').children.filter(n=>n.tag==='article'&&walk(n).some(x=>x.textContent==='Approve reviewed output'));
+const checkReview=card=>{
+  const elements=walk(card);
+  const output=elements.find(n=>n.tag==='img'||n.tag==='video');
+  const confirm=elements.find(n=>n.tag==='input'&&n.type==='checkbox');
+  const approval=elements.find(n=>n.tag==='button'&&n.textContent==='Approve reviewed output');
+  return {output,confirm,approval};
+};
+const loaded=review=>{
+  if(review.output.tag==='img'){review.output.complete=true;review.output.naturalWidth=100;review.output.emit('load');}
+  else {review.output.readyState=2;review.output.videoWidth=100;review.output.emit('loadeddata');}
+};
+const acknowledge=review=>{loaded(review);review.confirm.checked=true;review.confirm.emit('change');};
+await settle();
+assert.equal(invocations[0].action,'admin');
+assert.equal(findButton('Back to oldest jobs'),undefined);
+await findButton('Next 30 jobs').onclick();
+assert.deepEqual(invocations.filter(b=>b.action==='admin').at(-1).queue_cursor,firstPage.next_cursor);
+assert.ok(findButton('Back to oldest jobs'));
+const imageReview=checkReview(reviewCards()[0]);
+const videoReview=checkReview(reviewCards()[1]);
+assert.equal(imageReview.output.tag,'img');assert.equal(videoReview.output.tag,'video');
+for(const review of [imageReview,videoReview]){
+  const before=invocations.length;
+  assert.equal(review.approval.disabled,true,'approval must lock before media loaded');
+  assert.equal(review.confirm.disabled,true);
+  await review.approval.onclick();
+  assert.equal(invocations.length,before);
+  loaded(review);
+  assert.equal(review.confirm.disabled,false);
+  assert.equal(review.approval.disabled,true,'decoded media still needs review acknowledgment');
+  review.confirm.checked=true;review.confirm.emit('change');
+  assert.equal(review.approval.disabled,false);
+  review.output.error=new Error('fixture decode error');review.output.emit('error');
+  assert.equal(review.confirm.checked,false);
+  assert.equal(review.approval.disabled,true);
+  await review.approval.onclick();
+  assert.equal(invocations.length,before);
+  review.output.error=null;loaded(review);
+  assert.equal(review.approval.disabled,true,'recovery requires fresh acknowledgment');
+}
+assert.equal(walk(reviewCards()[0]).find(n=>n.textContent==='Reject and refund').disabled,false);
+acknowledge(imageReview);
+await imageReview.approval.onclick();
+assert.ok(invocations.some(b=>b.action==='approve'&&b.stage==='output_review'));
+assert.deepEqual(invocations.filter(b=>b.action==='admin').at(-1).queue_cursor,firstPage.next_cursor,'moderation keeps the current page');
+const afterApproval=invocations.length;
+await imageReview.approval.onclick();
+assert.equal(invocations.length,afterApproval,'detached reviewed output cannot approve again after same-session refresh');
+await findButton('Back to oldest jobs').onclick();
+assert.deepEqual(invocations.filter(b=>b.action==='admin').at(-1),{action:'admin'});
+assert.equal(findButton('Back to oldest jobs'),undefined);
+console.log('PASS Studio moderator navigation uses server cursor and can restart at the oldest review');
+
+// Sign-out must erase private prompts, media, metrics and action controls,
+// not merely deny the next network request. Late results and detached
+// controls from an old identity must not refill or mutate the new session.
+await findButton('Next 30 jobs').onclick();
+const oldReview=checkReview(reviewCards()[0]);acknowledge(oldReview);
+const oldApproval=oldReview.approval;
+assert.ok(oldApproval);
+authChange?.('SIGNED_OUT',null);
+assert.equal(getNode('panel').hidden,true,'sign-out clears sensitive moderator panel immediately');
+for(const id of ['queue','publicQueue','metrics','models'])assert.equal(getNode(id).children.length,0);
+assert.equal(getNode('value').value,'');
+const signedOutCount=invocations.length;
+await oldApproval.onclick();
+assert.equal(invocations.length,signedOutCount,'detached button cannot act while signed out');
+authChange('SIGNED_IN',sessionA);
+await settle();
+assert.equal(getNode('panel').hidden,false);
+assert.equal(tokens.at(-1),'Bearer fixture-a');
+deferAdmin=true;
+getNode('refresh').onclick();
+await settle();
+assert.ok(pendingAdmin);
+authChange('SIGNED_OUT',null);
+authChange('SIGNED_IN',sessionB);
+await settle();
+assert.equal(getNode('panel').hidden,false);
+assert.equal(tokens.at(-1),'Bearer fixture-b');
+pendingAdmin(ok(secondPage));
+await settle();
+assert.equal(findButton('Approve reviewed output'),undefined,'late old identity page must not replace new page');
+const switchedCount=invocations.length;
+await oldApproval.onclick();
+assert.equal(invocations.length,switchedCount,'old detached action cannot act as a different moderator');
+await findButton('Next 30 jobs').onclick();
+deferMutation=true;
+const pendingReview=checkReview(reviewCards()[0]);acknowledge(pendingReview);
+const pendingAction=pendingReview.approval.onclick();
+await settle();
+assert.ok(pendingMutation);
+const duringApproval=invocations.length;
+await pendingReview.approval.onclick();
+assert.equal(invocations.length,duringApproval,'busy review cannot submit a second approval');
+authChange('SIGNED_OUT',null);
+authChange('SIGNED_IN',sessionA);
+await settle();
+const afterNewSession=invocations.length;
+pendingMutation(ok({ok:true}));
+await pendingAction;
+assert.equal(invocations.length,afterNewSession,'old mutation must not refresh a new session');
+deferCommunity=true;
+getNode('refresh').onclick();
+await settle();
+assert.ok(pendingCommunity);
+authChange('SIGNED_OUT',null);
+pendingCommunity(ok({posts:[{id:'old',url:'https://fixture.invalid/old.mp4',kind:'video',prompt:'private old pending prompt'}],comments:[],reports:[]}));
+await settle();
+assert.equal(getNode('publicQueue').children.length,0);
+assert.equal(getNode('panel').hidden,true);
+authChange('SIGNED_IN',sessionA);
+await settle();
+const sameTokenCount=invocations.length;
+authChange('SIGNED_IN',sessionA);
+await settle();
+assert.equal(invocations.length,sameTokenCount,'same session focus must not clear or duplicate the review');
+const rotated={...sessionA,access_token:'fixture-a-rotated'};
+authChange('TOKEN_REFRESHED',rotated);
+assert.equal(getNode('panel').hidden,true,'token change must clear previously loaded content');
+await settle();
+assert.equal(getNode('panel').hidden,false);
+assert.equal(tokens.at(-1),'Bearer fixture-a-rotated');
+deferAdmin=true;
+getNode('refresh').onclick();
+await settle();
+pendingAdmin({data:null,error:new Error('permission denied')});
+await settle();
+assert.equal(getNode('panel').hidden,true,'failed re-authorization clears previously loaded content');
+for(const id of ['queue','publicQueue','metrics','models'])assert.equal(getNode(id).children.length,0);
+console.log('PASS Studio moderator session changes clear sensitive content and isolate pending responses and detached actions');

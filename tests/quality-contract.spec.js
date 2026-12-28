@@ -94,7 +94,7 @@ function objectKeysNear(source, label) {
     .map(match => match[1]);
 }
 
-test('33 catalog games retain historical reward records for the unlisted racer', () => {
+test('35 catalog games retain historical reward records for the unlisted racer', () => {
   const arcade = read('arcade.js');
   const games = read('games.html');
   const mini = read('mini-games.js');
@@ -104,8 +104,8 @@ test('33 catalog games retain historical reward records for the unlisted racer',
   const miniConfigs = objectKeysNear(mini, 'const configs');
   const catalog = [...games.matchAll(/\{\s*key:'([^']+)'/g)].map(match => match[1]);
 
-  expect(new Set(catalog).size).toBe(33);
-  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense'].sort());
+  expect(new Set(catalog).size).toBe(35);
+  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
   expect([...names].sort()).toEqual([...expectedGameKeys].sort());
   expect([...bestConfig].sort()).toEqual([...expectedGameKeys, 'dodger'].sort());
   expect([...miniConfigs].sort()).toEqual([
@@ -460,7 +460,7 @@ test('Games starter refresh cycles every published title before repeating', () =
   const vm=require('node:vm');
   const {nextBatch}=require('../games-starter-rotation.js');
   const gameInfo=vm.runInNewContext('(' + read('games.html').match(/const gameInfo = (\[[\s\S]*?\n    \]);/)[1] + ')');
-  expect(gameInfo).toHaveLength(33);
+  expect(gameInfo).toHaveLength(35);
   expect(read('games-starter-rotation.js')).toBe(read('www/games-starter-rotation.js'));
   for(const random of [()=>0,()=>0.999999,Math.random]){
     let saved=null,previous=[];
@@ -511,4 +511,32 @@ test('Tap Rush web and native page assets stay byte-for-byte synchronized', () =
 test('Street Racing public build preserves career completion, isolated local save and adaptive resolution contracts', () => {
   const {execFileSync}=require('node:child_process');
   execFileSync(process.execPath, ['--test','tests/street-racing-market.test.mjs','tests/street-racing-storage.test.mjs','tests/street-racing-adaptive.test.mjs'],{stdio:'inherit',timeout:25000});
+});
+
+test('every Games preview picture exists in both packages', () => {
+  const images = [...read('games.html').matchAll(/\{\s*src:'([^']+)'/g)].map(match => match[1]);
+  expect(images.length).toBeGreaterThan(0);
+  for (const image of images) for (const prefix of ['', 'www/'])
+    expect(fs.existsSync(path.join(ROOT, prefix, 'game-preview-' + image)), prefix + image).toBe(true);
+});
+
+test('Spud Slopes gear matches its shop items, artwork and shop categories', () => {
+  const sql = read('supabase/migrations/20261227170000_spud_slopes_gear.sql');
+  const items = [...sql.matchAll(/\('([a-z-]+)','[^']+','(snow\w+)',(\d+),'\w+','(cosmetic-[a-z-]+\.svg)'/g)];
+  expect(items).toHaveLength(12);
+  const game = read('spud-slopes.html');
+  for (const [, id, slot, , asset] of items) {
+    expect(game).toContain("'" + id + "'");
+    expect(read('avatar-studio.js')).toContain('"' + slot + '"');
+    expect(read('avatars.html')).toContain('data-slot="' + slot + '"');
+    for (const prefix of ['', 'www/']) expect(fs.existsSync(path.join(ROOT, prefix, asset)), prefix + asset).toBe(true);
+  }
+});
+
+test('Spud Slopes always offers a clear way out when paused or after a wipeout', () => {
+  const game = read('spud-slopes.html');
+  for (const id of ['menuPanel', 'over']) {
+    const panel = game.match(new RegExp('<div id="' + id + '"[^\\n]*'))[0];
+    expect(panel).toContain('<a class="exit" href="games.html">Exit to games</a>');
+  }
 });

@@ -4,7 +4,7 @@ const {test, expect} = require('@playwright/test');
 // substitute a fresh context for the game's canvas or change its settings.
 async function reportGraphicsFailure(page, startup) {
   const probes = await page.evaluate(() => {
-    const options = {alpha:false, antialias:false, failIfMajorPerformanceCaveat:true};
+    const options = {alpha:false, antialias:true, failIfMajorPerformanceCaveat:true};
     const probe = (type, attributes) => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 8;

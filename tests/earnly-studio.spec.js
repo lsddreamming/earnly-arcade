@@ -289,6 +289,71 @@ test('Studio explains an early ad dismissal and waits for the server after compl
 });
 
 
+test('Studio discards stale ad offers and completion messages after account changes', async ({page}) => {
+  const path = require('node:path');
+  const {readFile} = require('node:fs/promises');
+  const types = {html:'text/html',js:'text/javascript',css:'text/css'};
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    const file=path.basename(url.pathname);
+    if(url.origin!=='https://earnlyarcade.com'||!/^(earnly-studio\.(html|js|css)|studio-layout\.css)$/.test(file))return route.abort();
+    return route.fulfill({contentType:types[file.split('.').at(-1)],body:await readFile(path.join(__dirname,'..',file))});
+  });
+  await page.addInitScript(()=>{
+    let owner='fixture-owner';
+    window.fixturePresentations=[];
+    window.fixtureActions=[];
+    window.switchFixtureOwner=id=>{owner=id;window.dispatchEvent(new Event('earnly-cloud-auth-change'));};
+    window.EarnlyNativeAds={isNative:true,testMode:false,
+      showStudioReward:ticket=>new Promise(resolve=>{
+        window.fixturePresentations.push(ticket.ticket);
+        window.finishFixtureAd=()=>resolve({presented:true,completed:true});
+      })};
+    window.EarnlyCloud={user:async()=>({id:owner}),client:{functions:{
+      invoke:async (_name,{body})=>{
+        window.fixtureActions.push(body.action);
+        if(body.action==='library')return {data:{jobs:[],credits:owner==='fixture-owner'?0:7,adOffer:true,prices:{image:1,video:10},enabled:true}};
+        if(body.action==='ad_ticket'){
+          const ticket=owner+'-ticket';
+          return new Promise(resolve=>{window.finishFixtureOffer=()=>resolve({data:{ticket,credits:1}});});
+        }
+        throw Error('Unexpected fixture request');
+      }
+    }}};
+  });
+  await page.goto('https://earnlyarcade.com/earnly-studio.html#premium');
+  const offer=page.getByRole('button',{name:'Earn Studio Credits'});
+  const watch=page.getByRole('button',{name:'Watch ad'});
+  const status=page.locator('#rewardStatus');
+  const balance=page.locator('#balance');
+  await offer.click();
+  await expect.poll(()=>page.evaluate(()=>typeof window.finishFixtureOffer)).toBe('function');
+  // Switching away and back to the same ID must not restore a stale ticket.
+  await page.evaluate(()=>window.switchFixtureOwner('other-owner'));
+  await expect(balance).toHaveText('Studio balance · 7 credits');
+  await page.evaluate(()=>window.switchFixtureOwner('fixture-owner'));
+  await expect(balance).toHaveText('Studio balance · 0 credits');
+  await page.evaluate(()=>window.finishFixtureOffer());
+  await expect(offer).toBeEnabled();
+  await expect(watch).toBeHidden();
+  await expect(status).toHaveText('');
+
+  await offer.click();
+  await page.evaluate(()=>window.finishFixtureOffer());
+  await expect(watch).toBeEnabled();
+  await watch.click();
+  await expect.poll(()=>page.evaluate(()=>typeof window.finishFixtureAd)).toBe('function');
+  await page.evaluate(()=>window.switchFixtureOwner('other-owner'));
+  await expect(balance).toHaveText('Studio balance · 7 credits');
+  await page.evaluate(()=>window.finishFixtureAd());
+  await expect(offer).toBeEnabled();
+  await expect(watch).toBeHidden();
+  await expect(status).toHaveText('');
+  await expect(balance).toHaveText('Studio balance · 7 credits');
+  expect(await page.evaluate(()=>window.fixturePresentations)).toEqual(['fixture-owner-ticket']);
+  expect(await page.evaluate(()=>window.fixtureActions.every(action=>['library','ad_ticket'].includes(action)))).toBe(true);
+});
+
 test('Studio sandbox demo ad never requests a credit ticket or updates the wallet', async ({page}) => {
   const path = require('node:path');
   const {readFile} = require('node:fs/promises');
@@ -389,4 +454,108 @@ test('Arcade opens the specific completed creation only for its owner', async ({
   await page.reload();
   await expect(page.getByText('Other creation')).toBeVisible();
   await expect(page.getByText('A space potato')).toHaveCount(0);
+});
+
+// Use the actual moderator page under an intercepted origin. All media and
+// function responses are synthetic; no live services or paid requests.
+async function studioModeratorMediaFixture(page,video=false) {
+  const {readFile}=require('node:fs/promises');
+  const path=require('node:path');
+  const origin='https://studio-moderator-fixture.invalid';
+  let releaseMedia;
+  const mediaGate=new Promise(resolve=>{releaseMedia=resolve;});
+  const healthyPath=video?'/healthy.webm':'/healthy.png';
+  const fixtureMedia=video
+    ? Buffer.from('GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAALYEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggLC7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjEuNy4xMDNXQYxMYXZmNjEuNy4xMDNEiYhAj0AAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WIoJbrt8xZzqOcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QHc1lA4JCwgaC6gXiagQJVsIRVuYEBElTDZ/tzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYxLjcuMTAzc3PWY8CLY8WIoJbrt8xZzqNnyKFFo4dFTkNPREVSRIeUTGF2YzYxLjE5LjEwMSBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAxLjAwMDAwMDAwMAAfQ7Z1QRnngQCj3oEAAIDwBgCdASqgAHgAAEcIhYWIhYSIAgICdaoD+AIGk48FEJxS0qE4paVCcUtKhOKWlQnFLSoTilpUJxS0qE4paVCbAP7/TRL//FhX8WFfxYV/8WFf/PzO7cX85gCjmIEAfQARAgAFEKwAGAAYWC/0AAiAgQywAKOYgQD6ABECAAUQrAAYABhYL/QACICBDLAAo5iBAXcAEQIABRCsABgAGFgv9AAIgIEMsACjmIEB9AARAgAFEKwAGAAYWC/0AAiAgQywAKOYgQJxABECAAUQrAAYABhYL/QACICBDLAAo5iBAu4AEQIABRCsABgAGFgv9AAIgIEMsACjmIEDawARAgAFEBAUYABhYL/QACICBDLAABxTu2uRu4+zgQC3iveBAfGCAaPwgQM=','base64')
+    : Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKklEQVR4nGNQCl1FU8QwasGoBaMWjFowasGoBaMWjFowasGoBaMWDBULAMaxhD29WUbOAAAAAElFTkSuQmCC','base64');
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==origin)return route.abort();
+    const names={'/earnly-studio-admin.html':'text/html','/earnly-studio-admin.js':'application/javascript',
+      '/earnly-studio.css':'text/css','/public-info.css':'text/css'};
+    if(names[url.pathname])return route.fulfill({contentType:names[url.pathname],
+      body:await readFile(path.join(__dirname,'..',url.pathname.slice(1)))});
+    if(url.pathname===healthyPath){await mediaGate;return route.fulfill({contentType:video?'video/webm':'image/png',body:fixtureMedia});}
+    return route.abort();
+  });
+  await page.addInitScript(({video,origin,healthyPath})=>{
+    const jobs=[
+      {id:'healthy',kind:video?'video':'image',state:'output_review',prompt:'Healthy synthetic creation',
+        release_ready:true,url:origin+healthyPath},
+      {id:'broken-image',kind:'image',state:'output_review',prompt:'Unavailable synthetic image',
+        release_ready:true,url:origin+'/broken.png'},
+      {id:'broken-video',kind:'video',state:'output_review',prompt:'Unavailable synthetic video',
+        release_ready:true,url:origin+'/broken.webm'}
+    ];
+    const calls=[];
+    window.studioReviewCalls=calls;
+    window.EarnlyCloud={client:{auth:{onAuthStateChange(callback){
+      window.studioFixtureSignOut=()=>callback('SIGNED_OUT',null);
+      callback('INITIAL_SESSION',{user:{id:'fixture-moderator'},access_token:'fixture-only'});
+    }},functions:{async invoke(name,{body,headers}){
+      if(name!=='earnly-studio'||headers.Authorization!=='Bearer fixture-only')throw Error('Unexpected fixture call');
+      calls.push(body);
+      if(body.action==='admin')return {data:{config:{enabled:false,daily_limit:500000,monthly_limit:3000000},totals:{
+        day_micro:0,month_micro:0,lifetime_micro:0,unreconciled:0,images:0,videos:0,failed:0,uncertain:0},models:[],jobs,next_cursor:null}};
+      if(body.action==='community_queue')return {data:{posts:[],comments:[],reports:[]}};
+      if(body.action==='approve'&&body.id==='healthy'&&body.stage==='output_review')return {data:{ok:true}};
+      throw Error('Unexpected fixture action: '+body.action);
+    }}}};
+  },{video,origin,healthyPath});
+  await page.goto(origin+'/earnly-studio-admin.html',{waitUntil:'domcontentloaded'});
+  return releaseMedia;
+}
+
+test('Studio moderator must decode and acknowledge a private image before output approval',async({page})=>{
+  const release=await studioModeratorMediaFixture(page);
+  const healthy=page.locator('#queue article').filter({hasText:'Healthy synthetic creation'});
+  const ack=healthy.getByLabel('I reviewed the entire generated output.');
+  const approve=healthy.getByRole('button',{name:'Approve reviewed output'});
+  try {
+    await expect(approve).toBeDisabled();
+    await expect(ack).toBeDisabled();
+  } finally {release();}
+  await healthy.scrollIntoViewIfNeeded();
+  await expect(ack).toBeEnabled();
+  await expect(approve).toBeDisabled();
+  await ack.check();
+  await expect(approve).toBeEnabled();
+  for(const prompt of ['Unavailable synthetic image','Unavailable synthetic video']){
+    const card=page.locator('#queue article').filter({hasText:prompt});
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.getByRole('button',{name:'Approve reviewed output'})).toBeDisabled();
+    await expect(card.getByLabel('I reviewed the entire generated output.')).toBeDisabled();
+    await expect(card.getByRole('button',{name:'Reject and refund'})).toBeEnabled();
+  }
+  expect(await page.evaluate(()=>window.studioReviewCalls.filter(x=>x.action==='approve'))).toHaveLength(0);
+  await approve.click();
+  await expect.poll(()=>page.evaluate(()=>window.studioReviewCalls.filter(x=>x.action==='approve'))).toEqual([
+    {action:'approve',id:'healthy',stage:'output_review'}
+  ]);
+  await page.evaluate(()=>window.studioFixtureSignOut());
+  await expect(page.locator('#panel')).toBeHidden();
+  await expect(page.locator('#queue img,#queue video')).toHaveCount(0);
+});
+
+test('Studio moderator video decode and media loss relock the approval (Chromium VP8 fixture)',async({page,browserName})=>{
+  test.skip(browserName!=='chromium','VP8 decoding varies across Linux WebKit distributions; shared broken-media checks run there.');
+  const release=await studioModeratorMediaFixture(page,true);
+  const healthy=page.locator('#queue article').filter({hasText:'Healthy synthetic creation'});
+  const video=healthy.locator('video');
+  const ack=healthy.getByLabel('I reviewed the entire generated output.');
+  const approve=healthy.getByRole('button',{name:'Approve reviewed output'});
+  try {
+    await expect(approve).toBeDisabled();
+    await expect(ack).toBeDisabled();
+  } finally {release();}
+  await video.evaluate(node=>{node.preload='auto';node.load();});
+  await expect.poll(()=>video.evaluate(node=>node.readyState>=2&&node.videoWidth>0)).toBe(true);
+  await expect(ack).toBeEnabled();
+  await ack.check();
+  await expect(approve).toBeEnabled();
+  await video.evaluate(node=>{node.src='https://studio-moderator-fixture.invalid/broken.webm';node.load();});
+  await expect(approve).toBeDisabled();
+  await expect(ack).not.toBeChecked();
+  await expect(ack).toBeDisabled();
+  expect(await page.evaluate(()=>window.studioReviewCalls.filter(x=>x.action==='approve'))).toHaveLength(0);
 });

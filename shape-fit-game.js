@@ -243,10 +243,17 @@
       }
       scene.add(environment);
     }
-    function renderFallback(){
+    let lastFallbackDraw=-Infinity;
+    function renderFallback(force=true){
       if(!fallback||!gate)return;
-      const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,1.5);
+      // Low graphics mode still updates the flight simulation each animation
+      // frame, but bounds Canvas2D painting to about 30 fps at CSS resolution.
+      // Safari software rendering can otherwise stall input and run settlement.
+      const now=performance.now();
+      if(!force&&now-lastFallbackDraw<32)return;
+      const w=canvas.clientWidth,h=canvas.clientHeight,dpr=1;
       if(!w||!h)return;
+      lastFallbackDraw=now;
       if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
         canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
       }
@@ -284,21 +291,27 @@
         c.beginPath();c.rect(cx-tile*3.5,cy-tile*2.5,tile*7,tile*5);
         for(const loop of outlines)outline(loop,cx,cy,tile);
       };
-      c.save();c.shadowColor=accent;c.shadowBlur=Math.min(24,tile*.4);
+      // Canvas2D shadowBlur can software-rasterize a large temporary surface
+      // on every paint in WebKit. Keep depth and glow with cheap strokes.
+      c.save();
       c.translate(tile*.11,-tile*.11);wallPath();c.fillStyle='#031326';c.fill('evenodd');c.restore();
       wallPath();c.fillStyle=face;c.fill('evenodd');
       c.strokeStyle='#b7f9ff';c.lineWidth=Math.max(2,tile*.045);c.strokeRect(cx-tile*3.5,cy-tile*2.5,tile*7,tile*5);
-      c.save();c.strokeStyle='#b5fff1';c.shadowColor=accent;c.shadowBlur=16;c.lineWidth=Math.max(2,tile*.07);
-      for(const loop of outlines){c.beginPath();outline(loop,cx,cy,tile);c.stroke();}c.restore();
+      c.save();const portalAlpha=c.globalAlpha;
+      for(const loop of outlines){
+        c.beginPath();outline(loop,cx,cy,tile);
+        c.globalAlpha=portalAlpha*.24;c.strokeStyle=accent;c.lineWidth=Math.max(5,tile*.18);c.stroke();
+        c.globalAlpha=portalAlpha;c.strokeStyle='#b5fff1';c.lineWidth=Math.max(2,tile*.07);c.stroke();
+      }c.restore();
       c.globalAlpha=1;
-      const cells=R.orient(R.shapes[shapeIndex].cells,rotation),projection=R.projection(cells,offset);
+      const cells=R.orient(R.shapes[shapeIndex].cells,rotation),projection=R.projection(cells,offset),playerOutlines=contours(projection);
       const linedUp=R.fits(R.shapes[shapeIndex],rotation,offset,[...hole]);
-      host.dataset.aligned=linedUp?'true':'false';
+      if(host.dataset.aligned!==(linedUp?'true':'false'))host.dataset.aligned=linedUp?'true':'false';
       // A ghost at the wall shares the fit engine's projection, so its outline is an honest aim guide.
       if(!flyPast){
         c.save();c.setLineDash([Math.max(3,tile*.14),Math.max(2,tile*.08)]);
         c.strokeStyle=linedUp?'#6dffd2':'#ffe08a';c.lineWidth=Math.max(2,tile*.06);
-        for(const loop of contours(projection)){c.beginPath();outline(loop,cx,cy,tile);c.stroke();}
+        for(const loop of playerOutlines){c.beginPath();outline(loop,cx,cy,tile);c.stroke();}
         c.restore();
       }
       const size=Math.min(w*.092,h*.057),baseY=h*.68;
@@ -306,10 +319,12 @@
       playerFace.addColorStop(0,shapeIndex===6?'#fff0a1':'#dbffff');
       playerFace.addColorStop(.35,shapeIndex===6?'#ffd451':'#5de5f6');
       playerFace.addColorStop(1,shapeIndex===6?'#d68119':'#1579bb');
-      c.save();c.shadowColor=shapeIndex===6?'#ffae34':'#50dfff';c.shadowBlur=20;
-      for(const loop of contours(projection)){
+      c.save();
+      for(const loop of playerOutlines){
         c.beginPath();outline(loop,cx+size*.16,baseY-size*.16,size);c.fillStyle='#082747';c.fill();
-        c.beginPath();outline(loop,cx,baseY,size);c.fillStyle=playerFace;c.fill();
+        c.beginPath();outline(loop,cx,baseY,size);
+        c.globalAlpha=.28;c.strokeStyle=shapeIndex===6?'#ffae34':'#50dfff';c.lineWidth=Math.max(5,size*.23);c.stroke();
+        c.globalAlpha=1;c.fillStyle=playerFace;c.fill();
         c.strokeStyle='#f3ffff';c.lineWidth=Math.max(2,size*.07);c.stroke();
       }
       c.restore();
@@ -333,8 +348,8 @@
       fallback=canvas.getContext('2d');host.classList.add('gate-fallback');
       announce('FLY THROUGH THE NEXT PORTAL',2.8);renderFallback();
     }
-    function render(){
-      if(!renderer){renderFallback();return;}
+    function render(forceFallback=true){
+      if(!renderer){renderFallback(forceFallback);return;}
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(w!==viewWidth||h!==viewHeight){
         viewWidth=w;viewHeight=h;renderer.setSize(w,h,false);
@@ -487,7 +502,7 @@
       if(lights&&!reduced.matches)lights.intensity=42+Math.sin(t*.0018)*5;
       if(notice>0){notice=Math.max(0,notice-delta);if(!notice)callout.textContent='';}
       flightHud();
-      render();
+      render(false);
     }
     function onPointerDown(e){if(e.isPrimary===false)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};}
     function onPointerUp(e){

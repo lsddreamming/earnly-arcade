@@ -12,7 +12,7 @@ import {createDriftEffects} from './street-racing-driftfx.js'
 const softwarePreset=[.75,180000,0,150,16,150];
 const quality = {
   // DPR limit, pixel budget, mirror scale, city range, rival LOD and draw ranges (m).
-  performance: [1, 850000, 0, 175, 16, 150],
+  performance: [1.6, 1400000, 0, 175, 16, 150],
   balanced: [1.4, 1750000, .38, 270, 18, 205],
   high: [2, 3200000, .66, 415, 20, 270],
 }
@@ -3875,7 +3875,7 @@ export function createRenderer(canvas,world,options={}) {
   const budgetBytes=stream&&options.streamBudgetBytes!==undefined?options.streamBudgetBytes:8*1024*1024
   if(!Number.isSafeInteger(budgetBytes)||budgetBytes<1)throw new RangeError('Invalid streamBudgetBytes')
   const stats=options?.profile===true?submissionProfile(options.now,indexedBuildings):null
-  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true})
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true})
   if(!gl)throw new Error('WebGL is unavailable. Enable hardware acceleration or use a WebGL-capable browser.')
   // Software rasterizers get a dedicated, bounded render budget. Never store adapter identifiers.
   let software=false;

@@ -17,5 +17,13 @@
     }
     return layers.map(slot=>parts[slot]).filter(Boolean);
   }
-  window.EarnlyPotatoRig={layers,compose};
+  // Snow gear is worn over the player's own Spuddy, in place of everyday clothes.
+  const snowSlots=['snowboard','snowjacket','snowtrail'];
+  function composeSnow(equipped={},focus='snowjacket') {
+    const base=Object.fromEntries(['avatar','shoes','eyes','brows','nose','mouth','marks','face','beard'].map(slot=>[slot,equipped[slot]]).filter(([,item])=>item));
+    const gear=slot=>equipped[slot] || {id:'no-'+slot,name:'Default '+slot,slot,imageUrl:'cosmetic-no-'+slot+'.svg'};
+    const bald=compose({...base,head:{id:'ribbed-beanie'}}).filter(item=>item.slot!=='head'&&item.slot!=='hair'&&item.imageUrl);
+    return [...(focus==='snowjacket'?[]:[gear(focus)]),...bald,gear('snowjacket')];
+  }
+  window.EarnlyPotatoRig={layers,compose,snowSlots,composeSnow};
 })();

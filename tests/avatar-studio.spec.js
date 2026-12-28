@@ -46,7 +46,7 @@ test('Character Studio purchases and equips persist in header, profile and slots
   await page.getByRole('button',{name:'Buy Neon Phantom',exact:true}).click();await page.getByRole('button',{name:'Buy & equip',exact:true}).click();
   await expect(page.locator('#coin-balance')).toHaveText('1,000');await expect(page.getByRole('button',{name:'Equipped Neon Phantom',exact:true})).toBeDisabled();
   await selectShopSlot(page,'outfit');await page.getByRole('button',{name:'Buy Neon Jacket',exact:true}).click();await page.getByRole('button',{name:'Buy & equip',exact:true}).click();
-  await expect(page.locator('#coin-balance')).toHaveText('700');await expect(page.locator('#character-name')).toHaveText('Neon Phantom');
+  await expect(page.locator('#coin-balance')).toHaveText('700');await expect(page.locator('#character-stage img[alt="Neon Phantom"]')).toBeVisible();
   await page.getByRole('button',{name:'View my profile'}).click();await expect(page.locator('#modal-username')).toHaveText('@PlayerOne');await expect(page.locator('#modal-rarity')).toHaveText('RARE');await expect(page.locator('#modal-loadout')).toContainText('Neon Jacket');
   await page.keyboard.press('Escape');await expect(page.locator('#profile-modal')).not.toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
@@ -87,7 +87,7 @@ test('Trying on paid shoes does not change saved equipment or wallet; free filte
   const f=await setup(page);await page.goto('/avatars.html');await expect(page.locator('#coin-balance')).toHaveText('1,250');
   await selectShopSlot(page,'shoes');await page.getByRole('button',{name:'Try on Neon Kicks',exact:true}).click();
   await expect(page.locator('#character-stage img[alt="Neon Kicks"]')).toBeVisible();await expect(page.locator('#preview-note')).toContainText('Preview only');expect(f.user().equipped.shoes.id).toBe('trail-boots');expect(f.keys).toHaveLength(0);
-  await page.getByRole('button',{name:'Reset preview'}).click();await expect(page.locator('#character-stage img[alt="Trail Boots"]')).toBeVisible();
+  await page.locator('#reset-preview').click();await expect(page.locator('#character-stage img[alt="Trail Boots"]')).toBeVisible();
   await page.locator('.shop-refine summary').click();
   await page.getByLabel('Free options only').check();await expect(page.getByRole('button',{name:'Buy Neon Kicks',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Equip Canvas Sneakers',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
@@ -116,8 +116,8 @@ test('Headwear, search, ownership filters and fit inspection work without spendi
   await expect(page.locator('#character-stage img[alt="Comms Headset"]')).toBeVisible();await expect(page.locator('#nav-avatar img[alt="No Headwear"]')).toHaveCount(1);
   await page.getByLabel('Find your next piece').fill('beanie');await expect(page.locator('.item-card')).toHaveCount(1);await expect(page.locator('.item-card')).toContainText('Ribbed Beanie');
   await page.getByLabel('Find your next piece').fill('');await page.locator('.shop-refine summary').click();await page.getByLabel('My collection').check();await expect(page.locator('.item-card')).toHaveCount(3);
-  await page.getByRole('button',{name:'Footwear',exact:true}).click();await expect(page.locator('#character-stage')).toHaveAttribute('data-focus','shoes');
-  await page.getByRole('button',{name:'Full look',exact:true}).click();await expect(page.locator('#character-stage')).toHaveAttribute('data-focus','full');expect(f.keys).toHaveLength(0);
+  await selectShopSlot(page,'shoes');await expect(page.locator('#character-stage')).toHaveAttribute('data-focus','shoes');
+  await selectShopSlot(page,'outfit');await expect(page.locator('#character-stage')).toHaveAttribute('data-focus','full');expect(f.keys).toHaveLength(0);
 });
 test('Coin packs show approved prices and fail closed before merchant setup',async({page})=>{
   await setup(page);await page.route('**/coin-shop/config',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({available:false,packs:[{id:'starter',coins:500,priceCents:199},{id:'plus',coins:1500,priceCents:499},{id:'vault',coins:4000,priceCents:999}]})}));
@@ -130,14 +130,14 @@ test('Preview actions unlock one piece, keep other previews, and survive a fresh
   await page.getByRole('button',{name:'Try on Neon Phantom',exact:true}).click();
   await selectShopSlot(page,'outfit');
   await page.getByRole('button',{name:'Try on Neon Jacket',exact:true}).click();
-  await page.getByRole('button',{name:'Unlock preview Neon Phantom',exact:true}).click();
+  await page.locator('#tryon-all').click();await page.getByRole('button',{name:'Unlock preview Neon Phantom',exact:true}).click();
   await expect(page.locator('#purchase-remaining')).toContainText('1,000 coins');
   await expect(page.locator('#purchase-preview img[alt="Pilot Suit"]')).toHaveCount(1);
   await page.getByRole('button',{name:'Buy & equip',exact:true}).click();
   await expect(page.locator('#coin-balance')).toHaveText('1,000');
-  await expect(page.getByRole('button',{name:'Unlock preview Neon Jacket',exact:true})).toBeVisible();
+  await expect(page.locator('#tryon-action')).toHaveAttribute('aria-label',/Neon Jacket$/);
   await expect(page.locator('#nav-avatar img[alt="Pilot Suit"]')).toHaveCount(1);
-  await page.getByRole('button',{name:'Unlock preview Neon Jacket',exact:true}).click();
+  await page.locator('#tryon-action').click();
   await page.getByRole('button',{name:'Buy & equip',exact:true}).click();
   await expect(page.locator('#coin-balance')).toHaveText('700');
   await expect(page.locator('#preview-actions')).toBeHidden();
@@ -151,7 +151,7 @@ test('Preview actions unlock one piece, keep other previews, and survive a fresh
   await expect(page.locator('#character-stage img[alt="Neon Jacket"]')).toBeVisible();
   await expect(page.getByRole('button',{name:'Equipped Neon Jacket',exact:true})).toBeDisabled();
   await page.reload();await expect(page.locator('#coin-balance')).toHaveText('700');
-  await expect(page.locator('#character-name')).toHaveText('Neon Phantom');expect(f.keys).toHaveLength(2);
+  await expect(page.locator('#character-stage img[alt="Neon Phantom"]')).toBeVisible();expect(f.keys).toHaveLength(2);
 });
 test('Unaffordable previews explain the shortfall before a purchase request',async({page})=>{
   const f=await setup(page);f.user().coins='100';await page.goto('/avatars.html');
@@ -241,7 +241,7 @@ test('Jewelry layers independently over outfits and below faces',async({page})=>
  expect(parts.unchanged).toBe(true);
 });
 
-test('Spud browsing shortcut and face previews stay usable on small phones',async({page})=>{
+test('Pinned Spuddy panel and face previews stay usable on small phones',async({page})=>{
  await setup(page,{personality:true});
  await page.goto('/avatars.html');
  await expect(page.locator('#nav-name')).toHaveText('@PlayerOne');
@@ -249,11 +249,9 @@ test('Spud browsing shortcut and face previews stay usable on small phones',asyn
   await page.setViewportSize({width,height:844});
   const boxes=await page.locator('.showcase').evaluate(root=>{
    const box=s=>{const r=root.querySelector(s).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right};};
-   return {stage:box('.stage'),focus:box('.focus-controls'),note:box('.preview-note')};
+   return {stage:box('.stage'),panel:box('.tryon-panel')};
   });
-  expect(boxes.note.top).toBeGreaterThanOrEqual(Math.max(boxes.stage.bottom,boxes.focus.bottom));
-  await page.locator('.browse-styles').click();
-  await expect(page.locator('#shop-title')).toBeInViewport();
+  expect(boxes.panel.left).toBeGreaterThanOrEqual(boxes.stage.right);
   await selectShopSlot(page,'eyes');
   const face=page.locator('#shop-grid .item-art').first();
   const transforms=await face.locator('.character img').evaluateAll(imgs=>imgs.map(i=>getComputedStyle(i).transform));
@@ -261,11 +259,11 @@ test('Spud browsing shortcut and face previews stay usable on small phones',asyn
   expect(new Set(transforms).size).toBe(1); // Face, body and worn accessories zoom as one rig.
   expect(transforms[0]).not.toBe('none');
   const actionWidth=await face.locator('..').locator('.item-actions').evaluate(actions=>{
-   const button=actions.querySelector('button:not(.preview-item)');
+   const button=actions.querySelector('button');
    return {available:actions.getBoundingClientRect().width,button:button.getBoundingClientRect().width};
   });
   expect(actionWidth.button).toBeGreaterThanOrEqual(actionWidth.available-1);
-  await face.locator('.item-art-trigger').click();
+  await page.locator('#shop-grid .item-art-trigger').nth(1).click();
   await expect(page.locator('#preview-note')).toContainText('Preview only');
   await expect(page.locator('#coin-balance')).toHaveText('1,250');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();

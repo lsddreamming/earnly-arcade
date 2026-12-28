@@ -11,12 +11,19 @@ const internalStudio = internalStudioRequested(process.env);
 const environment = nativeEnvironment(process.env.EARNLY_BACKEND_ENVIRONMENT);
 const studioPreview = studioNativePreviewRequested(process.env.EARNLY_STUDIO_PREVIEW,environment.name,process.env.EARNLY_ADMOB_TEST_MODE !== '0');
 
+if (process.env.EARNLY_REALMS_PREVIEW === '1' && (internalStudio || studioPreview || process.env.EARNLY_ALIEN_AR_PREVIEW === '1')) {
+  throw new Error('Build the Realms preview separately from Studio and Alien AR.');
+}
 const root = process.cwd();
 const outDir = path.join(root, 'www');
 const allowedExtensions = new Set([
   '.html', '.css', '.js', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.ico', '.webmanifest', '.woff2', '.usdz'
 ]);
 const excluded = new Set([
+  // Reserve Mira's runtime files for the explicit Realms installer below.
+  'MiraFace.jpg',
+  'realms-mira-face.jpg',
+  'realms-preview.js',
   'coin-sandbox.html',
   'coin-sandbox.js',
   'native-ads-entry.js',
@@ -78,4 +85,9 @@ if (process.env.EARNLY_ALIEN_AR_PREVIEW === '1') {
   if(!index.includes('</body>'))throw new Error('Earnly home body missing; AR preview entry not installed.');
   index=index.replace('</body>',entry+'\n</body>');
   await writeFile(indexPath,index);
+}
+
+if (process.env.EARNLY_REALMS_PREVIEW === '1' && !internalStudio && !studioPreview) {
+  const {installRealmsLaunchers} = await import('./realms-launch.mjs');
+  await installRealmsLaunchers(outDir);
 }

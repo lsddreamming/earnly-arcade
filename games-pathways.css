@@ -35,3 +35,7 @@ body.games-dashboard #games .game-session-label.deep{background:#39274a;border-c
  body.games-dashboard .games-hero{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){body.games-dashboard .games-paths .game-path{transition:none}}
+
+/* All catalog session badges begin at the same text edge, including Metal Mayhem. */
+body.games-dashboard #games .catalog-tile .reward-rule{text-align:left!important;align-self:stretch}
+body.games-dashboard #games .catalog-tile .game-session-label{vertical-align:baseline;margin-left:0}

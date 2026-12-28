@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-async function setup(page,{signed=true,accepted=true}={}){
+async function setup(page,{signed=true,accepted=true,path='/games.html'}={}){
  await page.addInitScript(()=>localStorage.setItem('arcadeOnboardingSeen','1'));
  await page.route('**/cloud.js',r=>r.fulfill({contentType:'text/javascript',body:`
 window.chatCalls=[];window.chatUser=${signed?"'u1'":"null"};window.chatFail=false;
@@ -16,7 +16,7 @@ window.EarnlyCloud={session:async()=>window.chatUser?{user:{id:window.chatUser}}
  if(a==='report'||a==='delete')window.chatData.messages=window.chatData.messages.filter(m=>m.id!==d.message_id);
  return {data:{ok:true}};
 }}};`}));
- await page.goto('/games.html');await page.locator('#arcadeChatButton').click();
+ await page.goto(path);await page.locator('#arcadeChatButton').click();
 }
 test('guest sees sign in, confirmed player accepts rules before sending',async({page})=>{
  await setup(page,{signed:false});await expect(page.getByRole('link',{name:'Sign in / Create account'})).toBeVisible();await expect(page.locator('#chatMessage')).toBeHidden();
@@ -51,3 +51,29 @@ test('composer stays reachable when the phone keyboard reduces available height'
  const dialog=await page.locator('#arcadeChat').boundingBox(),send=await page.locator('.chat-send').boundingBox();
  expect(send.y+send.height).toBeLessThanOrEqual(dialog.y+dialog.height);expect(send.y+send.height).toBeLessThanOrEqual(360);
 });
+
+for(const path of ['/index.html','/games.html']){
+ test('guest chat is compact and expands only after sign-in '+path,async({page})=>{
+  await page.setViewportSize({width:390,height:650});
+  await setup(page,{signed:false,path});
+  const dialog=page.locator('#arcadeChat'), cta=dialog.getByRole('link',{name:'Sign in / Create account'});
+  await expect(cta).toHaveAttribute('href','account.html');
+  await expect(dialog.locator('.chat-messages')).toBeHidden();
+  await expect(dialog.locator('.chat-settings')).toBeHidden();
+  await expect(dialog.locator('.chat-jump')).toBeHidden();
+  await expect(cta).toBeVisible();
+  const guest=await dialog.boundingBox();
+  expect(guest.height).toBeLessThan(350);
+  expect((await cta.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  expect(guest.y+guest.height).toBeLessThanOrEqual(650);
+  await page.evaluate(()=>{window.chatUser='u1';window.dispatchEvent(new Event('earnly-cloud-auth-change'));});
+  await expect(dialog.locator('.chat-messages')).toBeVisible();
+  await expect(dialog.locator('#chatMessage')).toBeVisible();
+  expect((await dialog.boundingBox()).height).toBeGreaterThan(guest.height);
+  await page.evaluate(()=>{window.chatUser=null;window.dispatchEvent(new Event('earnly-cloud-auth-change'));});
+  await expect(cta).toBeVisible();
+  await expect(dialog.locator('.chat-messages')).toBeHidden();
+  await expect(dialog.locator('.chat-body')).toHaveCount(0);
+  expect((await dialog.boundingBox()).height).toBeLessThan(350);
+ });
+}
