@@ -1,8 +1,6 @@
 name: Earnly development watchdog
 
 on:
-  schedule:
-    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
   pull_request:
     paths:
@@ -13,7 +11,6 @@ permissions:
   checks: read
   contents: read
   deployments: read
-  issues: write
   pull-requests: read
 
 concurrency:
@@ -31,7 +28,6 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           python3 - <<'PY'
-          import hashlib
           import json
           import os
           import urllib.request
@@ -116,25 +112,8 @@ jobs:
                       "pending" if pending else "checks-finished")
               report.append("PR #" + str(number) + " " + sha[:12] + " | " + state +
                             " | " + ",".join(states) + (" | draft" if pr["draft"] else ""))
-              # Only trusted queue PRs can wake the existing GitHub webhook worker.
-              # The worker refetches branch rules and exact-head checks before any merge.
-              if (os.environ["EVENT_NAME"] != "schedule" or pr["draft"] or
-                      not head["ref"].startswith("automation/queue-") or
-                      state not in ("failed", "stalled", "checks-finished")):
-                  continue
-              marker = "<!-- earnly-watchdog:" + hashlib.sha256(
-                  (str(number) + ":" + sha + ":" + state + ":" +
-                   ",".join(states)).encode()).hexdigest()[:20] + " -->"
-              comments = collection("issues/" + str(number) + "/comments")
-              if any(marker in c.get("body", "") for c in comments):
-                  continue
-              # This comment is a wake-up signal, never approval or a merge instruction.
-              body = marker + "\nScheduled development audit: " + state + \
-                     " on exact head `" + sha + "`. Reconcile trusted state and CI."
-              request("issues/" + str(number) + "/comments", {"body": body})
-              report.append("PR #" + str(number) + " event worker wake-up posted")
           if not prs:
-              report.append("No open PR; the independent hourly Work backup owns new task selection.")
+              report.append("No open PR; no development task is started automatically.")
           output = "# Earnly development watchdog\n\n" + "\n\n".join(report) + "\n"
           print(output)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
