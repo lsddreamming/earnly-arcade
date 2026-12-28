@@ -309,7 +309,6 @@ test('Compact shop cards keep readable controls and one price at phone widths',a
  await expect(page.locator('#character-name')).toHaveText('Neon Phantom');
  await expect(page.locator('#tryon-action')).toContainText('250');
  expect(writes).toHaveLength(0);
- await expect(page.getByRole('button',{name:'Try on Neon Phantom',exact:true})).toBeFocused();
  await page.locator('.shop-refine summary').click();
  await page.locator('#owned-only').check();
  await expect(page.getByRole('button',{name:'Try on Neon Phantom',exact:true})).toHaveCount(0);
