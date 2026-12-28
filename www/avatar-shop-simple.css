@@ -5,7 +5,7 @@ body.studio-dashboard .showcase [hidden],body.studio-dashboard #collection [hidd
 /* Categories */
 body.studio-dashboard .shop-category-groups{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:12px 0 10px}
 body.studio-dashboard .shop-category-group{--art:0% 0%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:72px;padding:6px 2px 7px;border:1.5px solid #3d5878;border-radius:14px;background:#13213a;color:#dcebfa;font-size:12px;font-weight:700;line-height:1.2}
-body.studio-dashboard .shop-category-group::before{content:"";width:40px;height:40px;background:url("studio-departments.webp") var(--art)/300% 200% no-repeat;-webkit-mask-image:radial-gradient(ellipse,#000 54%,transparent 76%);mask-image:radial-gradient(ellipse,#000 54%,transparent 76%);mix-blend-mode:screen}
+body.studio-dashboard .shop-category-group::before{content:"";width:40px;height:40px;background:url("shop-departments.webp") var(--art)/300% 200% no-repeat;-webkit-mask-image:radial-gradient(ellipse,#000 54%,transparent 76%);mask-image:radial-gradient(ellipse,#000 54%,transparent 76%);mix-blend-mode:screen}
 body.studio-dashboard .shop-category-group[data-department=face]{--art:50% 0%}
 body.studio-dashboard .shop-category-group[data-department=clothes]{--art:100% 0%}
 body.studio-dashboard .shop-category-group[data-department=gear]{--art:0% 100%}
@@ -51,7 +51,7 @@ body.studio-dashboard #tryon-modal h2{margin:0 40px 12px 0;font-size:20px}
  body.studio-dashboard .showcase.panel{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;align-self:stretch;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:12px;align-items:center;box-sizing:border-box;height:204px;max-height:none;margin:0;padding:8px;overflow:hidden;border-radius:18px!important;background:#101c33!important;box-shadow:0 0 0 1px #3d5878,0 10px 24px #040914cc!important}
  body.studio-dashboard .showcase .tryon-panel{grid-column:2;grid-row:1}
  body.studio-dashboard .showcase .stage{grid-column:1;grid-row:1;width:100%;height:186px!important;min-height:0;margin:0}
- body.studio-dashboard .shop.panel{padding:12px 10px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 214px)}
+ body.studio-dashboard .shop.panel{align-self:stretch;width:auto;padding:12px 10px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 214px)}
  body.studio-dashboard .shop-category-groups{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
  body.studio-dashboard #shop-grid .item-card{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 214px)}
 }
