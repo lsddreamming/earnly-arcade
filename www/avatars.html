@@ -17,17 +17,18 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="cloud.js" defer></script>
     <script src="activity.js" defer></script>
-    <script src="avatar-studio.js?v=mobilecards4" defer></script>
+    <script src="avatar-studio.js?v=tapshop1" defer></script>
     <script src="native-purchases.js" defer></script>
     <script src="coin-shop.js" defer></script>
-    <script src="potato-rig.js"></script>
+    <script src="potato-rig.js?v=snow1"></script>
   <link rel="stylesheet" href="app-surfaces.css?v=1">
   <link rel="stylesheet" href="arcade-chat.css?v=1">
 <link rel="stylesheet" href="shop-two.css"><link rel="stylesheet" href="shop-polish.css?v=1"><script src="shop-two.js?v=3" defer></script><script src="shop-bundles.js" defer></script>
 <link rel="stylesheet" href="shop-premium.css?v=1"><script src="world-renderer.js" defer></script><link rel="stylesheet" href="vip-showcase.css?v=2"><script src="vip-furniture.js?v=2" defer></script><script src="shop-premium.js?v=coin-world1" defer></script>
 <link rel="stylesheet" href="shop-art.css?v=atelier3">
   <link rel="stylesheet" href="earn-coins.css?v=1">
-  <link rel="stylesheet" href="avatar-shop-finish.css?v=8">
+  <link rel="stylesheet" href="avatar-shop-finish.css?v=9">
+  <link rel="stylesheet" href="avatar-shop-simple.css?v=1">
 </head>
   <body class="studio-dashboard">
     <header class="header">
@@ -73,83 +74,44 @@
         <details class="vip-gift-details"><summary>How monthly gifts work</summary><p>Three exclusive designs rotate monthly (UTC), returning every three months. Each verified paid month gives one copy of its featured piece. Gifts stay after cancellation; refunded purchases lose their gift. No trading or cash value. The frame and effect last through your paid period.</p></details>
       </details><div class="studio-layout">
         <section class="showcase panel" aria-labelledby="showcase-title">
-          <div class="panel-top">
-            <h2 id="showcase-title">Your character</h2>
-            <span id="character-rarity" class="badge common">COMMON</span>
-          </div>
+          <h2 id="showcase-title" class="sr-only">Your Spuddy</h2>
           <div id="character-stage" class="stage" data-focus="full"></div>
-          <div class="focus-controls" role="group" aria-label="Preview detail">
-            <button data-focus="full" aria-pressed="true">Full look</button><button data-focus="face" aria-pressed="false">Face</button><button data-focus="shoes" aria-pressed="false">Footwear</button>
-          </div>
-          <div class="character-caption">
-            <h3 id="character-name">Cyber Starter</h3>
+          <div class="tryon-panel">
+            <p id="preview-note" class="preview-note" role="status" aria-live="polite" aria-atomic="true">Your saved look</p>
+            <h3 id="character-name" tabindex="-1">Cyber Starter</h3>
             <p id="character-owner">Sign in to save your look</p>
+            <button id="tryon-action" type="button" class="primary" hidden></button>
+            <div class="tryon-tools">
+              <button id="reset-preview" type="button" class="subtle" hidden>Undo</button>
+              <button id="compare-look" type="button" class="subtle" aria-pressed="false" hidden>Compare</button>
+              <button id="tryon-all" type="button" class="subtle" hidden></button>
+            </div>
           </div>
-          <p id="preview-note" class="preview-note" role="status" aria-live="polite" aria-atomic="true">Your saved look</p>
-          <a href="#collection" class="browse-styles">Browse styles <span aria-hidden="true"> ↓</span></a>
-          <button id="compare-look" type="button" class="compare-look" aria-pressed="false" hidden>Compare saved look</button>
-          <div id="tryon-summary" class="tryon-summary" hidden><strong id="tryon-total"></strong><p id="tryon-detail"></p></div>
-          <div id="preview-actions" class="preview-actions" hidden aria-label="Items you are trying on"></div>
-          <button id="back-to-collection" class="back-to-collection" type="button" hidden>Continue browsing <span aria-hidden="true">→</span></button>
-          <button id="reset-preview" class="subtle" hidden>Reset preview</button>
-      <a class="earn-coins-entry earn-coins-shop" href="rewards.html#earn-coins"><span class="earn-coins-icon" aria-hidden="true">🪙</span><span><strong>Need more coins?</strong><small>See bonuses &amp; ways to earn</small></span><b>Earn →</b></a>
-          <details class="loadout-details"><summary>View equipped items</summary><dl class="loadout-summary" id="loadout-summary"></dl></details>
-          <button id="view-profile" class="primary" disabled>
-            View my profile
-          </button>
-          <p class="fine-print">
-            All accessories are cosmetic. They give no gameplay
-            advantage.
-          </p>
         </section>
         <section id="collection" class="shop panel" aria-labelledby="shop-title">
           <div class="panel-top">
-            <div>
-              <p class="eyebrow">THE COLLECTION</p>
-              <h2 id="shop-title">Style your Spud</h2>
-            </div>
+            <h2 id="shop-title">Style your Spud</h2>
             <span id="owned-count" class="muted"></span>
           </div>
-          <p class="personality-note">Mix faces, outfits and accessories. Try everything on for free.</p>
-      <section class="shop-collections" aria-label="Shop collections"><button data-collection="all" aria-pressed="true">All styles</button><button data-collection="neon" aria-pressed="false">✦ Neon nights</button><button data-collection="crystal" aria-pressed="false">◆ Crystal Command</button><button data-collection="slopes" aria-pressed="false">🏂 Spud Slopes</button><button data-collection="halloween" aria-pressed="false">☾ Halloween</button><button data-collection="christmas" aria-pressed="false">❄ Christmas</button><button data-collection="vip" aria-pressed="false">♛ VIP</button></section><p class="collection-window" id="collection-window">Free essentials and coin unlocks. Preview everything before buying.</p>
-          <label class="studio-category-label" for="studio-category">Customize category</label><select id="studio-category" aria-label="Choose customization category"><option value="avatar">Avatars</option><option value="eyes">Eyes</option><option value="brows">Eyebrows</option><option value="mouth">Mouths</option><option value="nose">Noses</option><option value="hair">Hair</option><option value="marks">Face details</option><option value="outfit">Outfits</option><option value="jewelry">Jewelry</option><option value="shoes">Shoes</option><option value="backpack">Backpacks</option><option value="face">Facewear</option><option value="beard">Beards</option><option value="head">Headwear</option><option value="weapon">Weapons</option><option value="pet">Pets</option><option value="frame">Profile frames</option><option value="pose">Victory poses</option><option value="effect">Avatar effects</option><option value="army">Crystal armies</option><option value="commander">Commanders</option><option value="building">Building skins</option><option value="battlefx">Battle effects</option><option value="snowboard">Snowboards</option><option value="snowjacket">Snow jackets</option><option value="snowtrail">Snow trails</option></select><div class="shop-category-groups" role="group" aria-label="Shop category"><label class="shop-category-group" data-department="potato"><span>Potato</span><select aria-label="Potato category" data-shop-group="Potato"><option value="">Pick…</option><option value="avatar" selected>Potatoes</option><option value="hair">Hair</option></select></label><label class="shop-category-group" data-department="face"><span>Face</span><select aria-label="Face category" data-shop-group="Face"><option value="">Pick…</option><option value="eyes">Eyes</option><option value="brows">Eyebrows</option><option value="mouth">Mouths</option><option value="nose">Noses</option><option value="marks">Face details</option><option value="beard">Beards</option></select></label><label class="shop-category-group" data-department="clothes"><span>Clothes</span><select aria-label="Clothes category" data-shop-group="Clothes"><option value="">Pick…</option><option value="outfit">Outfits</option><option value="shoes">Shoes</option><option value="head">Headwear</option></select></label><label class="shop-category-group" data-department="gear"><span>Gear</span><select aria-label="Gear category" data-shop-group="Gear"><option value="">Pick…</option><option value="jewelry">Jewelry</option><option value="face">Glasses & facewear</option><option value="backpack">Backpacks</option><option value="weapon">Weapons</option></select></label><label class="shop-category-group" data-department="extras"><span>Extras</span><select aria-label="Extras category" data-shop-group="Extras"><option value="">Pick…</option><option value="pet">Pets</option><option value="frame">Profile frames</option><option value="pose">Victory poses</option><option value="effect">Avatar effects</option></select></label><label class="shop-category-group" data-department="battle"><span>Battle</span><select aria-label="Battle category" data-shop-group="Battle"><option value="">Pick…</option><option value="army">Armies</option><option value="commander">Commanders</option><option value="building">Buildings</option><option value="battlefx">Battle effects</option></select></label><label class="shop-category-group" data-department="snow"><span>Snow</span><select aria-label="Snow category" data-shop-group="Snow"><option value="">Pick…</option><option value="snowboard">Snowboards</option><option value="snowjacket">Jackets</option><option value="snowtrail">Trails</option></select></label></div><div class="shop-tabs" hidden aria-hidden="true">
-            <button data-slot="avatar" aria-pressed="true">Avatars</button>
-<button data-slot="outfit" aria-pressed="false">Outfits</button>
-<button data-slot="jewelry" aria-pressed="false">Jewelry</button>
-<button data-slot="shoes" aria-pressed="false">Shoes</button>
-<button data-slot="head" aria-pressed="false">Headwear</button>
-<button data-slot="hair" aria-pressed="false">Hair</button>
-<button data-slot="eyes" aria-pressed="false">Eyes</button>
-<button data-slot="brows" aria-pressed="false">Eyebrows</button>
-<button data-slot="mouth" aria-pressed="false">Mouths</button>
-<button data-slot="nose" aria-pressed="false">Noses</button>
-<button data-slot="marks" aria-pressed="false">Face details</button>
-<button data-slot="backpack" aria-pressed="false">Backpacks</button>
-<button data-slot="face" aria-pressed="false">Facewear</button>
-<button data-slot="beard" aria-pressed="false">Beards</button>
-<button data-slot="weapon" aria-pressed="false">Weapons</button>
-<button data-slot="pet" aria-pressed="false">Pets</button>
-<button data-slot="frame" aria-pressed="false">Profile frames</button>
-<button data-slot="pose" aria-pressed="false">Victory poses</button>
-<button data-slot="effect" aria-pressed="false">Avatar effects</button>
-<button data-slot="army" aria-pressed="false">Crystal armies</button>
-<button data-slot="commander" aria-pressed="false">Commanders</button>
-<button data-slot="building" aria-pressed="false">Building skins</button>
-<button data-slot="battlefx" aria-pressed="false">Battle effects</button>
-<button data-slot="snowboard" aria-pressed="false">Snowboards</button>
-<button data-slot="snowjacket" aria-pressed="false">Snow jackets</button>
-<button data-slot="snowtrail" aria-pressed="false">Snow trails</button></div>
-          <label for="shop-search" class="search-label">Find your next piece</label><input type="search" id="shop-search" placeholder="Search eyes, hair, outfits & more" maxlength="64">
-          <details class="shop-refine"><summary>Filter &amp; sort</summary>
+          <div class="shop-category-groups" role="group" aria-label="Shop category"><button type="button" class="shop-category-group" data-department="potato" data-shop-group="Potato" aria-pressed="true">Potato</button><button type="button" class="shop-category-group" data-department="face" data-shop-group="Face" aria-pressed="false">Face</button><button type="button" class="shop-category-group" data-department="clothes" data-shop-group="Clothes" aria-pressed="false">Clothes</button><button type="button" class="shop-category-group" data-department="gear" data-shop-group="Gear" aria-pressed="false">Gear</button><button type="button" class="shop-category-group" data-department="extras" data-shop-group="Extras" aria-pressed="false">Extras</button><button type="button" class="shop-category-group" data-department="battle" data-shop-group="Battle" aria-pressed="false">Battle</button><button type="button" class="shop-category-group" data-department="snow" data-shop-group="Snow" aria-pressed="false">Snow</button><button type="button" class="shop-category-group" data-department="themes" data-shop-group="Themes" aria-pressed="false">Themes</button></div>
+          <div class="shop-tabs" role="group" aria-label="Item type"><button type="button" data-slot="avatar" data-group="Potato" aria-pressed="true">Potatoes</button><button type="button" data-slot="hair" data-group="Potato" aria-pressed="false">Hair</button><button type="button" data-slot="eyes" data-group="Face" aria-pressed="false" hidden>Eyes</button><button type="button" data-slot="brows" data-group="Face" aria-pressed="false" hidden>Eyebrows</button><button type="button" data-slot="mouth" data-group="Face" aria-pressed="false" hidden>Mouths</button><button type="button" data-slot="nose" data-group="Face" aria-pressed="false" hidden>Noses</button><button type="button" data-slot="marks" data-group="Face" aria-pressed="false" hidden>Details</button><button type="button" data-slot="beard" data-group="Face" aria-pressed="false" hidden>Beards</button><button type="button" data-slot="outfit" data-group="Clothes" aria-pressed="false" hidden>Outfits</button><button type="button" data-slot="shoes" data-group="Clothes" aria-pressed="false" hidden>Shoes</button><button type="button" data-slot="head" data-group="Clothes" aria-pressed="false" hidden>Hats</button><button type="button" data-slot="jewelry" data-group="Gear" aria-pressed="false" hidden>Jewelry</button><button type="button" data-slot="face" data-group="Gear" aria-pressed="false" hidden>Glasses</button><button type="button" data-slot="backpack" data-group="Gear" aria-pressed="false" hidden>Backpacks</button><button type="button" data-slot="weapon" data-group="Gear" aria-pressed="false" hidden>Weapons</button><button type="button" data-slot="pet" data-group="Extras" aria-pressed="false" hidden>Pets</button><button type="button" data-slot="frame" data-group="Extras" aria-pressed="false" hidden>Frames</button><button type="button" data-slot="pose" data-group="Extras" aria-pressed="false" hidden>Poses</button><button type="button" data-slot="effect" data-group="Extras" aria-pressed="false" hidden>Effects</button><button type="button" data-slot="army" data-group="Battle" aria-pressed="false" hidden>Armies</button><button type="button" data-slot="commander" data-group="Battle" aria-pressed="false" hidden>Commanders</button><button type="button" data-slot="building" data-group="Battle" aria-pressed="false" hidden>Buildings</button><button type="button" data-slot="battlefx" data-group="Battle" aria-pressed="false" hidden>Effects</button><button type="button" data-slot="snowboard" data-group="Snow" aria-pressed="false" hidden>Boards</button><button type="button" data-slot="snowjacket" data-group="Snow" aria-pressed="false" hidden>Jackets</button><button type="button" data-slot="snowtrail" data-group="Snow" aria-pressed="false" hidden>Trails</button></div>
+          <section class="shop-collections" aria-label="Themes" hidden><button data-collection="neon" aria-pressed="false">✦ Neon nights</button><button data-collection="crystal" aria-pressed="false">◆ Crystal Command</button><button data-collection="slopes" aria-pressed="false">🏂 Spud Slopes</button><button data-collection="halloween" aria-pressed="false">☾ Halloween</button><button data-collection="christmas" aria-pressed="false">❄ Christmas</button><button data-collection="vip" aria-pressed="false">♛ VIP</button></section><p class="collection-window" id="collection-window" hidden>Free essentials and coin unlocks. Preview everything before buying.</p>
+          <label class="studio-category-label" for="studio-category">Customize category</label><select id="studio-category" aria-label="Choose customization category"><option value="avatar">Avatars</option><option value="eyes">Eyes</option><option value="brows">Eyebrows</option><option value="mouth">Mouths</option><option value="nose">Noses</option><option value="hair">Hair</option><option value="marks">Face details</option><option value="outfit">Outfits</option><option value="jewelry">Jewelry</option><option value="shoes">Shoes</option><option value="backpack">Backpacks</option><option value="face">Facewear</option><option value="beard">Beards</option><option value="head">Headwear</option><option value="weapon">Weapons</option><option value="pet">Pets</option><option value="frame">Profile frames</option><option value="pose">Victory poses</option><option value="effect">Avatar effects</option><option value="army">Crystal armies</option><option value="commander">Commanders</option><option value="building">Building skins</option><option value="battlefx">Battle effects</option><option value="snowboard">Snowboards</option><option value="snowjacket">Snow jackets</option><option value="snowtrail">Snow trails</option></select>
+          <div class="shop-find"><label for="shop-search" class="sr-only">Find your next piece</label><input type="search" id="shop-search" placeholder="Search all items" maxlength="64">
+          <details class="shop-refine"><summary>Filter</summary>
           <div class="shop-filters"><label class="free-filter"><input type="checkbox" id="free-only"> Free options only</label><label class="free-filter"><input type="checkbox" id="owned-only"> My collection</label></div>
           <div class="shop-toolbar"><label for="shop-sort">Sort items<select id="shop-sort"><option value="featured">Collection order</option><option value="price">Price: low to high</option><option value="name">Name: A to Z</option></select></label><div><label class="free-filter"><input type="checkbox" id="affordable-only" disabled> Within my balance</label><small id="affordable-help">Sign in to filter by your balance</small></div></div>
-          </details>
           <div class="gear-view" role="group" aria-label="Item preview style"><span>Preview</span><button type="button" data-gear-view="avatar" aria-pressed="true">On avatar</button><button type="button" data-gear-view="detail" aria-pressed="false">Close-up</button></div>
+          </details></div>
           <p id="shop-result-count" class="collection-note" role="status"></p>
-          <p class="collection-note shop-reassurance"><span>✧ Try on for free</span><span>Mix &amp; match every piece</span></p>
-          <p class="shop-tryon-hint">Tap artwork to try on. Buy or equip below.</p>
           <div id="shop-grid" class="shop-grid" aria-live="polite">
             <p>Loading collection…</p>
+          </div>
+        <div class="shop-more">
+            <a class="earn-coins-entry earn-coins-shop" href="rewards.html#earn-coins"><span class="earn-coins-icon" aria-hidden="true">🪙</span><span><strong>Need more coins?</strong><small>See bonuses &amp; ways to earn</small></span><b>Earn →</b></a>
+            <button id="view-profile" class="subtle" disabled>View my profile</button>
+            <details class="loadout-details"><summary>Everything I’m wearing</summary><dl class="loadout-summary" id="loadout-summary"></dl></details>
+            <p class="fine-print">Looks only. Items never change how you play.</p>
           </div>
         </section>
       </div>
@@ -236,6 +198,12 @@
         </div>
       </dl>
       <dl id="modal-loadout" class="loadout-summary"></dl>
+    </dialog>
+    <dialog id="tryon-modal" aria-labelledby="tryon-title">
+      <button class="close" data-close="tryon-modal" aria-label="Close try-on list">×</button>
+      <h2 id="tryon-title">What you’re trying on</h2>
+      <div id="tryon-summary" class="tryon-summary" hidden><strong id="tryon-total"></strong><p id="tryon-detail"></p></div>
+      <div id="preview-actions" class="preview-actions" hidden aria-label="Items you are trying on"></div>
     </dialog>
     <dialog id="purchase-modal" aria-labelledby="purchase-title">
       <button

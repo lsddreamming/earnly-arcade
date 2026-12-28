@@ -42,7 +42,7 @@ a{color:#fff;font-weight:700;margin-top:14px}
 #gearDone{width:auto;margin:0;padding:12px 20px;font-size:15px;min-height:44px}.gearTabs{width:100%;margin-top:2px}.gearTabs button{min-height:44px;margin-top:8px}
 #gearCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 #gearCards button{width:100%;margin:0;padding:6px 2px 8px;border-radius:14px;background:#ffffff1c;color:#fff;box-shadow:none;font-size:11px;line-height:1.25}
-#gearCards button[aria-pressed=true]{background:#ffffff3d;outline:3px solid #ffcf33}#gearCards img{display:block;width:100%;height:78px;object-fit:contain}#gearCards small{display:block;font-weight:700;color:#ffe9a0;margin-top:2px}
+#gearCards button[aria-pressed=true]{background:#ffffff3d;outline:3px solid #ffcf33}#gearCards .mini{display:block;position:relative;height:84px}#gearCards img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#gearCards small{display:block;font-weight:700;color:#ffe9a0;margin-top:2px}
 #gearMsg{min-height:19px;margin:10px 0 0;font-size:14px}#gearActs{display:flex;gap:10px;justify-content:center}#gearActs button{font-size:16px;padding:14px 0;margin-top:8px}#gearAct:disabled{opacity:.55}#gearLink{display:inline-block;padding:12px}
 #rows{list-style:none;padding:0;width:min(320px,100%);margin:6px 0}#rows li{display:flex;justify-content:space-between;padding:7px 12px;border-bottom:1px solid #fff2}
 </style>
@@ -61,6 +61,7 @@ a{color:#fff;font-weight:700;margin-top:14px}
 <div id="gearCards"></div><p id="gearMsg" role="status"></p><div id="gearActs"><button id="gearAct"></button><button id="gearCancel" class="alt" hidden>Cancel</button></div><a id="gearLink" hidden></a></section>
 <div id="boards" class="panel" hidden><h2>Leaderboard</h2><div class="tabs"><button data-tab="spudSlopesDaily" aria-pressed="true">Today</button><button data-tab="spudSlopes" aria-pressed="false">All time</button></div><p id="boardMsg"></p><ol id="rows"></ol><button id="boardClose">Close</button></div>
 <script src="home-play-history.js"></script>
+<script src="potato-rig.js?v=snow1"></script>
 <script src="arcade.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
 <script src="cloud.js"></script>
@@ -95,6 +96,7 @@ function size(){renderer.setSize(innerWidth,innerHeight,false);$('c').style.widt
 addEventListener('resize',size);size();
 scene.add(new THREE.HemisphereLight(0xa9ccff,0x54669c,1.15));
 const sun=new THREE.DirectionalLight(0xffc588,2.0);sun.position.set(-50,28,-30);scene.add(sun);
+const faceLight=new THREE.DirectionalLight(0xfff1dc,0);faceLight.position.set(20,16,-26);scene.add(faceLight); // soft light on Spuddy's face in the Gear room
 
 // sky with sun glow and rays
 const skyU={t:{value:0}};
@@ -201,19 +203,45 @@ const chunks=Array.from({length:NC},makeChunk);
 // Spuddy stands side-on, like a real snowboarder, on a board that points downhill.
 const spud=new THREE.Group(),body=new THREE.Group(),rider=new THREE.Group();rider.rotation.y=-1.05;body.add(rider);
 const add=(geo,m,x,y,z,p=rider)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o};
-const skin=new THREE.MeshStandardMaterial({color:0xc98f4e,roughness:.6,normalMap:bumpTex(64,1.2,[3,2])}),dark=mat(0x23150c),red=mat(0xe8433f),white=mat(0xffffff);
-const hatM=mat(0xe8433f),pomM=mat(0xffffff),scarfM=mat(0xe8433f),coatM=new THREE.MeshStandardMaterial({color:0x4c9be0,roughness:.6}),trimM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}),coat=[];
-add(new THREE.SphereGeometry(.55,20,16),skin,0,.95,0).scale.set(1,1.25,.9);
-add(new THREE.SphereGeometry(.45,16,10,0,7,0,1.3),hatM,0,1.38,0);add(new THREE.SphereGeometry(.15,10,8),pomM,0,1.86,0);
-for(const s of[-1,1]){add(new THREE.SphereGeometry(.13,10,8),white,s*.19,1.12,-.44);add(new THREE.SphereGeometry(.07,8,6),dark,s*.19,1.12,-.55);
- add(new THREE.CapsuleGeometry(.1,.4,4,8),skin,s*.62,.95,0).rotation.z=s*1.1;add(new THREE.CapsuleGeometry(.13,.2,4,8),dark,0,.3,s*.36,body)}
-{const smile=add(new THREE.TorusGeometry(.1,.018,6,14,Math.PI),dark,0,1.03,-.5);smile.rotation.set(.12,0,Math.PI)}
-// jacket: a shell over the lower body, sleeves, a collar and a zip
-{const shell=add(new THREE.SphereGeometry(.6,24,14,0,Math.PI*2,1.5,1.3),coatM,0,.95,0);shell.scale.set(1,1.22,.92);
- const collar=add(new THREE.TorusGeometry(.585,.055,8,28),trimM,0,.99,0);collar.rotation.x=Math.PI/2;collar.scale.set(1,.92,1);
- const zip=add(new THREE.BoxGeometry(.05,.5,.05),trimM,0,.7,-.52);zip.rotation.x=-.32;coat.push(shell,collar,zip);
- for(const s of[-1,1]){const sleeve=add(new THREE.CapsuleGeometry(.14,.3,4,10),coatM,s*.6,.96,0);sleeve.rotation.z=s*1.1;coat.push(sleeve)}}
-const scarf=add(new THREE.BoxGeometry(.25,.14,.9),scarfM,.2,.75,.75,body);
+// The rider is the shop's Spuddy in 3D: same proportions, skin tone, face parts and jackets.
+const cloth=c=>new THREE.MeshStandardMaterial({color:c,roughness:.62});
+const skin=new THREE.MeshStandardMaterial({color:0xf2cf90,emissive:0x3a2a16,roughness:.55,normalMap:bumpTex(64,.5,[3,2])}),hatM=cloth(0xd9413f),bandM=cloth(0xb93238),pomM=cloth(0xf07a6c),scarfM=cloth(0xdb4540),sleeveM=cloth(0x34506b),pantsM=cloth(0x26384c),trimM=cloth(0x58e4f5),furM=cloth(0xf4f9ff),bootM=cloth(0x9a6240),soleM=cloth(0xe9eef0),laceM=cloth(0x74e6f2);
+const coatM=new THREE.MeshStandardMaterial({roughness:.6}),coatC=document.createElement('canvas'),coatE=document.createElement('canvas');coatC.width=coatE.width=1024;coatC.height=coatE.height=512;
+coatM.map=new THREE.CanvasTexture(coatC);coatM.map.colorSpace=THREE.SRGBColorSpace;coatM.emissiveMap=new THREE.CanvasTexture(coatE);coatM.emissiveMap.colorSpace=THREE.SRGBColorSpace;coatM.map.anisotropy=4;
+const headGeo=new THREE.SphereGeometry(1,40,30);
+{const q=headGeo.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),sq=1+.1*Math.pow(Math.abs(x*y),.8)+.03*Math.sin(x*4+y*3)*Math.cos(z*3);q.setXYZ(i,x*.5*sq*(1+.05*-y),y*.55*sq,z*.45*sq)}headGeo.computeVertexNormals()}
+const head=new THREE.Group();head.position.set(0,1.42,0);rider.add(head);
+add(headGeo,skin,0,0,0,head);
+// the player's own eyes, brows, nose, mouth and glasses, wrapped onto the face
+const faceC=document.createElement('canvas');faceC.width=faceC.height=1024;const faceT=new THREE.CanvasTexture(faceC);faceT.colorSpace=THREE.SRGBColorSpace;faceT.anisotropy=4;
+{const g=headGeo.clone(),q=g.attributes.position,uv=g.attributes.uv,n=g.attributes.normal;
+ for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i);uv.setXY(i,.5-x*.94,.5+y*.94);q.setXYZ(i,x+n.getX(i)*.012,y+n.getY(i)*.012,q.getZ(i)+n.getZ(i)*.012)}
+ const keep=[];for(let i=0;i<g.index.count;i+=3){const t=[0,1,2].map(k=>g.index.getX(i+k));if(t.every(v=>n.getZ(v)<-.12))keep.push(...t)}g.setIndex(keep);
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:faceT,transparent:true,roughness:.35,emissive:0xffffff,emissiveMap:faceT,emissiveIntensity:.16,depthWrite:false}));head.add(m)}
+// beanie: crown, ribbed band, pom
+{const crown=add(new THREE.SphereGeometry(1,32,14,0,Math.PI*2,0,1.45),hatM,0,.24,.01,head);crown.scale.set(.545,.43,.5);
+ const band=add(new THREE.CylinderGeometry(.55,.565,.17,40,1,true),bandM,0,.24,.01,head);band.scale.z=.91;band.material.side=THREE.DoubleSide;
+ for(let k=0;k<30;k++){const t=k/30*Math.PI*2,r=add(new THREE.CapsuleGeometry(.024,.13,2,6),bandM,Math.sin(t)*.555,.24,.01+Math.cos(t)*.505,head);r.rotation.y=t}
+ add(new THREE.IcosahedronGeometry(.13,2),pomM,0,.71,.01,head)}
+// padded jacket
+const prof=[[.0,.36],[.3,.36],[.425,.4],[.445,.5],[.415,.555],[.44,.62],[.445,.68],[.405,.735],[.42,.79],[.41,.85],[.37,.905],[.36,.96],[.29,1.03],[.12,1.07]].map(([x,y])=>new THREE.Vector2(x,y));
+add(new THREE.LatheGeometry(prof,40),coatM,0,0,0).scale.set(1,1,.84);
+const hem=add(new THREE.TorusGeometry(.43,.018,6,40),trimM,0,.4,0);hem.rotation.x=Math.PI/2;hem.scale.y=.84;
+const fur=new THREE.Group();rider.add(fur);for(let k=0;k<20;k++){const t=k/20*Math.PI*2;add(new THREE.IcosahedronGeometry(.075+.012*(k%3),1),furM,Math.sin(t)*.31,1.0-.05*-Math.cos(t)*.6,Math.cos(t)*.27,fur)}
+const wrap=add(new THREE.TorusGeometry(.29,.075,10,30),scarfM,0,1.0,0);wrap.rotation.x=Math.PI/2;wrap.scale.y=.86;
+// arms out for balance, with trimmed cuffs and potato hands
+for(const s of[-1,1]){const arm=new THREE.Group();arm.position.set(s*.33,.9,0);arm.rotation.z=s*1.02;rider.add(arm);
+ add(new THREE.CapsuleGeometry(.125,.3,6,14),sleeveM,0,-.2,0,arm);add(new THREE.CapsuleGeometry(.135,.08,6,14),sleeveM,0,-.12,0,arm);
+ const cuff=add(new THREE.TorusGeometry(.115,.026,8,20),trimM,0,-.4,0,arm);cuff.rotation.x=Math.PI/2;
+ add(new THREE.SphereGeometry(.115,14,12),skin,0,-.5,0,arm).scale.set(1,1.1,.9);add(new THREE.SphereGeometry(.045,8,8),skin,-s*.09,-.45,-.05,arm);
+ // bent legs and laced boots, feet along the board
+ const leg=add(new THREE.CapsuleGeometry(.135,.13,6,14),pantsM,0,.36,s*.25,body);leg.rotation.x=-s*.42;
+ const boot=new THREE.Group();boot.position.set(.02,.2,s*.38);boot.rotation.y=-1.35;body.add(boot);
+ add(new THREE.CapsuleGeometry(.115,.12,6,14),bootM,0,.02,-.05,boot).rotation.x=Math.PI/2;add(new THREE.CylinderGeometry(.115,.12,.13,16),bootM,0,.1,.04,boot);
+ const sole=add(new THREE.CapsuleGeometry(.125,.14,4,14),soleM,0,-.055,-.04,boot);sole.rotation.x=Math.PI/2;sole.scale.set(1,1,.34);
+ for(let k=0;k<3;k++)add(new THREE.BoxGeometry(.13,.02,.022),laceM,0,.115-.01*k,-.05-k*.045,boot).rotation.x=.3}
+const scarf=new THREE.Group();scarf.position.set(.05,.98,.3);body.add(scarf);
+const tails=[0,1].map(k=>{const t=add(new THREE.BoxGeometry(.17,.05,.62,1,1,6),scarfM,(k-.5)*.16,k*-.03,.3,scarf);return{t,base:t.geometry.attributes.position.array.slice(),k}});
 const boardM=new THREE.MeshPhysicalMaterial({color:0x7b4dff,metalness:.75,roughness:.22,clearcoat:1}),board=new THREE.Mesh(new THREE.CapsuleGeometry(.28,1.65,6,16),boardM);{const q=board.geometry.attributes;for(let i=0;i<q.uv.count;i++)q.uv.setXY(i,q.position.getX(i)/.56+.5,q.position.getY(i)/2.21+.5)}board.rotation.z=Math.PI/2;board.scale.set(1,1,.3);board.rotation.order='YXZ';board.rotation.set(Math.PI/2,Math.PI/2,Math.PI/2);board.position.y=.16;body.add(board);
 spud.add(body);scene.add(spud);spud.rotation.x=-Math.atan(SLOPE);
 const shade=new THREE.Mesh(shadowGeo,shadowM);shade.scale.set(.75,1,1.25);shade.rotation.x=-Math.atan(SLOPE);scene.add(shade);
@@ -352,41 +380,70 @@ const LOOK={
  'ember-snowboard':{stops:['#ffd257','#ff6a2b','#a51717','#ff6a2b','#ffd257'],deco:bands('#fff0a8'),lit:.35},
  'aurora-snowboard':{stops:['#5cffc9','#3aa6ff','#a14dff','#3aa6ff','#5cffc9'],deco:bands('#eafff8'),lit:.5},
  'golden-snowboard':{stops:['#fff0a0','#ffc72e','#d8950f','#ffc72e','#fff0a0'],deco:bands('#fffbe0'),lit:.45,rough:.12},
- 'no-snowjacket':{hat:0xe8433f,pom:0xffffff,scarf:0xe8433f},
- 'frost-snowjacket':{coat:0x4c9be0,trim:0xffffff,hat:0x2f6fb5,pom:0xffffff,scarf:0xffffff},
- 'neon-snowjacket':{coat:0x1d1640,trim:0x4dfff0,lit:1.9,hat:0xff3fa4,pom:0x4dfff0,scarf:0xff3fa4},
- 'royal-snowjacket':{coat:0x8a1f3d,trim:0xffd76a,hat:0xffcf3a,pom:0xffe9a0,scarf:0xffcf3a},
+ 'no-snowjacket':{coat:['#4a6a88','#2a3f56','#16243a'],pants:0x25374b,trim:'#58e4f5',hat:0xd9413f,band:0xb93238,pom:0xf07a6c,scarf:0xdb4540,back:'star'},
+ 'frost-snowjacket':{coat:['#d4effc','#7db9e6','#3a6da6'],pants:0x3f5a75,trim:'#f2fdff',hat:0x3f7fc4,band:0xdcecf8,pom:0xffffff,fur:0xf4fbff,back:'flake'},
+ 'neon-snowjacket':{coat:['#4a3a80','#261c50','#100a26'],pants:0x1b1438,trim:'#4dfff0',lit:1.5,stripe:'#ff4fae',hat:0xff4fae,band:0x2a2054,pom:0x3a2d6c,back:'bolt'},
+ 'royal-snowjacket':{coat:['#b8405c','#7d1e3a','#3d0a1f'],pants:0x3f162a,trim:'#ffd76a',hat:0xf6c342,band:0xd9a032,pom:0xffe9a0,fur:0xfff3dc,rails:true,back:'crown'},
  'no-snowtrail':{},
  'ember-snowtrail':{trail:glow(hx('#ff6a2b','#ffb347','#ff3d1f'),1.9)},
  'neon-snowtrail':{trail:glow(hx('#2dffe8','#ff2f9c'),1.9)},
  'rainbow-snowtrail':{trail:glow(hx('#ff3347','#ff9a2e','#ffe23d','#37e060','#2f9dff','#a04dff'),1.7)}
 };
-const GEAR=[['no-snowboard','Classic Purple'],['ember-snowboard','Ember'],['aurora-snowboard','Aurora'],['golden-snowboard','Golden Spud'],['no-snowjacket','Bare Spud'],['frost-snowjacket','Frost Parka'],['neon-snowjacket','Neon Night'],['royal-snowjacket','Mountain King'],['no-snowtrail','Fresh Powder'],['ember-snowtrail','Ember'],['neon-snowtrail','Neon'],['rainbow-snowtrail','Rainbow']].map(([id,name])=>({id,name,slot:id.split('-')[1]}));
+const GEAR=[['no-snowboard','Classic Purple'],['ember-snowboard','Ember'],['aurora-snowboard','Aurora'],['golden-snowboard','Golden Spud'],['no-snowjacket','Classic Rider'],['frost-snowjacket','Frost Parka'],['neon-snowjacket','Neon Night'],['royal-snowjacket','Mountain King'],['no-snowtrail','Fresh Powder'],['ember-snowtrail','Ember'],['neon-snowtrail','Neon'],['rainbow-snowtrail','Rainbow']].map(([id,name])=>({id,name,slot:id.split('-')[1]}));
 const SLOTS=['snowboard','snowjacket','snowtrail'],classic=()=>Object.fromEntries(SLOTS.map(s=>[s,'no-'+s]));
 const maps={};
+// Jacket art: quilting, zip, pockets and a back emblem. The front is the middle of the canvas.
+function paintCoat(j){const c=coatC.getContext('2d'),e=coatE.getContext('2d'),W=1024,H=512,[hi,mid,lo]=j.coat;
+ e.fillStyle='#000';e.fillRect(0,0,W,H);const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,hi);g.addColorStop(.5,mid);g.addColorStop(1,lo);c.fillStyle=g;c.fillRect(0,0,W,H);
+ const both=(f)=>{f(c);if(j.lit)f(e)},line=(x,col,w,pts)=>{x.strokeStyle=col;x.lineWidth=w;x.lineCap=x.lineJoin='round';x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke()};
+ for(const y of[120,190,262,334]){line(c,'#0007',7,[[0,y],[W,y]]);line(c,'#fff5',4,[[0,y+9],[W,y+9]])}
+ line(c,'#000a',20,[[512,60],[512,430]]);both(x=>line(x,j.trim,6,[[512,60],[512,430]]));
+ for(const s of[-1,1]){c.fillStyle='#0004';c.fillRect(512+s*90-42,300,84,70);both(x=>line(x,j.trim,4,[[512+s*48,300],[512+s*132,300],[512+s*132,370],[512+s*48,370],[512+s*48,300]]));
+  if(j.rails)line(c,j.trim,9,[[512+s*165,60],[512+s*165,430]]),line(c,j.trim,9,[[(s<0?W:0)+s*150,60],[(s<0?W:0)+s*150,430]])}
+ if(j.stripe)both(x=>line(x,j.stripe,16,[[0,226],[W,226]]));
+ // emblem across the back seam
+ for(const ox of[0,W])both(x=>{x.save();x.translate(ox,212);x.fillStyle=x.strokeStyle=j.trim;x.lineWidth=9;x.lineCap=x.lineJoin='round';x.beginPath();
+  if(j.back==='flake'){for(let k=0;k<3;k++){const a=k*Math.PI/3;x.moveTo(-Math.sin(a)*58,-Math.cos(a)*58);x.lineTo(Math.sin(a)*58,Math.cos(a)*58)}x.stroke()}
+  else{const P={star:[[0,-62],[16,-16],[60,0],[16,16],[0,62],[-16,16],[-60,0],[-16,-16]],bolt:[[14,-70],[-40,10],[-4,10],[-16,70],[42,-14],[6,-14]],crown:[[-56,40],[-66,-30],[-26,2],[0,-52],[26,2],[66,-30],[56,40]]}[j.back];P.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill()}x.restore()});
+ coatM.emissive.set(j.lit?0xffffff:0);coatM.emissiveIntensity=j.lit||0;coatM.map.needsUpdate=coatM.emissiveMap.needsUpdate=true}
+// Face and skin come from the player's saved Spuddy.
+const SKIN={'cyber-starter':0xf2cf90,'russet-potato':0xc08a52,'cream-potato':0xf3dfae,'rose-potato':0xdba58a,'neon-phantom':0xb596e6,'vortex-mech':0x9db4ba,'astra-prime':0xf0c04e},FACE=['eyes','brows','nose','mouth','marks','face','beard'];
+let faceKey='';
+async function wearFace(equipped){const e={avatar:{id:'cyber-starter',slot:'avatar',imageUrl:'cosmetic-cyber-starter.svg'},eyes:{id:'eyes-classic',slot:'eyes',imageUrl:'cosmetic-eyes-classic.svg'},...(equipped||{})};
+ skin.color.set(SKIN[e.avatar.id]||SKIN['cyber-starter']);
+ const urls=(window.EarnlyPotatoRig?.compose(e)||[]).filter(i=>FACE.includes(i.slot)&&/^cosmetic-[a-z0-9-]+\.svg$/.test(i.imageUrl)).map(i=>i.imageUrl),key=urls.join();if(key===faceKey)return;faceKey=key;
+ try{const imgs=await Promise.all(urls.map(async u=>{const r=await fetch(u);if(!r.ok)throw 0;const t=(await r.text()).replace('<svg ','<svg width="1200" height="1600" '),im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t);await im.decode();return im}));
+  if(key!==faceKey)return;const x=faceC.getContext('2d');x.clearRect(0,0,1024,1024);
+  // 1 head unit = 134 art units; the art's head centre is (150,98)
+  const k=1024*.94/134;for(const im of imgs)x.drawImage(im,512-150*k,512-98*k,300*k,400*k);faceT.needsUpdate=true}
+ catch{faceKey='';const x=faceC.getContext('2d');x.clearRect(0,0,1024,1024);for(const s of[-1,1]){x.fillStyle='#fff';x.beginPath();x.ellipse(512+s*160,500,80,100,0,0,7);x.fill();x.fillStyle='#23150c';x.beginPath();x.ellipse(512+s*150,510,38,55,0,0,7);x.fill()}x.strokeStyle='#4a2320';x.lineWidth=16;x.beginPath();x.arc(512,600,110,.4,2.74);x.stroke();faceT.needsUpdate=true}}
 function wear(look){
  const b=LOOK[look.snowboard]||LOOK['no-snowboard'],j=LOOK[look.snowjacket]||LOOK['no-snowjacket'],t=LOOK[look.snowtrail];
  const map=b.stops?(maps[look.snowboard]??=boardMap(b.stops,b.deco)):null;
  boardM.map=boardM.emissiveMap=map;boardM.color.set(map?0xffffff:b.color);boardM.emissive.set(map?0xffffff:0);boardM.emissiveIntensity=b.lit||0;boardM.metalness=map?.45:.75;boardM.roughness=b.rough||.22;boardM.needsUpdate=true;
- for(const m of coat)m.visible=!!j.coat;if(j.coat){coatM.color.set(j.coat);trimM.color.set(j.trim);trimM.emissive.set(j.lit?j.trim:0);trimM.emissiveIntensity=j.lit||0}
- hatM.color.set(j.hat);pomM.color.set(j.pom);scarfM.color.set(j.scarf);trailLook=t?.trail||null}
+ paintCoat(j);sleeveM.color.set(j.coat[1]);pantsM.color.set(j.pants);trimM.color.set(j.trim);trimM.emissive.set(j.lit?j.trim:0);trimM.emissiveIntensity=j.lit||0;
+ hatM.color.set(j.hat);bandM.color.set(j.band);pomM.color.set(j.pom);fur.visible=!!j.fur;if(j.fur)furM.color.set(j.fur);wrap.visible=scarf.visible=!!j.scarf;if(j.scarf)scarfM.color.set(j.scarf);trailLook=t?.trail||null}
 const okLook=v=>Object.fromEntries(SLOTS.map(s=>[s,LOOK[v?.[s]]&&v[s].endsWith(s)?v[s]:'no-'+s]));
-let worn=okLook(read('spudSlopesGear',null)),tryOn={...worn},gearTab='snowboard',player=null,prices=null,buying=null,busy=false,gearSeq=0;wear(worn);
+let worn=okLook(read('spudSlopesGear',null)),tryOn={...worn},gearTab='snowboard',player=null,prices=null,buying=null,busy=false,gearSeq=0;wear(worn);wearFace(null);
 const API='https://zdwziebtbpuolusztede.supabase.co/functions/v1/avatars/api';
 async function gearApi(path,body,key){const session=await online()?.session?.();
  const r=await fetch(API+path,{method:body?'POST':'GET',cache:'no-store',headers:{...(session?{Authorization:'Bearer '+session.access_token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(key?{'Idempotency-Key':key}:{})},body:body?JSON.stringify(body):undefined});
  const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error?.message||'The shop did not answer. Try again.');e.code=d.error?.code;throw e}return d}
-function setPlayer(user){player=user;worn=okLook(Object.fromEntries(SLOTS.map(s=>[s,user?.equipped?.[s]?.id])));write('spudSlopesGear',worn);if($('gear').hidden){tryOn={...worn};wear(worn)}}
+function setPlayer(user){player=user;wearFace(user?.equipped);worn=okLook(Object.fromEntries(SLOTS.map(s=>[s,user?.equipped?.[s]?.id])));write('spudSlopesGear',worn);if($('gear').hidden){tryOn={...worn};wear(worn)}}
 async function loadGear(){const seq=++gearSeq;try{
   if(!online()){if(!$('gear').hidden){prices??={};paintGear()}return}
   const session=await online().session();const[me,shop]=await Promise.all([session?gearApi('/me'):null,$('gear').hidden?null:gearApi('/shop')]);if(seq!==gearSeq)return;
   if(shop)prices=Object.fromEntries(shop.items.filter(i=>SLOTS.includes(i.slot)).map(i=>[i.id,i.coinPrice]));setPlayer(me?.user||null);if(!$('gear').hidden)paintGear()
  }catch(e){if(seq===gearSeq&&!$('gear').hidden){paintGear();$('gearMsg').textContent=e.message}}}
 const owns=id=>id.startsWith('no-')||!!player?.inventory?.includes(id),coins=n=>Number(n).toLocaleString();
+// Each card shows the player's own Spuddy wearing the piece, as in the shop.
+function dressed(i){const box=document.createElement('span'),eq={avatar:{id:'cyber-starter',slot:'avatar',imageUrl:'cosmetic-cyber-starter.svg'},eyes:{id:'eyes-classic',slot:'eyes',imageUrl:'cosmetic-eyes-classic.svg'},shoes:{id:'trail-boots',slot:'shoes',imageUrl:'cosmetic-trail-boots.svg'},...(player?.equipped||{})};
+ for(const s of SLOTS){const id=s===i.slot?i.id:worn[s];eq[s]={id,slot:s,imageUrl:'cosmetic-'+id+'.svg'}}
+ box.className='mini';for(const l of window.EarnlyPotatoRig?.composeSnow(eq,i.slot)||[eq[i.slot]]){const m=document.createElement('img');m.src=l.imageUrl;m.alt='';box.append(m)}return box}
 function paintGear(){const id=tryOn[gearTab],item=GEAR.find(i=>i.id===id),price=prices?.[id],act=$('gearAct'),link=$('gearLink'),msg=$('gearMsg');
  $('gearCoins').textContent=player?'🪙 '+coins(player.coins):'';
  for(const b of document.querySelectorAll('[data-gear]'))b.setAttribute('aria-pressed',b.dataset.gear===gearTab);
- $('gearCards').replaceChildren(...GEAR.filter(i=>i.slot===gearTab).map(i=>{const b=document.createElement('button'),img=document.createElement('img'),tag=document.createElement('small');b.dataset.item=i.id;b.setAttribute('aria-pressed',i.id===id);img.src='cosmetic-'+i.id+'.svg';img.alt='';
+ $('gearCards').replaceChildren(...GEAR.filter(i=>i.slot===gearTab).map(i=>{const b=document.createElement('button'),img=dressed(i),tag=document.createElement('small');b.dataset.item=i.id;b.setAttribute('aria-pressed',i.id===id);
   tag.textContent=worn[gearTab]===i.id?'✓ Wearing':owns(i.id)?'Owned':prices?.[i.id]!=null?'🪙 '+coins(prices[i.id]):'Soon';b.append(img,i.name,tag);b.disabled=busy;b.onclick=()=>{buying=null;tryOn[gearTab]=i.id;wear(tryOn);paintGear()};return b}));
  link.hidden=true;$('gearCancel').hidden=!buying;act.disabled=busy;act.onclick=null;msg.textContent='';
  if(worn[gearTab]===id){act.textContent='Wearing';act.disabled=true}
@@ -465,7 +522,7 @@ function frame(now){
  const lean=S.tx-S.x;
  spud.position.set(S.x,S.y,S.z);
  body.rotation.set(S.crash>0?Math.sin(S.crash*14)*S.crash:0,S.spin+(S.air?0:-lean*.09),Math.max(-.5,Math.min(.5,-lean*.13)));
- scarf.rotation.y=Math.sin(now*.014)*.3;
+ for(const{t,base,k}of tails){const q=t.geometry.attributes.position;for(let i=0;i<q.count;i++){const z=base[i*3+2]+.31;q.setY(i,base[i*3+1]+Math.sin(now*.012-z*7+k)*z*.16-z*.08);q.setX(i,base[i*3]+Math.sin(now*.009-z*4+k*2)*z*.18)}q.needsUpdate=true}
  spud.visible=!(S.safe>0&&Math.floor(now/90)%2);
  shade.position.set(S.x,ground(S.x,S.z)+.08,S.z);
  for(const c of chunks)for(const o of c.objs)if(o.t==='coin')o.m.rotation.y=now*.004;
@@ -473,8 +530,9 @@ function frame(now){
  const sh=(S.shake+near*.25)*(state==='play'?1:0);
  cam.position.set(S.x*.8+(Math.random()-.5)*sh,S.y+4.3+(Math.random()-.5)*sh,S.z+8);
  const room=!$('gear').hidden;
- if(room){const side=gearTab==='snowtrail';body.rotation.set(0,side?0:.35+Math.sin(now*.0006)*.9,0);
-  if(side){cam.position.set(S.x+6.6,S.y+3.2,S.z-1.6);cam.lookAt(S.x,S.y-1.1,S.z+.75)}else{cam.position.set(S.x+3.4,S.y+2.2,S.z-4.3);cam.lookAt(S.x,S.y-1,S.z)}
+ faceLight.intensity=room?1.5:0;
+ if(room){const side=gearTab==='snowtrail';body.rotation.set(0,side?0:.7+Math.sin(now*.0006)*.45,0);
+  if(side){cam.position.set(S.x+6.6,S.y+3.2,S.z-1.6);cam.lookAt(S.x,S.y-.85,S.z+.35)}else{cam.position.set(S.x+3.7,S.y+2,S.z-4.9);cam.lookAt(S.x,S.y-.72,S.z)}
   for(let k=Math.random()<dt*45?1:0;k--;){const n0=spray.i;trail(S.x,ground(S.x,S.z)+.6,S.z+1,1,2);for(let i=n0;i!==spray.i;){i=(i+1)%300;spray.v[i][2]=3+Math.random();spray.v[i][1]=.9+Math.random()*.9;spray.v[i][4]=.6}}}
  else cam.lookAt(S.x*.9,S.y-1.2,S.z-9);
  const fov=room?52:66+(S.speed-18)*.6;if(Math.abs(cam.fov-fov)>.1){cam.fov=fov;cam.updateProjectionMatrix()}
