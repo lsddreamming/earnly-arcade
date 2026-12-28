@@ -91,6 +91,8 @@ jobs:
           cp -- ./*.webp _pages/
           # Mira's manifest and Apple touch icon require this exact public PNG.
           cp -- ./mira-icon.png _pages/
+          install -Dm644 assets/og-preview.png _pages/assets/og-preview.png
+          cmp assets/og-preview.png _pages/assets/og-preview.png
           cp -- ./*.woff2 _pages/
           cp -- ./metal-mayhem-*-LICENSE.txt _pages/
           cp -- ./sitemap.xml ./robots.txt ./ads.txt ./app-ads.txt _pages/
