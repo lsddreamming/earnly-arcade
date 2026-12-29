@@ -8,7 +8,7 @@ const corsHeaders = {
   "Content-Type": "application/json",
 };
 
-const GAMES: Record<string, { label:string; lower?:boolean; max:number }> = {
+const GAMES: Record<string, { label:string; lower?:boolean; min?:number; max:number }> = {
   snake:{label:"apples",max:1000000},
   blockDrop:{label:"lines",max:1000000},
   tapRush:{label:"hits",max:1000000},
@@ -43,6 +43,16 @@ const GAMES: Record<string, { label:string; lower?:boolean; max:number }> = {
   spudSlopesDaily:{label:"points",max:1000000},
   spudLaunch:{label:"points",max:250000},
   spudLaunchDaily:{label:"points",max:250000},
+  // Rainline road times in hundredths of a second. The skater's top speed makes
+  // anything under 50 seconds impossible, so faster claims are rejected.
+  rainlineHeron:{label:"time",lower:true,min:5000,max:60000},
+  rainlineKumo:{label:"time",lower:true,min:5000,max:60000},
+  rainlineLantern:{label:"time",lower:true,min:5000,max:60000},
+  rainlineFrostbite:{label:"time",lower:true,min:5000,max:60000},
+  rainlineCanyon:{label:"time",lower:true,min:5000,max:60000},
+  rainlineVolcano:{label:"time",lower:true,min:5000,max:60000},
+  rainlineFree:{label:"meters",max:8900},
+  neonGetaway:{label:"points",max:20000000},
 };
 
 const SERVER_REWARD_GAMES = new Set([
@@ -71,7 +81,7 @@ function cleanLimit(value: unknown) {
 function cleanScore(game: string, value: unknown) {
   const score = Math.floor(Number(value) || 0);
   const rule = GAMES[game];
-  if (!rule || score < 1 || score > rule.max) return 0;
+  if (!rule || score < (rule.min || 1) || score > rule.max) return 0;
   return score;
 }
 
