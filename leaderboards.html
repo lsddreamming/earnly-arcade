@@ -105,8 +105,12 @@
       ['safeCracker','🔐','Safe Cracker'],['neonDrift','🏁','Neon Drift'],['mergeRush','🔢','Merge Rush'],
       ['perfectDrop','🎯','Perfect Drop'],['spiralDrop','🌀','Spiral Drop'],['shapeFit','🧠','Shape Fit'],
       ['bounceRun','⚪','Bounce Run'],['trafficEscape','🚦','Traffic Escape'],['starDefender','👾','Star Defender'],['neonBreach','🤖','Neon Breach'],['neonMaze','🟡','Neon Maze'],['neonSlice','🔪','Neon Slice'],
-      ['spudSlopes','🏂','Spud Slopes'],['spudSlopesDaily','🏂','Spud Slopes Today'],['spudLaunch','🚀','Spud Launch'],['spudLaunchDaily','🚀','Spud Launch Today']
+      ['spudSlopes','🏂','Spud Slopes'],['spudSlopesDaily','🏂','Spud Slopes Today'],['spudLaunch','🚀','Spud Launch'],['spudLaunchDaily','🚀','Spud Launch Today'],
+      ['rainlineHeron','🛹','Rainline: Heron Coast'],['rainlineKumo','🛹','Rainline: Kumo Ridge'],['rainlineLantern','🛹','Rainline: Lantern Bay'],['rainlineFrostbite','🛹','Rainline: Frostbite Pass'],['rainlineCanyon','🛹','Rainline: Spud Canyon'],['rainlineVolcano','🛹','Rainline: Hot Sauce Volcano'],['rainlineFree','🛹','Rainline: Free Ride']
     ];
+    // Road times are stored in hundredths of a second; the lowest time wins.
+    const raceTimes = new Set(['rainlineHeron','rainlineKumo','rainlineLantern','rainlineFrostbite','rainlineCanyon','rainlineVolcano']);
+    const lowerWins = game => game === 'memory' || raceTimes.has(game);
     const byKey = Object.fromEntries(gameInfo.map(item => [item[0], item]));
     const select = document.getElementById('gameSelect');
     const list = document.getElementById('leaderboardList');
@@ -162,6 +166,10 @@
     if (byKey[requested]) select.value = requested;
 
     function scoreText(entry, data) {
+      if (raceTimes.has(data.game)) {
+        const time = Number(entry.score || 0);
+        return Math.floor(time / 6000) + ':' + String(Math.floor(time / 100) % 60).padStart(2, '0') + '.' + String(time % 100).padStart(2, '0');
+      }
       return Number(entry.score || 0).toLocaleString() + ' ' + (data.label || 'points');
     }
 
@@ -176,9 +184,9 @@
       const info = byKey[game] || [game,'🎮',Arcade.names[game] || 'Game'];
       document.getElementById('myAvatar').textContent = Arcade.profileIcon();
       document.getElementById('boardTitle').textContent = info[1] + ' ' + info[2] + ' · World Top 25';
-      document.getElementById('boardRule').textContent = game === 'memory' ? 'Fewest moves wins' : 'Highest score wins';
+      document.getElementById('boardRule').textContent = game === 'memory' ? 'Fewest moves wins' : raceTimes.has(game) ? 'Fastest time wins' : game === 'rainlineFree' ? 'Longest ride wins' : 'Highest score wins';
 
-      const directGames = {snake:'snake.html',blockDrop:'blockdrop.html',tapRush:'taprush.html',memory:'memory.html',brickBreaker:'brickbreaker.html',jungleHopper:'junglehopper.html',towerStack:'towerstack.html',coinCatch:'coincatch.html',colorMatch:'colormatch.html',paddleRally:'paddlerally.html',laneRunner:'lanerunner.html',safeCracker:'safecracker.html',neonDrift:'neondrift.html',starDefender:'stardefender.html',neonBreach:'neonbreach.html',neonMaze:'neonmaze.html',neonSlice:'neon-slice.html',spudSlopes:'spud-slopes.html',spudSlopesDaily:'spud-slopes.html',spudLaunch:'spud-launch.html',spudLaunchDaily:'spud-launch.html'};
+      const directGames = {snake:'snake.html',blockDrop:'blockdrop.html',tapRush:'taprush.html',memory:'memory.html',brickBreaker:'brickbreaker.html',jungleHopper:'junglehopper.html',towerStack:'towerstack.html',coinCatch:'coincatch.html',colorMatch:'colormatch.html',paddleRally:'paddlerally.html',laneRunner:'lanerunner.html',safeCracker:'safecracker.html',neonDrift:'neondrift.html',starDefender:'stardefender.html',neonBreach:'neonbreach.html',neonMaze:'neonmaze.html',neonSlice:'neon-slice.html',spudSlopes:'spud-slopes.html',spudSlopesDaily:'spud-slopes.html',spudLaunch:'spud-launch.html',spudLaunchDaily:'spud-launch.html',rainlineHeron:'rainline.html',rainlineKumo:'rainline.html',rainlineLantern:'rainline.html',rainlineFrostbite:'rainline.html',rainlineCanyon:'rainline.html',rainlineVolcano:'rainline.html',rainlineFree:'rainline.html'};
       const play = document.getElementById('rankPlay');
       play.href = directGames[game] || 'mini.html?game=' + encodeURIComponent(game);
       play.textContent = 'Play ' + info[2] + ' →';
@@ -210,7 +218,7 @@
         const entries = (data.entries || []).filter(entry => !hidden.has(String(entry.username || '').toLowerCase()));
         list.replaceChildren();
         const mine = entries.find(e => myUsername() && String(e.username || '').toLowerCase() === myUsername());
-        const target = mine ? entries.filter(e => Number(e.rank) < Number(mine.rank) && (game === 'memory' ? Number(e.score) < Number(mine.score) : Number(e.score) > Number(mine.score))).at(-1) : entries.at(-1);
+        const target = mine ? entries.filter(e => Number(e.rank) < Number(mine.rank) && (lowerWins(game) ? Number(e.score) < Number(mine.score) : Number(e.score) > Number(mine.score))).at(-1) : entries.at(-1);
         document.getElementById('rankStanding').textContent = mine ? 'Your world rank: #' + mine.rank : myUsername() ? 'Your score is not in this displayed Top 25' : 'Choose your Arcade username to compete';
         document.getElementById('rankTarget').textContent = !entries.length ? 'Set the first score on this board.' : mine && Number(mine.rank) === 1 ? 'You hold the top spot. Can you improve your record?' : target ? 'Score to beat: ' + scoreText(target, data) + ' · @' + target.username + (game === 'memory' ? ' · Fewer moves wins.' : '') : 'Improve your best to climb the board.';
 
