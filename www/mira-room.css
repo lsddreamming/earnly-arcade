@@ -1,0 +1,82 @@
+.loft-view {
+  isolation: isolate;
+  overflow: hidden;
+  background: #181831;
+}
+.loft-view > svg.loft-scene {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  overflow: visible;
+  fill: initial;
+  stroke: none;
+  pointer-events: none;
+  user-select: none;
+}
+.loft-scene .loft-breathe {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: loft-breathe 5.4s ease-in-out infinite;
+}
+.loft-scene .loft-nod {
+  transform-box: fill-box;
+  transform-origin: 50% 74%;
+  animation: loft-nod 10s ease-in-out infinite;
+}
+.loft-scene .loft-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: loft-blink 6.7s linear infinite;
+}
+.loft-scene .loft-gaze {animation: loft-gaze 8s linear infinite}
+.loft-scene .loft-stars {animation: loft-flicker 4s ease-in-out infinite}
+.loft-scene .loft-tail {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: loft-swish 4.5s ease-in-out infinite;
+}
+.loft-speaking .loft-lips {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: loft-talk .46s ease-in-out infinite;
+}
+.loft-speaking .loft-mouth {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: loft-mouth .46s ease-in-out infinite;
+}
+@keyframes loft-breathe {
+  50% {transform: scaleY(1.009) translateX(1.5px)}
+}
+@keyframes loft-nod {
+  0%, 100% {transform: rotate(-1.8deg)}
+  42%, 61% {transform: rotate(2deg)}
+  77% {transform: rotate(-.5deg) translateY(2px)}
+}
+@keyframes loft-blink {
+  0%, 21%, 24%, 79%, 82%, 100% {transform: scaleY(1)}
+  22.5%, 80.5% {transform: scaleY(.08)}
+}
+@keyframes loft-gaze {
+  0%, 41%, 51%, 84%, 93%, 100% {transform: none}
+  42%, 50% {transform: translateX(1px)}
+  85%, 92% {transform: translateX(-1px)}
+}
+@keyframes loft-talk {
+  28% {transform: scale(.93,1.33)}
+  60% {transform: scale(.88,1.08)}
+  82% {transform: scale(.99,1.25)}
+}
+@keyframes loft-mouth {
+  0%, 60%, 100% {opacity: 0; transform: scaleY(.35)}
+  28%, 82% {opacity: 1; transform: scaleY(1)}
+}
+@keyframes loft-flicker {50% {opacity:.55}}
+@keyframes loft-swish {50% {transform: rotate(8deg)}}
+@media (prefers-reduced-motion: reduce) {
+  .loft-view .loft-scene * {animation: none}
+}

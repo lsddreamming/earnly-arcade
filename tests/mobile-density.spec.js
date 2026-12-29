@@ -632,6 +632,15 @@ for (const prefix of ['', 'www/']) {
 // Run the browser preview checks in the standard mobile and desktop smoke matrix.
 require('./earnly-sleep-web.cases.js');
 
+// Each AR fixture starts after the adult companion onboarding step.
+async function openMiraStudio(page, url, options){
+  const state=require('../mira-state.js');
+  await page.addInitScript(({key,profile})=>{
+    if(location.pathname.endsWith('/mira-ar.html'))sessionStorage.setItem(key,JSON.stringify(profile));
+  },{key:state.key,profile:{...state.fresh(),adult:true,complete:true}});
+  return page.goto(url,options);
+}
+
 test('Mira floor scan uses nearby texture through occlusion and returns to the original spot',async()=>{
   const source=require('fs').readFileSync(require('path').join(__dirname,'../mira.js'),'utf8');
   const body=source.slice(source.indexOf('function createMiraPin'),source.indexOf('let pin=null'));
@@ -763,7 +772,7 @@ test('Mira steps with the ground she covers, not with the clock',async ({page})=
   await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
     `window.steps=[];function createMira(canvas){return (time,sit,walk,yaw,speaking,stride)=>{
       steps.push({walk,stride,x:parseFloat(canvas.style.left),y:parseFloat(canvas.style.top),h:canvas.offsetHeight});};}`}));
-  await page.goto('/mira.html');
+  await openMiraStudio(page,'/mira-ar.html');
   await page.locator('#walk').click();
   await expect.poll(()=>page.evaluate(()=>steps.some(s=>s.walk===1)&&steps.at(-1).walk===0),{timeout:15000}).toBe(true);
   const {ground,cycle}=await page.evaluate(()=>{
@@ -784,7 +793,7 @@ test('Mira steps with the ground she covers, not with the clock',async ({page})=
 
 // Records the eyelid and mouth values the 3D model sends to its shader.
 test('Mira blinks unevenly and closes her mouth between syllables', async ({ page }) => {
-  await page.goto('/mira.html');
+  await openMiraStudio(page,'/mira-ar.html');
   const result = await page.evaluate(() => {
     const seen = [];
     // A fixed sequence, so the blink intervals repeat and one is a double.
@@ -838,7 +847,7 @@ test('Mira blinks unevenly and closes her mouth between syllables', async ({ pag
 // Records the smile the 3D model sends to its shader.
 for (const prefix of ['', 'www/']) {
   test('Mira smiles as she speaks and relaxes afterwards ' + (prefix || 'root/'), async ({ page }) => {
-    await page.goto('/' + prefix + 'mira.html');
+    await openMiraStudio(page,'/' + prefix + 'mira-ar.html');
     const smiles = await page.evaluate(() => {
       let smile;
       const gl = new Proxy({ uniform1f: (where, value) => { smile = value; } },
@@ -892,7 +901,7 @@ for (const prefix of ['', 'www/']) {
           return new Proxy({}, { get: () => () => ({}) });
         };
       });
-      await page.goto('http://127.0.0.1:4173/' + prefix + 'mira.html');
+      await openMiraStudio(page,'http://127.0.0.1:4173/' + prefix + 'mira-ar.html');
       // If she fell back to 2D, say why the 3D model could not start.
       const why = await page.evaluate(() => {
         if (document.querySelector('#stage').dataset.view === '3d') return '';
@@ -919,7 +928,7 @@ for (const prefix of ['', 'www/']) {
 
 for (const prefix of ['', 'www/']) {
   test('Mira grows back to full size after the 3D context is restored ' + (prefix || 'root/'), async ({ page }) => {
-    await page.goto('/' + prefix + 'mira.html');
+    await openMiraStudio(page,'/' + prefix + 'mira-ar.html');
     const sizes = await page.evaluate(() => {
       const gl = new Proxy({}, { get: () => () => ({}) });
       const canvas = { width: 738, height: 1140, clientHeight: 574 / devicePixelRatio, getContext: () => gl };
@@ -938,7 +947,7 @@ for (const prefix of ['', 'www/']) {
 // Reads the head joint the 3D model sends to its shader.
 for (const prefix of ['', 'www/']) {
   test('Mira moves her head as she speaks ' + (prefix || 'root/'), async ({ page }) => {
-    await page.goto('/' + prefix + 'mira.html');
+    await openMiraStudio(page,'/' + prefix + 'mira-ar.html');
     const poses = await page.evaluate(() => {
       let joints = [];
       const gl = new Proxy({ uniformMatrix4fv: (where, transpose, matrix) => joints.push([...matrix]) },
@@ -966,7 +975,7 @@ for (const prefix of ['', 'www/']) {
 // Reads where the 3D model puts each wrist.
 for (const prefix of ['', 'www/']) {
   test('Mira lifts a hand as she speaks, changing hands each line ' + (prefix || 'root/'), async ({ page }) => {
-    await page.goto('/' + prefix + 'mira.html');
+    await openMiraStudio(page,'/' + prefix + 'mira-ar.html');
     const hands = await page.evaluate(() => {
       let joints = [];
       const gl = new Proxy({ uniformMatrix4fv: (where, transpose, matrix) => joints.push([...matrix]) },
@@ -1010,7 +1019,7 @@ for (const prefix of ['', 'www/']) {
 // Reads how far the 3D model slides each iris, and how far it turns her head.
 for (const prefix of ['', 'www/']) {
   test('Mira keeps looking at you as her head turns ' + (prefix || 'root/'), async ({ page }) => {
-    await page.goto('/' + prefix + 'mira.html');
+    await openMiraStudio(page,'/' + prefix + 'mira-ar.html');
     const eyes = await page.evaluate(() => {
       let pairs = [], joints = [];
       const gl = new Proxy({
@@ -1060,7 +1069,7 @@ test('Mira opens her mouth with the sound of the clip and shuts it in pauses',as
   });
   await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
     `function createMira(canvas){return (time,sit,walk,yaw,speaking)=>{window.mouth=speaking;};}`}));
-  await page.goto('/mira.html');
+  await openMiraStudio(page,'/mira-ar.html');
   await page.locator('#bubble').click();
   await page.waitForFunction(()=>window.audio.started);
   const at=async seconds=>{
@@ -1160,7 +1169,7 @@ test('Mira scans only on request, protects a pin and clears room results on stop
       terminate(){this.closed=true;}
     };
   });
-  await page.goto('/mira.html');
+  await openMiraStudio(page,'/mira-ar.html');
   const tap=id=>page.locator('#'+id).click();
   const result=page.locator('#roomSummary');
   await expect(page.locator('#room')).toBeHidden();
@@ -1195,7 +1204,7 @@ test('Mira keeps the same facing while a pinned spot moves across the screen',as
   await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
     `window.drawn={};function createMira(canvas){return (time,sit,walk,yaw)=>{
       drawn={sit,walk,yaw,x:parseFloat(canvas.style.left)};};}`}));
-  await page.goto('/mira.html');
+  await openMiraStudio(page,'/mira-ar.html');
   const drawn=()=>page.evaluate(()=>window.drawn);
   await page.locator('#camera').click();
   await page.locator('#sit').click();
@@ -1224,7 +1233,7 @@ test('Mira leans with a tilted camera picture and stands upright after unpinning
     const body=await response.text();
     await route.fulfill({response,body:body.replace('lean+=(p.roll-lean)*.35;','lean+=((window.tilt??p.roll)-lean)*.35;')});
   });
-  await page.goto('/mira.html');
+  await openMiraStudio(page,'/mira-ar.html');
   await page.locator('#camera').click();
   await page.locator('#pin').click();
   await page.locator('#enablePin').click();
@@ -1259,7 +1268,7 @@ for (const prefix of ['', 'www/']) {
       await route.fulfill({response,body:body.replace('depth+=(p.scale-depth)*.35;','depth+=((window.near??p.scale)-depth)*.35;')
         .replace('lean+=(p.roll-lean)*.35;','lean=0;')});
     });
-    await page.goto('/'+prefix+'mira.html');
+    await openMiraStudio(page,'/'+prefix+'mira-ar.html');
     await page.locator('#camera').click();
     // The largest size setting already reaches the width limit before pinning.
     for(const size of ['100','125']){
@@ -1300,7 +1309,7 @@ for (const prefix of ['', 'www/']) {
     await page.addInitScript(fakeMiraCamera);
     await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
       `function createMira(){return ()=>{};}`}));
-    await page.goto('/'+prefix+'mira.html');
+    await openMiraStudio(page,'/'+prefix+'mira-ar.html');
     await page.locator('#camera').click();
     await page.locator('#pin').click();
     await page.locator('#enablePin').click();
@@ -1364,7 +1373,7 @@ for (const prefix of ['', 'www/']) {
       return page.evaluate(()=>window.mouth);
     };
     try{
-      await page.goto('/'+prefix+'mira.html',{waitUntil:'domcontentloaded'});
+      await openMiraStudio(page,'/'+prefix+'mira-ar.html',{waitUntil:'domcontentloaded'});
       await expect.poll(()=>requested).toBe(1);
       await expect(page.locator('#stage')).toHaveAttribute('data-view',/^(3d|frames)$/);
       await page.locator('#bubble').click();
@@ -1408,7 +1417,7 @@ for (const prefix of ['', 'www/']) {
   test('Mira local voice and camera pin '+(prefix||'root/'),async ({page})=>{
     await page.setViewportSize({width:390,height:844});
     await page.addInitScript(fakeMiraCamera);
-    await page.goto('/'+prefix+'mira.html');
+    await openMiraStudio(page,'/'+prefix+'mira-ar.html');
     await expect(page.locator('#stage')).toHaveAttribute('data-view',/^(3d|frames)$/);
     await page.locator('#bubble').click();
     await expect.poll(()=>page.evaluate(()=>window.fixture.plays)).toBe(1);
@@ -1445,7 +1454,7 @@ for (const prefix of ['', 'www/']) {
         throw new Error('permission denied');
       }}});
     });
-    await page.goto('/'+prefix+'mira.html');
+    await openMiraStudio(page,'/'+prefix+'mira-ar.html');
     await expect(page.locator('#camera')).toHaveAttribute('aria-pressed','false');
     await expect(page.locator('#stage')).toHaveAttribute('data-view',/^(3d|frames)$/);
     await page.locator('#sit').click();
@@ -1470,7 +1479,7 @@ for (const prefix of ['', 'www/']) {
     await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
       `window.drawn={};function createMira(canvas){return (time,sit,walk)=>{
         drawn={sit,walk,x:parseFloat(canvas.style.left),y:parseFloat(canvas.style.top),h:canvas.offsetHeight};};}`}));
-    await page.goto('/'+prefix+'mira.html');
+    await openMiraStudio(page,'/'+prefix+'mira-ar.html');
     await page.locator('#sound').evaluate(el=>{el.checked=false;});
     const drawn=()=>page.evaluate(()=>window.drawn);
     await expect.poll(async()=>(await drawn()).h).toBeGreaterThan(0);
@@ -1508,7 +1517,7 @@ for (const prefix of ['', 'www/']) {
     await page.addInitScript(fakeMiraCamera);
     await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
       'function createMira(){return ()=>{};}'}));
-    await page.goto('/'+prefix+'mira.html');
+    await openMiraStudio(page,'/'+prefix+'mira-ar.html');
     await page.locator('#camera').click();
     await page.locator('#pin').click();
     await page.locator('#enablePin').click();
@@ -1533,7 +1542,7 @@ for (const prefix of ['', 'www/']) {
     await page.addInitScript(fakeMiraCamera);
     await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
       'function createMira(){return ()=>{};}'}));
-    await page.goto('/'+prefix+'mira.html');
+    await openMiraStudio(page,'/'+prefix+'mira-ar.html');
     await page.evaluate(()=>{
       document.getElementById('sound').checked=false;
       document.getElementById('size').value='55';
@@ -1574,7 +1583,7 @@ for (const prefix of ['', 'www/']) {
     await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
       `window.drawn={};function createMira(canvas){return ()=>{
         drawn={x:parseFloat(canvas.style.left),y:parseFloat(canvas.style.top)};};}`}));
-    await page.goto('/'+prefix+'mira.html');
+    await openMiraStudio(page,'/'+prefix+'mira-ar.html');
     await page.locator('#sound').evaluate(el=>{el.checked=false;});
     const control=id=>page.locator('#'+id);
     const tap=id=>control(id).click();
@@ -1618,3 +1627,5 @@ for (const prefix of ['', 'www/']) {
     await tap('stop');
   });
 }
+
+require('./mira-home.cases.js');

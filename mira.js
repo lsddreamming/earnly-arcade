@@ -1,6 +1,9 @@
 'use strict';
 (()=>{
   const $=id=>document.getElementById(id);
+  const allowed=()=>window.MiraState?.read().complete&&window.RealmsDialogue;
+  if(!allowed()){location.replace('mira.html');return;}
+  $('closeHelp').onclick=()=>$('humanHelp').close();
   const stage=$('stage'), face=$('portrait');
   let canvas=document.querySelector('canvas');
   const status=msg=>{$('status').textContent=msg;};
@@ -669,12 +672,25 @@
   }
   $('stop').onclick=stop;
   window.addEventListener('pagehide',stop);
+  function checkAccess(){if(!allowed()){stop();location.replace('mira.html');}}
+  window.addEventListener('pageshow',checkAccess);
+  window.addEventListener('storage',checkAccess);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   let lastQuestion=0,greetings=0,topic='';
   function greet(){
     return reply([['hello','fun','curious'][$('tone').selectedIndex],'hey2','hey3'][greetings++%3]);
   }
   function respond(raw){
+    const risk=window.RealmsDialogue.safety(raw);
+    if(risk!=='ok'||window.RealmsDialogue.privateDetail(raw)){
+      stop();
+      if(risk==='crisis')return $('humanHelp').showModal();
+      if(risk==='underage'){
+        window.MiraState.lock();
+        return location.replace('mira.html');
+      }
+      return status('Keep it respectful. Leave out private details.');
+    }
     const msg=raw.trim().toLowerCase().replace(/’/g,"'").replace(/[!.?]+$/,'');
     if(!msg)return;
     const tone=$('tone').selectedIndex;

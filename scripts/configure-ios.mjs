@@ -126,13 +126,9 @@ if (realmsPreview) {
   const home = await readFile('ios/App/App/public/index.html','utf8');
   const apps = await readFile('ios/App/App/public/apps.html','utf8');
   const launch = await readFile('ios/App/App/public/realms-preview.js','utf8');
-  // A stale Apps page would silently open the browser demo instead of native AR.
-  const hasLauncher = page => page.split('src="realms-preview.js"').length === 2 &&
-    page.split('id="meetMira"').length === 2;
-  if (!hasLauncher(home) || !hasLauncher(apps) || apps.includes('href="mira.html"') ||
-      !launch.includes('EarnlyRealms.companion()')) {
-    throw new Error('Realms launch files missing. Enable EARNLY_REALMS_PREVIEW=1 for the entire native sync.');
-  }
+  const {assertRealmsLaunchers} = await import('./realms-launch.mjs');
+  assertRealmsLaunchers(home,apps,launch);
+  await readFile('ios/App/App/public/mira.html');
   for (const [key, purpose] of Object.entries({
     NSCameraUsageDescription: 'Place Mira in your room, find seating and optionally discuss what the camera sees.',
     NSMicrophoneUsageDescription: 'Talk to Mira by tapping Talk or enabling hands-free conversation.',

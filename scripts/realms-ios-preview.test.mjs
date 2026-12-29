@@ -30,7 +30,8 @@ test('Realms sync requires matching preview assets and does not leak into a regu
   const configure = (flag,other={}) => spawnSync(process.execPath,[fileURLToPath(new URL('./configure-ios.mjs',import.meta.url))],{
     cwd:root,encoding:'utf8',env:{PATH:process.env.PATH,EARNLY_REALMS_PREVIEW:flag,...other}
   });
-  assert.equal(configure('0').status,0);
+  const regular = configure('0');
+  assert.equal(regular.status,0,regular.stderr);
   const regularPlist = read('Info.plist');
   // Apple validates linked voice APIs even when the private preview is disabled.
   // Usage descriptions are required metadata, not a grant of permissions.
@@ -49,16 +50,26 @@ test('Realms sync requires matching preview assets and does not leak into a regu
   assert.notEqual(configure('1').status,0);
   const catalog = readFileSync(new URL('../apps.html',import.meta.url),'utf8');
   assert.doesNotMatch(catalog,/meetMira|realms-preview\.js|EarnlyRealms/);
-  assert.match(catalog,/id="available-apps-title"[\s\S]*?<h3>Earnly Realms<\/h3>[\s\S]*?href="mira\.html"/);
+  assert.match(catalog,/id="coming-soon-title"[\s\S]*?<h3>Earnly Realms<\/h3>[\s\S]*?<span class="apps-status">In development<\/span>/);
+  assert.doesNotMatch(catalog,/href="mira\.html"/);
   write('public/index.html','<body></body>');
   write('public/apps.html',catalog);
+  const companion = readFileSync(new URL('../mira.html',import.meta.url),'utf8');
+  write('public/mira.html',companion);
+  for (const [,file] of companion.matchAll(/(?:href|src)="(mira-[\w-]+\.(?:css|js))/g)) {
+    cpSync(new URL('../'+file,import.meta.url),join(app,'public',file));
+  }
   const directory = join(app,'public');
   await installRealmsLaunchers(directory);
   await assert.rejects(installRealmsLaunchers(directory),/ambiguous/);
   const apps = read('public/apps.html');
   assert.match(apps,/id="available-apps-title"[^>]*>[^<]*<\/h2>\s*<article class="apps-card apps-realms">/);
   assert.equal(apps.split('<h3>Earnly Realms</h3>').length,2);
-  assert.doesNotMatch(apps,/href="mira\.html"/);
+  const home = read('public/index.html');
+  for (const page of [home,apps]) {
+    assert.equal(page.split('href="mira.html"').length,2);
+    assert.match(page,/<a [^>]*href="mira\.html"[^>]*>Meet Mira<\/a>\s*<button [^>]*id="meetMira"[^>]*>Mira AR<\/button>/);
+  }
   const withoutCard = page => page.replace(/<article class="apps-card apps-realms">[\s\S]*?<\/article>/,'').replace(/>\s+</g,'><');
   assert.equal(withoutCard(apps.replace('<script defer src="realms-preview.js"></script>','')),withoutCard(catalog));
   for(const key of ['EARNLY_STUDIO_PREVIEW','EARNLY_STUDIO_INTERNAL_TESTFLIGHT','EARNLY_ALIEN_AR_PREVIEW']) {
@@ -70,6 +81,27 @@ test('Realms sync requires matching preview assets and does not leak into a regu
     checkPreview(app);
   }
   assert.notEqual(configure('0').status,0);
+  for (const [file,broken] of [
+    ['apps.html',apps.replace('href="mira.html"','href="mira-ar.html"')],
+    ['apps.html',apps.replace('id="meetMira"','id="wrongTarget"')],
+    ['index.html',home.replace('href="mira.html"','href="index.html"')],
+    ['realms-preview.js',read('public/realms-preview.js').replace('EarnlyRealms.companion()','EarnlyRealms.localReply()')]
+  ]) {
+    const path = 'public/'+file;
+    const original = read(path);
+    write(path,broken);
+    assert.throws(()=>checkPreview(app),/Realms launch files/);
+    assert.notEqual(configure('1').status,0);
+    write(path,original);
+  }
+  rmSync(join(app,'public/mira.html'));
+  assert.throws(()=>checkPreview(app),/ENOENT/);
+  assert.notEqual(configure('1').status,0);
+  write('public/mira.html',companion);
+  const calls = read('public/mira-calls.js');
+  write('public/mira-calls.js','');
+  assert.throws(()=>checkPreview(app),/Empty companion asset/);
+  write('public/mira-calls.js',calls);
   write('public/realms-mira-face.jpg','substitution');
   assert.throws(()=>checkPreview(app),/Unexpected Mira portrait/);
   rmSync(join(app,'public/realms-mira-face.jpg'));
@@ -84,10 +116,10 @@ test('Realms sync requires matching preview assets and does not leak into a regu
   assert.notEqual(configure('1').status,0);
 });
 
-test('Meet Mira opens only on tap, ignores repeat taps and recovers after denial', async t => {
+test('Mira AR opens only on tap, ignores repeat taps and recovers after denial', async t => {
   const root = mkdtempSync(join(tmpdir(),'mira-launch-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
-  for (const name of ['index.html','apps.html']) {
+  for (const name of ['index.html','apps.html','mira.html']) {
     cpSync(new URL('../'+name,import.meta.url),join(root,name));
   }
   await installRealmsLaunchers(root);
@@ -117,4 +149,32 @@ test('Meet Mira opens only on tap, ignores repeat taps and recovers after denial
   finish();
   await opened;
   assert.equal(button.disabled,false);
+});
+
+test('installer preserves the old web entry and rejects ambiguous or unrecognized cards before writing', async t => {
+  const root = mkdtempSync(join(tmpdir(),'mira-card-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const home = '<body>Home</body>';
+  const text = readFileSync(new URL('../apps.html',import.meta.url),'utf8');
+  const real = text.match(/<article class="apps-card apps-realms">[\s\S]*?<\/article>/)[0];
+  const status = '<span class="apps-status">In development</span>';
+  const entry = '<div class="apps-actions"><a class="apps-launch" href="mira.html" aria-label="Open Earnly Realms preview">Meet Mira</a></div>';
+  const catalog = join(root,'apps.html');
+  writeFileSync(join(root,'index.html'),home);
+  cpSync(new URL('../mira.html',import.meta.url),join(root,'mira.html'));
+  for (const altered of ['',real+real,real.replace(status,''),
+    real.replace(status,status+status),real.replace(status,status+entry),
+    real.replace(status,status+'<a href="other.html">Other</a>')]) {
+    const before = text.replace(real,altered);
+    writeFileSync(catalog,before);
+    await assert.rejects(installRealmsLaunchers(root),/ambiguous/);
+    assert.equal(readFileSync(catalog,'utf8'),before);
+    assert.equal(readFileSync(join(root,'index.html'),'utf8'),home);
+    assert.equal(existsSync(join(root,'realms-preview.js')),false);
+  }
+  writeFileSync(catalog,text.replace(real,real.replace(status,entry)));
+  await installRealmsLaunchers(root);
+  const installed = readFileSync(catalog,'utf8');
+  assert.equal(installed.split('href="mira.html"').length,2);
+  assert.equal(installed.split('id="meetMira"').length,2);
 });
