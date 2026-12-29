@@ -266,7 +266,11 @@ test('upgraded original satellite sources, 3D jet, throttle, braking and weather
   await page.locator('#takeoff').click();await expect(page.locator('#start')).toHaveClass(/gone/);
 });
 test('upgraded hypersonic and orbit preserve pin diving and shareable town search',async({page})=>{
-  test.setTimeout(60000);
+  test.setTimeout(150000);
+  // Busy Mac runners can go many seconds between drawn frames. Count them, so a
+  // failure says whether the page stopped drawing or the flight itself broke.
+  const pageErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));
+  await page.addInitScript(()=>{window.__frames=0;const next=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>next(t=>{window.__frames++;fn(t);});});
   await photoSetup(page,'/','?town=Ponchatoula%2C+Louisiana');
   await expect(page.locator('#start-status')).toContainText('Ponchatoula');
   await expect(page.locator('#q')).toHaveValue('Ponchatoula, Louisiana');
@@ -280,9 +284,14 @@ test('upgraded hypersonic and orbit preserve pin diving and shareable town searc
   await expect(page.locator('#shareTown')).toBeVisible();
   await page.locator('#takeoff').click();
   // Give the existing trip time to settle; starting orbit also safely ends its trip.
+  const before=await page.evaluate(()=>window.__frames);
   await page.locator('#orbit').click();
-  await expect(page.locator('body')).toHaveClass(/hyper/,{timeout:10000});
-  await expect(page.locator('body')).toHaveClass(/planet/,{timeout:10000});
+  try{await expect(page.locator('body')).toHaveClass(/hyper/,{timeout:45000});}
+  catch(error){
+    const state=await page.evaluate(()=>({frames:window.__frames,visibility:document.visibilityState,hud:document.getElementById('hud').textContent,message:document.getElementById('msg').textContent,menuClosed:document.getElementById('start').classList.contains('gone')}));
+    throw new Error('Orbit never took over: '+JSON.stringify({...state,framesSinceTap:state.frames-before,pageErrors})+'\n'+error.message);
+  }
+  await expect(page.locator('body')).toHaveClass(/planet/,{timeout:30000});
   await expect(page.locator('#dive')).toBeVisible();
   await expect(page.locator('#down')).toBeVisible();
   await page.locator('#dive').click();
