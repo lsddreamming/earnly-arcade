@@ -527,7 +527,7 @@
       start(){
         try{tutorialDone=localStorage.getItem('shapeFit3dTutorialSeen')==='1';}catch{tutorialDone=false;}
         tutorialStep=0;stopped=false;alive=true;score=0;streak=0;bestStreak=0;lives=3;lock=0;passing=false;courseClock=0;celebrationTime=0;celebration.classList.remove('gate-celebrate');host.classList.remove('gate-celebrating');celebratedBest=false;setGate();announce('FLY THROUGH THE NEXT PORTAL',2.8);
-        import('./realms-three.js').then(setup).catch(activateFallback);
+        import('./arcade-three.module.min.js').then(setup).catch(activateFallback);
         previous=performance.now();raf=requestAnimationFrame(tick);
       },
       adjustPauseTime(){previous=performance.now();pointer=null;},

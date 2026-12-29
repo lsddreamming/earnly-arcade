@@ -602,12 +602,13 @@ test('the app check notices a missing page, a missing file, downloaded code and 
   const {checkAppGames} = await import('../scripts/app-games.mjs');
   const folder = fs.mkdtempSync(path.join(require('os').tmpdir(), 'app-games-'));
   const list = keys => `const gameInfo = [\n${keys.map(key => `      { key:'${key}', name:'${key}', href:'${key}.html?v=1' }`).join(',\n')}\n    ];`;
-  fs.writeFileSync(path.join(folder, 'games.html'), list(['good', 'gone', 'file', 'remote', 'cover']) + "good: {src:'good.webp'}, file: {src:'good.webp'}, remote: {src:'good.webp'}");
+  fs.writeFileSync(path.join(folder, 'games.html'), list(['good', 'gone', 'file', 'remote', 'hidden', 'cover']) + "good: {src:'good.webp'}, file: {src:'good.webp'}, remote: {src:'good.webp'}, hidden: {src:'good.webp'}");
+  fs.writeFileSync(path.join(folder, 'realms-engine.js'), '');
   fs.writeFileSync(path.join(folder, 'game-preview-good.webp'), '');
   fs.writeFileSync(path.join(folder, 'game.js'), "import './none.js'");
-  for (const [name, body] of Object.entries({good:'<script src="game.js?v=2"></script>', file:'<script src="lost.js"></script>', remote:"<script type=\"module\">await import('https://cdn.example.com/engine.js')</script>", cover:''})) fs.writeFileSync(path.join(folder, name + '.html'), body);
+  for (const [name, body] of Object.entries({good:'<script src="game.js?v=2"></script>', file:'<script src="lost.js"></script>', remote:"<script type=\"module\">await import('https://cdn.example.com/engine.js')</script>", hidden:'<script src="realms-engine.js"></script>', cover:''})) fs.writeFileSync(path.join(folder, name + '.html'), body);
   const {problems} = checkAppGames(folder);
   fs.rmSync(folder, {recursive:true});
-  expect(problems).toHaveLength(4);
-  expect(problems.join('\n')).toMatch(/gone: gone\.html is missing[\s\S]*file: lost\.js is missing[\s\S]*remote: downloads code from https:\/\/cdn\.example\.com[\s\S]*cover: no cover picture/);
+  expect(problems).toHaveLength(5);
+  expect(problems.join('\n')).toMatch(/gone: gone\.html is missing[\s\S]*file: lost\.js is missing[\s\S]*remote: downloads code from https:\/\/cdn\.example\.com[\s\S]*hidden: realms-engine\.js is missing[\s\S]*cover: no cover picture/);
 });

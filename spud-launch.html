@@ -56,7 +56,7 @@ a{color:#fff;font-weight:700}.panel .public-footer{margin:12px 0 0;padding:0;bor
 <script src="cloud.js"></script>
 <script type="module">
 let THREE;
-try{THREE=await import('./spud-three.module.min.js')}catch(e){document.getElementById('err').hidden=false;throw e}
+try{THREE=await import('./arcade-three.module.min.js')}catch(e){document.getElementById('err').hidden=false;throw e}
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dayStr=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}),dayKey=+dayStr.replaceAll('-','');
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};

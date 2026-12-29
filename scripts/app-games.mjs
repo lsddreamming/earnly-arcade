@@ -6,11 +6,14 @@
 import {existsSync, readFileSync, realpathSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {isPrivatePreviewAsset} from './private-preview-assets.mjs';
 
 // Sign-in and leaderboards need the internet anyway, so their library may load from outside.
 const ONLINE_LIBRARY = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@/;
 // Sky Town Flyer flies over live maps, so it cannot run offline.
 const LIVE_MAP_GAMES = new Set(['skyTownFlyer']);
+// A private Studio extra. arcade.js skips it when it is absent, and no game uses it.
+const OPTIONAL = new Set(['studio-ready-notice.js']);
 
 export function catalogGames(source) {
   const list = source.match(/const gameInfo = (\[[\s\S]*?\n    \]);/);
@@ -20,7 +23,9 @@ export function catalogGames(source) {
 
 // generated: files the app build creates itself, for checking the source folder before a build.
 export function checkAppGames(directory, generated = []) {
-  const has = file => generated.includes(file) || existsSync(path.join(directory, file));
+  // Private project files (realms-*, studio-*) are left out of the website and the app, so a
+  // game that needs one is broken for players even though the file is in the project.
+  const has = file => generated.includes(file) || (!isPrivatePreviewAsset(path.basename(file)) && existsSync(path.join(directory, file)));
   const read = file => readFileSync(path.join(directory, file), 'utf8');
   const catalog = read('games.html');
   const games = catalogGames(catalog);
@@ -51,7 +56,7 @@ export function checkAppGames(directory, generated = []) {
         continue;
       }
       const file = path.posix.normalize(url.split(/[?#]/)[0].replace(/^\//, ''));
-      if (!has(file)) problems.push(`${game.name}: ${file} is missing.`);
+      if (!has(file) && !OPTIONAL.has(file)) problems.push(`${game.name}: ${file} is missing${isPrivatePreviewAsset(path.basename(file)) ? ' (private file names are never published)' : ''}.`);
     }
     const cover = catalog.match(new RegExp(`\\b${game.key}\\s*:\\s*\\{\\s*src:\\s*'([^']+)'`));
     if (!cover) problems.push(`${game.name}: no cover picture in games.html.`);

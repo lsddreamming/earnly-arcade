@@ -67,7 +67,7 @@ a{color:#fff;font-weight:700;margin-top:14px}
 <script src="cloud.js"></script>
 <script type="module">
 let THREE;
-try{THREE=await import('./spud-three.module.min.js')}catch(e){document.getElementById('err').hidden=false;throw e}
+try{THREE=await import('./arcade-three.module.min.js')}catch(e){document.getElementById('err').hidden=false;throw e}
 const $=i=>document.getElementById(i);
 const TZ='America/Chicago',chicago=d=>d.toLocaleDateString('en-CA',{timeZone:TZ}),today=new Date(),dayStr=chicago(today),dayKey=+dayStr.replaceAll('-','');
 $('day').textContent="Today's mountain: "+today.toLocaleDateString(undefined,{timeZone:TZ,month:'long',day:'numeric'});
