@@ -55,6 +55,8 @@ const GAMES: Record<string, { label:string; lower?:boolean; min?:number; max:num
   neonGetaway:{label:"points",max:20000000},
   // Three laps in hundredths of a second. Nonstop top speed would still take about 2 minutes.
   taterTide:{label:"time",lower:true,min:11000,max:60000},
+  // Best single fight. A strong win is several thousand points.
+  boltBrawl:{label:"points",max:1000000},
 };
 
 const SERVER_REWARD_GAMES = new Set([
