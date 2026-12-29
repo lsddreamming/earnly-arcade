@@ -1621,6 +1621,9 @@ for (const prefix of ['', 'www/']) {
 
 for (const prefix of ['', 'www/']) {
   test('Mira answers what was said after a hello, and tells goodbyes from looks '+(prefix||'root/'),async ({page})=>{
+    // Only the words matter here. Drawing her in software makes each message take seconds on CI.
+    await page.route('**/mira-model.js*',route=>route.fulfill({contentType:'text/javascript',body:
+      'function createMira(){return ()=>{};}'}));
     await page.goto('/'+prefix+'mira.html');
     await page.locator('#sound').evaluate(el=>{el.checked=false;});
     const lines=await page.evaluate(async()=>{
