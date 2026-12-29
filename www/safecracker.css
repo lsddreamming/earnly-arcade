@@ -216,6 +216,7 @@ html body.safecracker-page.game-active .safe-tap-zone:active { transform:transla
 html body.safecracker-page.game-active .safe-session-dock{align-items:stretch}
 html body.safecracker-page.game-active .safe-session-dock .safe-tap-zone{
  display:flex;align-items:center;justify-content:center;flex:1.6 1 140px;width:auto;height:48px;min-height:48px;margin:0;
+ padding:0 6px!important;font-size:clamp(11px,3.5vw,15px)!important;letter-spacing:0;white-space:nowrap;
 }
 @media (max-width:360px) and (max-height:600px){
  html body.safecracker-page.game-active .safe-session-dock{gap:5px}

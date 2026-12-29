@@ -1,5 +1,5 @@
 // Share the self-hosted Three.js runtime already shipped with Earnly.
-import * as T from './realms-three.js';
+import * as T from './arcade-three.module.min.js';
 
 const canvas = document.querySelector('figure canvas');
 function start() {

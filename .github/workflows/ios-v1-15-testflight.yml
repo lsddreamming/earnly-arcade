@@ -8,6 +8,11 @@ on:
         type: boolean
         required: true
         default: false
+      app_store_ready:
+        description: 'Allow this build to be submitted to the App Store. Off keeps it in TestFlight only'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -102,6 +107,9 @@ jobs:
           npx cap sync ios
           node scripts/configure-ios.mjs
           cmp ios-icon-1024.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+
+      - name: Verify every website game is in the native bundle
+        run: node scripts/app-games.mjs ios/App/App/public
 
       - name: Verify Sky Town Flyer in the native bundle
         run: |
@@ -214,6 +222,8 @@ jobs:
           test -s build/EarnlyArcade.xcarchive/Products/Applications/App.app/Assets.car
 
       - name: Create App Store export options
+        env:
+          INTERNAL_ONLY: ${{ inputs.app_store_ready == true && '<false/>' || '<true/>' }}
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -225,8 +235,8 @@ jobs:
             <key>destination</key>
             <string>export</string>
             <key>testFlightInternalTestingOnly</key>
-          <true/>
-          <key>manageAppVersionAndBuildNumber</key>
+            $INTERNAL_ONLY
+            <key>manageAppVersionAndBuildNumber</key>
             <false/>
             <key>signingStyle</key>
             <string>manual</string>
@@ -248,6 +258,11 @@ jobs:
             -archivePath "$PWD/build/EarnlyArcade.xcarchive" \
             -exportPath "$PWD/build/export" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+      - name: Verify every website game is in the signed app
+        run: |
+          unzip -q build/export/App.ipa 'Payload/App.app/public/*' -d "$RUNNER_TEMP/signed"
+          node scripts/app-games.mjs "$RUNNER_TEMP/signed/Payload/App.app/public"
 
       - name: Upload signed IPA artifact
         uses: actions/upload-artifact@v4

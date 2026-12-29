@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -55,5 +55,21 @@ for(const name of ['ios-v1-1-testflight.yml','ios-v1-3-testflight.yml', 'ios-v1-
   assert.doesNotMatch(triggers,/\n  (push|pull_request|workflow_run):/);
   assert.match(triggers,/confirm_apple_upload:[\s\S]*default: false/);
   assert.match(source,/if: \$\{\{ github.event_name == 'workflow_dispatch' && inputs.confirm_apple_upload == true \}\}/);
+ });
+}
+
+// Holds for every app version from 1.15 on, including ones added later.
+for (const name of readdirSync(new URL('../.github/workflows/', import.meta.url))) {
+ const version=name.match(/^ios-v(\d+)-(\d+)-testflight\.yml$/);
+ if (!version || Number(version[1])*1000+Number(version[2])<1015) continue;
+ const source=readFileSync(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
+ test(name+' refuses to upload unless every website game is in the app',()=>{
+  assert.match(source,/run: node scripts\/app-games\.mjs ios\/App\/App\/public/);
+  assert.match(source,/node scripts\/app-games\.mjs "\$RUNNER_TEMP\/signed\/Payload\/App\.app\/public"/);
+ });
+ test(name+' stays in TestFlight unless an App Store build is chosen',()=>{
+  assert.match(source,/app_store_ready:[\s\S]*?default: false/);
+  assert.match(source,/INTERNAL_ONLY: \$\{\{ inputs\.app_store_ready == true && '<false\/>' \|\| '<true\/>' \}\}/);
+  assert.match(source,/<key>testFlightInternalTestingOnly<\/key>\s+\$INTERNAL_ONLY/);
  });
 }
