@@ -7,7 +7,7 @@
     "test:contracts": "playwright test -c playwright.contract.config.js",
     "test:mobile": "playwright test --project=mobile-webkit",
     "test:smoke": "playwright test tests/smoke.spec.js",
-    "native:web": "node scripts/build-native-web.mjs",
+    "native:web": "node scripts/build-native-web.mjs && node scripts/app-games.mjs www",
     "native:ios:generate": "npm run native:web && npx cap add ios && npx cap sync ios && node scripts/configure-ios.mjs",
     "native:ios:sync": "npm run native:web && npx cap sync ios && node scripts/configure-ios.mjs",
     "native:ios:release": "EARNLY_ADMOB_TEST_MODE=0 EARNLY_IOS_MARKETING_VERSION=1.1 EARNLY_IOS_BUILD_NUMBER=2 npm run native:ios:sync",

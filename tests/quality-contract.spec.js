@@ -595,7 +595,7 @@ test('every website game is complete enough to ship in the iPhone app', async ()
   expect(problems).toEqual([]);
   expect(games.length).toBeGreaterThanOrEqual(38);
   expect(games.map(game => game.key)).toEqual(expect.arrayContaining(['spudLaunch', 'spudSlopes', 'neonGetaway', 'rainline']));
-  expect(read('scripts/build-native-web.mjs')).toContain('requireAppGames(outDir);');
+  expect(JSON.parse(read('package.json')).scripts['native:web']).toBe('node scripts/build-native-web.mjs && node scripts/app-games.mjs www');
 });
 
 test('the app check notices a missing page, a missing file, downloaded code and a missing cover', async () => {
