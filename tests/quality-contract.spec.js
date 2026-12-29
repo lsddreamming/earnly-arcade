@@ -587,3 +587,27 @@ test('Neon Getaway offers a way out from the menu, pause and results', () => {
   expect(game.match(/<a class="exit" href="games.html">Exit to games<\/a>/g)).toHaveLength(3);
   expect(game).not.toContain('fonts.googleapis.com');
 });
+
+test('every website game is complete enough to ship in the iPhone app', async () => {
+  const {checkAppGames} = await import('../scripts/app-games.mjs');
+  // These three are created by the app build itself.
+  const {games, problems} = checkAppGames(ROOT, ['native-ads.js', 'native-purchases.js', 'native-share.js']);
+  expect(problems).toEqual([]);
+  expect(games.length).toBeGreaterThanOrEqual(38);
+  expect(games.map(game => game.key)).toEqual(expect.arrayContaining(['spudLaunch', 'spudSlopes', 'neonGetaway', 'rainline']));
+  expect(read('scripts/build-native-web.mjs')).toContain('requireAppGames(outDir);');
+});
+
+test('the app check notices a missing page, a missing file, downloaded code and a missing cover', async () => {
+  const {checkAppGames} = await import('../scripts/app-games.mjs');
+  const folder = fs.mkdtempSync(path.join(require('os').tmpdir(), 'app-games-'));
+  const list = keys => `const gameInfo = [\n${keys.map(key => `      { key:'${key}', name:'${key}', href:'${key}.html?v=1' }`).join(',\n')}\n    ];`;
+  fs.writeFileSync(path.join(folder, 'games.html'), list(['good', 'gone', 'file', 'remote', 'cover']) + "good: {src:'good.webp'}, file: {src:'good.webp'}, remote: {src:'good.webp'}");
+  fs.writeFileSync(path.join(folder, 'game-preview-good.webp'), '');
+  fs.writeFileSync(path.join(folder, 'game.js'), "import './none.js'");
+  for (const [name, body] of Object.entries({good:'<script src="game.js?v=2"></script>', file:'<script src="lost.js"></script>', remote:"<script type=\"module\">await import('https://cdn.example.com/engine.js')</script>", cover:''})) fs.writeFileSync(path.join(folder, name + '.html'), body);
+  const {problems} = checkAppGames(folder);
+  fs.rmSync(folder, {recursive:true});
+  expect(problems).toHaveLength(4);
+  expect(problems.join('\n')).toMatch(/gone: gone\.html is missing[\s\S]*file: lost\.js is missing[\s\S]*remote: downloads code from https:\/\/cdn\.example\.com[\s\S]*cover: no cover picture/);
+});

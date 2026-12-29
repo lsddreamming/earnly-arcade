@@ -5,6 +5,7 @@ import {configureNativeEnvironment, nativeEnvironment} from './native-environmen
 import {isPrivatePreviewAsset} from './private-preview-assets.mjs';
 import {studioNativePreviewRequested,installStudioNativePreview} from './native-studio-preview.mjs';
 import {internalStudioRequested,purchaseStub} from './studio-ios-internal-build.mjs';
+import {requireAppGames} from './app-games.mjs';
 
 const internalStudio = internalStudioRequested(process.env);
 
@@ -75,6 +76,9 @@ await build({entryPoints:['native-share-entry.js'],outfile:'www/native-share.js'
 await configureNativeEnvironment(outDir, environment.name);
 if (studioPreview) await installStudioNativePreview(outDir);
 console.log('Native backend: '+environment.name+' ('+environment.project+')');
+
+// Every game on the website has to be in the app. Stop the build if one is missing or incomplete.
+requireAppGames(outDir);
 
 if (process.env.EARNLY_ALIEN_AR_PREVIEW === '1') {
   await cp(path.join(root,'native/alien-invasion-native.html'),path.join(outDir,'alien-invasion-native.html'));
