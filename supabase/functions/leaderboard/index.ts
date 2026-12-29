@@ -52,6 +52,7 @@ const GAMES: Record<string, { label:string; lower?:boolean; min?:number; max:num
   rainlineCanyon:{label:"time",lower:true,min:5000,max:60000},
   rainlineVolcano:{label:"time",lower:true,min:5000,max:60000},
   rainlineFree:{label:"meters",max:8900},
+  neonGetaway:{label:"points",max:20000000},
 };
 
 const SERVER_REWARD_GAMES = new Set([

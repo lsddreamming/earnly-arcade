@@ -156,6 +156,7 @@
       <section class="card game-card compact-game catalog-tile" data-game="neonMaze"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">⚡</span><h2>Neon Maze</h2></div></div><p class="reward-rule">Collect energy cells · evade sentry drones</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="neonmaze.html" aria-label="Play Neon Maze">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="crystalCommand"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">◈</span><h2>Crystal Command</h2></div></div><p class="reward-rule">Full battle wins · 10–25 Coins</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="crystal-command.html" aria-label="Play Crystal Command">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="bubblePop"><div class="game-title-row"><h2>🫧 Bubble Pop</h2></div><p class="reward-rule">1,000 levels · First clears earn 15–35 Coins + milestones</p><a class="wide game-play-button" href="bubble-pop.html">Play</a></section>
+      <section class="card game-card compact-game catalog-tile" data-game="neonGetaway"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🏍️</span><h2>Neon Getaway</h2></div></div><p class="reward-rule">3D superbike police chase · world leaderboard · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="neon-getaway.html" aria-label="Play Neon Getaway">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="rainline"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🛹</span><h2>Rainline Downhill</h2></div></div><p class="reward-rule">3D downhill skating · six roads with world records · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="rainline.html" aria-label="Play Rainline Downhill">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="spudLaunch"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🚀</span><h2>Spud Launch</h2></div></div><p class="reward-rule">3D cannon launch · new town and leaderboard daily · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="spud-launch.html" aria-label="Play Spud Launch">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="spudSlopes"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🏂</span><h2>Spud Slopes</h2></div></div><p class="reward-rule">3D snowboarding · daily mountain and leaderboard · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="spud-slopes.html" aria-label="Play Spud Slopes">Play</a></div></section>
@@ -231,6 +232,7 @@
       { key:'starDefender', icon:'👾', name:'Star Defender', note:'Retro alien waves · dodge and fire', href:'stardefender.html?sd=20260925d' },
       { key:'neonMaze', icon:'⚡', name:'Neon Maze', note:'Collect energy cells · evade sentry drones', href:'neonmaze.html' },
       { key:'spuddyTurf', icon:'🗺️', name:'Spuddy Turf', note:'Claim land · cut bot trails · free solo territory battles', href:'spuddy-turf.html', freeBeta:true },
+      { key:'neonGetaway', icon:'🏍️', name:'Neon Getaway', note:'3D superbike police chase · traffic, ramps and roadblocks · no Arcade Coin rewards', href:'neon-getaway.html', freeBeta:true },
       { key:'rainline', icon:'🛹', name:'Rainline Downhill', note:'3D downhill skating · drift, tricks and road records · no Arcade Coin rewards', href:'rainline.html', freeBeta:true },
       { key:'spudLaunch', icon:'🚀', name:'Spud Launch', note:'Daily 3D cannon launch · no Arcade Coin rewards', href:'spud-launch.html', freeBeta:true },
       { key:'spudSlopes', icon:'🏂', name:'Spud Slopes', note:'Daily 3D snowboarding · no Arcade Coin rewards', href:'spud-slopes.html', freeBeta:true },
@@ -280,6 +282,7 @@
       spudsEmpire:['new','strategy'],
       spudsKitchen:['new','strategy'],
       metalMayhem:['new','action'],
+      neonGetaway:['new','action'],
       rainline:['new','action'],
       spudLaunch:['new','action'],
       spudSlopes:['new','action'],
@@ -291,7 +294,7 @@
     // Add newly launched large games (like Spuddy Defense) only after release.
     const deepPlayKeys = new Set([
       'bubblePop','crystalCommand','neonBreach','spuddyTurf',
-      'rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
+      'neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
     ]);
     // Visiting or refreshing Games advances four picks through all available titles.
     // Do not advance during favorites, cloud updates, filtering or rerenders.
@@ -313,6 +316,7 @@
     }
     const starterKeys = nextStarterPicks();
     const gamePreviews = {
+      neonGetaway: {src:'neon-getaway.webp', label:'Outrun the cops', description:'Race a superbike through neon traffic with every cop on your tail.'},
       rainline: {src:'rainline.webp', label:'Drift the volcano', description:'Drift a potato skater down six wild mountain roads.'},
       spudLaunch: {src:'spud-launch.webp', label:'Fire the cannon', description:'Fire Spuddy across town and smash everything.'},
       spudSlopes: {src:'spud-slopes.webp', label:'Outrun the avalanche', description:'Outrun an avalanche on a new daily mountain.'},
