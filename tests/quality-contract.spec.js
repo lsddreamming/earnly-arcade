@@ -94,7 +94,7 @@ function objectKeysNear(source, label) {
     .map(match => match[1]);
 }
 
-test('37 catalog games retain historical reward records for the unlisted racer', () => {
+test('38 catalog games retain historical reward records for the unlisted racer', () => {
   const arcade = read('arcade.js');
   const games = read('games.html');
   const mini = read('mini-games.js');
@@ -104,8 +104,8 @@ test('37 catalog games retain historical reward records for the unlisted racer',
   const miniConfigs = objectKeysNear(mini, 'const configs');
   const catalog = [...games.matchAll(/\{\s*key:'([^']+)'/g)].map(match => match[1]);
 
-  expect(new Set(catalog).size).toBe(37);
-  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'rainline', 'spudLaunch', 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
+  expect(new Set(catalog).size).toBe(38);
+  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'neonGetaway', 'rainline', 'spudLaunch', 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
   expect([...names].sort()).toEqual([...expectedGameKeys].sort());
   expect([...bestConfig].sort()).toEqual([...expectedGameKeys, 'dodger'].sort());
   expect([...miniConfigs].sort()).toEqual([
@@ -460,7 +460,7 @@ test('Games starter refresh cycles every published title before repeating', () =
   const vm=require('node:vm');
   const {nextBatch}=require('../games-starter-rotation.js');
   const gameInfo=vm.runInNewContext('(' + read('games.html').match(/const gameInfo = (\[[\s\S]*?\n    \]);/)[1] + ')');
-  expect(gameInfo).toHaveLength(37);
+  expect(gameInfo).toHaveLength(38);
   expect(read('games-starter-rotation.js')).toBe(read('www/games-starter-rotation.js'));
   for(const random of [()=>0,()=>0.999999,Math.random]){
     let saved=null,previous=[];
@@ -571,6 +571,19 @@ test('Rainline boards rank fastest times and are accepted by every leaderboard l
 
 test('Rainline offers a way out from the menu, pause and results', () => {
   const game = read('rainline.html');
+  expect(game.match(/<a class="exit" href="games.html">Exit to games<\/a>/g)).toHaveLength(3);
+  expect(game).not.toContain('fonts.googleapis.com');
+});
+
+test('Neon Getaway score board is accepted by every leaderboard layer', () => {
+  expect(read('supabase/functions/leaderboard/index.ts')).toContain('  neonGetaway:{label:"points",');
+  expect(read('supabase/migrations/20261229020000_neon_getaway_leaderboard.sql')).toContain("'neonGetaway'");
+  expect(read('neon-getaway.html')).toContain("KEY='neonGetaway'");
+  for (const prefix of ['', 'www/']) expect(read(prefix + 'leaderboards.html')).toContain("['neonGetaway'");
+});
+
+test('Neon Getaway offers a way out from the menu, pause and results', () => {
+  const game = read('neon-getaway.html');
   expect(game.match(/<a class="exit" href="games.html">Exit to games<\/a>/g)).toHaveLength(3);
   expect(game).not.toContain('fonts.googleapis.com');
 });

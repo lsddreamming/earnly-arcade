@@ -183,6 +183,7 @@
     "icon": "🗺️",
     "description": "Claim land and cut rival trails"
   },
+  {"key":"neonGetaway","name":"Neon Getaway","href":"neon-getaway.html","icon":"🏍️","description":"Outrun the cops on a neon superbike, flip off ramps and smash through roadblocks."},
   {"key":"rainline","name":"Rainline Downhill","href":"rainline.html","icon":"🛹","description":"Drift a potato skater down six wild roads and chase the fastest time."},
   {"key":"spudLaunch","name":"Spud Launch","href":"spud-launch.html","icon":"🚀","description":"Fire Spuddy across a new town every day and smash everything."},
   {"key":"spudSlopes","name":"Spud Slopes","href":"spud-slopes.html","icon":"🏂","description":"Outrun the avalanche on a new mountain every day."},
@@ -241,10 +242,11 @@
   // Match the existing Games tab classification. A contract checks parity.
   const deepPlayKeys = new Set([
     'bubblePop','crystalCommand','neonBreach','spuddyTurf',
-    'rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
+    'neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
   ]);
   // UTC dates when the titles joined the public Games catalog.
   const firstPublished = {
+    neonGetaway: '2026-12-29',
     rainline: '2026-12-28',
     spudLaunch: '2026-12-28',
     spudSlopes: '2026-12-26',
@@ -268,6 +270,7 @@
     return nextPair(items, saved, random, 3, key => (played.has(key) ? 0 : 1) + (isNewGame(key, now) ? 2 : 0));
   }
   const previewImages = {
+    "neonGetaway": "neon-getaway.webp",
     "rainline": "rainline.webp",
     "spudLaunch": "spud-launch.webp",
     "spudSlopes": "spud-slopes.webp",
