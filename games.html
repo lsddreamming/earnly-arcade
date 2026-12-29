@@ -156,6 +156,7 @@
       <section class="card game-card compact-game catalog-tile" data-game="neonMaze"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">⚡</span><h2>Neon Maze</h2></div></div><p class="reward-rule">Collect energy cells · evade sentry drones</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="neonmaze.html" aria-label="Play Neon Maze">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="crystalCommand"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">◈</span><h2>Crystal Command</h2></div></div><p class="reward-rule">Full battle wins · 10–25 Coins</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="crystal-command.html" aria-label="Play Crystal Command">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="bubblePop"><div class="game-title-row"><h2>🫧 Bubble Pop</h2></div><p class="reward-rule">1,000 levels · First clears earn 15–35 Coins + milestones</p><a class="wide game-play-button" href="bubble-pop.html">Play</a></section>
+      <section class="card game-card compact-game catalog-tile" data-game="boltBrawl"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🥊</span><h2>Bolt Brawl</h2></div></div><p class="reward-rule">3D robot boxing · world leaderboard · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="bolt-brawl.html" aria-label="Play Bolt Brawl">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="taterTide"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🌊</span><h2>Tater Tide</h2></div></div><p class="reward-rule">3D jet ski racing · world leaderboard · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="tater-tide.html" aria-label="Play Tater Tide">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="neonGetaway"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🏍️</span><h2>Neon Getaway</h2></div></div><p class="reward-rule">3D superbike police chase · world leaderboard · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="neon-getaway.html" aria-label="Play Neon Getaway">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="rainline"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🛹</span><h2>Rainline Downhill</h2></div></div><p class="reward-rule">3D downhill skating · six roads with world records · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="rainline.html" aria-label="Play Rainline Downhill">Play</a></div></section>
@@ -233,6 +234,7 @@
       { key:'starDefender', icon:'👾', name:'Star Defender', note:'Retro alien waves · dodge and fire', href:'stardefender.html?sd=20260925d' },
       { key:'neonMaze', icon:'⚡', name:'Neon Maze', note:'Collect energy cells · evade sentry drones', href:'neonmaze.html' },
       { key:'spuddyTurf', icon:'🗺️', name:'Spuddy Turf', note:'Claim land · cut bot trails · free solo territory battles', href:'spuddy-turf.html', freeBeta:true },
+      { key:'boltBrawl', icon:'🥊', name:'Bolt Brawl', note:'3D robot boxing · combos, knockdowns and flying bolts · no Arcade Coin rewards', href:'bolt-brawl.html', freeBeta:true },
       { key:'taterTide', icon:'🌊', name:'Tater Tide', note:'3D jet ski racing · big waves, ramps and rings · no Arcade Coin rewards', href:'tater-tide.html', freeBeta:true },
       { key:'neonGetaway', icon:'🏍️', name:'Neon Getaway', note:'3D superbike police chase · traffic, ramps and roadblocks · no Arcade Coin rewards', href:'neon-getaway.html', freeBeta:true },
       { key:'rainline', icon:'🛹', name:'Rainline Downhill', note:'3D downhill skating · drift, tricks and road records · no Arcade Coin rewards', href:'rainline.html', freeBeta:true },
@@ -284,6 +286,7 @@
       spudsEmpire:['new','strategy'],
       spudsKitchen:['new','strategy'],
       metalMayhem:['new','action'],
+      boltBrawl:['new','action'],
       taterTide:['new','action'],
       neonGetaway:['new','action'],
       rainline:['new','action'],
@@ -297,7 +300,7 @@
     // Add newly launched large games (like Spuddy Defense) only after release.
     const deepPlayKeys = new Set([
       'bubblePop','crystalCommand','neonBreach','spuddyTurf',
-      'taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
+      'boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
     ]);
     // Visiting or refreshing Games advances four picks through all available titles.
     // Do not advance during favorites, cloud updates, filtering or rerenders.
@@ -319,6 +322,7 @@
     }
     const starterKeys = nextStarterPicks();
     const gamePreviews = {
+      boltBrawl: {src:'bolt-brawl.webp', label:'Knock some bolts loose', description:'Box giant robots in a packed stadium where every big punch sends bolts flying.'},
       taterTide: {src:'tater-tide.webp', label:'Ride the big wave', description:'Race potato people on jet skis around a tropical island and through a giant curling wave.'},
       neonGetaway: {src:'neon-getaway.webp', label:'Outrun the cops', description:'Race a superbike through neon traffic with every cop on your tail.'},
       rainline: {src:'rainline.webp', label:'Drift the volcano', description:'Drift a potato skater down six wild mountain roads.'},
