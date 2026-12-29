@@ -675,8 +675,12 @@
     return reply([['hello','fun','curious'][$('tone').selectedIndex],'hey2','hey3'][greetings++%3]);
   }
   function respond(raw){
-    const msg=raw.trim().toLowerCase().replace(/’/g,"'").replace(/[!.?]+$/,'');
-    if(!msg)return;
+    const said=raw.trim().toLowerCase().replace(/’/g,"'").replace(/[!.?]+$/,'');
+    if(!said)return;
+    // A hello in front of a request or a feeling should not hide the rest.
+    const msg=said.replace(/^(?:hi|hey|hello|howdy)\b(?: there\b)?(?: mira\b)?[\s,.!-]*/,'');
+    const greeted=msg!==said;
+    if(!msg)return greet();
     const tone=$('tone').selectedIndex;
     if(/^(?:mira,? )?(?:please )?stop\b/.test(msg)){stop();return;}
     if(/\b(camera off|turn off (the )?camera)\b/.test(msg)){closeCamera();status('Camera off');return;}
@@ -686,7 +690,7 @@
       if(labels.length)return describeRoom();
       return status('Tap Scan room to look for objects');
     }
-    if(/\b(see|looking at|what am i doing|watch me)\b/.test(msg))return reply('camera');
+    if(/\b((?:can|could|do) you see|what (?:can )?you see|see (?:me|this|my)|look(?:ing)? at|what am i doing|watch me)\b/.test(msg))return reply('camera');
     const command=msg.match(/^(?:mira,? )?(?:(?:can|could) you |please )?(sit|stand|walk|roam)\b/);
     if(command){
       if(!render)return status('3D unavailable · Try Safari with WebGL.');
@@ -709,8 +713,9 @@
     if(topic==='game'&&/beach|cabin|mountain/.test(msg)){topic='';return reply(/beach/.test(msg)?'beach':'cabin');}
     for(const [pattern,key] of [
       [/\b(sad|lonely|alone)\b/,'lonely'],[/\b(tired|exhausted|sleepy)\b/,'tired'],
-      [/\b(stressed|hard|rough|bad|awful|terrible|not good)\b/,'rough'],
-      [/\b(good ?night|bedtime)\b/,'night'],[/\b(bye|goodbye|see you later)\b/,'bye'],
+      [/\bnot (?:too |so |that )?bad\b/,'good'],
+      [/\b(stressed|hard|rough|bad|awful|terrible|not (?:so |very |that |too |feeling |doing )*(?:good|great|happy|okay|ok|well|awesome))\b/,'rough'],
+      [/\b(good ?night|bedtime)\b/,'night'],[/\b(bye|goodbye|see (?:you|ya) (?:later|soon|tomorrow|tonight|around))\b|^see (?:you|ya)\b/,'bye'],
       [/\b(joke|make me laugh)\b/,'joke'],[/\b(lol|haha|hahaha)\b/,'laugh'],
       [/\b(dog|puppy)\b/,'dog'],[/\b(cat|kitten)\b/,'cat'],[/\b(work|job)\b/,'work'],
       [/\b(music|song|guitar)\b/,'music'],[/\b(food|hungry|dinner|lunch|cooking)\b/,'food'],
@@ -718,6 +723,7 @@
       [/\b(pretty|beautiful|cute|sweet)\b/,'compliment'],[/\b(excited|amazing|won)\b/,'win'],
       [/\b(great|good|happy|awesome)\b/,'good'],[/^(yes|yeah|okay|sure|yep)$/,'yes'],[/^(no|nope|nah)$/,'no']
     ])if(pattern.test(msg))return reply(key);
+    if(greeted)return greet();
     return reply(['q2','q3','q1','q4','q5','q6'][lastQuestion++%6]);
   }
   document.querySelector('form').onsubmit=e=>{

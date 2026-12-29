@@ -1618,3 +1618,39 @@ for (const prefix of ['', 'www/']) {
     await tap('stop');
   });
 }
+
+for (const prefix of ['', 'www/']) {
+  test('Mira answers what was said after a hello, and tells goodbyes from looks '+(prefix||'root/'),async ({page})=>{
+    await page.goto('/'+prefix+'mira.html');
+    await page.locator('#sound').evaluate(el=>{el.checked=false;});
+    const lines=await page.evaluate(async()=>{
+      await new Promise((done,fail)=>{
+        const script=document.createElement('script');
+        script.src='mira-voice.js';script.onload=done;script.onerror=fail;
+        document.head.append(script);
+      });
+      return Object.fromEntries(Object.entries(window.miraLines).map(([key,line])=>[key,line[0]]));
+    });
+    const say=async(message,...keys)=>{
+      await page.locator('#message').fill(message);
+      await page.locator('#send').click();
+      await expect.poll(async()=>keys.map(k=>lines[k]).includes(await page.locator('#reply').textContent()),message).toBe(true);
+    };
+    const greetings=['hello','hey2','hey3'];
+    await say('Hey, I am so lonely tonight','lonely');
+    await say('see you later','bye');
+    await say('Hi there!',...greetings);
+    await say('I’m not feeling very happy','rough');
+    await say('not too bad','good');
+    await say('hello Mira, what can you see?','camera');
+    await say('see ya','bye');
+    await say('hey there friend',...greetings);
+    await say('hey mira, how are you?','fine','fine2','fine3');
+    await say('good to see you','good');
+    await say('highway traffic','q1','q2','q3','q4','q5','q6');
+    await say('hey mira, sit down','chair','chair2');
+    await expect(page.locator('#sit')).toHaveText('Stand');
+    await say('hi mira stop',...greetings,'chair','chair2');
+    await expect(page.locator('#status')).toContainText('Stopped');
+  });
+}
