@@ -94,7 +94,7 @@ function objectKeysNear(source, label) {
     .map(match => match[1]);
 }
 
-test('38 catalog games retain historical reward records for the unlisted racer', () => {
+test('39 catalog games retain historical reward records for the unlisted racer', () => {
   const arcade = read('arcade.js');
   const games = read('games.html');
   const mini = read('mini-games.js');
@@ -104,8 +104,8 @@ test('38 catalog games retain historical reward records for the unlisted racer',
   const miniConfigs = objectKeysNear(mini, 'const configs');
   const catalog = [...games.matchAll(/\{\s*key:'([^']+)'/g)].map(match => match[1]);
 
-  expect(new Set(catalog).size).toBe(38);
-  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'neonGetaway', 'rainline', 'spudLaunch', 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
+  expect(new Set(catalog).size).toBe(39);
+  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'taterTide', 'neonGetaway', 'rainline', 'spudLaunch', 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
   expect([...names].sort()).toEqual([...expectedGameKeys].sort());
   expect([...bestConfig].sort()).toEqual([...expectedGameKeys, 'dodger'].sort());
   expect([...miniConfigs].sort()).toEqual([
@@ -460,7 +460,7 @@ test('Games starter refresh cycles every published title before repeating', () =
   const vm=require('node:vm');
   const {nextBatch}=require('../games-starter-rotation.js');
   const gameInfo=vm.runInNewContext('(' + read('games.html').match(/const gameInfo = (\[[\s\S]*?\n    \]);/)[1] + ')');
-  expect(gameInfo).toHaveLength(38);
+  expect(gameInfo).toHaveLength(39);
   expect(read('games-starter-rotation.js')).toBe(read('www/games-starter-rotation.js'));
   for(const random of [()=>0,()=>0.999999,Math.random]){
     let saved=null,previous=[];
@@ -593,8 +593,8 @@ test('every website game is complete enough to ship in the iPhone app', async ()
   // These three are created by the app build itself.
   const {games, problems} = checkAppGames(ROOT, ['native-ads.js', 'native-purchases.js', 'native-share.js']);
   expect(problems).toEqual([]);
-  expect(games.length).toBeGreaterThanOrEqual(38);
-  expect(games.map(game => game.key)).toEqual(expect.arrayContaining(['spudLaunch', 'spudSlopes', 'neonGetaway', 'rainline']));
+  expect(games.length).toBeGreaterThanOrEqual(39);
+  expect(games.map(game => game.key)).toEqual(expect.arrayContaining(['spudLaunch', 'spudSlopes', 'neonGetaway', 'rainline', 'taterTide']));
   expect(JSON.parse(read('package.json')).scripts['native:web']).toBe('node scripts/build-native-web.mjs && node scripts/app-games.mjs www');
 });
 
@@ -611,4 +611,20 @@ test('the app check notices a missing page, a missing file, downloaded code and 
   fs.rmSync(folder, {recursive:true});
   expect(problems).toHaveLength(5);
   expect(problems.join('\n')).toMatch(/gone: gone\.html is missing[\s\S]*file: lost\.js is missing[\s\S]*remote: downloads code from https:\/\/cdn\.example\.com[\s\S]*hidden: realms-engine\.js is missing[\s\S]*cover: no cover picture/);
+});
+
+test('Tater Tide race times are accepted and ranked fastest first by every leaderboard layer', () => {
+  expect(read('supabase/functions/leaderboard/index.ts')).toContain('  taterTide:{label:"time",lower:true,min:11000,');
+  expect(read('supabase/migrations/20261229150000_tater_tide_leaderboard.sql')).toContain("'taterTide'");
+  expect(read('tater-tide.html')).toContain("KEY='taterTide'");
+  for (const prefix of ['', 'www/']) {
+    expect(read(prefix + 'leaderboards.html')).toContain("['taterTide'");
+    expect(read(prefix + 'leaderboards.html')).toMatch(/raceTimes = new Set\(\[[^\]]*'taterTide'/);
+  }
+});
+
+test('Tater Tide offers a way out from the menu, pause and results', () => {
+  const game = read('tater-tide.html');
+  expect(game.match(/<a class="exit" href="games.html">Exit to games<\/a>/g)).toHaveLength(3);
+  expect(game).not.toContain('fonts.googleapis.com');
 });

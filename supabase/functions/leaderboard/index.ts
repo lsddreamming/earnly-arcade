@@ -53,6 +53,8 @@ const GAMES: Record<string, { label:string; lower?:boolean; min?:number; max:num
   rainlineVolcano:{label:"time",lower:true,min:5000,max:60000},
   rainlineFree:{label:"meters",max:8900},
   neonGetaway:{label:"points",max:20000000},
+  // Three laps in hundredths of a second. Nonstop top speed would still take about 2 minutes.
+  taterTide:{label:"time",lower:true,min:11000,max:60000},
 };
 
 const SERVER_REWARD_GAMES = new Set([
