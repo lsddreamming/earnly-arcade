@@ -48,7 +48,7 @@ export function agePatch(current) {
   const attributes = {}, unknown = [];
   for (const [key, value] of Object.entries(current)) {
     if (key in AGE) { if (value !== AGE[key]) attributes[key] = AGE[key]; }
-    else if (value === null && !['kidsAgeBand', 'developerAgeRatingInfoUrl', 'koreaAgeRatingOverride'].includes(key)) unknown.push(key);
+    else if (value === null && !['kidsAgeBand', 'developerAgeRatingInfoUrl', 'koreaAgeRatingOverride', 'gracRatingClassificationNumber'].includes(key)) unknown.push(key);
   }
   return {attributes, unknown};
 }
