@@ -1,0 +1,105 @@
+const {test, expect} = require('@playwright/test');
+const KEY = 'earnlyBuddy';
+// The robot is live 3D, which is slow on test machines without a graphics card.
+test.describe.configure({timeout:120000});
+
+/* Stands in for the chat server. Nothing here reaches the real AI. */
+async function server(page, answers) {
+  const sent = [];
+  await page.route('**/*', route => {
+    const url = route.request().url();
+    if (/onrender\.com\/buddy$/.test(url)) {
+      const headers = {'access-control-allow-origin':'*', 'access-control-allow-headers':'*'};
+      if (route.request().method() === 'OPTIONS') return route.fulfill({status:204, headers});
+      if (route.request().method() === 'GET') return route.fulfill({headers, json:{awake:true, on:true}});
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({headers, json:answers[Math.min(sent.length, answers.length) - 1]});
+    }
+    return url.startsWith('http://127.0.0.1') || url.startsWith('blob:') || url.startsWith('data:') ? route.continue() : route.abort();
+  });
+  return sent;
+}
+async function meet(page, age = '18 or older') {
+  await page.goto('/buddy.html');
+  await page.getByLabel('What’s my name?').fill('Pickle');
+  await page.getByRole('button', {name:'That’s it'}).click();
+  await page.getByRole('button', {name:age}).click();
+}
+const message = page => page.getByRole('textbox', {name:'Message'});
+const talk = async (page, text) => { await message(page).fill(text); await message(page).press('Enter'); };
+
+test('Name a robot, chat, and it remembers after a reload', async ({page}) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const sent = await server(page, [{say:'Justin! Great name.', mood:'happy', remember:['Has a dog named Rex']}, {say:'Rex is a legend.', mood:'laugh', remember:[]}]);
+  await meet(page);
+  await expect(page.getByRole('heading', {level:1})).toHaveText(/Pickle\s*AI robot/);
+  await talk(page, 'Justin');
+  await expect(page.locator('#say')).toHaveText('Justin! Great name.');
+  await talk(page, 'What do you think of my dog?');
+  await expect(page.locator('#say')).toHaveText('Rex is a legend.');
+  expect(sent[1]).toMatchObject({name:'Pickle', you:'Justin', notes:['Has a dog named Rex'], teen:false, care:false});
+  expect(sent[1].turns).toHaveLength(2);
+  await page.reload();
+  await expect(page.locator('#say')).toContainText('Justin');
+  await page.getByRole('button', {name:'Menu'}).click();
+  await page.getByRole('button', {name:/What I remember/}).click();
+  await page.getByRole('button', {name:'Forget: Has a dog named Rex'}).click();
+  expect(await page.evaluate(k => JSON.parse(localStorage[k]).notes, KEY)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('Someone in crisis sees real help, and the robot stays serious afterwards', async ({page}) => {
+  const help = 'I’m really glad you told me. In the US you can call or text 988 any time.';
+  const sent = await server(page, [{say:help, mood:'caring', remember:[], care:true}, {say:'I’m here. Who is near you?', mood:'caring', remember:[], care:true}]);
+  await meet(page);
+  await talk(page, 'i want to die');
+  await expect(page.locator('#say')).toHaveText(help);
+  await talk(page, 'i don’t know');
+  await expect(page.locator('#say')).toHaveText('I’m here. Who is near you?');
+  expect(sent[1].care).toBe(true);
+  // A stray tap must not make him giggle over it.
+  await page.locator('#robot').click();
+  await expect(page.locator('#say')).toHaveText('I’m here. Who is near you?');
+  await page.getByRole('button', {name:'Menu'}).click();
+  await page.getByRole('button', {name:/About, privacy/}).click();
+  await expect(page.locator('#about a[href="tel:988"]')).toBeVisible();
+});
+
+test('Under 13s can play but not chat, and teens are marked as teens', async ({page}) => {
+  const sent = await server(page, [{say:'Hey!', mood:'wave', remember:[]}]);
+  await meet(page, 'Under 13');
+  await expect(message(page)).toBeHidden();
+  await page.getByRole('button', {name:'Dance'}).click();
+  await expect(page.locator('#say')).toContainText('knees');
+  expect(sent).toHaveLength(0);
+  await page.evaluate(k => localStorage.removeItem(k), KEY);
+  await meet(page, '13 to 17');
+  await talk(page, 'hello');
+  await expect(page.locator('#say')).toHaveText('Hey!');
+  expect(sent[0].teen).toBe(true);
+});
+
+test('Running out for the day is friendly and keeps what you typed', async ({page}) => {
+  await server(page, [{limit:'sign_in'}, {limit:'resting'}, {limit:'slow_down'}]);
+  await meet(page);
+  await talk(page, 'hi');
+  await expect(page.getByRole('link', {name:'Make a free account'})).toHaveAttribute('href', 'account.html#create-account');
+  await talk(page, 'hi again');
+  await expect(page.locator('#say')).toContainText('battery is empty');
+  await talk(page, 'important words');
+  await expect(message(page)).toHaveValue('important words');
+});
+
+test('The page fits every screen and long answers can be read', async ({page}) => {
+  await server(page, [{say:'word '.repeat(150).trim(), mood:'happy', remember:[]}]);
+  await meet(page);
+  await talk(page, 'tell me a story');
+  await expect(page.locator('#say')).toHaveClass(/long/);
+  for (const [width, height] of [[320, 568], [393, 852], [852, 393], [1280, 800]]) {
+    await page.setViewportSize({width, height});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const box = await page.locator('#chatForm').boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+  }
+  await expect(page.locator('#robot canvas')).toHaveCount(1);
+});

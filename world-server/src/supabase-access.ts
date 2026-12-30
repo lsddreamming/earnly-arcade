@@ -1,6 +1,7 @@
 import {residentHome,validatedHomeFacts} from './resident-homes.ts';
 import type {ResidentHomeFacts} from './resident-homes.ts';
 import {OpenAIResidentDialogue} from './resident-ai.ts';
+import {Buddy} from './buddy.ts';
 import {spudDefinition,SPUDS} from './spud-residents.ts';
 import {NaturalSocial,residentReply} from './resident-social.ts';
 import {hangoutFor,hangoutAnimals} from './public-hangouts.ts';
@@ -16,6 +17,7 @@ type Bootstrap={rooms:{id:string;name:string;ownerId:string|null}[];catalog:Reco
 export class SupabaseWorldAccess implements WorldAccess {
   #social=new NaturalSocial();
   #dialogue:OpenAIResidentDialogue;
+  readonly buddy:Buddy;
   #homes:ResidentHomeFacts[]=[];#homesUntil=0;#homesLoading?:Promise<void>;
   async #loadHomes(){
     if(Date.now()<this.#homesUntil)return;
@@ -35,6 +37,7 @@ export class SupabaseWorldAccess implements WorldAccess {
     const parsed=new URL(url.trim());
     if(parsed.protocol!=='https:'||!serviceKey.trim())throw new Error('Secure Supabase configuration required');
     this.#url=parsed.origin;this.#key=serviceKey.trim();
+    this.buddy=new Buddy(env,(actor,daily,monthly)=>this.#request('/rest/v1/rpc/buddy_reserve',this.#key,{p_actor:actor,p_daily:daily,p_monthly:monthly}),(day,usd)=>this.#request('/rest/v1/rpc/buddy_settle',this.#key,{p_day:day,p_actual:usd}));
     this.#dialogue=new OpenAIResidentDialogue(env,async(daily,monthly)=>{const status=await this.#request('/rest/v1/rpc/world_ai_reserve_status',this.#key,{p_daily:daily,p_monthly:monthly});return status==='reserved'?true:status==='daily_limit'||status==='monthly_limit'?status:false;},{log:event=>console.log(JSON.stringify(event))});
   }
   async #request(path:string,token:string,body?:unknown):Promise<any>{
