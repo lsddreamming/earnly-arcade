@@ -103,3 +103,31 @@ test('The page fits every screen and long answers can be read', async ({page}) =
   }
   await expect(page.locator('#robot canvas')).toHaveCount(1);
 });
+
+test('He talks out loud only when asked, and listens when you tap the microphone', async ({page}) => {
+  await page.addInitScript(() => {
+    window.spoken = [];
+    const synth = {speaking:false, getVoices:() => [{name:'Test', lang:'en-US', voiceURI:'t', localService:true, default:true}], addEventListener() {}, cancel() {},
+      speak(u) { if (u.volume !== 0) window.spoken.push({text:u.text, pitch:u.pitch}); setTimeout(() => { u.onstart?.(); u.onend?.(); }, 10); }};
+    Object.defineProperty(window, 'speechSynthesis', {value:synth, configurable:true});
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() { setTimeout(() => { const r = [{transcript:'what is up'}]; this.onresult({results:[r]}); this.onend(); }, 50); }
+      stop() {} abort() {}
+    };
+  });
+  const sent = await server(page, [{say:'Hey there.', mood:'happy', remember:[]}, {say:'Not much, you?', mood:'laugh', remember:[]}]);
+  await meet(page);
+  await talk(page, 'hello friend');
+  await expect(page.locator('#say')).toHaveText('Hey there.');
+  expect(await page.evaluate(() => window.spoken)).toEqual([]);
+  await page.getByRole('button', {name:'Menu'}).click();
+  await page.getByRole('switch', {name:'Talk out loud'}).click();
+  await page.getByRole('button', {name:'High'}).click();
+  await page.locator('#menu [data-close]').click();
+  await page.getByRole('button', {name:'Talk instead of typing'}).click();
+  await expect(page.locator('#say')).toHaveText('Not much, you?');
+  expect(sent[1].text).toBe('what is up');
+  const last = (await page.evaluate(() => window.spoken)).at(-1);
+  expect(last).toEqual({text:'Not much, you?', pitch:1.75});
+});

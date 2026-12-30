@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const KEY = 'earnlyBuddy';
 const API = (window.EarnlyWorldConfig?.endpoint || '').replace(/^wss:/, 'https:').replace(/\/world$/, '/buddy');
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
-const state = {name:'', you:'', color:0, age:'', notes:[], turns:[], careUntil:0, ...saved};
+const state = {name:'', you:'', color:0, age:'', notes:[], turns:[], careUntil:0, voice:false, tone:'mid', ...saved};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private browsing */ } };
 const pick = list => list[Math.random() * list.length | 0];
 
@@ -15,16 +15,14 @@ catch { $('stage').classList.add('flat'); }
 const play = (move, hold) => robot?.play(move, hold);
 
 /* ---------- speech bubble ---------- */
-let current = '';
 function say(text, move, {hold = false} = {}) {
-  current = text;
   const bubble = $('say');
   bubble.textContent = text;
   bubble.classList.toggle('long', text.length > 130);
   bubble.classList.remove('dots');
   bubble.scrollTop = 0;
   robot?.gap(bubble.offsetHeight + 34);
-  robot?.talk(text);
+  if (!speak(text)) robot?.talk(text);
   if (move) play(move, hold);
 }
 function thinking() {
@@ -42,6 +40,41 @@ function tickle() {
   else play('laugh');
 }
 const caring = () => Date.now() < state.careUntil;
+
+/* ---------- his voice: the one built into the phone or browser, so it is free ---------- */
+const synth = window.speechSynthesis, TONES = {low:.75, mid:1.25, high:1.75};
+let voices = [], line = 0;
+const loadVoices = () => { voices = synth?.getVoices?.() || []; };
+loadVoices(); synth?.addEventListener?.('voiceschanged', loadVoices);
+function bestVoice() {
+  const lang = (navigator.language || 'en-US').toLowerCase(), base = lang.slice(0, 2);
+  const score = v => {
+    const l = v.lang.replace('_', '-').toLowerCase();
+    if (!l.startsWith(base)) return -1;
+    return (l === lang ? 4 : 0) + (/premium|enhanced|natural|neural/i.test(v.name) ? 6 : 0) + (v.localService ? 2 : 0) + (v.default ? 1 : 0) - (/bells|bad news|cello|organ|trinoids|zarvox|whisper|wobble|boing|bubbles|jester|superstar|albert|fred|junior|ralph|kathy|eloquence/i.test(v.name + v.voiceURI) ? 9 : 0);
+  };
+  return voices.map(v => [score(v), v]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0])[0]?.[1] || null;
+}
+function speak(text) {
+  if (!synth) return false;
+  synth.cancel(); line++;
+  if (!state.voice || !text) return false;
+  const mine = line, u = new SpeechSynthesisUtterance(text.replace(/findahelpline\.com/g, 'find a helpline dot com').replace(/\b988\b/g, '9 8 8').replace(/\b911\b/g, '9 1 1'));
+  const voice = bestVoice();
+  if (voice) { u.voice = voice; u.lang = voice.lang; }
+  u.pitch = caring() ? 1 : TONES[state.tone] || 1.25;
+  u.rate = caring() ? .95 : 1.05;
+  // Phones do not report each word reliably, so his mouth simply moves until the voice stops.
+  let beat = 0;
+  u.onstart = () => { if (mine === line) { robot?.talk('x'.repeat(30)); beat = setInterval(() => robot?.talk('x'.repeat(16)), 600); } };
+  u.onend = u.onerror = () => { clearInterval(beat); if (mine === line) robot?.talk(''); };
+  synth.speak(u);
+  return true;
+}
+/* iPhones only allow sound that starts from a tap, so each tap to send quietly opens the way. */
+function unlockVoice() { if (state.voice && synth && !synth.speaking) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { synth?.cancel(); hearing?.abort(); } });
+addEventListener('pagehide', () => synth?.cancel());
 
 /* ---------- first meeting ---------- */
 function show(step) {
@@ -134,6 +167,7 @@ async function send(raw) {
   const text = raw.trim().slice(0, 500);
   if (!text || busy || state.age === 'kid') return;
   busy = true;
+  unlockVoice();
   $('text').value = ''; grow();
   $('chips').replaceChildren();
   $('mine').textContent = text; $('mine').hidden = false;
@@ -159,7 +193,17 @@ async function send(raw) {
   state.notes = state.notes.slice(-24);
   save();
   say(answer.say, answer.mood, {hold:answer.mood === 'caring'});
+  offerVoice();
   takeABreak();
+}
+/* Once, a few messages in: people do not go looking for a voice in a menu. */
+function offerVoice() {
+  if (!synth || state.voice || state.offered || caring() || state.turns.length < 4) return;
+  state.offered = true; save();
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = 'Hear my voice';
+  b.onclick = () => { state.voice = true; save(); $('chips').replaceChildren(); speak($('say').textContent); };
+  $('chips').replaceChildren(b);
 }
 function limited(limit, text) {
   say(LIMITS[limit] || LIMITS.busy, ['resting', 'player_limit'].includes(limit) ? 'sleepy' : 'curious', {hold:['resting', 'player_limit'].includes(limit)});
@@ -192,6 +236,33 @@ box.addEventListener('input', grow);
 box.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); send(box.value); } });
 $('chatForm').addEventListener('submit', event => { event.preventDefault(); send(box.value); });
 
+/* ---------- talking to him ---------- */
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let hearing = null;
+if (Recognition) {
+  const mic = $('mic');
+  mic.hidden = false;
+  mic.onclick = () => {
+    if (hearing) { hearing.stop(); return; }
+    if (busy) return;
+    synth?.cancel(); unlockVoice();
+    let heard = '', problem = '';
+    const r = hearing = new Recognition();
+    r.lang = navigator.language || 'en-US'; r.interimResults = true; r.maxAlternatives = 1;
+    r.onresult = event => { heard = [...event.results].map(x => x[0].transcript).join(' ').trim(); box.value = heard; grow(); };
+    r.onerror = event => { problem = event.error; };
+    r.onend = () => {
+      hearing = null; mic.setAttribute('aria-pressed', 'false'); mic.setAttribute('aria-label', 'Talk instead of typing');
+      if (heard && problem !== 'aborted') send(heard);
+      else if (/not-allowed|service-not-allowed/.test(problem)) say('I can’t hear you yet. Allow the microphone in your browser settings, or just type.', 'curious');
+      else if (problem !== 'aborted') say('I didn’t catch that. Tap the microphone and try again?', 'curious');
+    };
+    try { r.start(); } catch { hearing = null; return; }
+    mic.setAttribute('aria-pressed', 'true'); mic.setAttribute('aria-label', 'Stop listening');
+    $('say').textContent = 'I’m listening…'; play('curious', true);
+  };
+}
+
 /* Keep the text box above the phone keyboard. */
 const view = window.visualViewport;
 if (view) {
@@ -208,7 +279,15 @@ document.addEventListener('click', event => {
   else if (target) target.closest('dialog').close();
   else if (event.target.tagName === 'DIALOG') event.target.close();
 });
+const paintVoice = () => {
+  $('voice').hidden = !synth; $('voice').setAttribute('aria-checked', state.voice);
+  $('tones').hidden = !synth || !state.voice;
+  for (const b of $('tones').children) b.setAttribute('aria-pressed', b.dataset.tone === state.tone);
+};
+$('voice').onclick = () => { state.voice = !state.voice; save(); paintVoice(); if (state.turns.length) $('chips').replaceChildren(); if (state.voice) speak('Hey! This is what I sound like.'); else synth?.cancel(); };
+$('tones').onclick = event => { const tone = event.target.closest('button')?.dataset.tone; if (tone) { state.tone = tone; save(); paintVoice(); speak(pick(['How about this?', 'Testing, testing. Boop.', 'This one feels like me.'])); } };
 function fill() {
+  paintVoice();
   $('rename').value = state.name;
   $('noteCount').textContent = state.notes.length + (state.you ? 1 : 0) || '';
   $('logList').replaceChildren(...(state.turns.length ? state.turns.map(turn => {
