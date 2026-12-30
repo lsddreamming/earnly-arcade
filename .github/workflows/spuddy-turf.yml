@@ -1,8 +1,14 @@
 name: Spuddy Turf QA
 on:
+  # Runs only when this check's own game or a shared file changes, to leave Macs free.
   pull_request:
+    paths: ['spuddy-turf*', 'games.html', 'home-featured.js', 'home-play-history.js', 'tests/spuddy-turf*', 'tests/smoke.spec.js', 'tests/dodger-style.spec.js', 'arcade.js', 'arcade.css', 'cloud.js', 'premium.css', 'classic-game-ui.css', 'package.json', 'package-lock.json', 'playwright.config.js', '.github/workflows/spuddy-turf.yml']
   push:
     branches: [main]
+    paths: ['spuddy-turf*', 'games.html', 'home-featured.js', 'home-play-history.js', 'tests/spuddy-turf*', 'tests/smoke.spec.js', 'tests/dodger-style.spec.js', 'arcade.js', 'arcade.css', 'cloud.js', 'premium.css', 'classic-game-ui.css', 'package.json', 'package-lock.json', 'playwright.config.js', '.github/workflows/spuddy-turf.yml']
+concurrency:
+  group: spuddy-turf-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   turf:
     strategy:

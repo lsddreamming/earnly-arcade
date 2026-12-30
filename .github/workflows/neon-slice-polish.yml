@@ -1,9 +1,15 @@
 name: Neon Slice polish QA
 on:
+  # Runs only when this check's own game or a shared file changes, to leave Macs free.
   pull_request:
+    paths: ['neon-slice*', 'web-ads.js', 'supabase/functions/neon-slice/**', 'tests/neon-slice.spec.js', 'arcade.js', 'arcade.css', 'cloud.js', 'premium.css', 'classic-game-ui.css', 'package.json', 'package-lock.json', 'playwright.config.js', '.github/workflows/neon-slice-polish.yml']
   push:
     branches: [main]
+    paths: ['neon-slice*', 'web-ads.js', 'supabase/functions/neon-slice/**', 'tests/neon-slice.spec.js', 'arcade.js', 'arcade.css', 'cloud.js', 'premium.css', 'classic-game-ui.css', 'package.json', 'package-lock.json', 'playwright.config.js', '.github/workflows/neon-slice-polish.yml']
   workflow_dispatch:
+concurrency:
+  group: neon-slice-polish-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   polish:
     strategy:

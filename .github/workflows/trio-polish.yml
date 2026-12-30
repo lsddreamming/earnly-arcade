@@ -1,9 +1,15 @@
 name: Arcade trio polish QA
 on:
+  # Runs only when this check's own game or a shared file changes, to leave Macs free.
   pull_request:
+    paths: ['blockdrop*', 'block-drop*', 'taprush*', 'snake*', 'paddle*', 'games.html', 'scripts/test-arcade-polish.cjs', 'scripts/test-paddle-rally.cjs', 'tests/trio-polish.spec.js', 'tests/paddle-rally.spec.js', 'arcade.js', 'arcade.css', 'cloud.js', 'premium.css', 'classic-game-ui.css', 'package.json', 'package-lock.json', 'playwright.config.js', '.github/workflows/trio-polish.yml']
   push:
     branches: [main]
+    paths: ['blockdrop*', 'block-drop*', 'taprush*', 'snake*', 'paddle*', 'games.html', 'scripts/test-arcade-polish.cjs', 'scripts/test-paddle-rally.cjs', 'tests/trio-polish.spec.js', 'tests/paddle-rally.spec.js', 'arcade.js', 'arcade.css', 'cloud.js', 'premium.css', 'classic-game-ui.css', 'package.json', 'package-lock.json', 'playwright.config.js', '.github/workflows/trio-polish.yml']
   workflow_dispatch:
+concurrency:
+  group: trio-polish-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   polish:
     strategy:
