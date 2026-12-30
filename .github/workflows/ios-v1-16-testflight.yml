@@ -113,7 +113,7 @@ jobs:
 
       - name: Verify Sky Town Flyer in the native bundle
         run: |
-          for file in skytown.html skytown-race.html game-preview-sky-town-flyer.webp games.html home-featured.js bolt-brawl.html game-hub.js spud-goal.js clip-hero-bolt-brawl.mp4; do
+          for file in skytown.html skytown-race.html game-preview-sky-town-flyer.webp games.html home-featured.js bolt-brawl.html game-hub.js spud-goal.js progress-clean.css rewards.html stats.html clip-hero-bolt-brawl.mp4 clip-hero-sky-town.mp4 clip-sky-town.mp4; do
             cmp "$file" "ios/App/App/public/$file"
           done
           grep -q 'id="jet"' ios/App/App/public/skytown.html
@@ -309,7 +309,7 @@ jobs:
           unzip -p ipa/App.ipa Payload/App.app/public/game-preview-sky-town-flyer.webp > "$RUNNER_TEMP/cover.webp"
           test "$(shasum -a 256 "$RUNNER_TEMP/skytown.html" | cut -d ' ' -f 1)" = 'dbbb1eec12132f94b20f0412a2576d3bb8f2ce13f29e26b48be0a24113e085a9'
           test "$(shasum -a 256 "$RUNNER_TEMP/skytown-race.html" | cut -d ' ' -f 1)" = '10b9be2b8b871bacc93ac5f35defe6807fb7d21f052aad7a523a71e53b0c460b'
-          test "$(shasum -a 256 "$RUNNER_TEMP/cover.webp" | cut -d ' ' -f 1)" = 'f10388388e18cdb15476a0283de526f6247863d2cbfe7bc29654cd05a0720de2'
+          test "$(shasum -a 256 "$RUNNER_TEMP/cover.webp" | cut -d ' ' -f 1)" = '45486f107927621e0d011f02fac1d749dd2a053c838209a912e920e36830be00'
           echo "Verified Sky Town Flyer in Earnly Arcade 1.16 ($((1600 + GITHUB_RUN_NUMBER))) at $GITHUB_SHA"
           shasum -a 256 ipa/App.ipa
       - name: Confirm candidate is still current
