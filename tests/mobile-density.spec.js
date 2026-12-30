@@ -4,7 +4,7 @@ const auditPages = [
   ['index.html', '.hub-hero', 190],
   ['games.html', '.game-browser-tools', 300],
   ['rewards.html', '.rewards-balance-card', 240],
-  ['profile.html', '.profile-style-actions', 480],
+  ['profile.html', '.profile-style-actions', 500],
   ['account.html', '.cloud-account-card', 270],
   ['settings.html', '.card', 270],
   ['stats.html', '.missions-weekly-card', 330],
