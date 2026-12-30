@@ -131,3 +131,35 @@ test('He talks out loud only when asked, and listens when you tap the microphone
   const last = (await page.evaluate(() => window.spoken)).at(-1);
   expect(last).toEqual({text:'Not much, you?', pitch:1.75});
 });
+
+test('In my room packs a robot file iPhones can open, and other phones use a photo', async ({page}) => {
+  await server(page, []);
+  await meet(page);
+  const button = page.getByRole('button', {name:'In my room'});
+  await expect(button).toBeVisible();
+  const file = await page.evaluate(async () => {
+    const {createRobot} = await import('./buddy-robot.js?v=2'), {pack} = await import('./buddy-ar.js?v=1');
+    const box = document.createElement('div'); box.style.cssText = 'width:200px;height:200px'; document.body.append(box);
+    const blob = pack(createRobot(box).parts), bytes = new Uint8Array(await blob.arrayBuffer()), view = new DataView(bytes.buffer), files = [];
+    for (let at = 0; view.getUint32(at, true) === 0x04034b50;) {
+      const size = view.getUint32(at + 18, true), name = view.getUint16(at + 26, true), start = at + 30 + name + view.getUint16(at + 28, true);
+      files.push({name:new TextDecoder().decode(bytes.subarray(at + 30, at + 30 + name)), packed:view.getUint16(at + 8, true), aligned:start % 64 === 0, size});
+      if (files.length === 1) files[0].text = new TextDecoder().decode(bytes.subarray(start, start + size));
+      at = start + size;
+    }
+    box.remove();
+    return {type:blob.type, files};
+  });
+  expect(file.type).toBe('model/vnd.usdz+zip');
+  expect(file.files.map(f => f.name)).toEqual(['model.usda', 'textures/face.png']);
+  for (const f of file.files) expect(f).toMatchObject({packed:0, aligned:true});
+  const usda = file.files[0].text;
+  expect(usda.startsWith('#usda 1.0\n')).toBe(true);
+  expect(usda).toContain('preliminary:anchoring:type = "plane"');
+  expect(usda).toContain('xformOp:orient.timeSamples');
+  expect(usda).not.toMatch(/NaN|undefined|Infinity/);
+  // This test browser has no AR viewer, so the button must fall back to the photo picker.
+  const picker = page.waitForEvent('filechooser');
+  await button.click();
+  await picker;
+});

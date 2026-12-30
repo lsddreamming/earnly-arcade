@@ -1,5 +1,6 @@
 // Earnly Buddy: naming, chat, memory and settings. Everything personal stays on this device.
-import {createRobot, COLORS} from './buddy-robot.js?v=1';
+import {createRobot, COLORS} from './buddy-robot.js?v=2';
+import {canPlace, placeInRoom} from './buddy-ar.js?v=1';
 
 const $ = id => document.getElementById(id);
 const KEY = 'earnlyBuddy';
@@ -352,6 +353,13 @@ $('roomDone').onclick = () => {
   $('roomBar').hidden = true;
   robot?.photo(false);
   say('Back home. My spot’s still warm.', 'happy');
+};
+
+/* Real AR where the phone has it; everywhere else the same button uses a picture of the room. */
+$('ar').hidden = !robot;
+$('ar').onclick = () => {
+  if (!canPlace()) { $('roomPhoto').click(); return; }
+  try { placeInRoom(robot.parts); } catch { $('roomPhoto').click(); }
 };
 
 if (!state.name) { show('name'); say('Oh! Hi! You found me. I don’t have a name yet.', 'wave'); }

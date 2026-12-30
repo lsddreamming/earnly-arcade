@@ -7,7 +7,7 @@
 <title>Earnly Buddy | Your own robot friend</title>
 <meta name="description" content="Name your own little robot, chat about anything, and put it in a picture of your room. Free, no ads, and always friendly.">
 <link rel="canonical" href="https://earnlyarcade.com/buddy.html">
-<link rel="stylesheet" href="public-info.css"><link rel="stylesheet" href="buddy.css?v=2">
+<link rel="stylesheet" href="public-info.css"><link rel="stylesheet" href="buddy.css?v=3">
 </head>
 <body>
 <main id="app" class="setup">
@@ -19,6 +19,7 @@
   <section id="stage" aria-label="Your robot">
     <div id="robot"></div>
     <p id="say" role="status" aria-live="polite"></p>
+    <button id="ar" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 7.2v9.6L12 21l7.5-4.2V7.2zM4.5 7.2 12 11.5l7.5-4.3M12 11.5V21"/></svg>In my room</button>
     <div id="roomBar" hidden><label>Size <input id="roomSize" type="range" min="35" max="130" value="80"></label><button id="roomDone" type="button">Done</button></div>
   </section>
   <section id="dock">
@@ -60,6 +61,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script src="cloud.js"></script>
 <script src="world-config.js"></script>
-<script type="module" src="buddy.js?v=2"></script>
+<script type="module" src="buddy.js?v=3"></script>
 </body>
 </html>

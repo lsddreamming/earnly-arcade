@@ -105,6 +105,9 @@ return {
  calm(){held=false;act='';mood=rest},
  talk(words){talk=clock+Math.min(6,.4+words.length*.045)},
  color:tint,
+ /** Everything the AR packer needs. The face is drawn smiling, on black, so only the light parts glow. */
+ parts:{root:bot,moving:{hips,body,head,armL:arms[0],armR:arms[1],ant},materials:{Paint:paint,Cream:cream,Dark:dark,Metal:metal,Glow:glow},
+  face(){const was=[look,mood,mouth,blink];look={x:0,y:0};mood='happy';mouth=0;blink=0;draw(0);[look,mood,mouth,blink]=was;const o=document.createElement('canvas');o.width=768;o.height=512;const x=o.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,768,512);x.drawImage(cv,0,0);return o}},
  photo(on){photoOn=on;spot=on?{x:0,y:.04}:{x:0,y:0};size()},
  size(v){scale=v},
  gap(v){topGap=v;size()}
