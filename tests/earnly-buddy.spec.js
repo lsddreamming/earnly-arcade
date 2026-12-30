@@ -25,12 +25,13 @@ async function meet(page, age = '18 or older') {
   await page.getByRole('button', {name:'That’s it'}).click();
   await page.getByRole('button', {name:age}).click();
 }
-/* Some of the Macs GitHub lends us cannot draw 3D. There, the page must still work without the robot picture.
-   One Safari machine and the desktop run set REQUIRE_3D, so the robot himself is always checked somewhere. */
+/* Some of the Macs GitHub lends us cannot draw 3D, even though they say they can. There, the page must still work
+   without the robot. One Safari machine and the desktop run set REQUIRE_3D, so the robot is always checked somewhere. */
 async function draws3d(page) {
-  const works = await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')));
-  if (process.env.REQUIRE_3D) expect(works, 'this machine must be able to draw 3D').toBe(true);
-  return works;
+  const why = await page.locator('#stage.flat').count() ? await page.locator('#stage').getAttribute('data-why') : '';
+  if (process.env.REQUIRE_3D) expect(why, 'the robot must draw on this machine').toBe('');
+  if (why) console.log('No robot on this machine: ' + why);
+  return !why;
 }
 const message = page => page.getByRole('textbox', {name:'Message'});
 const talk = async (page, text) => { await message(page).fill(text); await message(page).press('Enter'); };
@@ -110,7 +111,7 @@ test('The page fits every screen and long answers can be read', async ({page}) =
   }
   if (await draws3d(page)) await expect(page.locator('#robot canvas')).toHaveCount(1);
   else {
-    await expect(page.locator('#stage')).toHaveClass(/flat/);
+    await expect(page.locator('#robot canvas')).toHaveCount(0);
     await expect(page.locator('#ar')).toBeHidden();
   }
 });
@@ -150,7 +151,7 @@ test('In my room packs a robot file iPhones can open, and other phones use a pho
   const button = page.getByRole('button', {name:'In my room'});
   await expect(button).toBeVisible();
   const file = await page.evaluate(async () => {
-    const {createRobot} = await import('./buddy-robot.js?v=2'), {pack} = await import('./buddy-ar.js?v=1');
+    const {createRobot} = await import('./buddy-robot.js?v=3'), {pack} = await import('./buddy-ar.js?v=1');
     const box = document.createElement('div'); box.style.cssText = 'width:200px;height:200px'; document.body.append(box);
     const blob = pack(createRobot(box).parts), bytes = new Uint8Array(await blob.arrayBuffer()), view = new DataView(bytes.buffer), files = [];
     for (let at = 0; view.getUint32(at, true) === 0x04034b50;) {

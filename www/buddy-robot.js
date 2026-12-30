@@ -4,7 +4,9 @@ export const COLORS=[['Apricot','#ff7a2e','#fff0d8'],['Sky','#1f86dc','#eef8ff']
 export function createRobot(host,{onTap=()=>{},topGap=150}={}){
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('reduce-motion');
 let clock=0,last=performance.now(),running=true,act='',rest='happy',held=false,talk=0,photoOn=false,scale=.8;
-const r=new T.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;host.append(r.domElement);
+// Older graphics chips sometimes refuse the smooth-edged mode, so fall back to the plain one before giving up.
+let r;try{r=new T.WebGLRenderer({antialias:true,alpha:true})}catch{r=new T.WebGLRenderer({alpha:true,powerPreference:'low-power'})}
+r.setPixelRatio(Math.min(devicePixelRatio,2));r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;host.append(r.domElement);
 r.domElement.setAttribute('aria-hidden','true');
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.1,50);
 { // soft studio light for shiny plastic
