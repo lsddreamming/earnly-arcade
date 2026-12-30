@@ -54,9 +54,9 @@
   const clips = {
     boltBrawl:'bolt-brawl', taterTide:'tater-tide', neonGetaway:'neon-getaway', rainline:'rainline', spudLaunch:'spud-launch',
     spudSlopes:'spud-slopes', metalMayhem:'metal-mayhem', bigFishEnergy:'big-fish-energy', neonDrift:'neon-drift',
-    bubblePop:'bubble-pop', neonSlice:'neon-slice', spuddyTurf:'spuddy-turf'
+    bubblePop:'bubble-pop', neonSlice:'neon-slice', spuddyTurf:'spuddy-turf', skyTownFlyer:'sky-town'
   };
-  const heroes = ['boltBrawl','taterTide','rainline','spudLaunch','neonGetaway','spudSlopes'];
+  const heroes = ['boltBrawl','skyTownFlyer','taterTide','rainline','spudLaunch','neonGetaway'];
   const shortNames = {bigFishEnergy:'Big Fish Energy', spudsKitchen:'Spud’s Kitchen'};
   // Wide covers keep their subject when they are cropped to a square.
   const focus = {taterTide:'60%', snake:'62%', neonSlice:'55%', spudsKitchen:'40%', spuddyEvolution:'50% 46%'};
