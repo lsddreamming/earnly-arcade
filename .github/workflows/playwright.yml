@@ -75,7 +75,8 @@ jobs:
             artifact_suffix: -2
           - project: mobile-webkit
             browser: webkit
-            os: macos-15
+            # GitHub often has no free macos-15 ARM machine and gives up. macos-26 is ARM too.
+            os: macos-26
             shard: 3/3
             artifact_suffix: -3
             # Avoid competing browser workers during timing-sensitive input checks

@@ -1,8 +1,14 @@
 name: Safari save clarity QA
 on:
+  # Runs only when this check's own game or a shared file changes, to leave Macs free.
   pull_request:
+    paths: ['account*', 'app-surfaces.css', 'potato-rig.js', 'world-links.js', 'arcade-chat.*', 'games.html', 'index.html', 'profile.html', 'scripts/test-cloud-conflicts.cjs', 'supabase/functions/**', 'tests/account-*.spec.js', 'arcade.js', 'arcade.css', 'cloud.js', 'premium.css', 'classic-game-ui.css', 'package.json', 'package-lock.json', 'playwright.config.js', '.github/workflows/save-clarity.yml']
   push:
     branches: [main]
+    paths: ['account*', 'app-surfaces.css', 'potato-rig.js', 'world-links.js', 'arcade-chat.*', 'games.html', 'index.html', 'profile.html', 'scripts/test-cloud-conflicts.cjs', 'supabase/functions/**', 'tests/account-*.spec.js', 'arcade.js', 'arcade.css', 'cloud.js', 'premium.css', 'classic-game-ui.css', 'package.json', 'package-lock.json', 'playwright.config.js', '.github/workflows/save-clarity.yml']
+concurrency:
+  group: save-clarity-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   clarity:
     strategy:

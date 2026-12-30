@@ -14,7 +14,7 @@ test('age answers keep chat, ads, packs, weapons and combat declared', () => {
   for (const key of ['messagingAndChat', 'userGeneratedContent', 'advertising', 'lootBox']) assert.equal(AGE[key], true);
   for (const key of ['violenceCartoonOrFantasy', 'gunsOrOtherWeapons', 'contests']) assert.equal(AGE[key], 'FREQUENT');
   assert.equal(AGE.violenceRealistic, 'INFREQUENT');
-  const {attributes, unknown} = agePatch({violenceRealistic:'FREQUENT', lootBox:true, brandNewQuestion:null, kidsAgeBand:null});
+  const {attributes, unknown} = agePatch({violenceRealistic:'FREQUENT', lootBox:true, brandNewQuestion:null, kidsAgeBand:null, gracRatingClassificationNumber:null});
   assert.deepEqual(attributes, {violenceRealistic:'INFREQUENT'});
   assert.deepEqual(unknown, ['brandNewQuestion']);
 });
