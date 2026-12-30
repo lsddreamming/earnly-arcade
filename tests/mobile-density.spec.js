@@ -3,11 +3,11 @@ const { test, expect } = require('@playwright/test');
 const auditPages = [
   ['index.html', '.hub-hero', 190],
   ['games.html', '.game-browser-tools', 300],
-  ['rewards.html', '.rewards-balance-card', 240],
+  ['rewards.html', '.coin-card', 240],
   ['profile.html', '.profile-style-actions', 500],
   ['account.html', '.cloud-account-card', 270],
   ['settings.html', '.card', 270],
-  ['stats.html', '.missions-weekly-card', 330],
+  ['stats.html', '#challengeCard', 330],
   ['leaderboards.html', '.leaderboard-toolbar', 300],
   ['support.html', '.card', 280],
   ['privacy.html', '.legal-card', 280],
@@ -161,33 +161,30 @@ test('Home header fits a long signed-in username and verified wallet and opens P
 
 for(const prefix of ['', 'www/']){
  for(const name of ['rewards','stats']){
-  test('Progress hub '+prefix+name+' keeps mobile actions compact and chat in an opaque header',async({page})=>{
+  test('Progress hub '+prefix+name+' keeps mobile actions compact and chat in the header',async({page})=>{
    await page.route('https://**',r=>r.abort());
    await page.route('**/cloud.js',r=>r.fulfill({contentType:'text/javascript',body:'window.EarnlyCloud={ready:true,session:async()=>null};window.dispatchEvent(new Event("earnly-cloud-ready"));'}));
    await page.addInitScript(()=>{localStorage.setItem('arcadeOnboardingSeen','1');localStorage.setItem('points','2232');localStorage.setItem('arcadeSound','off');});
    await page.setViewportSize({width:390,height:844});await page.goto('/'+prefix+name+'.html');
-   const header=page.locator(name==='rewards'?'.rewards-topbar':'.missions-container>.topbar');
+   const header=page.locator('.progress-page .topbar');
    await expect(header.locator('#arcadeChatButton')).toBeVisible();
    for(const width of [320,390,440]){
     await page.setViewportSize({width,height:844});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
-    expect(await header.evaluate(e=>getComputedStyle(e).backgroundColor)).toBe('rgb(11, 32, 53)');
     expect((await header.boundingBox()).height).toBeLessThan(85);
     const navRows=await page.locator('.bottom-nav-item').evaluateAll(nodes=>nodes.map(n=>Math.round(n.getBoundingClientRect().top)));
     expect(new Set(navRows).size).toBe(1);
     if(name==='stats'){
-     await expect(page.locator('.mission-card')).toHaveCount(4);
-     for(const card of await page.locator('.mission-card').all())expect((await card.boundingBox()).height).toBeLessThan(150);
+     await expect(page.locator('.weekly-mission-row')).toHaveCount(4);
+     for(const card of await page.locator('.weekly-mission-row').all())expect((await card.boundingBox()).height).toBeLessThan(150);
     }else{
      await expect(page.locator('#streakDetails')).not.toHaveAttribute('open','');
-     await expect(page.locator('.rewards-wallet-actions a')).toHaveCount(3);
-     await expect(page.getByRole('link',{name:'Style your avatar →',exact:true})).toBeInViewport();
+     await expect(page.locator('.coin-actions a')).toHaveCount(2);
+     await expect(page.getByRole('link',{name:'Style my Spud',exact:true})).toBeInViewport();
      await expect(page.locator('.rewards-footnote').filter({hasText:'Coins, XP & plays explained'})).not.toHaveAttribute('open','');
-     expect((await page.getByText('Coins, XP & plays explained',{exact:true}).boundingBox()).height).toBeGreaterThanOrEqual(44);
+     expect((await page.locator('.rewards-footnote > summary').boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
    }
-   await page.evaluate(()=>scrollTo(0,500));
-   expect((await header.boundingBox()).y).toBeGreaterThanOrEqual(0);
    await header.locator('#arcadeChatButton').click();await expect(page.locator('#arcadeChat')).toBeVisible();
    await page.getByRole('button',{name:'Close chat',exact:true}).click();
    expect(await page.evaluate(()=>Arcade.number('points'))).toBe(2232);
@@ -210,7 +207,7 @@ for(const prefix of ['', 'www/']){
   const mission=await page.evaluate(()=>Arcade.weeklyStatus().missions.find(m=>m.type==='games'));
   const xp=await page.evaluate(()=>Arcade.xpStatus().xp);
   await page.getByRole('button',{name:'Claim +'+mission.rewardXP+' XP',exact:true}).click();
-  await expect(page.locator('.mission-card').filter({hasText:mission.title})).toContainText('Claimed ✓');
+  await expect(page.locator('.weekly-mission-row').filter({hasText:mission.title})).toContainText('Claimed ✓');
   expect(await page.evaluate(()=>Arcade.xpStatus().xp)).toBe(xp+mission.rewardXP);
   expect(await page.evaluate(()=>Arcade.number('points'))).toBe(balance);
   expect(await page.evaluate(id=>Arcade.claimWeeklyMission(id),mission.id)).toBe(false);
@@ -381,7 +378,7 @@ test('Home Daily Gift updates the signed-in wallet only after the receipt and us
   await rewards.click();
   await expect(page).toHaveURL(/\/www\/rewards\.html#earn-coins$/);
   await expect(page.getByRole('link', {name:/Daily Gift/})).toBeVisible();
-  await page.getByRole('link', {name:/Streak Rewards and milestones/}).click();
+  await page.locator('#streakDetails > summary').click();
   await expect(page.locator('#streakDetails')).toHaveAttribute('open', '');
   await expect(page.locator('#earn-coins')).toBeVisible();
 });

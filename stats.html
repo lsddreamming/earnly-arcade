@@ -12,100 +12,51 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="earnly-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="earnly-icon.svg">
-  <title>Earnly Stats & Missions</title>
+  <title>Earnly Missions</title>
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="premium.css?v=35">
-  <style>
-    .world-mission-options{display:grid;gap:12px}.world-mission-options a{display:grid;gap:8px;padding:16px;border:1px solid #47617c;border-radius:14px;background:#13233b;color:#f1f5f9;text-decoration:none}.world-mission-options span{font-size:14px;line-height:1.5;color:#cbd5e1}.world-mission-options b{font-size:14px;color:#6ee7b7}.world-mission-options a:focus-visible{outline:3px solid #6ee7b7;outline-offset:3px}
-    .missions-complete-toggle{
-      width:100%;
-      min-height:44px;
-      margin:10px 0 0;
-      padding:10px 12px;
-      border:1px solid rgba(52,211,153,.38);
-      border-radius:13px;
-      background:rgba(10,55,45,.72);
-      color:#9ff3c7;
-      font:inherit;
-      font-size:12px;
-      font-weight:850;
-      text-align:left;
-    }
-    .missions-complete-toggle[hidden]{display:none}
-    @media(max-width:699px){
-      .missions-dashboard .missions-weekly-card:has(.missions-complete-toggle:not([hidden])){padding-bottom:11px}
-    }
-  </style>
   <link rel="stylesheet" href="public-info.css">
-  <link rel="stylesheet" href="app-surfaces.css?v=1">
   <link rel="stylesheet" href="arcade-chat.css?v=1">
-  <link rel="stylesheet" href="progress-hub.css?v=1">
   <link rel="stylesheet" href="daily-arcade.css">
-<style>.mission-jumps{display:flex;flex-wrap:wrap;gap:.6rem}.mission-jumps a{padding:.65rem .9rem;border:1px solid #53748b;border-radius:.7rem;color:inherit}#game-goals,#worldMissionsTitle,#daily-arcade,#dailyMissionsSection,#challengeCard,#challengeButton{scroll-margin-top:5rem}.missions-dashboard #dailyMissionsSection{margin:10px 0}</style>
+  <link rel="stylesheet" href="progress-clean.css?v=1">
 </head>
-<body class="missions-dashboard">
+<body class="progress-page missions-page">
   <main class="container missions-container">
     <div class="topbar">
-      <a class="brand" href="index.html">🎮 Earnly</a>
-      <div class="game-title-actions">
-        <a class="balance-chip" href="profile.html" aria-label="Profile">👤</a>
-        <a class="balance-chip" href="rewards.html">🪙 <span id="balance">0</span></a>
-      </div>
+      <a class="brand" href="index.html"><img src="earnly-icon.svg" alt="" width="34" height="34">Earnly</a>
+      <a class="balance-chip" href="rewards.html" aria-label="Arcade Coins"><svg class="p-coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ef9f2d"/><circle cx="12" cy="12" r="8.6" fill="#ffdc73"/><path d="m12 7 5 5-5 5-5-5Z" fill="#ad6918"/></svg><span id="balance">0</span></a>
     </div>
+
+    <nav class="progress-switch" aria-label="Rewards sections">
+      <a href="rewards.html">Rewards</a>
+      <a href="stats.html" aria-current="page">Missions</a>
+    </nav>
 
     <header class="missions-hero">
       <h1>Missions</h1>
-      <p>Game missions earn XP. World missions earn Coins.</p>
-      <nav class="progress-switch" aria-label="Rewards sections">
-        <a href="rewards.html">Rewards</a>
-        <a href="stats.html" aria-current="page">Missions</a>
-      </nav>
+      <p>Tap one to play and earn your prize.</p>
     </header>
 
-    <nav class="mission-jumps" aria-label="Jump to missions">
-      <a href="#dailyMissionsSection">Daily XP ↓</a><a href="#game-goals">Weekly XP ↓</a><a href="#daily-arcade">Trophy ↓</a><a href="#worldMissionsTitle">World ↓</a>
-    </nav>
-    <details class="home-section home-daily-disclosure" id="dailyMissionsSection">
-      <summary class="home-section-heading">
-        <span>Today’s XP missions</span>
-        <span class="home-count-pill" id="dailyMissionCount">0/3</span>
-        <span class="home-expand-cue">View all <span aria-hidden="true">⌄</span></span>
-      </summary>
-        <div class="home-divider"></div>
-
-        <div class="home-challenge-row" id="challengeCard">
-          <div class="home-action-row home-action-row-top">
-            <div class="home-action-icon">🎯</div>
-            <div class="home-action-copy">
-              <strong id="challengeTitle">Daily Challenge</strong>
-              <span id="challengeDescription">Loading today’s challenge…</span>
-            </div>
-            <span class="home-count-pill" id="challengeCount">0 / 1</span>
-          </div>
-          <div class="challenge-progress home-challenge-progress" aria-hidden="true"><span id="challengeBar"></span></div>
-          <button class="home-challenge-button" id="challengeButton" type="button" disabled>Keep Playing</button>
-        </div>
-      <p class="daily-challenge-intro">Three goals every day · XP rewards added after your run</p>
-      <div class="home-panel" id="dailyMissionList"></div>
-    </details>
-    <section class="missions-weekly-card" id="game-goals">
-      <div class="missions-weekly-head">
-        <div>
-          <h2>📅 Weekly arcade missions · XP</h2>
-          <span id="weekReset">Resets Monday</span>
-        </div>
-        <strong id="weekCount">0/4</strong>
+    <section id="dailyMissionsSection" aria-labelledby="todayHeading">
+      <div class="p-head"><h2 id="todayHeading">Today</h2><span><b id="dailyMissionCount">0/4</b> done</span></div>
+      <div class="p-list">
+        <div class="p-row" id="challengeCard"></div>
+        <div id="dailyMissionList"></div>
       </div>
-      <button class="missions-complete-toggle" id="completedMissionsToggle" type="button" hidden></button>
-      <div class="mission-list" id="missionList"></div>
-      <div class="status-line success" id="weeklySweep" hidden></div>
+    </section>
+
+    <section id="game-goals" aria-labelledby="weekHeading">
+      <div class="p-head"><h2 id="weekHeading">This week</h2><span><b id="weekCount">0/4</b> done · <span id="weekReset">resets Monday</span></span></div>
+      <div class="p-list" id="missionList"></div>
+      <p class="weekly-sweep" id="weeklySweep" hidden></p>
     </section>
 
     <section class="daily-arcade" id="daily-arcade" aria-labelledby="dailyArcadeHeading">
       <details class="daily-challenge-disclosure">
         <summary class="daily-challenge-summary">
-          <span class="daily-challenge-copy"><strong id="dailyArcadeHeading">Play for the weekly trophy</strong><span data-summary-status>Three games · One daily stamp</span></span>
-          <span class="daily-challenge-action"><span data-count>3 goals</span><span class="daily-challenge-chevron" aria-hidden="true">⌄</span></span>
+          <span class="p-icon" aria-hidden="true">🏆</span>
+          <span class="daily-challenge-copy"><strong id="dailyArcadeHeading">Weekly trophy</strong><span data-summary-status>Three games · One daily stamp</span></span>
+          <span class="daily-challenge-action"><span data-count>3 goals</span><span class="p-chevron" aria-hidden="true"></span></span>
         </summary>
         <div class="daily-challenge-content">
       <p data-daily-bonus hidden></p>
@@ -125,41 +76,33 @@
       </details>
     </section>
 
-    <section class="missions-weekly-card" aria-labelledby="worldMissionsTitle">
-      <h2 id="worldMissionsTitle">World missions · Arcade Coins</h2>
-      <p>Sign in and connect to World to check your progress and claim rewards.</p>
-      <div class="world-mission-options">
-        <a href="world.html?mission=daily"><strong>Daily World missions</strong><span>Visit, decorate, and play · Up to 150 coins daily</span><b>View daily missions →</b></a>
-        <a href="world.html?mission=weekly"><strong>Weekly decorating challenge</strong><span>Decorate your open room · 10 coins each week</span><b>View weekly challenge →</b></a>
+    <section aria-labelledby="worldMissionsTitle">
+      <h2 id="worldMissionsTitle">Coins in Earnly World</h2>
+      <div class="p-list">
+        <a class="p-row" href="world.html?mission=daily"><span class="p-icon" aria-hidden="true">🌍</span><span class="p-text"><strong>Daily World missions</strong><small>Visit, decorate and play</small></span><span class="p-side"><span class="p-pay coins">Up to +150</span></span></a>
+        <a class="p-row" href="world.html?mission=weekly"><span class="p-icon" aria-hidden="true">🛋️</span><span class="p-text"><strong>Weekly decorating</strong><small>Decorate your open room</small></span><span class="p-side"><span class="p-pay coins">+10 coins</span></span></a>
       </div>
     </section>
 
-    <section class="missions-detail-card"><h2>Lifetime stats</h2>
-    <section class="missions-highlights" aria-label="Lifetime highlights">
+    <h2>Your stats</h2>
+    <section class="stats-grid" aria-label="Lifetime highlights">
       <div><strong id="gamesCompleted">0</strong><span>Games</span></div>
       <div><strong id="lifetimeXP">0</strong><span>XP</span></div>
-      <div><strong id="lifetimeCoins">0</strong><span>Coins</span></div>
+      <div><strong id="lifetimeCoins">0</strong><span>Coins earned</span></div>
       <div><strong id="achievementCount">0</strong><span>Badges</span></div>
-      <div><strong id="differentGames">0/22</strong><span>Explored</span></div>
-      <div><strong id="weeklyClears">0</strong><span>Sweeps</span></div>
+      <div><strong id="differentGames">0/22</strong><span>Games tried</span></div>
+      <div><strong id="weeklyClears">0</strong><span>Perfect weeks</span></div>
     </section>
-    </section>
-
-    <details class="missions-detail-card">
-      <summary>🎮 Game performance <span>View stats</span></summary>
-      <p class="muted small" id="mostPlayedText">Detailed run stats start tracking from this update.</p>
-      <div class="game-stats-list" id="gameStatsList"></div>
-    </details>
-
-    <details class="missions-detail-card">
-      <summary>🏆 Personal bests <span>View all</span></summary>
-      <div class="best-grid" id="bestGrid"></div>
-    </details>
-
-    <details class="missions-detail-card">
-      <summary>🕘 Recent activity <span>Newest first</span></summary>
-      <div class="activity-list" id="activityList"></div>
-    </details>
+    <div class="p-list">
+      <details>
+        <summary class="p-row"><span class="p-icon" aria-hidden="true">🎮</span><span class="p-text"><strong>Best scores</strong><small id="mostPlayedText">Your best in every game</small></span><span class="p-side"><span class="p-chevron" aria-hidden="true"></span></span></summary>
+        <div id="gameStatsList"></div>
+      </details>
+      <details>
+        <summary class="p-row"><span class="p-icon" aria-hidden="true">🕘</span><span class="p-text"><strong>Recent activity</strong><small>What you did lately</small></span><span class="p-side"><span class="p-chevron" aria-hidden="true"></span></span></summary>
+        <div id="activityList"></div>
+      </details>
+    </div>
 
     <footer class="public-footer" aria-label="Earnly site information">
       <nav aria-label="Site information">
@@ -170,6 +113,7 @@
 </main>
 
   <script src="arcade.js"></script>
+  <script src="home-featured.js?v=8"></script>
   <script>
     const gameInfo = [
       ['snake','🐍','Snake'],
@@ -245,235 +189,129 @@
       return Math.floor(seconds / 86400) + 'd ago';
     }
 
-    function activityIcon(type) {
-      return ({
-        game:'🎮',
-        reward:'🪙',
-        challenge:'🔥',
-        weekly:'📅'
-      })[type] || '✨';
+    const el = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const covers = window.EarnlyHomeDiscovery?.previewImages || {};
+    // A game's own cover says which game it is; everything else keeps its symbol.
+    function rowIcon(game, symbol) {
+      const box = el('span', 'p-icon', covers[game] ? undefined : symbol);
+      box.setAttribute('aria-hidden', 'true');
+      if (covers[game]) {
+        const image = new Image();
+        image.loading = 'lazy';
+        image.alt = '';
+        image.src = 'game-preview-' + String(covers[game].src || covers[game]).replace(/^game-preview-/, '');
+        image.addEventListener('error', () => { box.textContent = symbol; }, {once:true});
+        box.append(image);
+      }
+      return box;
     }
 
-    let showCompletedMissions = false;
+    // Every mission is the same row: picture, goal, progress, prize, one button.
+    // Rows are only redrawn when something changed, so a refresh never swallows a tap.
+    function fillMission(row, view) {
+      const key = JSON.stringify(view);
+      if (row.dataset.view === key) return row;
+      row.dataset.view = key;
+      const {game, icon, title, text, progress, goal, prize, coins, complete, claimed, claimLabel, playLabel, onClaim, onPlay} = view;
+      row.className = 'p-row' + (row.dataset.kind ? ' ' + row.dataset.kind : '') + (claimed ? ' done' : complete ? ' complete' : ' playable');
+      const copy = el('div', 'p-text');
+      copy.append(el('strong', '', title), el('small', '', text));
+      if (!claimed) {
+        const shown = Math.min(goal, progress), line = el('div', 'p-bar'), track = el('i'), fill = el('b');
+        fill.style.width = Math.min(100, shown / goal * 100) + '%';
+        track.append(fill);
+        track.setAttribute('role', 'progressbar');
+        track.setAttribute('aria-label', title);
+        track.setAttribute('aria-valuemin', '0');
+        track.setAttribute('aria-valuemax', String(goal));
+        track.setAttribute('aria-valuenow', String(shown));
+        line.append(track, el('span', '', shown + ' of ' + goal));
+        copy.append(line);
+      }
+      const side = el('div', 'p-side');
+      side.append(el('span', 'p-pay' + (coins ? ' coins' : ''), prize));
+      if (claimed) side.append(el('span', 'p-done', 'Claimed ✓'));
+      else {
+        const button = el('button', complete ? 'claim' : 'mission-play-button', complete ? 'Claim' : 'Play');
+        button.type = 'button';
+        button.setAttribute('aria-label', complete ? claimLabel : playLabel);
+        button.addEventListener('click', complete ? onClaim : onPlay);
+        side.append(button);
+      }
+      row.replaceChildren(rowIcon(game, icon), copy, side);
+      row.onclick = claimed || complete ? null : event => { if (!event.target.closest('button')) onPlay(); };
+      return row;
+    }
+
+    function syncMissions(root, views) {
+      const old = new Map([...root.children].map(row => [row.dataset.mission, row]));
+      const rows = views.map(view => {
+        const row = old.get(view.id) || el('div');
+        row.dataset.mission = view.id;
+        row.dataset.kind = view.kind;
+        return fillMission(row, view);
+      });
+      if (rows.length !== root.children.length || rows.some((row, index) => root.children[index] !== row)) root.replaceChildren(...rows);
+    }
 
     function renderMissions() {
       const weekly = Arcade.weeklyStatus();
       document.getElementById('weekCount').textContent = weekly.completed + '/' + weekly.total;
-
-      const reset = new Date(weekly.nextReset);
       document.getElementById('weekReset').textContent =
-        'Resets ' + reset.toLocaleDateString([], { weekday:'long', month:'short', day:'numeric' });
+        'resets ' + new Date(weekly.nextReset).toLocaleDateString([], { weekday:'long' });
 
-      const root = document.getElementById('missionList');
-      const completeToggle = document.getElementById('completedMissionsToggle');
-      completeToggle.hidden = !weekly.allClaimed;
-      completeToggle.textContent = showCompletedMissions
-        ? '✅ Weekly missions complete · ' + weekly.completed + '/' + weekly.total + ' · Hide details'
-        : '✅ Weekly missions complete · ' + weekly.completed + '/' + weekly.total + ' · View details';
-      root.hidden = weekly.allClaimed && !showCompletedMissions;
-      root.replaceChildren();
-
-      [...weekly.missions].sort((a,b)=>(a.claimed?2:a.complete?0:1)-(b.claimed?2:b.complete?0:1)).forEach(mission => {
-        const card = document.createElement('div');
-        card.className = 'mission-card' + (mission.complete ? ' complete' : '');
-
-        const head = document.createElement('div');
-        head.className = 'mission-head';
-
-        const title = document.createElement('div');
-        title.className = 'mission-title';
-        title.textContent = mission.icon + ' ' + mission.title;
-
-        const reward = document.createElement('div');
-        reward.className = 'mission-reward';
-        reward.textContent = '+' + mission.rewardXP + ' XP';
-
-        head.append(title, reward);
-
-        const desc = document.createElement('div');
-        desc.className = 'mission-description';
-        desc.textContent = mission.description;
-
-        const progressRow = document.createElement('div');
-        progressRow.className = 'mission-progress-row';
-        const units={games10:'games finished',variety4:'different games finished',jungle20:'vines passed',tower25:'floors stacked'};
-        progressRow.textContent = mission.claimed ? 'Reward claimed' : mission.complete ? 'Ready to claim' : mission.progress + ' of ' + mission.goal + ' ' + (units[mission.id] || 'complete');
-
-        const bar = document.createElement('div');
-        bar.className = 'mission-progress';
-        const fill = document.createElement('span');
-        fill.style.width = Math.min(100, mission.progress / mission.goal * 100) + '%';
-        bar.append(fill);
-
-        card.append(head, desc, progressRow, bar);
-        bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',mission.title);bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(mission.goal));bar.setAttribute('aria-valuenow',String(Math.min(mission.goal,mission.progress)));
-
-        if (mission.claimed) {
-          const claimed = document.createElement('div');
-          claimed.className = 'status-line success';
-          claimed.textContent = 'Claimed ✓';
-          card.append(claimed);
-        } else {
-          const button = document.createElement('button');
-          button.className = 'wide' + (mission.complete ? ' green' : ' secondary mission-play-button');
-          button.disabled = false;
-          button.textContent = mission.complete
-            ? 'Claim +' + mission.rewardXP + ' XP'
-            : (mission.game ? 'Play ' + missionGameLabel(mission) + ' →' : 'Choose a Game →');
-
-          button.addEventListener('click', event => {
-            event.stopPropagation();
-            if (mission.complete) {
-              if (Arcade.claimWeeklyMission(mission.id)) render();
-              return;
-            }
-            location.href = missionDestination(mission);
-          });
-          card.append(button);
-
-          if (!mission.complete) {
-            card.classList.add('playable');
-            card.setAttribute('role', 'link');
-            card.setAttribute('tabindex', '0');
-            card.setAttribute('aria-label', 'Play ' + missionGameLabel(mission) + ' for ' + mission.title);
-            card.addEventListener('click', event => {
-              if (event.target.closest('button')) return;
-              location.href = missionDestination(mission);
-            });
-            card.addEventListener('keydown', event => {
-              if (event.key !== 'Enter' && event.key !== ' ') return;
-              event.preventDefault();
-              location.href = missionDestination(mission);
-            });
-          }
-        }
-
-        root.append(card);
-      });
+      syncMissions(document.getElementById('missionList'), [...weekly.missions].sort((a,b)=>(a.claimed?2:a.complete?0:1)-(b.claimed?2:b.complete?0:1)).map(mission => {
+        return {
+          id:mission.id, kind:'weekly-mission-row', game:mission.game, icon:mission.icon, title:mission.title, text:mission.description.replace(/ this week$/, '').replace('total ', ''),
+          progress:mission.progress, goal:mission.goal, prize:'+' + mission.rewardXP + ' XP',
+          complete:mission.complete, claimed:mission.claimed,
+          claimLabel:'Claim +' + mission.rewardXP + ' XP',
+          playLabel:'Play ' + missionGameLabel(mission) + ' for ' + mission.title,
+          onClaim:() => { if (Arcade.claimWeeklyMission(mission.id)) render(); },
+          onPlay:() => { location.href = missionDestination(mission); }
+        };
+      }));
 
       const sweep = document.getElementById('weeklySweep');
-      if (weekly.allClearClaimed) {
-        sweep.hidden = false;
-        sweep.textContent = '🏅 Weekly Sweep complete · +' + weekly.allClearRewardXP + ' bonus XP claimed';
-      } else if (weekly.allClaimed) {
-        sweep.hidden = false;
-        sweep.textContent = '🏅 Weekly Sweep ready!';
-      } else {
-        sweep.hidden = true;
-      }
-      if (weekly.allClaimed && !showCompletedMissions) sweep.hidden = true;
+      sweep.hidden = !weekly.allClearClaimed && !weekly.allClaimed;
+      sweep.textContent = weekly.allClearClaimed ? 'Perfect week! +' + weekly.allClearRewardXP + ' bonus XP added.' : 'Perfect week! Bonus XP is on the way.';
     }
-
-    document.getElementById('completedMissionsToggle').addEventListener('click', () => {
-      showCompletedMissions = !showCompletedMissions;
-      renderMissions();
-    });
 
     function renderGameStats() {
-      const root = document.getElementById('gameStatsList');
-      root.replaceChildren();
-      const all = Arcade.allGameStats();
-
-      const iconByGame = Object.fromEntries(gameInfo.map(info => [info[0], info[1]]));
+      const icons = Object.fromEntries(gameInfo.map(info => [info[0], info[1]]));
+      const played = Arcade.allGameStats().filter(item => item.runs || item.best.value).sort((a, b) => b.runs - a.runs);
       const most = Arcade.mostPlayedGame();
-
-      document.getElementById('mostPlayedText').textContent = most
-        ? 'Most played: ' + (iconByGame[most.game] || '🎮') + ' ' + most.name + ' · ' + most.runs + ' runs'
-        : 'Detailed run stats start tracking as you finish games.';
-
-      all.forEach(item => {
-        const row = document.createElement('div');
-        row.className = 'game-stat-row';
-
-        const copy = document.createElement('div');
-        const title = document.createElement('strong');
-        title.textContent = (iconByGame[item.game] || '🎮') + ' ' + item.name;
-
-        const detail = document.createElement('span');
-        detail.textContent = item.runs
-          ? item.runs + ' runs · Avg ' + item.average + ' ' + item.best.label + ' · Best ' + item.best.display
-          : 'No tracked runs yet';
-
-        copy.append(title, detail);
-
-        const badge = document.createElement('div');
-        badge.className = 'game-stat-badge';
-        badge.textContent = item.runs + ' run' + (item.runs === 1 ? '' : 's');
-
-        row.append(copy, badge);
-        root.append(row);
-      });
-    }
-
-    function renderBests() {
-      const root = document.getElementById('bestGrid');
-      root.replaceChildren();
-
-      gameInfo.forEach(info => {
-        const best = Arcade.best(info[0]);
-        const card = document.createElement('div');
-        card.className = 'best-card';
-
-        const title = document.createElement('strong');
-        title.textContent = info[1] + ' ' + info[2];
-
-        const value = document.createElement('span');
-        value.textContent = best.display;
-
-        card.append(title, value);
-        root.append(card);
-      });
+      document.getElementById('mostPlayedText').textContent = most ? 'You play ' + most.name + ' the most' : 'Play a game to set your first best';
+      document.getElementById('gameStatsList').replaceChildren(...played.map(item => {
+        const row = el('div', 'p-row'), copy = el('div', 'p-text');
+        copy.append(el('strong', '', item.name), el('small', '', item.runs.toLocaleString() + (item.runs === 1 ? ' play' : ' plays')));
+        const side = el('div', 'p-side');
+        if (item.best.value) side.append(el('span', 'p-pay coins', item.best.value.toLocaleString() + ' ' + item.best.label));
+        row.append(rowIcon(item.game, icons[item.game] || '🎮'), copy, side);
+        return row;
+      }));
     }
 
     function renderActivity() {
-      const root = document.getElementById('activityList');
-      root.replaceChildren();
-      const items = Arcade.activity();
-
+      const items = Arcade.activity().slice(0, 14), root = document.getElementById('activityList');
       if (!items.length) {
-        const empty = document.createElement('p');
-        empty.className = 'muted';
-        empty.textContent = 'Your game finishes, mission claims, and daily rewards will appear here.';
-        root.append(empty);
+        root.replaceChildren(el('p', 'rewards-empty', 'Finished games and rewards show up here.'));
         return;
       }
-
-      items.slice(0, 14).forEach(item => {
-        const row = document.createElement('div');
-        row.className = 'activity-item';
-
-        const icon = document.createElement('div');
-        icon.className = 'activity-icon';
-        icon.textContent = activityIcon(item.type);
-
-        const copy = document.createElement('div');
-        copy.className = 'activity-copy';
-
-        const title = document.createElement('strong');
-        title.textContent = item.title;
-
-        const detail = document.createElement('span');
-        detail.textContent = item.detail || '';
-
-        const time = document.createElement('span');
-        time.className = 'activity-time';
-        time.textContent = timeAgo(item.time);
-
-        copy.append(title);
-        if (item.detail) copy.append(detail);
-        copy.append(time);
-        row.append(icon, copy);
-        root.append(row);
-      });
+      root.replaceChildren(...items.map(item => {
+        const row = el('div', 'activity-item'), copy = el('div', 'activity-copy');
+        copy.append(el('strong', '', item.title));
+        if (item.detail) copy.append(el('span', '', item.detail));
+        row.append(copy, el('span', 'activity-time', timeAgo(item.time)));
+        return row;
+      }));
     }
 
-    const dailyMissionCount = document.getElementById('dailyMissionCount');
-    const dailyMissionList = document.getElementById('dailyMissionList');
-    const challengeTitle = document.getElementById('challengeTitle');
-    const challengeDescription = document.getElementById('challengeDescription');
-    const challengeCount = document.getElementById('challengeCount');
-    const challengeBar = document.getElementById('challengeBar');
-    const challengeButton = document.getElementById('challengeButton');
     const challengeCard = document.getElementById('challengeCard');
 
     function challengeDestination(challenge) {
@@ -486,137 +324,49 @@
       return challenge.game ? (Arcade.names[challenge.game] || 'Game') : 'a Game';
     }
 
-    function openChallengeGame() {
-      const challenge = Arcade.challengeStatus();
-      if (challenge.claimed || challenge.complete) return;
-      location.href = challengeDestination(challenge);
-    }
-
     function renderDailyMissions() {
-      const dailyMissions = Arcade.dailyMissionStatus();
-      dailyMissionCount.textContent = dailyMissions.claimed + '/' + dailyMissions.total;
-      document.getElementById("dailyMissionsSection").classList.toggle("has-ready-rewards", dailyMissions.missions.some(m => m.complete && !m.claimed));
-      dailyMissionList.replaceChildren();
-      dailyMissions.missions.forEach((mission, index) => {
-        const row = document.createElement('div');
-        row.className = 'home-challenge-row daily-mission-row' + (mission.claimed ? ' claimed' : '');
-        if (index) row.style.borderTop = '1px solid rgba(148,163,184,.14)';
+      const daily = Arcade.dailyMissionStatus(), challenge = Arcade.challengeStatus();
+      document.getElementById('dailyMissionCount').textContent = (daily.claimed + (challenge.claimed ? 1 : 0)) + '/' + (daily.total + 1);
 
-        const top = document.createElement('div');
-        top.className = 'home-action-row home-action-row-top';
-        const icon = document.createElement('div');
-        icon.className = 'home-action-icon';
-        icon.textContent = mission.icon;
-        const copy = document.createElement('div');
-        copy.className = 'home-action-copy';
-        const title = document.createElement('strong');
-        title.textContent = mission.title;
-        const desc = document.createElement('span');
-        desc.textContent = mission.description + ' · +' + mission.rewardXP + ' XP';
-        copy.append(title, desc);
-        const count = document.createElement('span');
-        count.className = 'home-count-pill';
-        count.textContent = mission.progress + ' / ' + mission.goal;
-        top.append(icon, copy, count);
-
-        const progress = document.createElement('div');
-        progress.className = 'challenge-progress home-challenge-progress';
-        progress.setAttribute('aria-hidden', 'true');
-        const bar = document.createElement('span');
-        bar.style.width = Math.min(100, mission.progress / mission.goal * 100) + '%';
-        progress.append(bar);
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = mission.claimed ? 'home-challenge-button claimed-button' :
-          (mission.complete ? 'home-challenge-button green' : 'home-challenge-button progress-button');
-        button.disabled = mission.claimed;
-        button.textContent = mission.claimed ? 'Completed ✓' :
-          (mission.complete ? 'Claim +' + mission.rewardXP + ' XP' : mission.type === 'variety' ? 'Try Another Game →' : 'Play →');
-        button.addEventListener('click', () => {
-          if (mission.complete) {
-            Arcade.claimDailyMission(mission.id);
-            render();
-          } else {
-            location.href = 'games.html';
-          }
-        });
-        row.append(top, progress, button);
-        dailyMissionList.append(row);
+      const challengeName = challenge.title.replace(/^[^\p{L}\p{N}]+/u, '');
+      fillMission(challengeCard, {
+        game:challenge.game, icon:'🎯', title:challengeName, text:challenge.description,
+        progress:challenge.progress, goal:challenge.goal, prize:'+' + challenge.reward + ' coins', coins:true,
+        complete:challenge.complete, claimed:challenge.claimed,
+        claimLabel:'Claim +' + challenge.reward + ' Coins',
+        playLabel:'Play ' + challengeGameLabel(challenge) + ' for ' + challengeName,
+        onClaim:() => {
+          const result = Arcade.claimChallenge();
+          if (result) Arcade.toast('Challenge complete · +' + result.reward + ' Coins');
+          render();
+        },
+        onPlay:() => { location.href = challengeDestination(challenge); }
       });
 
-      const challenge = Arcade.challengeStatus();
-      challengeTitle.textContent = challenge.title;
-      challengeDescription.textContent = challenge.description;
-      challengeCount.textContent = challenge.progress + ' / ' + challenge.goal;
-      challengeBar.style.width = Math.min(100, challenge.progress / challenge.goal * 100) + '%';
-
-      const challengePlayable = !challenge.claimed && !challenge.complete;
-      challengeCard.classList.toggle('playable', challengePlayable);
-      if (challengePlayable) {
-        challengeCard.setAttribute('role', 'link');
-        challengeCard.setAttribute('tabindex', '0');
-        challengeCard.setAttribute('aria-label', 'Play ' + challengeGameLabel(challenge) + ' for ' + challenge.title);
-      } else {
-        challengeCard.removeAttribute('role');
-        challengeCard.removeAttribute('tabindex');
-        challengeCard.removeAttribute('aria-label');
-      }
-
-      if (challenge.claimed) {
-        challengeButton.disabled = true;
-        challengeButton.className = 'home-challenge-button claimed-button';
-        challengeButton.textContent = 'Challenge complete ✓';
-      } else if (challenge.complete) {
-        challengeButton.disabled = false;
-        challengeButton.className = 'home-challenge-button green';
-        challengeButton.textContent = 'Claim +' + challenge.reward + ' Coins';
-      } else {
-        challengeButton.disabled = false;
-        challengeButton.className = 'home-challenge-button progress-button mission-play-button';
-        challengeButton.textContent = challenge.game
-          ? 'Play ' + challengeGameLabel(challenge) + ' →'
-          : 'Pick a Game →';
-      }
-
+      syncMissions(document.getElementById('dailyMissionList'), daily.missions.map(mission => {
+        return {
+          id:mission.id, kind:'daily-mission-row',
+          icon:mission.icon, title:mission.title, text:mission.description.replace(/ today$/, ''),
+          progress:mission.progress, goal:mission.goal, prize:'+' + mission.rewardXP + ' XP',
+          complete:mission.complete, claimed:mission.claimed,
+          claimLabel:'Claim +' + mission.rewardXP + ' XP',
+          playLabel:'Pick a game for ' + mission.title,
+          onClaim:() => { Arcade.claimDailyMission(mission.id); render(); },
+          onPlay:() => { location.href = mission.id === 'coins15' ? 'games.html#coins' : 'games.html'; }
+        };
+      }));
     }
 
-    challengeButton.addEventListener('click', () => {
-      const challenge = Arcade.challengeStatus();
-      if (!challenge.complete && !challenge.claimed) {
-        openChallengeGame();
-        return;
-      }
-      const result = Arcade.claimChallenge();
-      if (result) Arcade.toast('🔥 Challenge complete · +' + result.reward + ' Coins');
-      render();
-    });
-
-    challengeCard.addEventListener('click', event => {
-      if (event.target.closest('button')) return;
-      openChallengeGame();
-    });
-
-    challengeCard.addEventListener('keydown', event => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      const challenge = Arcade.challengeStatus();
-      if (challenge.complete || challenge.claimed) return;
-      event.preventDefault();
-      openChallengeGame();
-    });
-
     function revealMissionTarget() {
-      const targets = ['dailyMissionsSection', 'challengeCard', 'challengeButton', 'daily-arcade'];
-      const id = location.hash.slice(1);
+      const targets = ['dailyMissionsSection', 'challengeCard', 'daily-arcade'];
+      const id = location.hash.slice(1).replace('challengeButton', 'challengeCard');
       if (id === 'streakDetails') {
         location.replace('rewards.html#streakDetails');
         return;
       }
       if (!targets.includes(id)) return;
       const target = document.getElementById(id);
-      const disclosure = id === 'daily-arcade'
-        ? target.querySelector('details') : document.getElementById('dailyMissionsSection');
-      disclosure.open = true;
+      if (id === 'daily-arcade') target.querySelector('details').open = true;
       target.scrollIntoView({block:'start'});
     }
 
@@ -634,7 +384,6 @@
       renderMissions();
       renderDailyMissions();
       renderGameStats();
-      renderBests();
       renderActivity();
     }
 

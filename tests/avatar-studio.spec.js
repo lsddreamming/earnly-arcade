@@ -195,8 +195,8 @@ for(const prefix of ['', '/www'])test('Profile showcases equipped gear with comp
  await expect(page.locator('#profileAvatar img[alt="Trail Boots"]')).toBeVisible();
  await expect(page.locator('#profileAvatar img[alt="Training Blaster"]')).toBeVisible();
  const avatar=await page.locator('#profileAvatar').boundingBox();expect(avatar.width).toBeGreaterThanOrEqual(100);expect(avatar.height).toBeGreaterThanOrEqual(120);
- await expect(page.locator('.profile-style-actions')).toBeInViewport({ratio:1});await expect(page.locator('.profile-shortcuts-essential')).toBeVisible();
- await expect(page.locator('.profile-more-stats')).not.toHaveAttribute('open','');await expect(page.locator('.profile-extras')).not.toHaveAttribute('open','');
+ await expect(page.locator('.profile-style-actions')).toBeInViewport({ratio:1});await expect(page.locator('.profile-links')).toBeVisible();
+ await expect(page.locator('.profile-totals')).not.toHaveAttribute('open','');await expect(page.locator('.profile-rate')).not.toHaveAttribute('open','');
  await expect(page.locator('.topbar #arcadeChatButton')).toBeVisible();
  await page.screenshot({path:test.info().outputPath('profile-iphone.png'),fullPage:true});
  await page.locator('.profile-edit-card > summary').click();await page.locator('#usernameInput').fill('LONGPLAYERNAME1234');

@@ -1935,7 +1935,6 @@ test('daily missions track games, variety, and coins', async ({ page }) => {
   });
   await page.reload();
 
-  await page.locator('#dailyMissionsSection > summary').click();
   await expect(page.locator('#dailyMissionsSection')).toBeVisible();
   await expect(page.locator('#dailyMissionList .daily-mission-row')).toHaveCount(3);
 
@@ -2481,38 +2480,38 @@ for (const rejects of [false, true]) {
 test('Profile keeps primary progress scannable and secondary data collapsed', async ({ page }) => {
   await page.goto('/profile.html');
   await expect(page.locator('.profile-key-stats > div')).toHaveCount(4);
-  await expect(page.locator('.profile-more-stats')).toBeVisible();
-  await expect(page.locator('.profile-more-stats')).not.toHaveAttribute('open', '');
-  await expect(page.locator('.profile-progress-menu .profile-progress-row')).toHaveCount(2);
-  await expect(page.locator('.profile-shortcuts-essential > a')).toHaveCount(1);
-  await expect(page.locator('.profile-shortcuts-essential a[href="leaderboards.html"]')).toBeVisible();
+  await expect(page.locator('.profile-totals')).toBeVisible();
+  await expect(page.locator('.profile-totals')).not.toHaveAttribute('open', '');
+  await expect(page.locator('.profile-lists > details')).toHaveCount(2);
+  await expect(page.locator('.profile-links > a')).toHaveCount(1);
+  await expect(page.locator('.profile-links a[href="leaderboards.html"]')).toBeVisible();
   const accountShortcut = page.locator('#profileAccountShortcut');
   await expect(accountShortcut).toBeVisible();
   await expect(accountShortcut).toHaveAttribute('href', 'account.html');
   await expect(page.locator('main a[href="account.html"]')).toHaveCount(1);
-  await expect(page.locator('.profile-shortcuts-essential a[href="games.html"]')).toHaveCount(0);
-  await expect(page.locator('.profile-shortcuts-essential a[href="stats.html"]')).toHaveCount(0);
-  await expect(page.locator('.profile-shortcuts-essential a[href="settings.html"]')).toHaveCount(0);
+  await expect(page.locator('.profile-links > a[href="games.html"]')).toHaveCount(0);
+  await expect(page.locator('.profile-links > a[href="stats.html"]')).toHaveCount(0);
+  await expect(page.locator('.profile-links > a[href="settings.html"]')).toHaveCount(0);
 
-  await page.locator('.profile-more-stats > summary').click();
+  await page.locator('.profile-totals > summary').click();
   await expect(page.locator('#differentGames')).toBeVisible();
   await expect(page.locator('#trackedRuns')).toBeVisible();
   for(const width of [320,390,440]){
     await page.setViewportSize({width,height:844});
-    const layout=await page.locator('.profile-bests-row').evaluate(row=>{
+    const layout=await page.locator('.profile-scores').evaluate(row=>{
       const bounds=el=>{const r=el.getBoundingClientRect();return{left:r.left,right:r.right,width:r.width}};
-      return{row:bounds(row),summary:bounds(row.querySelector('summary')),icon:bounds(row.querySelector('.profile-progress-icon')),copy:bounds(row.querySelector('.profile-progress-copy')),action:bounds(row.querySelector('.profile-progress-action'))};
+      return{row:bounds(row),summary:bounds(row.querySelector('summary')),icon:bounds(row.querySelector('.p-icon')),copy:bounds(row.querySelector('.p-text')),action:bounds(row.querySelector('.p-side'))};
     });
     expect(layout.summary.width).toBeGreaterThanOrEqual(layout.row.width-2);
     expect(layout.copy.left).toBeGreaterThanOrEqual(layout.icon.right);
     expect(layout.copy.width).toBeGreaterThan(100);
     expect(layout.action.left).toBeGreaterThanOrEqual(layout.copy.right-1);
     expect(layout.action.right).toBeLessThanOrEqual(layout.row.right);
-    await page.locator('.profile-bests-row > summary').click();
-    await expect(page.locator('.profile-bests-row')).toHaveAttribute('open','');
+    await page.locator('.profile-scores > summary').click();
+    await expect(page.locator('.profile-scores')).toHaveAttribute('open','');
     const grid=await page.locator('#bestGrid').boundingBox();expect(grid.width).toBeGreaterThan(layout.row.width-2);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
-    await page.locator('.profile-bests-row > summary').click();
+    await page.locator('.profile-scores > summary').click();
   }
 });
 
