@@ -28,7 +28,10 @@ test('Spuddy Defense preserves Campaign while Crown Rush freezes, upgrades and r
   await page.locator('.tower-choice[data-type="1"]').click();
   const field = page.locator('#field');
   const { width, height } = await field.boundingBox();
-  const position = height > width ? { x:width/2, y:height*.30 } : { x:width*.30, y:height/2 };
+  // The board is centered and letterboxed on wide screens. Target open
+  // ground at (288,300), safely clear of the road, in either orientation.
+  const offset=Math.min(Math.max(width,height)/960, Math.min(width,height)/600*1.075)*192;
+  const position = height > width ? { x:width/2, y:height/2-offset } : { x:width/2-offset, y:height/2 };
   await field.click({ position });
   await page.locator('#confirmPlace').click();
   await expect(page.locator('#money')).toHaveText('460');
@@ -80,4 +83,25 @@ test('Crown Rush offers a single persistent relic after each third wave and thre
     return {bosses,ok:events.every(Boolean),items:copy.state.relics,phase:copy.state.phase};
   });
   expect(result).toEqual({bosses:[[4,'king'],[8,'king'],[12,'queen']],ok:true,items:['bounty','break','rally'],phase:'won'});
+});
+
+test('Crown Rush scales a Chrome before the first shot and keeps its damage on reload', async ({page}) => {
+  await page.goto('/spuddy-defense.html');
+  const result=await page.evaluate(()=>{
+    const g=PatchRush.create({map:'meadows',seed:7}), s=g.state;
+    s.wave=s.completed=9;
+    s.relics=['speed','spot','rally'];
+    s.money=20000;
+    for(const x of [40,88]){
+      g.action({kind:'place',type:6,x,y:225});
+      const id=s.towers[s.towers.length-1].id;
+      for(let tier=0;tier<3;tier++)g.action({kind:'upgrade',id,path:'a'});
+    }
+    g.action({kind:'wave'});
+    g.step();
+    const first=s.enemies[0],copy=PatchRush.create(s);
+    copy.restore(g.snapshot());
+    return [first.type,first.maxHp>1200,first.hp<first.maxHp,first.hp===copy.state.enemies[0].hp];
+  });
+  expect(result).toEqual(['chrome',true,true,true]);
 });

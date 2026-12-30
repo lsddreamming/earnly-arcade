@@ -48,6 +48,35 @@
     const game=E.create({map:options.map,mode:'normal',seed:options.seed,challenge:{kind:'rush',goal}});
     Object.assign(game.state,{money:720,lives:20,relics:[],charge:100,freezeUntil:0});
     const has=id=>game.state.relics.includes(id);
+    // Keep the shared Campaign/Cup engine unmodified. Its spawn function appends
+    // one unit at a time, then fires towers, and filter() preserves this subclass.
+    // This covers both queued enemies and children spawned from other Gloops.
+    class RushLane extends Array {
+      push(e) {
+        const s=game.state, boss=defs[e.type].boss;
+        const growth=boss ? ({4:.88,8:2.5,12:5}[s.wave]||1)
+          : 1+Math.pow(s.wave-1,1.5)*.046+Math.pow(Math.max(0,s.wave-4),2)*.055;
+        const mult=growth*(boss&&has('royal') ? .55 : 1);
+        e.maxHp*=mult;
+        e.hp*=mult;
+        e.shield=has('break')?0:e.shield*growth;
+        if(has('spot'))e.revealedUntil=s.tick+2;
+        if(has('dash')&&defs[e.type].speed>=90){e.slow=.6;e.slowUntil=s.tick+1;}
+        return super.push(withBlizzard(e));
+      }
+    }
+    function withBlizzard(e) {
+      // Lock distance during Blizzard, leaving regular Frost slows and timers
+      // intact. JSON saves store only the numeric distance, not this accessor.
+      let distance=e.d;
+      Object.defineProperty(e,'d',{
+        enumerable:true, configurable:true,
+        get(){return distance;},
+        set(next){if(game.state.tick>game.state.freezeUntil)distance=next;}
+      });
+      return e;
+    }
+    game.state.enemies=new RushLane();
     function action(a) {
       const s=game.state, choices=draft(s);
       if (choices) {
@@ -69,7 +98,7 @@
     function step() {
       const s=game.state;
       if(s.phase!=='wave')return;
-      const kills=s.kills, next=s.nextId, queue=s.queue.length;
+      const kills=s.kills, queue=s.queue.length;
       const frozen=s.tick<s.freezeUntil;
       const rally=has('rally') && s.enemies.some(e=>e.d>game.geometry.length*2/3);
       for(const t of s.towers) {
@@ -82,26 +111,9 @@
           e.slow=has('dash')&&defs[e.type].speed>=90 ? .6:1;
           e.slowUntil=s.tick+1;
         }
-        if(frozen) {
-          // The base engine preserves this value until the next tick.
-          e.preFreezeSlow=e.slow;
-          e.slow=0;
-        }
       }
       game.step();
       if(queue>s.queue.length) s.spawnTick=s.tick+Math.max(7,15-Math.floor(s.wave*.75));
-      for(const e of s.enemies) {
-        if(e.preFreezeSlow!==undefined) {
-          e.slow=e.preFreezeSlow;
-          delete e.preFreezeSlow;
-        }
-        if(e.id<next) continue;
-        const boss=defs[e.type].boss;
-        const growth=boss?(s.wave===4 ? .88 : s.wave===8 ? 2.5 : 5):1+Math.pow(s.wave-1,1.5)*.046+Math.pow(Math.max(0,s.wave-4),2)*.055;
-        const mult=growth*(boss&&has('royal') ? .55:1);
-        e.maxHp*=mult; e.hp*=mult;
-        e.shield=has('break')?0:e.shield*growth;
-      }
       if(has('bounty'))s.money+=4*(s.kills-kills);
       if(!frozen) s.charge=Math.min(100,s.charge+(E.DT*3+(s.kills-kills)*1.7)*(has('winter')?1.5:1));
       if(s.phase==='build')s.money+=100+s.wave*15;
@@ -111,7 +123,10 @@
          !Number.isFinite(v.charge)||v.charge<0||v.charge>100||!Number.isInteger(v.freezeUntil)||
          !Array.isArray(v.relics)||v.relics.length>Math.floor(v.completed/3)||
          !v.relics.every((id,i)=>drafts[i]?.some(r=>r.id===id)))throw Error('INVALID_RUSH');
-      return game.restore(v);
+      const s=game.restore(v);
+      // Restored units have already been scaled and may have taken damage.
+      s.enemies=new RushLane(...s.enemies.map(withBlizzard));
+      return s;
     }
     return {get state(){return game.state;},map:game.map,geometry:game.geometry,
       canPlace:game.canPlace,snapshot:game.snapshot,restore,step,action};
