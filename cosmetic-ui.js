@@ -11,7 +11,7 @@
   document.body.append(dialog);
   function paint(){
     if(!user){
-      for(const id of ['profileAvatar','myAvatar']){const root=document.getElementById(id);if(root?.classList.contains('cosmetic-profile-avatar')){root.classList.remove('cosmetic-profile-avatar');root.textContent=typeof Arcade!=='undefined'?Arcade.profileIcon():'🎮';}}
+      for(const id of ['profileAvatar','myAvatar']){const root=document.getElementById(id);if(root?.classList.contains('cosmetic-profile-avatar')){if(id==='profileAvatar'&&window.paintStarterSpud){root.replaceChildren();window.paintStarterSpud();continue;}root.classList.remove('cosmetic-profile-avatar');root.textContent=typeof Arcade!=='undefined'?Arcade.profileIcon():'🎮';}}
       return false;
     }
     for(const id of ['profileAvatar','myAvatar']){
@@ -28,7 +28,7 @@
       const response=await fetch(endpoint+'/me',{headers:{Authorization:'Bearer '+session.access_token}});
       if(!response.ok)return;
       const data=await response.json();if(stamp!==generation)return;
-      user=data.user;paint();
+      user=data.user;paint();window.dispatchEvent(new CustomEvent('earnly-spud-user',{detail:user}));
     }catch{}
   }
   async function openProfile(username,game='snake'){

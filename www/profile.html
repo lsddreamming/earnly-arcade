@@ -134,6 +134,7 @@
   <link rel="stylesheet" href="arcade-chat.css?v=1">
   <link rel="stylesheet" href="rank-discovery.css">
   <link rel="stylesheet" href="profile-showcase.css">
+  <link rel="stylesheet" href="spud-simple.css?v=1">
 </head>
 <body class="profile-dashboard">
   <main class="container profile-container">
@@ -185,6 +186,12 @@
     </details>
     </header>
 
+    <nav class="profile-style-actions" aria-label="Customize your player">
+      <a class="avatar-studio-link spud-go" href="avatars.html"><strong>Style my Spud</strong></a>
+      <a class="spud-earn" href="games.html#coins"><strong>Earn coins</strong></a>
+    </nav>
+    <a class="spud-goal" data-spud-goal href="games.html#coins" hidden></a>
+
 
     <section class="profile-key-stats" aria-label="Player highlights">
       <div><strong id="gamesCompleted">0</strong><span>Games</span></div>
@@ -202,10 +209,6 @@
       <b id="profileAccountAction">Account &amp; Data →</b>
     </a>
 
-    <nav class="profile-style-actions" aria-label="Customize your player">
-      <a class="avatar-studio-link" href="avatars.html"><span aria-hidden="true">✦</span><span><strong>Style your avatar</strong></span><span aria-hidden="true">→</span></a>
-      <div id="profile-coin-shop" hidden><a href="avatars.html#coin-shop"><span aria-hidden="true">◈</span><strong>Coin packs</strong></a></div>
-    </nav>
 
     <div class="profile-section-label">Progress</div>
     <section class="profile-progress-menu" aria-label="Player progress">
@@ -261,6 +264,7 @@
     </details>
     <section class="profile-shortcuts profile-shortcuts-essential" aria-label="Profile shortcuts">
       <a href="leaderboards.html"><span>🏆</span><strong>Leaderboards</strong><small>World Top 25</small></a>
+      <div id="profile-coin-shop" hidden><a href="avatars.html#coin-shop"><span aria-hidden="true">🪙</span><strong>Coin packs</strong><small>Get more coins</small></a></div>
 
     </section>
 
@@ -274,6 +278,7 @@
 
   <a id="ownerActivityLink" href="owner.html" hidden>Owner activity dashboard →</a>
   <script src="arcade.js"></script>
+  <script src="spud-goal.js?v=1"></script>
   <script>
     document.getElementById('profile-coin-shop').hidden = !!(window.Capacitor?.isNativePlatform?.() || location.protocol === 'capacitor:');
     const profileAccountShortcut = document.getElementById('profileAccountShortcut');
@@ -412,6 +417,21 @@
       }));
     }
 
+    // Before sign-in (or while the saved look loads) the starter Spud stands in.
+    function paintStarterSpud() {
+      const root = document.getElementById('profileAvatar'), rig = document.createElement('span');
+      if (root.querySelector('.cosmetic-portrait-rig')) return;
+      rig.className = 'cosmetic-portrait-rig';
+      for (const name of ['cream-potato', 'starter-suit', 'trail-boots']) {
+        const image = new Image();
+        image.src = 'cosmetic-' + name + '.svg';
+        image.alt = '';
+        rig.append(image);
+      }
+      root.replaceChildren(rig);
+      root.classList.add('cosmetic-profile-avatar');
+    }
+    window.paintStarterSpud = paintStarterSpud;
     const profileDraft = { username:false };
     if (location.hash === '#achievements') document.getElementById('achievements').open = true;
     if (location.hash === '#username') document.querySelector('.profile-edit-card').open = true;
@@ -424,7 +444,7 @@
 
       document.getElementById('balance').textContent = stats.currentCoins.toLocaleString();
       document.getElementById('nameDisplay').textContent = stats.name;
-      if (!window.EarnlyCosmetics?.paint()) document.getElementById('profileAvatar').textContent = Arcade.profileIcon();
+      if (!window.EarnlyCosmetics?.paint()) paintStarterSpud();
       const usernameInput = document.getElementById('usernameInput');
       if (!profileDraft.username && document.activeElement !== usernameInput) usernameInput.value = Arcade.leaderboardUsername() || (stats.name === 'Player' ? '' : stats.name);
       document.getElementById('level').textContent = xp.level;
@@ -465,7 +485,7 @@
         button.addEventListener('click', () => {
           Arcade.setProfileIcon(key);
           renderAvatarPicker();
-          if (!window.EarnlyCosmetics?.paint()) document.getElementById('profileAvatar').textContent = Arcade.profileIcon();
+          if (!window.EarnlyCosmetics?.paint()) paintStarterSpud();
         });
         root.append(button);
       });
@@ -582,7 +602,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud.js"></script><script src="activity.js"></script>
-  <script src="cosmetic-ui.js"></script>
+  <script src="cosmetic-ui.js?v=2"></script>
 <script src="arcade-chat.js"></script>
 </body>
 </html>

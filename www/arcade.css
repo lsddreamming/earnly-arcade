@@ -6393,3 +6393,11 @@ html body.brick-breaker-page.game-active .earnly-session-dock #earnlyPauseButton
 .compact-result .result-room-hint{display:none}
 
 .arcade-username-form{display:grid;gap:.6rem;text-align:left}.arcade-username-form label{display:grid;gap:.3rem}.arcade-username-form input,#usernameInput{font-size:16px}.arcade-username-form input{min-height:44px;padding:0 .7rem}
+
+/* Results: progress toward the avatar piece the player is saving up for. */
+.result-spud-goal{display:flex;align-items:center;gap:10px;min-height:52px;margin-top:9px;padding:6px 12px 6px 8px;border-radius:14px;background:#2b2350;color:#fff;text-align:left;text-decoration:none}
+.result-spud-goal img{flex:none;width:44px;height:48px;object-fit:contain}
+.result-spud-goal span{display:grid;flex:1;gap:6px;min-width:0}
+.result-spud-goal strong{font-size:14px;line-height:1.25}
+.result-spud-goal i{display:block;height:8px;border-radius:999px;background:#120d2b;overflow:hidden}
+.result-spud-goal b{display:block;height:100%;border-radius:inherit;background:#ffd257}

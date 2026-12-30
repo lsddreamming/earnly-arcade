@@ -6,6 +6,7 @@
     user: null,
     slot: "avatar",
     collection: "all",
+    view: "foryou",
     auth: null,
     config: null,
     busy: false,
@@ -115,6 +116,8 @@
     $("view-profile").disabled = !user;
     $("auth-button").textContent = user ? "Sign out" : "Sign in";
     $("owned-count").textContent = user ? user.inventory.length + " owned" : "";
+    document.body.classList.toggle("signed-in", !!user);
+    if (state.items.length) window.EarnlySpudGoal?.use({inventory: user?.inventory || [], catalog: state.items});
     renderLooks();
     renderShop();
   }
@@ -145,8 +148,11 @@
     const battlePreview=!closeUps.includes(state.slot);
     document.querySelector('.gear-view').hidden=battlePreview;
     $("shop-grid").replaceChildren();
-    const filtered = state.items.filter(i =>
-      (state.search || state.collection !== "all" || i.slot === state.slot) &&
+    const forYou = state.view === "foryou" && !state.search && !state.freeOnly && !state.ownedOnly && !state.affordableOnly && state.sort === "featured";
+    const mine = state.view === "mine" && !state.search;
+    const owns = i => !!state.user?.inventory.includes(i.id);
+    const filtered = forYou ? picks() : mine ? state.items.filter(i => (owns(i) || (!state.user && i.coinPrice === 0)) && !/^(no|default)-/.test(i.id)).sort((a,b) => slots.indexOf(a.slot) - slots.indexOf(b.slot)) : state.items.filter(i =>
+      (state.search || state.view || state.collection !== "all" || i.slot === state.slot) &&
       (state.collection === "all" || i.collection === state.collection) &&
       (!state.freeOnly || i.coinPrice === 0) &&
       (!state.ownedOnly || state.user?.inventory.includes(i.id)) &&
@@ -154,10 +160,17 @@
       (i.name + " " + prettySlot[i.slot]).toLowerCase().includes(state.search));
     if (state.sort === "price") filtered.sort((a,b) => a.coinPrice - b.coinPrice || a.name.localeCompare(b.name));
     if (state.sort === "name") filtered.sort((a,b) => a.name.localeCompare(b.name));
-    $("shop-result-count").textContent = filtered.length + " " + (filtered.length === 1 ? "item" : "items") + (state.search ? " across all categories" : "");
+    $("shop-result-count").textContent = forYou ? "" : filtered.length + " " + (filtered.length === 1 ? "item" : "items") + (state.search ? " across all categories" : "");
     $("affordable-only").disabled = !state.user;
     $("affordable-help").textContent = state.user ? "Your balance: " + fmt(state.user.coins) + " coins" : "Sign in to filter by your balance";
+    const funds = BigInt(state.user?.coins || 0);
+    let shelf = "";
     for (const item of filtered) {
+      // "For you" is two short shelves: what these coins buy today, then what to play for next.
+      if (forYou) {
+        const title = !state.user ? "Try these on" : BigInt(item.coinPrice) <= funds ? "You can get these now" : "Save up for these";
+        if (title !== shelf) $("shop-grid").append(el("h3", "shop-shelf", shelf = title));
+      }
       const owned = state.user?.inventory.includes(item.id),
         equipped = state.user?.equipped[item.slot]?.id === item.id;
       const card = el("article", "item-card " + item.rarity),
@@ -193,7 +206,7 @@
             ? "Equip"
             : item.coinPrice === 0
               ? "Free · use"
-              : "◈ " + fmt(item.coinPrice) + " · Buy",
+              : "◈ " + fmt(item.coinPrice) + (state.user && BigInt(item.coinPrice) > BigInt(state.user.coins) ? "" : " · Buy"),
       );
       button.type = "button";
       const now=Date.now(), unavailable=!owned && ((item.availableFrom && now<Date.parse(item.availableFrom)) || (item.availableUntil && now>=Date.parse(item.availableUntil)));
@@ -208,10 +221,15 @@
       button.addEventListener("click", () => item.vipOnly ? equip(item) : chooseItem(item));
       const actions = el("div", "item-actions");
       actions.append(button);
+      if (state.user && !owned && !item.vipOnly && !unavailable && BigInt(item.coinPrice) > funds) {
+        const left = el("p", "item-left", fmt(BigInt(item.coinPrice) - funds) + " more to go"), bar = el("i"), fill = el("b");
+        fill.style.width = Number(funds * 100n / BigInt(item.coinPrice)) + "%";
+        bar.append(fill); left.prepend(bar); actions.append(left);
+      }
       card.append(
         art,
         el("h3", "", item.name),
-        ...(state.search || state.collection !== "all" ? [el("p", "item-category", prettySlot[item.slot])] : []),
+        ...(state.search || forYou || mine || state.collection !== "all" ? [el("p", "item-category", prettySlot[item.slot])] : []),
         actions,
       );
       markTryOn(card);
@@ -230,6 +248,15 @@
       });
       empty.append(reset); $("shop-grid").append(empty);
     }
+  }
+  function picks() {
+    const everyday = ["avatar","hair","outfit","shoes","head","face","beard","jewelry","backpack","weapon","pet","eyes","mouth","marks","pose","effect","frame"];
+    const prizes = state.items.filter(i => i.coinPrice > 0 && !i.vipOnly && everyday.includes(i.slot) && !state.user?.inventory.includes(i.id) && canGet(i))
+      .sort((a,b) => a.coinPrice - b.coinPrice || a.name.localeCompare(b.name));
+    if (!state.user) return prizes.slice(0, 12);
+    const funds = BigInt(state.user.coins);
+    // Best pieces first among the ones within reach; nearest first among the rest.
+    return [...prizes.filter(i => BigInt(i.coinPrice) <= funds).reverse().slice(0, 8), ...prizes.filter(i => BigInt(i.coinPrice) > funds).slice(0, 8)];
   }
   function canGet(item) {
     if (item.vipOnly) return !!window.EarnlyPass?.active;
@@ -318,13 +345,18 @@
   function renderFundingOptions(needed) {
     const root = $("purchase-funding"); root.replaceChildren(); root.hidden = !needed;
     if (!needed) return;
+    const item = state.pending?.item;
+    if (item) {
+      const save = el("a", "earn-coins-link", "Play to earn it"); save.href = "games.html#coins";
+      save.setAttribute("aria-label", "Save up for " + item.name + " and play games that pay coins");
+      save.addEventListener("click", () => window.EarnlySpudGoal?.pick(item));
+      root.append(save);
+    }
     {
       const coins = el("a", "funding-link", "See coin options"); coins.href = "#coin-shop";
       coins.addEventListener("click", () => { $("purchase-modal").close(); state.pending = null; });
       root.append(coins);
     }
-    const earn = el("a", "earn-coins-link", "Play & earn free coins →"); earn.href = "games.html";
-    root.append(earn);
   }
   function renderLooks() {
     $("featured-looks").replaceChildren();
@@ -525,9 +557,23 @@
   // Snow gear is shown on a Spuddy dressed for the slopes; everything else on the everyday look.
   const stageSlot = slot => window.EarnlyPotatoRig.snowSlots.includes(slot) || zoom[slot] ? slot : null;
   const tabs = [...document.querySelectorAll(".shop-tabs button[data-slot]")], groups = [...document.querySelectorAll("button[data-shop-group]")];
+  const views = [...document.querySelectorAll("button[data-shop-view]")];
+  function setView(name) {
+    state.view = name;
+    for (const view of views) view.setAttribute("aria-pressed", String(view.dataset.shopView === name));
+    $("collection").dataset.view = name;
+    if (!name) return;
+    for (const group of groups) group.setAttribute("aria-pressed", "false");
+    document.querySelector(".shop-tabs").hidden = document.querySelector(".shop-collections").hidden = $("collection-window").hidden = $("ion-pack-preview").hidden = true;
+  }
+  for (const view of views) view.addEventListener("click", () => {
+    state.collection = "all"; state.search = ""; $("shop-search").value = ""; state.previewFocus = null;
+    setGearDetail(false); setView(view.dataset.shopView); renderStage(); renderShop();
+  });
   function showGroup(name) {
     for (const group of groups) group.setAttribute("aria-pressed", String(group.dataset.shopGroup === name));
     for (const tab of tabs) tab.hidden = tab.dataset.group !== name;
+    setView("");
     const themes = name === "Themes";
     document.querySelector(".shop-tabs").hidden = themes;
     document.querySelector(".shop-collections").hidden = $("collection-window").hidden = !themes;
@@ -648,6 +694,14 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && state.auth && !state.busy) refresh();
   });
+  // Home, Games and results link straight to the piece a player is saving up for.
+  function showLinkedItem() {
+    const item = state.items.find(i => "#item-" + i.id === location.hash);
+    if (!item) return;
+    document.querySelector('.shop-tabs [data-slot="' + item.slot + '"]')?.click();
+    tryOn(item);
+  }
+  window.addEventListener("hashchange", showLinkedItem);
   async function init() {
     try {
       state.config = await api("/api/config");
@@ -656,9 +710,11 @@
         state.config.publishableKey,
       );
       state.items = (await api("/api/shop")).items;
+      setView("foryou");
       renderLooks();
       renderUser();
       await refresh();
+      showLinkedItem();
       state.auth.auth.onAuthStateChange((event) => {
         if (event === "SIGNED_OUT" || event === "SIGNED_IN") {
           ++state.authEpoch;

@@ -27,7 +27,7 @@
 
   function showGuest() {
     name.textContent = '';
-    greeting.textContent = '35+ free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.';
+    greeting.textContent = '40 free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.';
     avatar.replaceChildren(guestAvatar);
     showBalance(localStorage.getItem('earnlyLocalProgressOwner') ? undefined : Arcade.number('points'));
   }
@@ -39,6 +39,7 @@
     if (!response.ok || version !== accountVersion) return;
     const {user} = await response.json();
     if (version !== accountVersion || !user?.equipped?.avatar) return;
+    window.dispatchEvent(new CustomEvent('earnly-spud-user', {detail:user}));
     const images = window.EarnlyPotatoRig.compose(user.equipped).flatMap(item => {
       // The existing rig uses relative, bundled cosmetic asset names.
       if (!/^cosmetic-[a-z0-9-]+\.svg$/.test(item?.imageUrl)) return [];
@@ -51,6 +52,7 @@
     await Promise.all(images.map(image => image.decode().catch(() => null)));
     if (version === accountVersion && images.some(image => image.naturalWidth)) {
       avatar.replaceChildren(...images.filter(image => image.naturalWidth));
+      document.getElementById('spudCardLook')?.replaceChildren(...images.filter(image => image.naturalWidth).map(image => image.cloneNode()));
     }
   }
 

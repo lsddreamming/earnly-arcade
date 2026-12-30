@@ -94,6 +94,8 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Video players ask for byte ranges, which this cache cannot answer. The browser caches clips itself.
+  if (url.pathname.endsWith('.mp4')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(

@@ -19,6 +19,8 @@ const outDir = path.join(root, 'www');
 const allowedExtensions = new Set([
   '.html', '.css', '.js', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.ico', '.webmanifest', '.woff2', '.usdz'
 ]);
+// Gameplay clips for Home and Games covers. Other videos stay out of the app.
+const gameClip = /^clip-[a-z-]+\.mp4$/;
 const excluded = new Set([
   // Reserve Mira's runtime files for the explicit Realms installer below.
   'MiraFace.jpg',
@@ -48,7 +50,7 @@ for (const entry of entries) {
   if (!entry.isFile()) continue;
   if (excluded.has(entry.name)) continue;
   if (environment.name === 'production' && isPrivatePreviewAsset(entry.name)) continue;
-  if (!allowedExtensions.has(path.extname(entry.name)) && !entry.name.endsWith('-LICENSE.txt')) continue;
+  if (!allowedExtensions.has(path.extname(entry.name)) && !gameClip.test(entry.name) && !entry.name.endsWith('-LICENSE.txt')) continue;
   await cp(path.join(root, entry.name), path.join(outDir, entry.name));
 }
 

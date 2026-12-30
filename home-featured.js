@@ -333,7 +333,7 @@
     container.replaceChildren(img);
   }
   window.renderHomeGameCover = renderCover;
-  window.EarnlyHomeDiscovery = {catalog, nextPair, renderCover};
+  window.EarnlyHomeDiscovery = {catalog, nextPair, renderCover, previewImages, isNewGame, deepPlayKeys};
 
   function makeCard(info, now) {
     const card = document.createElement('a');

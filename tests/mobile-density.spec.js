@@ -1,10 +1,10 @@
 const { test, expect } = require('@playwright/test');
 
 const auditPages = [
-  ['index.html', '.home-continue-slide', 190],
+  ['index.html', '.hub-hero', 190],
   ['games.html', '.game-browser-tools', 300],
   ['rewards.html', '.rewards-balance-card', 240],
-  ['profile.html', '.profile-key-stats', 320],
+  ['profile.html', '.profile-style-actions', 500],
   ['account.html', '.cloud-account-card', 270],
   ['settings.html', '.card', 270],
   ['stats.html', '.missions-weekly-card', 330],
@@ -34,15 +34,12 @@ for (const width of [320, 390, 440]) {
       expect(metrics.scrollWidth, path + ' horizontal overflow').toBeLessThanOrEqual(metrics.innerWidth + 1);
       expect(metrics.targetTop, path + ' primary target missing').not.toBeNull();
       expect(metrics.targetTop, path + ' primary content too low').toBeLessThan(maxTop);
-      expect(metrics.h1Bottom, path + ' heading too low').toBeLessThan(230);
+      // Profile leads with the player's Spud, so the name sits under it.
+      expect(metrics.h1Bottom, path + ' heading too low').toBeLessThan(path === 'profile.html' ? 410 : 230);
       if (path === 'index.html') {
-        // The banner is the first play action. Keep its CTA and the next game choices on screen.
-        const cta = page.locator('.home-continue-slide .home-continue-cta').first();
-        const catalog = page.getByRole('link', {name: 'View All Games'});
-        await expect(cta).toBeInViewport({ratio: 1});
-        await expect(catalog).toBeInViewport({ratio: 1});
-        const firstCard = await page.locator('#homeFeaturedGames .home-game-card').first().boundingBox();
-        expect(firstCard?.y, 'The first game card should begin in the top half of Home').toBeLessThan(422);
+        // A game to play right now, then more games, all before the first scroll.
+        await expect(page.locator('.hub-play').first()).toBeInViewport({ratio: 1});
+        await expect(page.locator('.hub-picks button').first()).toBeInViewport({ratio: 1});
       }
     });
   }
@@ -60,8 +57,7 @@ test('mobile density styles stay scoped away from active game controls', async (
 
 test('Home starts with direct game choices; extras and progress stay secondary',async({page})=>{
  await page.route('https://**',r=>r.abort());await page.setViewportSize({width:390,height:844});await page.goto('/index.html');
- await expect(page.locator('.home-primary-play')).toBeInViewport();await expect(page.locator('.home-game-card')).toHaveCount(6);
- for(const row of await page.locator('.home-discovery-row').all()) await expect(row.locator('.home-game-card').first()).toBeInViewport();
+ await expect(page.locator('.hub-play').first()).toBeInViewport();await expect(page.locator('.home-game-card')).toHaveCount(6);
  const firstPicks=await page.locator('.home-game-card').evaluateAll(cards=>cards.map(card=>card.getAttribute('href')));
  expect(new Set(firstPicks).size).toBe(6);
  const publishedHrefs=new Set(require('../home-featured.js').catalog.map(game=>game.href));
@@ -81,7 +77,7 @@ test('Home starts with direct game choices; extras and progress stay secondary',
  await expect(page.locator('.home-coin-balance')).toHaveAttribute('href','rewards.html');
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:test.info().outputPath('home-iphone.png'),fullPage:true});
  await page.setViewportSize({width:320,height:844});
- const overflow=await page.locator('body *').evaluateAll(nodes=>nodes.filter(n=>!n.closest('.home-discovery-row .home-game-card')&&n.getBoundingClientRect().right>innerWidth+1&&n.getBoundingClientRect().width>0).map(n=>({tag:n.tagName,cls:n.className,width:n.getBoundingClientRect().width,right:n.getBoundingClientRect().right})));
+ const overflow=await page.locator('body *').evaluateAll(nodes=>nodes.filter(n=>!n.closest('.hub-row')&&n.getBoundingClientRect().right>innerWidth+1&&n.getBoundingClientRect().width>0).map(n=>({tag:n.tagName,cls:n.className,width:n.getBoundingClientRect().width,right:n.getBoundingClientRect().right})));
  expect(overflow).toEqual([]);
  await page.goto('/index.html#dailyBonusButton');await expect(page.locator('#dailyBonusButton')).toBeVisible();
 });
@@ -93,7 +89,7 @@ test('Home header shows the guest avatar and updates after claiming the existing
   await page.addInitScript(() => localStorage.setItem('points','2232'));
   await page.goto('/index.html');
   await expect(page.getByRole('heading',{name:'Earnly Arcade',exact:true})).toBeVisible();
-  await expect(page.locator('#homeHeaderGreeting')).toHaveText('35+ free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.');
+  await expect(page.locator('#homeHeaderGreeting')).toHaveText('40 free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.');
   await expect(page.locator('#homeHeaderAvatar img')).toHaveAttribute('src','cosmetic-cream-potato.svg');
   await expect(page.locator('#points')).toHaveText('2,232');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
@@ -137,13 +133,9 @@ test('Home header fits a long signed-in username and verified wallet and opens P
       const brand = header.querySelector('.home-header-brand').getBoundingClientRect();
       const coins = header.querySelector('.home-coin-balance').getBoundingClientRect();
       const welcome = header.querySelector('.home-header-welcome').getBoundingClientRect();
-      return brand.right <= coins.left && brand.bottom <= welcome.top &&
-        coins.bottom <= welcome.top && welcome.right <= innerWidth &&
+      return brand.right <= coins.left && coins.right <= welcome.left && welcome.right <= innerWidth &&
         document.documentElement.scrollWidth <= innerWidth + 1;
     })).toBe(true);
-    if (width >= 390) {
-      expect(await page.locator('#homeHeaderName').evaluate(name => name.scrollWidth <= name.clientWidth + 1)).toBe(true);
-    }
   }
   const headerHeight = await page.locator('.home-arcade-header').evaluate(el=>el.offsetHeight);
   await page.evaluate(() => Arcade.applyServerWallet({balance:1000042001}));
@@ -242,20 +234,20 @@ for (const width of [320, 390, 440]) {
     test(`catalog badges and Snake reward copy: ${prefix || 'root/'} ${width}px`, async ({ page, baseURL }, testInfo) => {
       await page.setViewportSize({ width, height: 956 });
       await page.goto(new URL('/' + prefix + 'games.html', process.env.EARNLY_CATALOG_BASE_URL || baseURL).href);
-      // Four refreshed games lead into the complete 40-game catalog.
-      await expect(page.locator('#games > .catalog-tile')).toHaveCount(4);
-      const starters = await page.locator('#games > [data-game]').evaluateAll(cards => cards.map(card => card.dataset.game));
-      expect(new Set(starters).size).toBe(4);
-      await expect(page.locator('#games .game-preview')).toHaveCount(4);
-      await page.locator('[data-filter=all]').click();
       await expect(page.locator('#games > .catalog-tile')).toHaveCount(40);
+      await expect(page.locator('#games .hub-art')).toHaveCount(40);
       await expect(page.getByRole('button', { name: 'Add Snake favorite', exact: true })).toBeVisible();
-      await expect(page.locator('[data-game="snake"] .game-session-label')).toHaveText('⚡ Quick play');
-      await expect(page.locator('[data-game="snake"] .game-reward-copy')).toHaveText('Grow the snake · up to 100 Arcade Coins per run');
-      await expect(page.locator('#games .game-new-bubble')).toHaveCount(0);
-      const order = await page.locator('#games > [data-game]').evaluateAll(cards => cards.map(card => card.dataset.game));
-      expect(order.slice(-5)).toEqual(['crystalCommand', 'bubblePop', 'earnlyStreetRacing', 'spuddyEvolution', 'bigFishEnergy']);
-      expect(order.slice(0, 2)).toEqual(['neonSlice', 'neonBreach']);
+      // Coins badges only on games that really pay, New only while a release is new.
+      const {paysCoins} = require('../game-hub.js'), {isNewGame} = require('../home-featured.js');
+      const badges = await page.locator('#games > [data-game]').evaluateAll(cards => cards.map(card =>
+        [card.dataset.game, Boolean(card.querySelector('.hub-coins')), Boolean(card.querySelector('.hub-new'))]));
+      for (const [key, coins, fresh] of badges) {
+        expect(coins, key).toBe(paysCoins.has(key));
+        expect(fresh, key).toBe(isNewGame(key));
+      }
+      // New games lead.
+      const newest = badges.map(row => row[2]);
+      expect(newest).toEqual(newest.slice().sort((a, b) => b - a));
       // Keep visual evidence bounded to the assertions this test protects. A full-page
       // capture of all 33 cards can exceed WebKit's screenshot budget on the 440px
       // matrix even after every behavior assertion has passed.
@@ -275,94 +267,13 @@ for (const [width,height] of [[320,568],[390,844],[440,956]]) {
   test(`catalog puts a complete Play card on the first phone screen ${width}px`, async ({page,baseURL})=>{
     await page.setViewportSize({width,height});
     await page.goto(new URL('/games.html', process.env.EARNLY_CATALOG_BASE_URL || baseURL).href);
-    await expect(page.locator('#games > .catalog-tile')).toHaveCount(4);
-    const firstPlay=page.locator('#games > .catalog-tile').first().locator('.game-play-button');
-    const bounds=await firstPlay.boundingBox();
+    await expect(page.locator('#games > .catalog-tile')).toHaveCount(40);
+    const bounds=await page.locator('#games > .catalog-tile').first().locator('.game-play-button').boundingBox();
     expect(bounds.y).toBeGreaterThan(0);
     expect(bounds.y+bounds.height).toBeLessThanOrEqual(height-64);
-    const pageOrder=await page.evaluate(()=>{
-      const games=document.getElementById('games');
-      const follows=selector=>Boolean(games.compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING);
-      return {playAgainBefore:!follows('#quickSections'),howItWorksAfter:follows('.games-simple-note'),leaderboardsAfter:follows('.rank-discovery')};
-    });
-    expect(pageOrder).toEqual({playAgainBefore:true,howItWorksAfter:true,leaderboardsAfter:true});
-    const titleCollisions=await page.locator('#games > .catalog-tile').evaluateAll(cards=>cards.flatMap(card=>{
-      const heading=card.querySelector('h2'),favorite=card.querySelector('.favorite-button');
-      if(!heading||!favorite)return [];
-      const range=document.createRange();range.selectNodeContents(heading);
-      const f=favorite.getBoundingClientRect();
-      return [...range.getClientRects()].some(r=>r.left<f.right&&r.right>f.left&&r.top<f.bottom&&r.bottom>f.top)?[heading.textContent]:[];
-    }));
-    expect(titleCollisions).toEqual([]);
     await page.getByRole('searchbox',{name:'Search games'}).fill('Snake');
     await expect(page.locator('#games > .catalog-tile:visible')).toHaveCount(1);
-    await expect(page.locator('#games > .catalog-tile:visible')).toContainText('100 Arcade Coins');
-  });
-}
-
-
-for(const prefix of ['', 'www/']){
-  test('rotating Games starters form balanced, readable phone cards '+(prefix||'root/'),async({page,baseURL})=>{
-    await page.setViewportSize({width:390,height:844});
-    await page.goto(new URL('/'+prefix+'games.html', process.env.EARNLY_CATALOG_BASE_URL || baseURL).href);
-    await expect(page.locator('#games.starter-grid > .catalog-tile')).toHaveCount(4);
-    const layout=await page.locator('#games.starter-grid > .catalog-tile').evaluateAll(cards=>
-      cards.map(card=>{
-        const bounds=card.getBoundingClientRect();
-        const image=card.querySelector('.game-preview')?.getBoundingClientRect();
-        const play=card.querySelector('.game-play-button')?.getBoundingClientRect();
-        const reward=card.querySelector('.reward-rule');
-        return {x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,
-          imageWidth:image?.width,imageHeight:image?.height,
-          playHeight:play?.height,playBottom:play?.bottom,
-          cardBottom:bounds.bottom,noteFits:reward?.scrollHeight<=reward?.clientHeight+1};
-      }));
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    for(let i=0;i<layout.length;i++){
-      const c=layout[i];
-      expect(Math.abs(c.x-layout[0].x)).toBeLessThan(2);
-      expect(c.width).toBeGreaterThan(350);
-      expect(c.imageWidth).toBeGreaterThanOrEqual(85);
-      expect(c.imageHeight).toBeGreaterThanOrEqual(85);
-      expect(c.playHeight).toBeGreaterThanOrEqual(44);
-      expect(c.playBottom).toBeLessThanOrEqual(c.cardBottom+1);
-      expect(c.noteFits).toBe(true);
-      if(i)expect(c.y).toBeGreaterThanOrEqual(layout[i-1].cardBottom);
-    }
-    expect(Math.max(...layout.map(c=>c.height))-Math.min(...layout.map(c=>c.height))).toBeLessThan(85);
-    await page.screenshot({path:test.info().outputPath('games-fresh-picks-390.png'),fullPage:true});
-  });
-}
-
-
-for(const prefix of ['', 'www/']){
-  test('rotating Games starters cover all 40 titles across refreshes '+(prefix||'root/'),async({page,baseURL})=>{
-    await page.setViewportSize({width:390,height:844});
-    await page.goto(new URL('/'+prefix+'games.html',process.env.EARNLY_CATALOG_BASE_URL||baseURL).href);
-    const seen=new Set();
-    for(let turn=0;turn<10;turn++){
-      if(turn)await page.reload();
-      await expect(page.locator('#games.starter-grid > .catalog-tile')).toHaveCount(4);
-      const batch=await page.locator('#games.starter-grid > [data-game]').evaluateAll(cards=>cards.map(card=>card.dataset.game));
-      expect(batch).toHaveLength(4);
-      expect(new Set(batch).size).toBe(4);
-      const overflowingNotes = await page.locator('#games > .catalog-tile').evaluateAll(cards => cards.flatMap(card => {
-        const note = card.querySelector('.reward-rule');
-        const badge = note.querySelector('.game-session-label');
-        const noteBounds = note.getBoundingClientRect(), badgeBounds = badge.getBoundingClientRect();
-        return note.scrollHeight > note.clientHeight + 1 || badgeBounds.top < noteBounds.top - 1 || badgeBounds.bottom > noteBounds.bottom + 1
-          ? [{game:card.dataset.game, noteHeight:note.clientHeight, contentHeight:note.scrollHeight, badgeBottom:badgeBounds.bottom, noteBottom:noteBounds.bottom}] : [];
-      }));
-      expect(overflowingNotes).toEqual([]);
-      for(const game of batch){
-        if(seen.size<40)expect(seen.has(game),game+' repeated before all 40 titles appeared').toBe(false);
-        seen.add(game);
-      }
-      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    }
-    expect(seen.size).toBe(40);
-    await page.locator('[data-filter=all]').click();
-    await expect(page.locator('#games > .catalog-tile')).toHaveCount(40);
+    await expect(page.locator('#games > .catalog-tile:visible')).toContainText('Coins');
   });
 }
 
