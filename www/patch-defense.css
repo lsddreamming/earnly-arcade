@@ -205,15 +205,17 @@ select{padding:0 9px;background:#102647;max-width:100%;font-size:16px}
 @media(orientation:portrait){
   .battle-layout{flex-direction:column}
   .tower-panel{height:clamp(196px,25vh,250px);width:100%;padding:4px 9px 8px;border:0;border-top:2px solid #0a1e39}
-  #shop{gap:4px}
+  /* Bound both rows explicitly. WebKit otherwise sizes the grid from
+     the 128px portrait canvases and pushes the second row below the rack. */
+  #shop{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr);gap:4px}
   #rack{gap:8px}
   #intel small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
   #intel strong{font-size:13px}
   #intel canvas{width:34px;height:34px}
-  #towerList{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px}
-  .tower-choice{gap:0;padding:1px 1px 3px;border-radius:11px}
-  .tower-choice strong,.tower-choice small{font-size:11px}
-  .tower-choice canvas{height:calc(100% - 27px);min-height:34px}
+  #towerList{min-height:0;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px}
+  .tower-choice{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 13px 13px;justify-items:center;gap:0;padding:1px 1px 3px;border-radius:11px}
+  .tower-choice strong,.tower-choice small{font-size:11px;line-height:13px}
+  .tower-choice canvas{width:100%;height:100%;min-width:0;min-height:0}
   #selectedDescription,#placementHint{margin:7px 0;font-size:12px}
   #selection:has(#upgradeControls:not([hidden])) #selectedDescription{display:none}
   .panel-heading canvas{width:46px;height:46px}
