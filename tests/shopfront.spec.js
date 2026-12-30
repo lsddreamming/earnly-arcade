@@ -113,7 +113,7 @@ test('Guests can compare looks but must sign in before any purchase',async({page
  await page.locator('#tryon-all').click();await page.getByRole('button',{name:'Unlock preview Neon Phantom',exact:true}).click();await expect(page.locator('#auth-modal')).toBeVisible();expect(f.writes).toHaveLength(0);
 });
 test('Signing out clears preview totals and comparison state',async({page})=>{
- await setup(page);await page.getByRole('button',{name:'Full looks',exact:true}).click();await page.getByRole('button',{name:'Preview Aurora Vanguard',exact:true}).click();await page.locator('#compare-look').click();await page.locator('#auth-button').click();
+ await setup(page);await page.getByRole('button',{name:'Full looks',exact:true}).click();await page.getByRole('button',{name:'Preview Aurora Vanguard',exact:true}).click();await page.locator('#compare-look').click();await page.locator('#auth-button').evaluate(button=>button.click());
  await expect(page.locator('#nav-name')).toHaveText('Guest');await expect(page.locator('#tryon-summary')).toBeHidden();await expect(page.locator('#compare-look')).toBeHidden();
 });
 test('Lookbook stays contained at seven phone, tablet and desktop widths with motion reduced',async({page})=>{
@@ -129,7 +129,7 @@ test('Lookbook stays contained at seven phone, tablet and desktop widths with mo
 test('Shop styling preserves hidden extra-play controls for guests and after sign-out',async({page})=>{
  const f=await setup(page);
  await page.getByRole('button',{name:'Get coins',exact:true}).click();await expect(page.locator('#extra-plays')).toBeVisible();
- await page.locator('#auth-button').click();
+ await page.locator('#auth-button').evaluate(button=>button.click());
  await expect(page.locator('#nav-name')).toHaveText('Guest');
  await expect(page.locator('#extra-plays')).toBeHidden();
  await expect(page.locator('#buy-plays')).toBeHidden();

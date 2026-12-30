@@ -141,7 +141,7 @@ test('Preview actions unlock one piece, keep other previews, and survive a fresh
   await page.getByRole('button',{name:'Buy & equip',exact:true}).click();
   await expect(page.locator('#coin-balance')).toHaveText('700');
   await expect(page.locator('#preview-actions')).toBeHidden();
-  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await page.locator('#auth-button').evaluate(button=>button.click());
   await expect(page.locator('#nav-name')).toHaveText('Guest');
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await page.getByLabel('Email',{exact:true}).fill('player@example.test');

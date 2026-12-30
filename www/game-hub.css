@@ -24,7 +24,7 @@ body.home-dashboard,body.games-hub{background:var(--hub-bg)!important;color:var(
 
 /* ---------- Home ---------- */
 .home-dashboard .home-atmosphere{display:none}
-body.home-dashboard .home-container{position:relative;width:auto;max-width:1080px!important;padding:0 14px calc(104px + env(safe-area-inset-bottom,0px))!important}
+body.home-dashboard .home-container{position:relative;width:auto;max-width:1080px!important;padding:0 14px calc(112px + env(safe-area-inset-bottom,0px))!important}
 .home-dashboard .home-container section{animation:none!important;opacity:1!important;transform:none!important}
 body.home-dashboard .home-arcade-header{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:9px;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 0;border:0;background:none;box-shadow:none}
 .home-dashboard .home-header-brand{display:flex;flex:1;align-items:center;gap:9px;min-width:0}
@@ -114,7 +114,7 @@ body.home-dashboard .home-primary-play.hub-all{display:flex!important;align-item
 @media(min-width:600px){.hub-dialog{margin:auto;border-radius:26px}}
 
 /* ---------- Games ---------- */
-body.games-hub .container{width:auto;max-width:1080px;padding:0 14px calc(104px + env(safe-area-inset-bottom,0px))}
+body.games-hub .container{width:auto;max-width:1080px;padding:0 14px calc(112px + env(safe-area-inset-bottom,0px))}
 .games-hub .topbar{position:static!important;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;min-height:0;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;gap:8px}
 .games-hub .topbar .brand{display:flex;align-items:center;gap:8px;min-height:44px;color:#fff;font-size:clamp(16px,4.6vw,20px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
 .games-hub .topbar .brand img{flex:none;width:34px;height:34px;border-radius:10px}

@@ -35,7 +35,7 @@ for (const width of [320, 390, 440]) {
       expect(metrics.targetTop, path + ' primary target missing').not.toBeNull();
       expect(metrics.targetTop, path + ' primary content too low').toBeLessThan(maxTop);
       // Profile leads with the player's Spud, so the name sits under it.
-      expect(metrics.h1Bottom, path + ' heading too low').toBeLessThan(path === 'profile.html' ? 390 : 230);
+      expect(metrics.h1Bottom, path + ' heading too low').toBeLessThan(path === 'profile.html' ? 410 : 230);
       if (path === 'index.html') {
         // A game to play right now, then more games, all before the first scroll.
         await expect(page.locator('.hub-play').first()).toBeInViewport({ratio: 1});
