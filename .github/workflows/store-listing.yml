@@ -1,0 +1,54 @@
+name: Earnly App Store page draft
+
+# Fills in the draft App Store page: text, pictures, videos, age rating and build.
+# It never submits an app for review or releases one.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'check only reads. apply edits the draft'
+        type: choice
+        options: [check, apply]
+        required: true
+        default: check
+      build:
+        description: 'Uploaded build number, for example 1601'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: earnly-store-listing
+  cancel-in-progress: false
+
+jobs:
+  page:
+    if: ${{ github.repository == 'lsddreamming/earnly-arcade' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f49eec3fda6ffd6f1156151f5de30c9c9a37d872
+          path: store-assets
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the listing
+        run: node --test scripts/test-store-listing.mjs
+      - name: Read or fill in the draft page
+        env:
+          MODE: ${{ inputs.mode }}
+          BUILD: ${{ inputs.build }}
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_API_PRIVATE_KEY }}
+        run: |
+          [[ "$BUILD" =~ ^[0-9]{4}$ ]]
+          node scripts/store-listing.mjs "$MODE" 1.16 store-assets "$BUILD"

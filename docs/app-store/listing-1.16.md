@@ -52,6 +52,7 @@ Our biggest update yet.
 • All 40 games on one page, with search and categories
 • Easier Spud Shop: see what you can get now and what to save up for
 • Your coin goal shows after each game
+• Rewards and Missions are cleaner: see what to do and what you win, then tap to play
 • New Profile with your Spud front and center
 
 **App Review notes**
@@ -60,3 +61,35 @@ Account deletion: Profile → Account & Data → Delete Account.
 Arcade Coins are virtual, have no cash value, and cannot be cashed out.
 Rewarded ads are optional and give extra plays.
 Bolt Brawl is robot boxing: no people, no blood. Robots lose bolts and springs.
+
+# Age rating answers (expected result: 13+, was 18+)
+
+App Information → Age Rating → Edit. Harbor Getaway (shooting at people, taking cars) is no longer in the app, so its answers no longer apply.
+
+| Question | Answer | Why |
+|---|---|---|
+| Parental controls | No | none in the app |
+| Age assurance | No | none in the app |
+| Unrestricted web access | No | no web browser in the app |
+| User-generated content | Yes | arcade chat, player names, World rooms |
+| Social media | No | no feed with likes or shares |
+| Messaging and chat | Yes | arcade chat, World chat |
+| Shared location | No | Sky Town uses location only on the player's own phone |
+| Advertising | Yes | optional rewarded ads |
+| Profanity or crude humor | Infrequent | the Apps page lists Poop Clock |
+| Horror or fear themes | None | |
+| Alcohol, tobacco, drugs | Infrequent | World has a bar with a bartender, and bar and pub names can show on Sky Town's real map |
+| Dating and relationships | No | |
+| Medical or treatment information | None | |
+| Health or wellness topics | Yes | Earnly Sleep is a sleep journal |
+| Mature or suggestive themes | Infrequent | Neon Getaway is an escape from the police |
+| Sexual content, nudity | None | |
+| Cartoon or fantasy violence | Frequent | robot boxing, robot and alien battles |
+| Realistic violence | Infrequent | crashes with police cars and falls from the bike in Neon Getaway, no blood |
+| Graphic violence | None | |
+| Guns or other weapons | Frequent | robot swords, blasters, space weapons |
+| Gambling, simulated gambling | None | coins can never be cashed out |
+| Contests | Frequent | leaderboards, daily and weekly challenges |
+| Loot boxes | Yes | Spuddys card packs, bought with Arcade Coins; odds shown |
+
+Frequent cartoon violence, weapons and contests each give 13+. A lower rating would mean leaving those out, which Apple can reject. Some countries show a different number.
