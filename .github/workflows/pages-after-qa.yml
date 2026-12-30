@@ -91,8 +91,6 @@ jobs:
           cp -- ./*.webp _pages/
           # Short gameplay clips for Home and Games covers.
           cp -- ./clip-*.mp4 _pages/
-          # Mira's manifest and Apple touch icon require this exact public PNG.
-          cp -- ./mira-icon.png _pages/
           cp -- ./*.woff2 _pages/
           cp -- ./metal-mayhem-*-LICENSE.txt _pages/
           cp -- ./sitemap.xml ./robots.txt ./ads.txt ./app-ads.txt _pages/
@@ -112,16 +110,6 @@ jobs:
           test "$(cat _pages/CNAME)" = 'earnlyarcade.com'
           test -s _pages/index.html
           test -s _pages/www/index.html
-          # Catch missing or altered Mira icons before the deployment starts.
-          test -s _pages/mira-icon.png
-          cmp -- mira-icon.png _pages/mira-icon.png
-          test -s _pages/www/mira-icon.png
-          cmp -- www/mira-icon.png _pages/www/mira-icon.png
-          # Room scanning requires the worker at each public Mira route.
-          test -s _pages/mira-objects.js
-          cmp -- mira-objects.js _pages/mira-objects.js
-          test -s _pages/www/mira-objects.js
-          cmp -- www/mira-objects.js _pages/www/mira-objects.js
           # Verify all three photographic starter previews are packaged at
           # the root and under the native mirror before deployment begins.
           for asset in game-preview-neon-slice.webp game-preview-snake.webp game-preview-bubble-pop.webp game-preview-big-fish-energy.webp; do
@@ -211,14 +199,15 @@ jobs:
           files += [prefix + name for prefix in ['', 'www/'] for name in ['spuddy-evolution.html', 'spuddy-evolution.css', 'spuddy-evolution-engine.js', 'spuddy-evolution-3d.js', 'spuddy-evolution.js']]
           files += [prefix + name for prefix in ['', 'www/'] for name in
                     ['index.html', 'home-compact.css', 'home-header.js', 'home-featured.js', 'home-continue.js', 'home-play-history.js']]
-          files += [prefix + name for prefix in ['', 'www/'] for name in ['apps.html', 'apps-hub.css', 'app-icon-poop-clock.webp', 'mira.html', 'mira.css', 'mira.js', 'mira-objects.js', 'mira-model.js', 'mira-start.js', 'mira.webmanifest', 'mira-icon.png', 'mira-voice.js', 'mira-face.webp', 'mira-room.webp', 'mira-motion.webp']]
+          files += [prefix + name for prefix in ['', 'www/'] for name in ['apps.html', 'apps-hub.css', 'app-icon-poop-clock.webp']]
           files += ['studio-owner-preview/' + name for name in ['index.html', 'preview.css', 'preview.js', 'auth.mjs']]
           retired = [prefix + name for prefix in ['', 'www/'] for name in
                      ['earnly-studio.html', 'earnly-studio-admin.html', 'earnly-studio.js',
                       'earnly-studio-admin.js', 'earnly-studio-billing.js', 'earnly-studio.css',
                       'studio-departments.webp', 'studio-layout.css',
                       'studio-ready-notice.js', 'studio-reef-study.mp4',
-                      'earnly-realms.html', 'realms.js', 'realms-camera.js']]
+                      'earnly-realms.html', 'realms.js', 'realms-camera.js',
+                      'mira.html', 'mira.js', 'mira-voice.js', 'mira-icon.png']]
           retired += ['www/studio-owner-preview/' + name for name in ['index.html', 'preview.css', 'preview.js', 'auth.mjs']]
           for host in hosts:
               for file in files:
