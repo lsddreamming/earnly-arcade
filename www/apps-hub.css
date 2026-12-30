@@ -22,7 +22,7 @@ body.apps-dashboard{min-height:100dvh;text-align:left;background:radial-gradient
 
 .apps-section+.apps-section{margin-top:26px}
 .apps-card+.apps-card{margin-top:12px}
-.apps-poop-clock-art img{display:block;width:100%;height:100%;object-fit:cover}
+.apps-poop-clock-art img,.apps-buddy-art img{display:block;width:100%;height:100%;object-fit:cover}
 .apps-fieldline-art{background:radial-gradient(circle at 20% 15%,#379a65,#123c32 70%,#10252a);box-shadow:inset 0 0 0 1px #8cf0be55}
 .apps-fieldline-route{position:absolute;left:26%;top:30%;width:48%;height:44%;border-left:4px solid #ccffad;border-top:4px solid #ccffad;border-radius:12px 0 0 0;filter:drop-shadow(0 0 6px #91ed9880)}
 .apps-fieldline-route::before,.apps-fieldline-route::after{content:"";position:absolute;width:12px;height:12px;border:3px solid #103d31;background:#ccffad;border-radius:50%;box-sizing:content-box}
