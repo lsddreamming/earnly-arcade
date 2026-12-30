@@ -134,7 +134,8 @@
   <link rel="stylesheet" href="arcade-chat.css?v=1">
   <link rel="stylesheet" href="rank-discovery.css">
   <link rel="stylesheet" href="profile-showcase.css">
-  <link rel="stylesheet" href="spud-simple.css?v=1">
+  <link rel="stylesheet" href="spud-simple.css?v=2">
+  <link rel="stylesheet" href="progress-clean.css?v=1">
 </head>
 <body class="profile-dashboard">
   <main class="container profile-container">
@@ -210,31 +211,22 @@
     </a>
 
 
-    <div class="profile-section-label">Progress</div>
-    <section class="profile-progress-menu" aria-label="Player progress">
-      <details class="profile-progress-row profile-bests-row">
-        <summary>
-          <span class="profile-progress-icon" aria-hidden="true">🏆</span>
-          <span class="profile-progress-copy"><strong>Personal Bests</strong><small>Your best scores across Earnly</small></span>
-          <span class="profile-progress-action">View</span>
-        </summary>
-        <div class="best-grid" id="bestGrid"></div>
+    <section class="p-list profile-lists" aria-label="Player progress">
+      <details class="profile-scores">
+        <summary class="p-row"><span class="p-icon" aria-hidden="true">🏆</span><span class="p-text"><strong>Best scores</strong><small>Your best in every game</small></span><span class="p-side"><span class="p-chevron" aria-hidden="true"></span></span></summary>
+        <div class="best-list" id="bestGrid"></div>
       </details>
-      <details class="profile-progress-row" id="achievements">
-        <summary>
-          <span class="profile-progress-icon" aria-hidden="true">🏅</span>
-          <span class="profile-progress-copy"><strong>Achievements</strong><small id="achievementSummary">0 unlocked</small></span>
-          <span class="profile-progress-action" id="achievementAction">View badges</span>
-        </summary>
+      <details id="achievements">
+        <summary class="p-row"><span class="p-icon" aria-hidden="true">🏅</span><span class="p-text"><strong>Badges</strong><small id="achievementSummary">0 unlocked</small></span><span class="p-side" id="achievementAction"><span class="p-chevron" aria-hidden="true"></span></span></summary>
         <ul class="profile-achievement-list" id="achievementList"></ul>
       </details>
     </section>
 
-    <details class="profile-more-stats">
-      <summary>
-        <span>More stats &amp; favorites</span>
-        <small>Exploration, favorites & run history</small>
-      </summary>
+    <section class="p-list profile-links" aria-label="Profile shortcuts">
+      <a class="p-row" href="leaderboards.html"><span class="p-icon" aria-hidden="true">🌎</span><span class="p-text"><strong>Leaderboards</strong><small>World Top 25</small></span><span class="p-side"><span class="p-go">View</span></span></a>
+      <div id="profile-coin-shop" hidden><a class="p-row" href="avatars.html#coin-shop"><span class="p-icon" aria-hidden="true">🪙</span><span class="p-text"><strong>Coin packs</strong><small>Get more coins</small></span><span class="p-side"><span class="p-go">Shop</span></span></a></div>
+      <details class="profile-totals">
+        <summary class="p-row"><span class="p-icon" aria-hidden="true">⭐</span><span class="p-text"><strong>Favorites &amp; stats</strong><small>Saved games and totals</small></span><span class="p-side"><span class="p-chevron" aria-hidden="true"></span></span></summary>
       <section class="profile-secondary-stats" aria-label="More player stats">
         <div><span>Games explored</span><strong id="differentGames">0</strong></div>
         <div><span>Favorites</span><strong id="favoriteCount">0</strong></div>
@@ -249,9 +241,10 @@
       </div>
       <div class="quick-grid profile-favorites" id="favoriteGames"></div>
     </section>
-    </details>
-
-    <details class="profile-extras"><summary>Milestones &amp; feedback <span aria-hidden="true">⌄</span></summary><section class="profile-review-panel" aria-label="Rate Earnly and play milestone">
+      </details>
+      <details class="profile-rate">
+        <summary class="p-row"><span class="p-icon" aria-hidden="true">💬</span><span class="p-text"><strong>Rate Earnly</strong><small>Help other players find us</small></span><span class="p-side"><span class="p-chevron" aria-hidden="true"></span></span></summary>
+<section class="profile-review-panel" aria-label="Rate Earnly and play milestone">
       <div class="profile-review-copy"><strong>⭐ Enjoying Earnly Arcade?</strong><small>Your honest rating helps other players discover us. Reviews are optional and never required for rewards.</small></div>
       <button type="button" id="rateEarnlyButton" class="profile-rate-button">⭐ Rate Earnly Arcade →</button>
       <div class="profile-milestone">
@@ -261,11 +254,7 @@
         <a href="games.html">Play games →</a>
       </div>
     </section>
-    </details>
-    <section class="profile-shortcuts profile-shortcuts-essential" aria-label="Profile shortcuts">
-      <a href="leaderboards.html"><span>🏆</span><strong>Leaderboards</strong><small>World Top 25</small></a>
-      <div id="profile-coin-shop" hidden><a href="avatars.html#coin-shop"><span aria-hidden="true">🪙</span><strong>Coin packs</strong><small>Get more coins</small></a></div>
-
+      </details>
     </section>
 
     <footer class="public-footer" aria-label="Earnly site information">
@@ -383,29 +372,26 @@
     }
 
     function renderBests() {
-      const root = document.getElementById('bestGrid');
-      root.replaceChildren();
-
-      gameInfo.forEach(info => {
-        const best = Arcade.best(info[0]);
-        const card = document.createElement('div');
-        card.className = 'best-card';
-
-        const title = document.createElement('strong');
-        title.textContent = info[1] + ' ' + info[2];
-
-        const value = document.createElement('span');
-        value.textContent = best.display;
-
-        card.append(title, value);
-        root.append(card);
+      const scored = Arcade.allGameStats().filter(item => item.best.value);
+      const rows = scored.map(item => {
+        const row = document.createElement('div'), name = document.createElement('strong'), value = document.createElement('span');
+        name.textContent = item.name;
+        value.textContent = item.best.value.toLocaleString() + ' ' + item.best.label;
+        row.append(name, value);
+        return row;
       });
+      if (!rows.length) {
+        const empty = document.createElement('div'), text = document.createElement('span');
+        text.textContent = 'Play a game to set your first best.';
+        empty.append(text);
+        rows.push(empty);
+      }
+      document.getElementById('bestGrid').replaceChildren(...rows);
     }
 
     function renderAchievements() {
       const { all, unlocked, total } = Arcade.achievementSummary();
       document.getElementById('achievementSummary').textContent = unlocked + ' of ' + total + ' unlocked';
-      document.getElementById('achievementAction').textContent = unlocked + '/' + total;
       document.getElementById('achievementList').replaceChildren(...all.map(achievement => {
         const item = document.createElement('li');
         const title = document.createElement('strong');

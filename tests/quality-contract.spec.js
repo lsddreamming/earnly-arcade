@@ -680,3 +680,8 @@ test('gameplay clips ship on the website and in the app', () => {
   }
   expect(read('.github/workflows/pages-after-qa.yml')).toContain('clip-*.mp4');
 });
+
+test('Rewards counts the same coin games as the Games page', () => {
+  const {paysCoins} = require('../game-hub.js');
+  expect(read('rewards.html')).toContain(paysCoins.size + ' games pay coins');
+});

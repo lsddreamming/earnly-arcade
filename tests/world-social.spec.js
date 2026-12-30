@@ -97,11 +97,11 @@ test('Missions separates XP from World coins and sends players to the weekly pan
    {...original.missions[2],complete:true,claimed:false}
   ]});renderMissions();
  });
- await expect(page.locator('#missionList .mission-card').first()).toContainText('Ready to claim');
- await expect(page.locator('#missionList .mission-card').nth(1)).toContainText('2 of 10 games finished');
- await expect(page.locator('#missionList .mission-card').last()).toContainText('Reward claimed');
- await expect(page.getByRole('link',{name:/View daily missions/})).toHaveAttribute('href','world.html?mission=daily');
- await expect(page.getByRole('link',{name:/View weekly challenge/})).toHaveAttribute('href','world.html?mission=weekly');
+ await expect(page.locator('#missionList .weekly-mission-row').first()).toContainText('Claim');
+ await expect(page.locator('#missionList .weekly-mission-row').nth(1)).toContainText('2 of 10');
+ await expect(page.locator('#missionList .weekly-mission-row').last()).toContainText('Claimed ✓');
+ await expect(page.getByRole('link',{name:/Daily World missions/})).toHaveAttribute('href','world.html?mission=daily');
+ await expect(page.getByRole('link',{name:/Weekly decorating/})).toHaveAttribute('href','world.html?mission=weekly');
  await fixture(page);
  await page.goto('/world.html?mission=weekly');await page.locator('#connectWorld').click();
  await expect(page.locator('.weekly-theme')).toHaveText('Cozy Arcade');

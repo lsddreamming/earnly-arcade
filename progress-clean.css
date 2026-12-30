@@ -1,0 +1,138 @@
+/* Rewards, Missions and the lower half of Profile: one header, one tab bar, one kind of list. */
+.progress-page,.profile-dashboard{--p-card:#10213f;--p-line:#223c62;--p-ink:#f3f8ff;--p-dim:#b4c6dc;--p-cyan:#6fe6ff;--p-gold:#ffd97a}
+body.progress-page{background:#060c1c!important;color:var(--p-ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;text-align:left;overflow-x:clip}
+body.progress-page .container{width:auto;max-width:720px!important;margin:0 auto;padding:0 14px calc(112px + env(safe-area-inset-bottom,0px))!important;text-align:left}
+body.progress-page .topbar{position:static!important;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-height:0;margin:0!important;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px!important;border:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.progress-page .topbar .brand{display:flex;align-items:center;gap:9px;min-width:0;margin-right:auto;color:#fff;font-size:17px;font-weight:800;letter-spacing:-.02em;text-decoration:none;text-shadow:none;white-space:nowrap}
+.progress-page .topbar .brand img{width:34px;height:34px;border-radius:10px}
+.progress-page .topbar .balance-chip{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 13px;border:0;border-radius:14px;background:var(--p-card);box-shadow:none;color:#fff;font-size:15px;font-weight:750;text-decoration:none;box-sizing:border-box}
+.progress-page .topbar .arcade-chat-launcher{position:static;flex:none;min-height:44px;margin:0;padding:0 13px;border:0;border-radius:14px;background:var(--p-card);box-shadow:none;color:#fff;font-size:14px;font-weight:700}
+.progress-page .p-coin{flex:none;width:18px;height:18px}
+.progress-page .progress-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0 14px;padding:4px;border-radius:16px;background:var(--p-card)}
+.progress-page .progress-switch a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;color:var(--p-dim);font-size:16px;font-weight:750;text-decoration:none}
+.progress-page .progress-switch a[aria-current=page]{background:var(--p-cyan);color:#04263a}
+
+/* Coins */
+.progress-page .coin-card{padding:18px 16px 16px;border-radius:22px;background:#3a2f6e;text-align:center}
+.progress-page .coin-card h1{margin:0;color:#ddd5fb;font-size:16px;font-weight:650;letter-spacing:0;line-height:1.3}
+.progress-page .coin-total{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 4px;color:#fff;font-size:clamp(38px,12vw,54px);font-weight:850;letter-spacing:-.045em;line-height:1.1;font-variant-numeric:tabular-nums}
+.progress-page .coin-total svg{width:.72em;height:.72em}
+.progress-page .coin-earned{margin:0 0 14px;color:#ddd5fb;font-size:14px;line-height:1.4}
+.progress-page .coin-earned strong{color:#fff}
+.progress-page .coin-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.progress-page .coin-actions .spud-earn{background:#54479a}
+.progress-page a.spud-goal:not([hidden]){margin-top:8px}
+
+/* Headings and lists */
+.progress-page h2{margin:24px 0 10px;color:var(--p-ink);font-size:21px;font-weight:800;letter-spacing:-.025em;line-height:1.2;text-align:left}
+.progress-page .p-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:24px 0 10px}
+.progress-page .p-head h2{margin:0}
+.progress-page .p-head span{color:var(--p-dim);font-size:14px;font-weight:600;white-space:nowrap}
+.p-list{display:block;margin:0;padding:0 14px;border:0;border-radius:18px;background:var(--p-card)}
+.p-row{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:4px 12px;min-height:72px;padding:12px 0;box-sizing:border-box;color:var(--p-ink);text-align:left;text-decoration:none}
+.p-row+.p-row,.p-list>*+details>.p-row,.p-list>*+a.p-row,.p-list>*+div>.p-row{border-top:1px solid var(--p-line)}
+.p-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:13px;background:#1d3764;overflow:hidden;font-size:24px;line-height:1}
+.p-icon img{width:100%;height:100%;object-fit:cover}
+.p-icon svg{width:28px;height:28px}
+.p-text{min-width:0}
+.p-text strong{display:block;color:var(--p-ink);font-size:16px;font-weight:750;line-height:1.25}
+.p-text small{display:block;margin-top:2px;color:var(--p-dim);font-size:14px;font-weight:450;line-height:1.35}
+.p-side{display:grid;justify-items:end;gap:6px}
+.p-pay{color:#a9efff;font-size:14px;font-weight:750;white-space:nowrap}
+.p-pay.coins{color:var(--p-gold)}
+.p-go{color:var(--p-cyan);font-size:15px;font-weight:750;white-space:nowrap}
+.p-bar{display:flex;align-items:center;gap:9px;margin-top:7px}
+.p-bar i{display:block;flex:1;height:8px;border-radius:999px;background:#07122a;overflow:hidden}
+.p-bar b{display:block;height:100%;border-radius:inherit;background:var(--p-cyan)}
+.p-bar span{flex:none;color:var(--p-dim);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.p-row button{min-width:64px;min-height:44px;margin:0;padding:0 14px;border:0;border-radius:12px;background:#1f4070;box-shadow:none;color:#fff;font:inherit;font-size:15px;font-weight:750;white-space:nowrap;cursor:pointer}
+.p-row button.claim{background:var(--p-gold);color:#241a02}
+.p-row.playable{cursor:pointer}
+.p-row.done .p-icon,.p-row.done .p-text{opacity:.55}
+.p-done{color:#8ff0c0;font-size:14px;font-weight:700;white-space:nowrap}
+.progress-page details{margin:0;border:0;background:none}
+.p-list details>summary{list-style:none;cursor:pointer}
+.p-list details>summary::-webkit-details-marker{display:none}
+.p-chevron{flex:none;width:10px;height:10px;margin:0 4px 0 2px;border:solid var(--p-cyan);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+details[open]>summary .p-chevron{transform:rotate(225deg) translate(-3px,-3px)}
+.p-row .p-side:has(.p-chevron){display:flex;align-items:center;gap:10px}
+.progress-page :is(a,button,summary):focus-visible{outline:3px solid var(--p-cyan);outline-offset:2px;border-radius:12px}
+
+/* Streak bonuses, coin history, help */
+.streak-reward{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:4px 0 4px 60px;border-top:1px solid var(--p-line);font-size:15px}
+.streak-reward small{display:block;color:var(--p-dim);font-size:14px}
+.streak-reward button{min-height:44px;margin:0;padding:0 16px;border:0;border-radius:12px;background:var(--p-gold);color:#241a02;font-size:15px;font-weight:750}
+.streak-ready-count{color:var(--p-gold);font-size:14px;font-weight:750}
+.progress-page .history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:0;border:0;color:var(--p-ink);font-size:16px}
+.progress-page .history-item+.history-item{border-top:1px solid var(--p-line)}
+.progress-page .history-value{color:#8ff0c0;font-weight:750;font-variant-numeric:tabular-nums}
+.progress-page .history-value.spent{color:var(--p-dim)}
+.progress-page .rewards-empty{margin:0;padding:16px 0;color:var(--p-dim);font-size:15px;line-height:1.45}
+.progress-page .text-button{display:block;width:100%;min-height:46px;margin:4px 0 0;padding:0;border:0;background:none;box-shadow:none;color:var(--p-cyan);font:inherit;font-size:15px;font-weight:700}
+.progress-page .text-button[hidden],.progress-page [hidden]{display:none!important}
+.progress-page .coin-saved{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:14px;border-radius:18px;background:var(--p-card)}
+.progress-page .coin-saved>div{flex:1;min-width:0}
+.progress-page .coin-saved strong{display:block;font-size:16px}
+.progress-page .coin-saved small{display:block;margin-top:2px;color:var(--p-dim);font-size:14px;line-height:1.35}
+.progress-page .coin-saved a{display:flex;align-items:center;flex:none;min-height:44px;padding:0 15px;border-radius:12px;background:var(--p-gold);color:#241a02;font-size:15px;font-weight:750;text-decoration:none}
+.progress-page .coin-saved.ready:not(.warning){padding:0 2px;background:none}
+.progress-page .coin-saved.ready:not(.warning) strong{color:var(--p-dim);font-size:14px;font-weight:500}
+.progress-page .coin-saved.ready:not(.warning) small,.progress-page .coin-saved.ready:not(.warning) #rewardProtectionIcon{display:none}
+.progress-page .coin-saved.ready a{background:none;color:var(--p-cyan);padding:0 4px}
+.progress-page .p-help{margin-top:14px!important}
+.progress-page .p-help>summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 14px;border-radius:18px;background:var(--p-card);color:var(--p-ink);font-size:16px;font-weight:650;list-style:none;cursor:pointer}
+.progress-page .p-help>summary::-webkit-details-marker{display:none}
+.progress-page .p-help p{margin:12px 14px;color:var(--p-dim);font-size:15px;line-height:1.5}
+.progress-page .earn-ads-availability{display:none}
+.progress-page #daily-furniture-boost{margin:0 0 10px;padding:16px;border:0;border-radius:18px;background:var(--p-card)}
+.progress-page .public-footer{margin-top:28px;padding:14px 0 0}
+
+/* Missions */
+.missions-page h1{margin:0;color:#fff;font-size:clamp(28px,8vw,34px);font-weight:850;letter-spacing:-.035em;line-height:1.1}
+.missions-page .missions-hero{margin:0;padding:0;text-align:left}
+.missions-page .missions-hero p{margin:5px 0 0;color:var(--p-dim);font-size:15px;line-height:1.4}
+.missions-page #dailyMissionsSection,.missions-page #game-goals,.missions-page #daily-arcade,.missions-page #challengeCard,.missions-page #worldMissionsTitle{scroll-margin-top:12px}
+.missions-page .weekly-sweep{margin:10px 2px 0;color:#8ff0c0;font-size:15px;font-weight:650}
+.missions-page .daily-arcade{margin:10px 0 0;border:0;border-radius:18px;background:var(--p-card)}
+.missions-page .daily-arcade .daily-challenge-summary{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 12px;min-height:72px;padding:12px 14px}
+.missions-page .daily-challenge-copy{gap:2px}
+.missions-page .daily-challenge-copy strong{font-size:16px;font-weight:750;line-height:1.25}
+.missions-page .daily-challenge-copy>span{color:var(--p-dim);font-size:14px;line-height:1.35}
+.missions-page .daily-challenge-action{color:var(--p-dim);font-size:14px;gap:10px}
+.missions-page .daily-challenge-content{padding:0 14px 14px;text-align:left}
+.missions-page .daily-arcade-goal>a{min-height:44px;box-sizing:border-box}
+.missions-page .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;padding:6px 0 18px;text-align:center}
+.missions-page .stats-grid strong{display:block;color:#fff;font-size:22px;font-weight:800;letter-spacing:-.03em}
+.missions-page .stats-grid span{color:var(--p-dim);font-size:14px}
+.missions-page .activity-item{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--p-line)}
+.missions-page .activity-copy strong{display:block;font-size:15px;font-weight:650}
+.missions-page .activity-copy span,.missions-page .activity-time{color:var(--p-dim);font-size:14px;white-space:nowrap}
+@media(max-width:350px){.missions-page .daily-challenge-action [data-count]{display:none}.p-row{grid-template-columns:42px minmax(0,1fr) auto;gap:4px 10px}.p-icon{width:42px;height:42px}.p-row button{min-width:56px;padding:0 10px}.streak-reward{padding-left:0}.progress-page .topbar .balance-chip,.progress-page .topbar .arcade-chat-launcher{padding:0 9px;font-size:13px}}
+
+/* Profile: plain header, then the same list for everything under the Spud */
+body.profile-dashboard .topbar{position:static!important}
+body.profile-dashboard .profile-section-label{display:none}
+body.profile-dashboard .home-account-shortcut{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center;gap:12px!important;min-height:64px;margin:14px 0 0!important;padding:12px 14px!important;border:0!important;border-radius:18px!important;background:var(--p-card)!important;box-shadow:none!important;text-align:left}
+body.profile-dashboard .home-account-shortcut-icon{display:none!important}
+body.profile-dashboard .home-account-shortcut-copy{display:block!important;min-width:0;text-align:left!important}
+body.profile-dashboard .home-account-shortcut-copy strong{display:block;color:var(--p-ink)!important;font-size:16px!important;font-weight:750;line-height:1.25}
+body.profile-dashboard .home-account-shortcut-copy small{display:block;margin-top:2px;color:var(--p-dim)!important;font-size:14px!important;line-height:1.35;white-space:normal}
+body.profile-dashboard .home-account-shortcut b{min-height:0;padding:11px 13px!important;border:0!important;border-radius:12px!important;background:#1f4070!important;color:#fff!important;font-size:14px!important;font-weight:750;white-space:nowrap}
+body.profile-dashboard .p-list{margin-top:14px}
+body.profile-dashboard .p-list>details{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+body.profile-dashboard .p-list>details>summary{display:grid!important;padding:12px 0!important;margin:0!important;min-height:72px!important;background:none!important}
+body.profile-dashboard .p-list>details>summary::after,body.profile-dashboard .p-list>details>summary::before{content:none!important}
+body.profile-dashboard .p-list>*+details{border-top:1px solid var(--p-line)!important}
+body.profile-dashboard .p-list .p-text strong{color:var(--p-ink)!important;font-size:16px!important}
+body.profile-dashboard .p-list .p-text small{display:block!important;color:var(--p-dim)!important;font-size:14px!important}
+body.profile-dashboard .best-list{padding-bottom:10px}
+body.profile-dashboard .best-list>div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--p-line);font-size:15px}
+body.profile-dashboard .best-list span{color:var(--p-dim)}
+body.profile-dashboard #profile-coin-shop{margin:0!important;padding:0!important;border:0!important;border-top:1px solid var(--p-line)!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+body.profile-dashboard #profile-coin-shop:not([hidden]){display:block!important}
+body.profile-dashboard #profile-coin-shop>a.p-row{display:grid!important;grid-template-columns:48px minmax(0,1fr) auto!important;justify-content:stretch!important;min-height:72px!important;margin:0!important;gap:4px 12px!important;padding:12px 0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+body.profile-dashboard .profile-links{margin-top:10px}
+body.profile-dashboard .profile-review-panel{margin:0 0 14px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;text-align:left}
+body.profile-dashboard .profile-review-panel .profile-review-copy>strong{display:none}
+body.profile-dashboard .profile-review-panel .profile-review-copy small{display:block!important;margin:0 0 10px;color:var(--p-dim)!important;font-size:14px!important;line-height:1.45}
+body.profile-dashboard .profile-review-panel .profile-rate-button{width:100%;min-height:48px;margin:0;border:0;border-radius:12px;background:#1f4070!important;box-shadow:none;color:#fff;font-size:15px;font-weight:750}
