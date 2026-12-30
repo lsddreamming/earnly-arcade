@@ -42,7 +42,7 @@ async function setup(page,{signedIn=true,insufficient=false,networkRetry=false,p
   return {keys,user:()=>user};
 }
 test('Character Studio purchases and equips persist in header, profile and slots',async({page})=>{
-  await setup(page);await page.goto('/avatars.html');await expect(page.locator('#coin-balance')).toHaveText('1,250');
+  await setup(page);await page.goto('/avatars.html');await expect(page.locator('#coin-balance')).toHaveText('1,250');await selectShopSlot(page,'avatar');
   await page.getByRole('button',{name:'Buy Neon Phantom',exact:true}).click();await page.getByRole('button',{name:'Buy & equip',exact:true}).click();
   await expect(page.locator('#coin-balance')).toHaveText('1,000');await expect(page.getByRole('button',{name:'Equipped Neon Phantom',exact:true})).toBeDisabled();
   await selectShopSlot(page,'outfit');await page.getByRole('button',{name:'Buy Neon Jacket',exact:true}).click();await page.getByRole('button',{name:'Buy & equip',exact:true}).click();
@@ -64,7 +64,7 @@ test('Guests browse but sign in before attempting purchases',async({page})=>{
   await setup(page,{signedIn:false});await page.goto('/avatars.html');await expect(page.locator('#nav-name')).toHaveText('Guest');await page.getByRole('button',{name:'Buy Neon Phantom',exact:true}).click();await expect(page.locator('#auth-modal')).toBeVisible();await expect(page.locator('#coin-balance')).toHaveText('—');
 });
 test('Existing Profile links to the studio and displays the saved character',async({page})=>{
-  await setup(page);await page.goto('/profile.html');await expect(page.getByRole('link',{name:/Style your avatar/})).toHaveAttribute('href','avatars.html');await expect(page.locator('#profileAvatar img[alt="Cyber Starter"]')).toHaveAttribute('src',/cosmetic-cyber-starter.svg$/);
+  await setup(page);await page.goto('/profile.html');await expect(page.getByRole('link',{name:'Style my Spud'})).toHaveAttribute('href','avatars.html');await expect(page.locator('#profileAvatar img[alt="Cyber Starter"]')).toHaveAttribute('src',/cosmetic-cyber-starter.svg$/);
 });
 test('Existing World Ranks opens a cosmetic player card from avatar and username',async({page})=>{
   await setup(page);await page.goto('/leaderboards.html');await page.locator('.leader-avatar[data-username="PlayerOne"]').click();await expect(page.locator('.cosmetic-player-dialog')).toBeVisible();await expect(page.locator('#cosmetic-player-name')).toHaveText('@PlayerOne');await page.keyboard.press('Escape');await page.locator('.leader-profile-link[data-username="PlayerOne"]').click();await expect(page.locator('.cosmetic-player-dialog')).toBeVisible();
@@ -158,7 +158,7 @@ test('Unaffordable previews explain the shortfall before a purchase request',asy
   await expect(page.locator('#coin-balance')).toHaveText('100');
   await page.getByRole('button',{name:'Buy Neon Phantom',exact:true}).click();
   await expect(page.locator('#purchase-remaining')).toContainText('150 more coins');
-  await expect(page.getByRole('button',{name:'Buy & equip',exact:true})).toBeDisabled();expect(f.keys).toHaveLength(0);
+  await expect(page.locator('#confirm-purchase')).toBeDisabled();expect(f.keys).toHaveLength(0);
 });
 
 
@@ -195,7 +195,7 @@ for(const prefix of ['', '/www'])test('Profile showcases equipped gear with comp
  await expect(page.locator('#profileAvatar img[alt="Trail Boots"]')).toBeVisible();
  await expect(page.locator('#profileAvatar img[alt="Training Blaster"]')).toBeVisible();
  const avatar=await page.locator('#profileAvatar').boundingBox();expect(avatar.width).toBeGreaterThanOrEqual(100);expect(avatar.height).toBeGreaterThanOrEqual(120);
- await expect(page.locator('.profile-style-actions')).toBeInViewport();await expect(page.locator('.profile-shortcuts-essential')).toBeInViewport();
+ await expect(page.locator('.profile-style-actions')).toBeInViewport({ratio:1});await expect(page.locator('.profile-shortcuts-essential')).toBeVisible();
  await expect(page.locator('.profile-more-stats')).not.toHaveAttribute('open','');await expect(page.locator('.profile-extras')).not.toHaveAttribute('open','');
  await expect(page.locator('.topbar #arcadeChatButton')).toBeVisible();
  await page.screenshot({path:test.info().outputPath('profile-iphone.png'),fullPage:true});

@@ -20,6 +20,7 @@
   <link rel="canonical" href="https://earnlyarcade.com/games.html">
   <link rel="stylesheet" href="arcade-chat.css?v=1">
   <link rel="stylesheet" href="game-hub.css?v=1">
+  <link rel="stylesheet" href="spud-simple.css?v=1">
 </head>
 <body class="games-hub">
   <main class="container">
@@ -51,6 +52,7 @@
       </div>
     </section>
 
+    <a class="spud-goal" id="gamesSpudGoal" data-spud-goal="shop" href="avatars.html" hidden></a>
     <div class="game-browse-heading">
       <p class="game-browse-count" id="gameBrowseCount" aria-live="polite">Browse arcade games</p>
       <button class="game-surprise-button" id="surpriseGame" type="button">Pick for me</button>
@@ -128,6 +130,7 @@
   <script src="arcade.js"></script>
   <script src="home-featured.js?v=8"></script>
   <script src="game-hub.js?v=1"></script>
+  <script src="spud-goal.js?v=1"></script>
   <script>
     const gameInfo = [
       { key:'neonSlice', icon:'🍔', name:'Neon Slice', note:'Cookout combos · bonus burgers · Earn up to 30 Coins', href:'neon-slice.html', freeBeta:true },
@@ -443,6 +446,7 @@
       gameSearch.placeholder = 'Search ' + gameInfo.length + ' games';
       renderMissionStrip();
       const shown = visibleGames();
+      document.body.classList.toggle('earning-coins', activeGameFilter === 'coins');
       Hub.only([]);
       document.getElementById('games').replaceChildren(...(shown.length ? shown.map(gameTile) : [emptyState()]));
       document.getElementById('gameBrowseCount').textContent = shown.length + ' game' + (shown.length === 1 ? '' : 's') +

@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id);
  const nav=document.createElement('nav');nav.className='store-sections';nav.setAttribute('aria-label','Shop departments');
- const departments=[['Style studio','style'],['Coin packs','coins'],['Featured & rooms','featured'],['VIP Pass','vip']];
+ const departments=[['My Spud','style'],['Full looks','featured'],['Get coins','coins'],['VIP','vip']];
  const sections={style:[document.querySelector('.studio-layout'),document.querySelector('.shop-collections'),$('collection-window'),$('ion-pack-preview')],coins:[$('coin-shop')],featured:[$('signature-looks')],vip:[$('vip-pass')]};
  const room=document.createElement('section');room.id='room-collections';room.className='panel room-collections';
  room.innerHTML='<p class="eyebrow">ROOM COLLECTIONS</p><h2>Make yourself at home.</h2><p>Real World furniture. Pick the pieces you love.</p><div class="room-editions"><a href="world.html?catalog=Neon%20Boardwalk"><canvas class="room-scene" data-room-preview="boardwalk" role="img" aria-label="Neon Boardwalk room with a sofa, rug, side table, floor lamp and palm"></canvas><div class="room-edition-copy"><strong>Neon Boardwalk</strong><small>Neon lounge · Garden greenery</small><span>Explore furniture →</span></div></a><a href="world.html?catalog=Garden"><canvas class="room-scene" data-room-preview="garden" role="img" aria-label="Garden patio with chairs, a parasol table, lantern, flowers and trees"></canvas><div class="room-edition-copy"><strong>Garden escape</strong><small>Leafy corners · Warm lanterns</small><span>Explore furniture →</span></div></a></div><p class="collection-note">Styled room ideas. Each piece is available separately in World.</p>';

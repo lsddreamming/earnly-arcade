@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="home-daily-gift.css?v=1">
   <link rel="stylesheet" href="home-phase-6.css?v=1">
   <link rel="stylesheet" href="game-hub.css?v=1">
+  <link rel="stylesheet" href="spud-simple.css?v=1">
   <style>
     .home-game-art img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
   </style>
@@ -76,6 +77,16 @@
       </div>
     </section>
     <div class="hub-picks" id="homeHeroPicks" role="group" aria-label="Choose a featured game"></div>
+
+    <section class="spud-card" aria-labelledby="spudCardHeading">
+      <a class="spud-card-stage" href="avatars.html" tabindex="-1" aria-hidden="true"><span id="spudCardLook"><img src="cosmetic-cream-potato.svg" alt=""><img src="cosmetic-starter-suit.svg" alt=""><img src="cosmetic-trail-boots.svg" alt=""></span></a>
+      <div class="spud-card-copy">
+        <h2 id="spudCardHeading">Dress up your Spud</h2>
+        <p>Play games, earn coins, get new looks.</p>
+        <div class="spud-card-actions"><a class="spud-go" href="avatars.html">Style my Spud</a><a class="spud-earn" href="games.html#coins">Earn coins</a></div>
+      </div>
+      <a class="spud-goal" data-spud-goal href="avatars.html" hidden></a>
+    </section>
 
     <section aria-labelledby="homeMoodHeading">
       <h2 class="hub-heading" id="homeMoodHeading">What do you feel like?</h2>
@@ -136,7 +147,7 @@
       <nav aria-label="Arcade shortcuts" class="home-shortcuts">
         <a id="home-coin-shop" href="avatars.html">
           <img src="home-shop-icon.svg" width="28" height="28" alt="">
-          <span><strong>Arcade Shop</strong><small>Style your Spud</small></span>
+          <span><strong>Spud Shop</strong><small>Style your Spud</small></span>
           <b aria-hidden="true">›</b>
         </a>
         <a href="leaderboards.html">
@@ -187,6 +198,7 @@
   <script src="game-hub.js?v=1"></script>
   <script src="home-continue.js?v=2"></script>
   <script src="home-hub.js?v=1"></script>
+  <script src="spud-goal.js?v=1"></script>
   <script>
     const installCard = document.getElementById('installCard');
     const neonPromoCard = document.getElementById('neonPromoCard');

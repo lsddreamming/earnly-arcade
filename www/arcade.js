@@ -2029,6 +2029,27 @@ const Arcade = (() => {
       levelState.current + ' / ' + levelState.needed + ' XP</span></div>' +
       '<i aria-label="Level progress"><b style="width:' + levelState.progress.toFixed(1) + '%"></b></i>';
 
+    // What the coins are for: the avatar piece this player is saving up for.
+    let spudGoal = null;
+    try {
+      const saved = JSON.parse(localStorage.getItem('earnlySpudGoal'));
+      if (game && localStorage.getItem('earnlyLocalProgressOwner') && saved && /^[a-z0-9-]{1,64}$/.test(saved.id) && Number.isSafeInteger(saved.price) && saved.price > 0 && /^cosmetic-[a-z0-9-]+\.svg$/.test(saved.image)) {
+        const have = Math.max(0, Number(number('points')) || 0), left = Math.max(0, saved.price - have);
+        spudGoal = document.createElement('a');
+        spudGoal.className = 'result-spud-goal';
+        spudGoal.href = 'avatars.html#item-' + saved.id;
+        const picture = document.createElement('img');
+        picture.src = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(saved.thumb) ? saved.thumb : saved.image;
+        picture.alt = '';
+        const copy = document.createElement('span'), title = document.createElement('strong'), bar = document.createElement('i'), fill = document.createElement('b');
+        title.textContent = left ? left.toLocaleString() + ' more coins for ' + saved.name : 'You can get ' + saved.name + ' now!';
+        fill.style.width = Math.min(100, have / saved.price * 100).toFixed(1) + '%';
+        bar.append(fill);
+        copy.append(title, bar);
+        spudGoal.append(picture, copy);
+      }
+    } catch {}
+
     const notes = document.createElement('div');
     notes.className = 'result-notes';
 
@@ -2256,7 +2277,9 @@ const Arcade = (() => {
       actions.append(buy);
     }
     // Keep the result and next action visible; secondary information stays available on demand.
-    modal.append(hero, main, actions, statsBox);
+    modal.append(hero, main, actions);
+    if (spudGoal) modal.append(spudGoal);
+    modal.append(statsBox);
     if (rankDetails) {
       rankDetails.append(leaderboardBox);
       modal.append(rankDetails);

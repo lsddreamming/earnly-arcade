@@ -4,7 +4,7 @@ const auditPages = [
   ['index.html', '.hub-hero', 190],
   ['games.html', '.game-browser-tools', 300],
   ['rewards.html', '.rewards-balance-card', 240],
-  ['profile.html', '.profile-key-stats', 320],
+  ['profile.html', '.profile-style-actions', 480],
   ['account.html', '.cloud-account-card', 270],
   ['settings.html', '.card', 270],
   ['stats.html', '.missions-weekly-card', 330],
@@ -34,7 +34,8 @@ for (const width of [320, 390, 440]) {
       expect(metrics.scrollWidth, path + ' horizontal overflow').toBeLessThanOrEqual(metrics.innerWidth + 1);
       expect(metrics.targetTop, path + ' primary target missing').not.toBeNull();
       expect(metrics.targetTop, path + ' primary content too low').toBeLessThan(maxTop);
-      expect(metrics.h1Bottom, path + ' heading too low').toBeLessThan(230);
+      // Profile leads with the player's Spud, so the name sits under it.
+      expect(metrics.h1Bottom, path + ' heading too low').toBeLessThan(path === 'profile.html' ? 390 : 230);
       if (path === 'index.html') {
         // A game to play right now, then more games, all before the first scroll.
         await expect(page.locator('.hub-play').first()).toBeInViewport({ratio: 1});

@@ -55,7 +55,7 @@ test('avatar shop remains two-column, navigable and free of horizontal overflow 
   return r.fulfill({status:404,json:{error:{message:'Unexpected QA request'}}});
  });
  await page.goto('/avatars.html',{waitUntil:'domcontentloaded'});
- await page.getByRole('button',{name:'Style studio',exact:true}).click();
+ await page.getByRole('button',{name:'My Spud',exact:true}).click();
  for(const width of [320,375,390]){
   await page.setViewportSize({width,height:780});
   await expect(page.getByRole('group',{name:'Shop category',exact:true})).toBeVisible();

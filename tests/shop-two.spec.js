@@ -56,7 +56,7 @@ test('Pet purchases retain confirmation and equipped states; Crystal art preview
  await page.locator('[data-shop-group="Themes"]').click();await page.getByRole('button',{name:'◆ Crystal Command',exact:true}).click();await expect(page.locator('.item-card img[alt="Ion Legion"]')).toBeVisible();await page.getByRole('button',{name:'Try on Ion Legion',exact:true}).click();await expect(page.locator('#character-stage img')).toHaveCount(1);expect(f.writes).toHaveLength(1);
 });
 test('VIP stays disabled before configuration and narrow layouts retain readable wallet and controls',async({page})=>{
- await page.setViewportSize({width:390,height:844});await setup(page);await expect(page.locator('#pass-buy')).toBeDisabled();await page.getByRole('button',{name:'VIP Pass',exact:true}).click();await expect(page.locator('#pass-disclosure')).toContainText('auto-renewing');await page.getByRole('button',{name:'Style studio',exact:true}).click();await page.locator('[data-shop-group="Themes"]').click();await page.getByRole('button',{name:'♛ VIP',exact:true}).click();await expect(page.getByRole('button',{name:'Buy VIP Marquee',exact:true})).toBeDisabled();
+ await page.setViewportSize({width:390,height:844});await setup(page);await expect(page.locator('#pass-buy')).toBeDisabled();await page.getByRole('button',{name:'VIP',exact:true}).click();await expect(page.locator('#pass-disclosure')).toContainText('auto-renewing');await page.getByRole('button',{name:'My Spud',exact:true}).click();await page.locator('[data-shop-group="Themes"]').click();await page.getByRole('button',{name:'♛ VIP',exact:true}).click();await expect(page.getByRole('button',{name:'Buy VIP Marquee',exact:true})).toBeDisabled();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/shop-two-phone.png',fullPage:true});
 });
 test('Complete Crystal collection shows a server quote and charges only after confirmation',async({page})=>{
@@ -70,7 +70,7 @@ test('VIP furniture previews show the paid-month rotation and delivery without e
  const {writes}=await setup(page);
  await page.route('**/arcade-pass/**',r=>r.fulfill({contentType:'application/json',body:JSON.stringify(r.request().url().endsWith('/config')?{webAvailable:false,appleAvailable:false,productId:'com.earnly.arcade.vip.monthly',furnitureAvailable:true,giftMonth:9}:{active:false,furniture:[{name:'Sovereign Neon Throne',delivered:true,revoked:false}]})}));
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
- await page.getByRole('button',{name:'VIP Pass',exact:true}).click();
+ await page.getByRole('button',{name:'VIP',exact:true}).click();
  await expect(page.locator('#vip-gift-availability')).toContainText('Sovereign Neon Throne');
  await expect(page.locator('#vip-gift-delivery')).toContainText('1 VIP gift(s) delivered');
  await expect(page.locator('.vip-gift-grid canvas')).toHaveCount(3);
@@ -83,7 +83,7 @@ test('VIP furniture previews show the paid-month rotation and delivery without e
 
 test('VIP showcase previews each piece without spending and failed restoration stays truthful',async({page},testInfo)=>{
  const {writes}=await setup(page);await page.setViewportSize({width:390,height:844});
- await page.getByRole('button',{name:'VIP Pass',exact:true}).click();
+ await page.getByRole('button',{name:'VIP',exact:true}).click();
  const art=[];
  for(const name of ['Sovereign Neon Throne','Aurora Crystal Fountain','Lunar Bloom Conservatory']){
   const button=page.getByRole('button',{name:'Preview '+name,exact:true});await button.click();
