@@ -26,8 +26,7 @@ for (const prefix of ['', 'www/']) {
     const tags = html.match(/const gameTags = (\{[\s\S]*?\n    \});/);
     assert.ok(tags);
     const labels = vm.runInNewContext('(' + tags[1] + ')').spuddyEvolution;
-    assert.ok(labels.includes('new') && labels.includes('action'));
-    assert.match(html, /key === 'spuddyEvolution' \? 104 : key === 'earnlyStreetRacing' \? 103/);
+    assert.ok(labels.includes('strategy'));
   });
   test(prefix + 'Evolution beta remains visible without JavaScript', () => {
     const html = read(prefix + 'games.html').split('<script')[0];

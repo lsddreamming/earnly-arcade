@@ -1,11 +1,8 @@
 (() => {
-  const {catalog, nextPair, renderCover} = window.EarnlyHomeDiscovery;
+  const {catalog, renderCover} = window.EarnlyHomeDiscovery;
   const home = document.getElementById('continueCard');
   const track = document.getElementById('homeContinueTrack');
-  const dots = document.getElementById('homeContinueDots');
   const games = new Map(catalog.map(game => [game.key, game]));
-  const featureKey = 'earnly.home.continue.feature.v1';
-  let featured;
   let selection;
   let playerScope;
   let authRevision = 0;
@@ -13,15 +10,6 @@
 
   function saved(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
-  }
-
-  function featuredGame() {
-    if (!featured) {
-      const {selected, state} = nextPair(catalog, saved(featureKey), Math.random, 1);
-      featured = games.get(selected[0]);
-      try { localStorage.setItem(featureKey, JSON.stringify(state)); } catch { /* Guests can still play. */ }
-    }
-    return featured;
   }
 
   function progress(key) {
@@ -63,7 +51,7 @@
     return element;
   }
 
-  function slideFor(game, index, isFeatured) {
+  function slideFor(game) {
     const slide = document.createElement('a');
     slide.className = 'home-continue-slide';
     slide.dataset.game = game.key;
@@ -72,71 +60,47 @@
     art.setAttribute('aria-hidden', 'true');
     renderCover(art, game.key, game.icon);
     if (art.firstElementChild) {
-      art.firstElementChild.loading = index === 0 ? 'eager' : 'lazy';
+      art.firstElementChild.loading = 'lazy';
+      art.firstElementChild.draggable = false;
       art.firstElementChild.decoding = 'async';
-      art.firstElementChild.fetchPriority = index === 0 ? 'high' : 'auto';
     }
     const copy = span('home-continue-copy');
     const name = document.createElement('strong');
     name.textContent = game.name;
-    copy.append(span('home-continue-label', isFeatured ? 'Featured Game' : 'Continue Playing'), name,
+    copy.append(span('home-continue-label', 'Continue Playing'), name,
       span('home-continue-stat'), span('home-continue-cta'));
     slide.append(art, copy);
     return slide;
   }
 
-  function updateDetails(isFeatured) {
+  function updateDetails() {
     for (const link of track.children) {
       const key = link.dataset.game;
-      const locked = !isFeatured && Object.hasOwn(Arcade.names, key) && Arcade.remaining(key) <= 0;
+      const locked = Object.hasOwn(Arcade.names, key) && Arcade.remaining(key) <= 0;
       const unlock = locked && Arcade.playAdStatus(key).remaining > 0;
       link.toggleAttribute('data-unlock', unlock);
       const stat = link.querySelector('.home-continue-stat');
-      const detail = isFeatured ? '' : progress(key);
+      const detail = progress(key);
       if (stat.textContent !== detail) stat.textContent = detail;
       stat.hidden = !detail;
-      const cta = isFeatured ? 'Play Now' : unlock ? 'Get +' + Arcade.PLAY_AD_BONUS + ' Plays' : locked ? 'View Game' : 'Continue Playing';
+      const cta = unlock ? 'Get +' + Arcade.PLAY_AD_BONUS + ' Plays' : locked ? 'View Game' : 'Play';
       const button = link.querySelector('.home-continue-cta');
-      if (button.textContent !== cta + ' →') button.textContent = cta + ' →';
+      if (button.textContent !== cta) button.textContent = cta;
     }
-  }
-
-  function updateDots() {
-    const current = Math.round(track.scrollLeft / (track.clientWidth || 1));
-    Array.from(dots.children).forEach((dot, position) => {
-      if (position === current) dot.setAttribute('aria-current', 'true');
-      else dot.removeAttribute('aria-current');
-    });
   }
 
   function render() {
-    const recent = Arcade.recentGames().map(key => games.get(key)).filter(Boolean);
-    const isFeatured = recent.length === 0;
-    const entries = isFeatured ? [featuredGame()] : recent;
-    const key = (isFeatured ? 'featured:' : 'recent:') + entries.map(game => game.key).join(',');
+    const entries = Arcade.recentGames().map(key => games.get(key)).filter(Boolean);
+    const key = entries.map(game => game.key).join(',');
+    home.hidden = !entries.length;
     if (selection !== key) {
       selection = key;
-      home.setAttribute('aria-label', isFeatured ? 'Featured game' : 'Continue playing');
-      track.replaceChildren(...entries.map((game, index) => slideFor(game, index, isFeatured)));
+      track.replaceChildren(...entries.map(game => slideFor(game)));
       track.scrollLeft = 0;
-      dots.replaceChildren();
-      dots.hidden = entries.length < 2;
-      if (!dots.hidden) entries.forEach((game, index) => {
-        const dot = document.createElement('button');
-        dot.type = 'button';
-        dot.setAttribute('aria-label', 'Show ' + game.name);
-        dot.addEventListener('click', () => track.scrollTo({
-          left:index * track.clientWidth,
-          behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-        }));
-        dots.append(dot);
-      });
-      updateDots();
     }
-    updateDetails(isFeatured);
+    updateDetails();
   }
 
-  track.addEventListener('scroll', updateDots, {passive:true});
   track.addEventListener('pointerdown', event => { gesture = {x:event.clientX,y:event.clientY,moved:false}; });
   track.addEventListener('pointermove', event => {
     if (gesture && Math.hypot(gesture.x - event.clientX, gesture.y - event.clientY) > 10) gesture.moved = true;
@@ -169,7 +133,6 @@
     setPlayer(event.detail?.session?.user);
   });
   window.addEventListener('pageshow', event => {
-    if (event.persisted) featured = null;
     render();
     readPlayer();
   });

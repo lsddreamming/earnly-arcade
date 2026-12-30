@@ -16,66 +16,12 @@
   <meta name="description" content="Explore Earnly Arcade games: action, strategy, driving, puzzles, and classics. Find a game, learn the controls, and start a run.">
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="premium.css?v=37">
-  <style>
-    @media(max-width:699px){
-      body.games-dashboard #games.compact-catalog-grid > .catalog-tile{
-        min-height:140px!important;
-        height:auto!important;
-        padding:8px!important;
-        gap:5px!important;
-        cursor:pointer;
-      }
-      body.games-dashboard #games .catalog-tile .game-title-row{min-height:34px!important;gap:5px!important}
-      body.games-dashboard #games .catalog-tile .game-icon-bubble{width:34px!important;height:34px!important;font-size:18px!important;border-radius:10px!important}
-      body.games-dashboard #games .catalog-tile .game-title-row h2{font-size:13.5px!important;line-height:1.08!important}
-      body.games-dashboard #games .catalog-tile .game-title-actions .play-pill{display:none!important}
-      body.games-dashboard #games .catalog-tile .reward-rule{
-        min-height:24px!important;
-        margin:0!important;
-        font-size:9.5px!important;
-        line-height:1.22!important;
-        display:-webkit-box;
-        -webkit-line-clamp:2;
-        -webkit-box-orient:vertical;
-        overflow:hidden;
-      }
-      body.games-dashboard #games .catalog-tile .game-best{display:none!important}
-      body.games-dashboard #games .catalog-tile .game-card-footer{margin-top:auto!important}
-      body.games-dashboard #games .catalog-tile .game-play-button{
-        width:100%!important;
-        min-width:0!important;
-        height:34px!important;
-        min-height:34px!important;
-        padding:0 7px!important;
-        font-size:11.5px!important;
-        border-radius:10px!important;
-      }
-      body.games-dashboard .game-browser-tools{margin:6px 0 8px!important;padding:6px!important}
-      body.games-dashboard .game-search-wrap{min-height:40px!important;margin-bottom:5px!important;padding:5px 9px!important}
-      body.games-dashboard .game-filter-row{margin-top:4px!important;gap:5px!important}
-      body.games-dashboard .game-filter{min-height:31px!important;padding:5px 9px!important;font-size:10px!important}
-      body.games-dashboard .game-browse-heading{margin:8px 2px!important}
-      body.games-dashboard #quickSections .quick-section{margin:0 0 7px!important}
-      body.games-dashboard #quickSections .quick-section h2{margin:0 0 5px!important;font-size:11px!important}
-      body.games-dashboard #quickSections .quick-grid{display:flex!important;gap:6px!important;overflow-x:auto!important;padding-bottom:1px!important}
-      body.games-dashboard #quickSections .quick-game{min-height:32px!important;padding:6px 9px!important;font-size:10px!important;white-space:nowrap!important}
-    }
-  </style>
   <link rel="stylesheet" href="public-info.css">
-  <link rel="stylesheet" href="games-showroom.css?v=7">
-  <link rel="stylesheet" href="games-pathways.css?v=3">
   <link rel="canonical" href="https://earnlyarcade.com/games.html">
   <link rel="stylesheet" href="arcade-chat.css?v=1">
-  <link rel="stylesheet" href="rank-discovery.css">
-  <style>
-    @media (max-width: 360px) {
-      body.games-dashboard .game-browser-tools { margin-block: 2px !important; padding-block: 3px !important; }
-      body.games-dashboard .game-browse-heading { margin-block: 4px !important; }
-    }
-  </style>
-  <link rel="stylesheet" href="games-catalog-refresh.css?v=2">
+  <link rel="stylesheet" href="game-hub.css?v=1">
 </head>
-<body class="games-dashboard">
+<body class="games-hub">
   <main class="container">
     <div class="topbar">
       <a class="brand" href="index.html" aria-label="Earnly Arcade home"><img src="earnly-icon.svg" width="28" height="28" alt=""><span>Earnly <span class="games-brand-word">Arcade</span></span></a>
@@ -85,50 +31,31 @@
       </div>
     </div>
 
-    <header class="games-hero">
-      <h1>Find your <span>next game.</span></h1>
-      <div id="gamesChatSlot"></div>
-    </header>
-    <section class="games-paths" id="gamePlayPaths" aria-label="Choose a game play style">
-      <button class="game-path game-path-quick" type="button" data-path="short-session" aria-pressed="false">
-        <span class="game-path-icon" aria-hidden="true">⚡</span>
-        <span class="game-path-copy"><strong>Quick Play</strong><span class="game-path-duration">2–5 minutes</span></span>
-      </button>
-      <button class="game-path game-path-deep" type="button" data-path="deep-session" aria-pressed="false">
-        <span class="game-path-icon" aria-hidden="true">🌎</span>
-        <span class="game-path-copy"><strong>Big Adventures</strong><span class="game-path-duration">Longer sessions</span></span>
-      </button>
-    </section>
-
+    <h1 class="visually-hidden">Games</h1>
     <section class="game-browser-tools" aria-label="Find a game">
       <label class="game-search-wrap" for="gameSearch">
-        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
-        <input id="gameSearch" type="search" inputmode="search" autocomplete="off" placeholder="Search games…" aria-label="Search games">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <input id="gameSearch" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Search games" aria-label="Search games">
       </label>
-      <div class="game-filter-row" id="gameFilters" role="group" aria-label="Game categories">
-        <button type="button" class="game-filter active" data-filter="starter" aria-pressed="true">Fresh picks</button>
-        <button type="button" class="game-filter" data-filter="all" aria-pressed="false">All games</button>
+      <div class="game-filter-row hub-row" id="gameFilters" role="group" aria-label="Game categories">
+        <button type="button" class="game-filter" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="game-filter" data-filter="new" aria-pressed="false">New</button>
+        <button type="button" class="game-filter" data-filter="coins" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ef9f2d"/><circle cx="12" cy="12" r="8.6" fill="#ffdc73"/><path d="m12 7 5 5-5 5-5-5Z" fill="#ad6918"/></svg>Earn coins</button>
         <button type="button" class="game-filter" data-filter="favorites" aria-pressed="false">Favorites</button>
-        <button type="button" class="game-filter" id="gameFilterToggle" aria-controls="gameMoreFilters" aria-expanded="false">Filters</button>
-        <div id="gameMoreFilters" class="game-more-filters" hidden>
-          <button type="button" class="game-filter" data-filter="new" aria-pressed="false">New</button>
-          <button type="button" class="game-filter" data-filter="action" aria-pressed="false">Action</button>
-          <button type="button" class="game-filter" data-filter="quick" aria-pressed="false">Quick</button>
-          <button type="button" class="game-filter" data-filter="classic" aria-pressed="false">Classic</button>
-          <button type="button" class="game-filter" data-filter="strategy" aria-pressed="false">Strategy</button>
-          <button type="button" class="game-filter" data-filter="brain" aria-pressed="false">Brain</button>
-          <button type="button" class="game-filter game-filter-clear" id="gameFilterClear" hidden>Clear filters</button>
-        </div>
+        <button type="button" class="game-filter" data-filter="racing" aria-pressed="false">Racing</button>
+        <button type="button" class="game-filter" data-filter="action" aria-pressed="false">Action</button>
+        <button type="button" class="game-filter" data-filter="puzzle" aria-pressed="false">Puzzle</button>
+        <button type="button" class="game-filter" data-filter="strategy" aria-pressed="false">Build &amp; Battle</button>
+        <button type="button" class="game-filter" data-filter="quick" aria-pressed="false">Quick</button>
+        <button type="button" class="game-filter" data-filter="big" aria-pressed="false">Big adventures</button>
       </div>
     </section>
 
-
-    <div id="quickSections"></div>
     <div class="game-browse-heading">
       <p class="game-browse-count" id="gameBrowseCount" aria-live="polite">Browse arcade games</p>
-      <button class="game-surprise-button" id="surpriseGame" type="button">🎲 Pick for me</button>
+      <button class="game-surprise-button" id="surpriseGame" type="button">Pick for me</button>
     </div>
-    <noscript><p>Enable JavaScript to play. You can still browse the games and <a href="game-guides.html">read their guides</a>.</p><style>.game-browser-tools,.games-paths,#surpriseGame{display:none!important}</style></noscript>
+    <noscript><p>Enable JavaScript to play. You can still browse the games and <a href="game-guides.html">read their guides</a>.</p><style>.game-browser-tools,#surpriseGame{display:none!important}</style></noscript>
     <div id="games" class="game-list compact-catalog-grid">
       <section class="card game-card compact-game catalog-tile" data-game="neonSlice"><div class="game-title-row"><h2>🍔 Neon Slice</h2></div><p class="reward-rule">Cookout combos · Earn up to 30 Coins</p><a class="wide game-play-button" href="neon-slice.html">Play</a></section>
       <section class="card game-card compact-game catalog-tile" data-game="neonBreach"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🤖</span><h2>Neon Breach</h2></div></div><p class="reward-rule">First-person blaster · survive robot waves</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="neonbreach.html" aria-label="Play Neon Breach">Play</a></div></section>
@@ -172,7 +99,6 @@
       <section class="card game-card compact-game catalog-tile" data-game="bigFishEnergy"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🦈</span><h2>BIG FISH ENERGY</h2></div></div><p class="reward-rule">Eat smaller fish · grow into an ocean giant</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="big-fish-energy.html" aria-label="Play BIG FISH ENERGY">Play</a></div></section>
     </div>
 
-    <button id="browseAllGames" class="browse-all-games" type="button" hidden>Explore all games →</button>
 
     <div class="games-simple-note">
       <details>
@@ -182,17 +108,12 @@
       <a href="game-guides.html" class="catalog-guide-link">Guides &amp; tips →</a>
     </div>
 
-    <a class="rank-discovery" href="leaderboards.html"><span aria-hidden="true">🏆</span><span><strong>Leaderboards</strong><small>See the Top 25. Find your next score to beat.</small></span><b aria-hidden="true">→</b></a>
-
-    <div class="games-shortcuts" aria-label="Arcade shortcuts">
-      <a class="games-start-here games-mission-strip" id="gamesMissionStrip" href="stats.html#dailyMissionsSection" aria-label="View today's daily missions">
-        <strong>🎯 Missions</strong>
-        <span id="gamesMissionSummary">0/3 complete</span>
-        <span class="play-pill" id="gamesMissionCount">0/3</span>
-        <span class="mission-arrow" aria-hidden="true">›</span>
-      </a>
-
+    <div class="games-links" aria-label="Arcade shortcuts">
+      <a class="games-mission-strip" id="gamesMissionStrip" href="stats.html#dailyMissionsSection" aria-label="View today's daily missions"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" fill="#ff6b6b"/><circle cx="14" cy="14" r="8" fill="#fff"/><circle cx="14" cy="14" r="4" fill="#ff6b6b"/></svg><span>Missions <span id="gamesMissionCount">0/3</span><small id="gamesMissionSummary">0/3 complete</small></span></a>
+      <a href="leaderboards.html"><img src="home-ranks-icon.svg" alt=""><span>Leaderboards<small>See the top players</small></span></a>
+      <a href="avatars.html"><img src="home-shop-icon.svg" alt=""><span>Spud Shop<small>Spend your coins</small></span></a>
     </div>
+    <div id="gamesChatSlot"></div>
 
     <a class="button wide secondary games-back-home" href="index.html">← Back Home</a>
 
@@ -205,7 +126,8 @@
 </main>
 
   <script src="arcade.js"></script>
-  <script src="games-starter-rotation.js?v=1"></script>
+  <script src="home-featured.js?v=8"></script>
+  <script src="game-hub.js?v=1"></script>
   <script>
     const gameInfo = [
       { key:'neonSlice', icon:'🍔', name:'Neon Slice', note:'Cookout combos · bonus burgers · Earn up to 30 Coins', href:'neon-slice.html', freeBeta:true },
@@ -253,48 +175,46 @@
     function catalogFavorite(info) { return info.freeBeta ? localStorage.getItem(info.key==='crystalCommand'?'crystalCatalogFavorite':info.key+'CatalogFavorite') === '1' : Arcade.isFavorite(info.key); }
     const byKey = Object.fromEntries(gameInfo.map(game => [game.key, game]));
     const gameTags = {
-      neonSlice:['new','action','quick'],
-      bubblePop:['new','brain','puzzle'],
-      crystalCommand:['new','strategy'],
-      neonBreach:['new','action'],
-      snake:['classic'],
-      blockDrop:['classic','brain'],
-      tapRush:['quick'],
-      memory:['brain'],
-
-      brickBreaker:['classic','action'],
+      boltBrawl:['action'],
+      taterTide:['racing'],
+      neonGetaway:['racing'],
+      rainline:['racing'],
+      spudLaunch:['action'],
+      spudSlopes:['racing'],
+      skyTownFlyer:['racing'],
+      earnlyStreetRacing:['racing'],
+      bubblePop:['puzzle'],
+      metalMayhem:['action'],
+      spudsKitchen:['strategy'],
+      neonBreach:['action'],
+      spuddyDefense:['strategy'],
+      neonDrift:['racing'],
+      blockDrop:['puzzle'],
+      bigFishEnergy:['action'],
+      crystalCommand:['strategy'],
+      snake:['action'],
+      neonSlice:['action'],
+      spuddyEvolution:['strategy'],
+      spudsEmpire:['strategy'],
+      brickBreaker:['action'],
+      mergeRush:['puzzle'],
+      starDefender:['action'],
+      spuddyTurf:['strategy'],
+      laneRunner:['racing'],
+      trafficEscape:['puzzle'],
       jungleHopper:['action'],
-      towerStack:['action'],
+      memory:['puzzle'],
+      towerStack:['puzzle'],
+      neonMaze:['action'],
+      colorMatch:['puzzle'],
+      spiralDrop:['puzzle'],
+      safeCracker:['puzzle'],
+      paddleRally:['action'],
+      shapeFit:['puzzle'],
       coinCatch:['action'],
-      colorMatch:['quick','brain'],
-      paddleRally:['classic','action'],
-      laneRunner:['action'],
-      safeCracker:['quick'],
-      neonDrift:['new','action'],
-
-      mergeRush:['new','classic','brain'],
-      perfectDrop:['new','quick'],
-      spiralDrop:['new','action'],
-      shapeFit:['new','brain','quick'],
-      bounceRun:['new','action'],
-      trafficEscape:['new','brain'],
-      starDefender:['new','classic','action'],
-      neonMaze:['new','classic','action'],
-      spuddyTurf:['new','action','strategy'],
-      earnlyStreetRacing:['action'],
-      spuddyEvolution:['new','action'],
-      spudsEmpire:['new','strategy'],
-      spudsKitchen:['new','strategy'],
-      metalMayhem:['new','action'],
-      boltBrawl:['new','action'],
-      taterTide:['new','action'],
-      neonGetaway:['new','action'],
-      rainline:['new','action'],
-      spudLaunch:['new','action'],
-      spudSlopes:['new','action'],
-      skyTownFlyer:['new','action'],
-      spuddyDefense:['new','strategy'],
-      bigFishEnergy:['new','action']
+      bounceRun:['action'],
+      tapRush:['action'],
+      perfectDrop:['puzzle']
     };
     // Game length is independent of genre, coins and save capability.
     // Add newly launched large games (like Spuddy Defense) only after release.
@@ -302,25 +222,6 @@
       'bubblePop','crystalCommand','neonBreach','spuddyTurf',
       'boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
     ]);
-    // Visiting or refreshing Games advances four picks through all available titles.
-    // Do not advance during favorites, cloud updates, filtering or rerenders.
-    const starterStorageKey = 'earnly.games.starter.queue.v1';
-    function nextStarterPicks() {
-      let saved = null, storage = null;
-      for (const type of ['localStorage','sessionStorage']) {
-        try {
-          storage = window[type];
-          const value = storage.getItem(starterStorageKey);
-          try { saved = value ? JSON.parse(value) : null; } catch { saved = null; }
-          break;
-        } catch { storage = null; }
-      }
-      const result = window.GamesStarterRotation?.nextBatch(gameInfo,saved) ||
-        {selected:['neonSlice','snake','bubblePop','spuddyEvolution'],state:null};
-      try { if(storage && result.state) storage.setItem(starterStorageKey,JSON.stringify(result.state)); } catch {}
-      return result.selected;
-    }
-    const starterKeys = nextStarterPicks();
     const gamePreviews = {
       boltBrawl: {src:'bolt-brawl.webp', label:'Knock some bolts loose', description:'Box giant robots in a packed stadium where every big punch sends bolts flying.'},
       taterTide: {src:'tater-tide.webp', label:'Ride the big wave', description:'Race potato people on jet skis around a tropical island and through a giant curling wave.'},
@@ -363,17 +264,9 @@
       spuddyDefense: {src:'spuddy-defense-cover.webp', label:'Defend the patch', description:'Spuddy defenders face waves of colorful Gloops.'},
       bigFishEnergy: {src:'big-fish-energy.webp', label:'Small fry. Big future.', description:'Eat, escape and grow into a gigantic ocean legend.'}
     };
-    function starterPreview(info) {
-      const featured = gamePreviews[info.key];
-      if(featured) return featured;
-      const tags = gameTags[info.key] || [];
-      const label = tags.includes('strategy') ? 'Build & conquer' :
-        tags.includes('brain') ? 'Think & play' : tags.includes('classic') ? 'Arcade classic' :
-        tags.includes('quick') ? 'Quick challenge' : 'Jump into action';
-      const summary = info.note.split(' · ')[0].trim();
-      return {label,description:summary.endsWith('.') ? summary : summary+'.'};
-    }
-    let activeGameFilter = 'starter';
+    const Hub = window.EarnlyHub;
+    const {isNewGame} = window.EarnlyHomeDiscovery;
+    let activeGameFilter = 'all';
     let gameSearchText = '';
 
     const gameSearch = document.getElementById('gameSearch');
@@ -388,43 +281,6 @@
       render();
     });
 
-    function renderQuickSection(title, keys) {
-      const games = keys.map(key => byKey[key]).filter(Boolean);
-      if (!games.length) return null;
-
-      const section = document.createElement('section');
-      section.className = 'quick-section';
-
-      const heading = document.createElement('h2');
-      heading.textContent = title;
-
-      const grid = document.createElement('div');
-      grid.className = 'quick-grid';
-
-      games.forEach(info => {
-        const link = document.createElement('a');
-        link.className = 'button quick-game';
-        link.href = info.href;
-        link.textContent = info.icon + ' ' + info.name;
-        grid.append(link);
-      });
-
-      section.append(heading, grid);
-      return section;
-    }
-
-    function renderQuickSections() {
-      const root = document.getElementById('quickSections');
-      root.replaceChildren();
-
-      const recent = Arcade.recentGames().filter(key => byKey[key]).slice(0, 3);
-      const favorites = gameInfo.filter(catalogFavorite).map(info=>info.key).slice(0,3);
-      const keys = recent.length ? recent : favorites;
-      const title = recent.length ? 'Play again' : (favorites.length ? 'Favorites' : 'Recommended');
-      const section = renderQuickSection(title, keys);
-      if (section) root.append(section);
-    }
-
     function renderMissionStrip() {
       const status = Arcade.dailyMissionStatus();
       const count = document.getElementById('gamesMissionCount');
@@ -438,349 +294,197 @@
         : status.completed + '/' + status.total + ' complete';
     }
 
+    // Newest first, then a mix that puts big favorites up front.
+    const browseOrder = ['boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','earnlyStreetRacing',
+      'bubblePop','metalMayhem','neonSlice','spudsKitchen','neonBreach','spuddyDefense','neonDrift','blockDrop','bigFishEnergy','crystalCommand',
+      'snake','spuddyEvolution','spudsEmpire','brickBreaker','mergeRush','starDefender','spuddyTurf','laneRunner','trafficEscape','jungleHopper'];
+    const browseRank = key => (browseOrder.indexOf(key) + 1 || 100) - (isNewGame(key) ? 1000 : 0);
+    const orderedGames = gameInfo.slice().sort((a, b) => browseRank(a.key) - browseRank(b.key));
+
     function matchesCurrentFilter(info) {
       if (activeGameFilter === 'all') return true;
-      if (activeGameFilter === 'starter') return starterKeys.includes(info.key);
+      if (activeGameFilter === 'new') return isNewGame(info.key);
+      if (activeGameFilter === 'coins') return Hub.paysCoins.has(info.key);
       if (activeGameFilter === 'favorites') return catalogFavorite(info);
-      if (activeGameFilter === 'short-session') return !deepPlayKeys.has(info.key);
-      if (activeGameFilter === 'deep-session') return deepPlayKeys.has(info.key);
+      if (activeGameFilter === 'quick') return !deepPlayKeys.has(info.key);
+      if (activeGameFilter === 'big') return deepPlayKeys.has(info.key);
       return (gameTags[info.key] || []).includes(activeGameFilter);
     }
 
-    const advancedGameFilters = new Set(['new','action','quick','classic','strategy','brain']);
+    const plain = text => text.toLowerCase().replace(/[’']/g, '');
+    function matchesSearch(info) {
+      if (!gameSearchText) return true;
+      const haystack = plain([info.name, info.note, Hub.lines[info.key], Hub.words[info.key], Hub.typeNames[Hub.types[info.key]],
+        isNewGame(info.key) ? 'new' : '', Hub.paysCoins.has(info.key) ? 'coins earn' : ''].join(' '));
+      return plain(gameSearchText).split(/\s+/).every(word => haystack.includes(word));
+    }
+    const visibleGames = () => orderedGames.filter(info => matchesCurrentFilter(info) && matchesSearch(info));
+
+    const gameFilters = document.getElementById('gameFilters');
     function syncDiscoveryControls() {
-      document.querySelectorAll('#gameFilters [data-filter]').forEach(item => {
-        const selected = item.dataset.filter === activeGameFilter;
-        item.classList.toggle('active', selected);
-        item.setAttribute('aria-pressed', String(selected));
+      gameFilters.querySelectorAll('[data-filter]').forEach(item => {
+        item.setAttribute('aria-pressed', String(item.dataset.filter === activeGameFilter));
       });
-      document.querySelectorAll('#gamePlayPaths [data-path]').forEach(item => {
-        const selected = item.dataset.path === activeGameFilter;
-        item.classList.toggle('active', selected);
-        item.setAttribute('aria-pressed', String(selected));
+    }
+    function chooseFilter(filter) {
+      activeGameFilter = filter;
+      gameSearchText = '';
+      gameSearch.value = '';
+      syncDiscoveryControls();
+      render();
+      const button = gameFilters.querySelector('[aria-pressed=true]');
+      gameFilters.scrollLeft = button.offsetLeft - (gameFilters.clientWidth - button.offsetWidth) / 2;
+      // Results start at the top; the search bar stays in place.
+      const tools = document.querySelector('.game-browser-tools');
+      if (tools.getBoundingClientRect().top <= 0) window.scrollTo({top:tools.parentElement.offsetTop + document.querySelector('.topbar').offsetHeight, behavior:'instant'});
+    }
+
+    const coinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ef9f2d"/><circle cx="12" cy="12" r="8.6" fill="#ffdc73"/><path d="m12 7 5 5-5 5-5-5Z" fill="#ad6918"/></svg>';
+    const starIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.7 7 .7-5.300 4.800 1.600 7.100L12 17.500l-6.300 3.800 1.600-7.100L2 9.400l7-.7Z"/></svg>';
+
+    function gameTile(info, position) {
+      const remaining = info.freeBeta ? Infinity : Arcade.remaining(info.key);
+      const adStatus = info.freeBeta ? {remaining:0,limit:0} : Arcade.playAdStatus(info.key);
+      const testerState = window.EarnlyCloud?.testerAccess?.() || {};
+      const privateSnakeTester = info.key === 'snake' && testerState.loaded === true && testerState.snakeUnlimited === true;
+      const card = document.createElement('section');
+      card.className = 'game-card catalog-tile';
+      card.dataset.game = info.key;
+
+      // The whole cover is the Play control: a real link, or a button when today's plays are used up.
+      const play = document.createElement(remaining ? 'a' : 'button');
+      play.className = 'game-play-button';
+      if (remaining) { play.href = info.href; play.draggable = false; }
+      else {
+        play.type = 'button';
+        play.disabled = adStatus.remaining <= 0 && !privateSnakeTester;
+        play.addEventListener('click', () => {
+          if (privateSnakeTester) location.href = 'snake.html?test=1';
+          else if (adStatus.remaining > 0) Arcade.out(info.key, render);
+        });
+      }
+      play.setAttribute('aria-label', remaining ? 'Play ' + info.name
+        : privateSnakeTester ? 'Start a private Snake test run with no rewards'
+        : adStatus.remaining > 0 ? 'Watch a voluntary rewarded ad for 1 more ' + info.name + ' play'
+        : info.name + ' plays refill tomorrow');
+      play.title = info.note;
+
+      const art = document.createElement('span');
+      art.className = 'hub-art';
+      art.setAttribute('aria-hidden', 'true');
+      const image = Hub.cover(info.key, 'game-preview-' + gamePreviews[info.key].src, position < 9);
+      image.addEventListener('error', () => { art.classList.add('no-photo'); art.textContent = info.icon; }, {once:true});
+      art.append(image);
+      if (Hub.paysCoins.has(info.key)) {
+        const coins = document.createElement('span');
+        coins.className = 'hub-coins';
+        coins.innerHTML = coinIcon + 'Coins';
+        art.append(coins);
+      }
+      const title = document.createElement('h2');
+      title.textContent = Hub.label(info);
+      play.append(art, title);
+      card.append(play);
+
+      if (isNewGame(info.key)) {
+        const badge = document.createElement('span');
+        badge.className = 'hub-new';
+        badge.textContent = 'New';
+        card.append(badge);
+      }
+      const saved = catalogFavorite(info);
+      const favorite = document.createElement('button');
+      favorite.className = 'favorite-button';
+      favorite.type = 'button';
+      favorite.setAttribute('aria-pressed', String(saved));
+      favorite.setAttribute('aria-label', (saved ? 'Remove ' : 'Add ') + info.name + ' favorite');
+      favorite.innerHTML = starIcon;
+      favorite.addEventListener('click', () => {
+        if (info.freeBeta) localStorage.setItem(info.key==='crystalCommand'?'crystalCatalogFavorite':info.key+'CatalogFavorite', catalogFavorite(info) ? '0' : '1');
+        else Arcade.toggleFavorite(info.key);
+        render();
+        document.querySelector('#games [data-game="' + info.key + '"] .favorite-button')?.focus({preventScroll:true});
       });
-      const hasAdvancedFilter = advancedGameFilters.has(activeGameFilter);
-      filterToggle.textContent = hasAdvancedFilter ? 'Filters (1)' : 'Filters';
-      filterToggle.setAttribute('aria-label', hasAdvancedFilter ? 'Filters, 1 active' : 'Filters');
-      filterToggle.classList.toggle('active', hasAdvancedFilter);
-      filterClear.hidden = !hasAdvancedFilter;
+      card.append(favorite);
+
+      if (!remaining) {
+        const status = document.createElement('div');
+        status.className = 'status-line';
+        status.textContent = privateSnakeTester ? 'Test run · no rewards' : adStatus.remaining > 0 ? 'Watch an ad to play again' : 'More plays tomorrow';
+        art.append(status);
+      }
+      return card;
+    }
+
+    function emptyState() {
+      const empty = document.createElement('div');
+      empty.className = 'game-browser-empty';
+      const favorites = activeGameFilter === 'favorites' && !gameSearchText;
+      const title = document.createElement('strong');
+      title.textContent = favorites ? 'No favorites yet' : 'No games found';
+      const guidance = document.createElement('span');
+      guidance.textContent = favorites ? 'Tap the star on any game to save it here.' : 'Try a word like robot, car or puzzle.';
+      const action = document.createElement('button');
+      action.className = 'game-browser-empty-action';
+      action.type = 'button';
+      action.textContent = favorites ? 'See all games' : 'Clear search';
+      action.addEventListener('click', () => {
+        chooseFilter('all');
+        if (favorites) gameFilters.querySelector('[data-filter=all]').focus();
+        else gameSearch.focus();
+      });
+      empty.append(title, guidance, action);
+      return empty;
     }
 
     function render() {
       document.getElementById('balance').textContent = Arcade.number('points').toLocaleString();
       document.getElementById('level').textContent = Arcade.xpStatus().level;
-      renderQuickSections();
+      gameSearch.placeholder = 'Search ' + gameInfo.length + ' games';
       renderMissionStrip();
-
-      const root = document.getElementById('games');
-      root.replaceChildren();
-
-      const visibleGames = gameInfo.filter(info => {
-        const matchesFilter = matchesCurrentFilter(info);
-        const haystack = (info.name + ' ' + info.note).toLowerCase();
-        const matchesSearch = !gameSearchText || haystack.includes(gameSearchText);
-        return matchesFilter && matchesSearch;
-      });
-      const browseOrder = ['neonSlice','neonBreach','skyTownFlyer','neonDrift','tapRush','snake','starDefender','brickBreaker','memory','coinCatch','jungleHopper'];
-      const gamesToRender = activeGameFilter === 'starter' ? starterKeys.map(key => visibleGames.find(info => info.key === key)).filter(Boolean) : activeGameFilter === 'all' && !gameSearchText
-        ? visibleGames.sort((a,b) => {
-            const aIndex = browseOrder.indexOf(a.key);
-            const bIndex = browseOrder.indexOf(b.key);
-            const rank = (key, index) => key === 'bigFishEnergy' ? 105 : key === 'spuddyEvolution' ? 104 : key === 'earnlyStreetRacing' ? 103 : key === 'crystalCommand' ? 101 : key === 'bubblePop' ? 102 : index < 0 ? 100 : index;
-            return rank(a.key, aIndex) - rank(b.key, bIndex);
-          })
-        : visibleGames;
-      document.getElementById('browseAllGames').hidden = activeGameFilter !== 'starter';
-      document.getElementById('browseAllGames').textContent = 'Explore all ' + gameInfo.length + ' games →';
-      root.classList.toggle('starter-grid', activeGameFilter === 'starter');
-      document.getElementById('gameBrowseCount').textContent =
-        activeGameFilter === 'starter' ? starterKeys.length + ' fresh picks'
-        : activeGameFilter === 'short-session' ? visibleGames.length + ' quick games · 2–5 minute sessions'
-        : activeGameFilter === 'deep-session' ? visibleGames.length + ' big adventures · stay and explore'
-        : visibleGames.length + ' game' + (visibleGames.length === 1 ? '' : 's') + (gameSearchText || activeGameFilter !== 'all' ? ' found' : ' to explore');
-      document.getElementById('surpriseGame').disabled = visibleGames.length === 0;
-      const recommendedKeys = new Set();
-
-      gamesToRender.forEach(info => {
-        const remaining = info.freeBeta ? Infinity : Arcade.remaining(info.key);
-        const adStatus = info.freeBeta ? {remaining:0,limit:0} : Arcade.playAdStatus(info.key);
-        const testerState = window.EarnlyCloud?.testerAccess?.() || {};
-        const privateSnakeTester = info.key === 'snake' && testerState.loaded === true && testerState.snakeUnlimited === true;
-        const best = info.freeBeta ? {value:0,display:''} : Arcade.best(info.key);
-        const card = document.createElement('section');
-        card.className = 'card game-card compact-game catalog-tile';
-        card.dataset.game = info.key;
-        if (recommendedKeys.has(info.key)) card.classList.add('recommended-game');
-
-        const heading = document.createElement('div');
-        heading.className = 'game-title-row';
-
-        const titleWrap = document.createElement('div');
-        titleWrap.className = 'game-name-wrap';
-        const gameIcon = document.createElement('span');
-        gameIcon.className = 'game-icon-bubble';
-        gameIcon.textContent = info.icon;
-        const cover = gamePreviews[info.key];
-        if (activeGameFilter !== 'starter' && cover) {
-          const thumbnail = document.createElement('img');
-          thumbnail.alt = '';
-          thumbnail.src = 'game-preview-' + cover.src;
-          thumbnail.loading = 'lazy';
-          thumbnail.addEventListener('error', () => { gameIcon.textContent = info.icon; }, {once:true});
-          gameIcon.replaceChildren(thumbnail);
-        }
-        const title = document.createElement('h2');
-        title.textContent = info.name;
-        titleWrap.append(gameIcon, title);
-
-        if (recommendedKeys.has(info.key)) {
-          const badge = document.createElement('span');
-          badge.className = 'game-recommended-badge';
-          badge.textContent = '⭐ Starter';
-          titleWrap.append(badge);
-        }
-
-        const actions = document.createElement('div');
-        actions.className = 'game-title-actions';
-
-        const favorite = document.createElement('button');
-        favorite.className = 'favorite-button';
-        favorite.type = 'button';
-        favorite.setAttribute('aria-label', (catalogFavorite(info) ? 'Remove ' : 'Add ') + info.name + ' favorite');
-        favorite.textContent = catalogFavorite(info) ? '★' : '☆';
-        favorite.addEventListener('click', () => {
-          if (info.freeBeta) localStorage.setItem(info.key==='crystalCommand'?'crystalCatalogFavorite':info.key+'CatalogFavorite', catalogFavorite(info) ? '0' : '1');
-          else Arcade.toggleFavorite(info.key);
-          render();
-        });
-
-        actions.append(favorite);
-        heading.append(titleWrap, actions);
-
-        const preview = activeGameFilter === 'starter' ? starterPreview(info) : null;
-        const rule = document.createElement('p');
-        rule.className = 'reward-rule';
-        const playStyle = document.createElement('span');
-        playStyle.className = 'game-session-label ' + (deepPlayKeys.has(info.key) ? 'deep' : 'quick');
-        playStyle.textContent = deepPlayKeys.has(info.key) ? '🌎 Big adventure' : '⚡ Quick play';
-        rule.append(playStyle);
-        const previewDescription = preview?.description || info.note;
-        if (!preview || previewDescription.replace(/\.$/, '') !== info.note.replace(/\.$/, '')) {
-          const rewardCopy = document.createElement('span');
-          rewardCopy.className = 'game-reward-copy';
-          rewardCopy.textContent = info.note;
-          rule.append(document.createTextNode(' '), rewardCopy);
-        }
-
-        const bestLine = document.createElement('div');
-        bestLine.className = 'game-best';
-        bestLine.hidden = !best.value;
-        bestLine.textContent = best.value ? '🏆 Best: ' + best.display : '';
-
-        // A direct link gives iPhone taps immediate native navigation and keeps
-        // the destination usable even while cloud data refreshes in the background.
-        const play = document.createElement(remaining ? 'a' : 'button');
-        play.className = 'wide game-play-button';
-        if (remaining) play.href = info.href;
-        else play.disabled = adStatus.remaining <= 0 && !privateSnakeTester;
-        play.textContent = 'Play';
-        play.setAttribute(
-          'aria-label',
-          remaining
-            ? 'Play '+info.name
-            : (privateSnakeTester
-                ? 'Start a private Snake test run with no rewards'
-                : (adStatus.remaining > 0 ? 'Watch a voluntary rewarded ad for 1 more '+info.name+' play' : info.name+' plays refill tomorrow'))
-        );
-        if (!remaining) play.addEventListener('click', () => {
-          if (privateSnakeTester) location.href = 'snake.html?test=1';
-          else if (adStatus.remaining > 0) Arcade.out(info.key, render);
-        });
-
-        if (remaining) {
-          card.classList.add('game-card-link');
-          // Keep the roomy card surface easy to tap without advertising a
-          // second keyboard link before the real Favorite and Play controls.
-          card.addEventListener('click', event => {
-            if (event.target.closest('a,button')) return;
-            location.href = info.href;
-          });
-        }
-
-        const footer = document.createElement('div');
-        footer.className = 'game-card-footer ' + (best.value ? 'has-best' : 'no-best');
-        footer.append(bestLine, play);
-
-        if (preview) {
-          // A visible illustration remains even if a photograph is missing on
-          // the deployed CDN. No card ever collapses to an empty placeholder.
-          const picture = document.createElement('div');
-          picture.className = 'game-preview';
-          picture.setAttribute('aria-hidden','true');
-          picture.dataset.theme = (gameTags[info.key] || []).find(tag =>
-            ['strategy','brain','classic','quick','action'].includes(tag)) || 'action';
-          const symbol = document.createElement('span');
-          symbol.className = 'game-preview-symbol';
-          symbol.textContent = info.icon;
-          picture.append(symbol);
-          if(preview.src) {
-            const photo = document.createElement('img');
-            photo.className = 'game-preview-photo';
-            photo.src = 'game-preview-' + preview.src;
-            photo.alt = '';
-            photo.width = 560; photo.height = 350;
-            photo.loading = 'eager'; photo.decoding = 'async';
-            photo.addEventListener('error', () => photo.remove(), {once:true});
-            picture.append(photo);
-          }
-          card.append(picture);
-          const tagline = document.createElement('p');
-          tagline.className = 'game-preview-label';
-          tagline.textContent = preview.label;
-          card.append(tagline);
-        }
-        card.append(heading);
-        if (preview) {
-          const description = document.createElement('p');
-          description.className = 'game-description';
-          description.textContent = previewDescription;
-          card.append(description);
-        }
-        card.append(rule, footer);
-
-        if (!remaining) {
-          const status = document.createElement('div');
-          status.className = 'status-line ' + (adStatus.remaining > 0 && !privateSnakeTester ? 'warning' : '');
-          status.textContent = privateSnakeTester
-            ? '🧪 Private tester access · test runs earn no Coins, XP, best score, missions, or leaderboard changes'
-            : (adStatus.remaining > 0
-                ? 'More plays available with an optional rewarded ad'
-                : 'More plays tomorrow');
-          card.append(status);
-        }
-
-        root.append(card);
-      });
-
-      if (!visibleGames.length) {
-        const empty = document.createElement('div');
-        empty.className = 'game-browser-empty';
-        if (activeGameFilter === 'favorites' && !gameSearchText) {
-          const title = document.createElement('strong');
-          title.textContent = 'No favorites yet';
-          const guidance = document.createElement('span');
-          guidance.textContent = 'Tap the star on any game to save it here.';
-          const action = document.createElement('button');
-          action.className = 'game-browser-empty-action';
-          action.type = 'button';
-          action.dataset.emptyAction = 'fresh-picks';
-          action.textContent = 'Browse fresh picks';
-          empty.append(title, guidance, action);
-        } else {
-          const title = document.createElement('strong');
-          title.textContent = 'No games found';
-          const guidance = document.createElement('span');
-          guidance.textContent = 'Try another search or category.';
-          empty.append(title, guidance);
-          if (gameSearchText) {
-            const action = document.createElement('button');
-            action.className = 'game-browser-empty-action';
-            action.type = 'button';
-            action.dataset.emptyAction = 'clear-search';
-            action.textContent = 'Clear search';
-            empty.append(action);
-          }
-        }
-        root.append(empty);
-      }
+      const shown = visibleGames();
+      Hub.only([]);
+      document.getElementById('games').replaceChildren(...(shown.length ? shown.map(gameTile) : [emptyState()]));
+      document.getElementById('gameBrowseCount').textContent = shown.length + ' game' + (shown.length === 1 ? '' : 's') +
+        (gameSearchText ? ' found' : activeGameFilter === 'coins' ? ' that pay Arcade Coins' : '');
+      document.getElementById('surpriseGame').disabled = shown.length === 0;
+      Hub.soon();
     }
-    const gameFilters = document.getElementById('gameFilters');
-    const filterToggle = document.getElementById('gameFilterToggle');
-    const moreFilters = document.getElementById('gameMoreFilters');
-    const filterClear = document.getElementById('gameFilterClear');
-    filterToggle.addEventListener('click', () => {
-      moreFilters.hidden = !moreFilters.hidden;
-      filterToggle.setAttribute('aria-expanded', String(!moreFilters.hidden));
-    });
-    gameFilters.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !moreFilters.hidden) {
-        event.preventDefault();
-        filterToggle.click();
-        filterToggle.focus();
-      }
-    });
-    filterClear.addEventListener('click', () => {
-      activeGameFilter = 'all';
-      gameSearchText = '';
-      gameSearch.value = '';
-      syncDiscoveryControls();
-      render();
-      filterToggle.focus();
-    });
-
-    document.getElementById('gamePlayPaths').addEventListener('click', event => {
-      const button = event.target.closest('[data-path]');
-      if (!button) return;
-      activeGameFilter = button.dataset.path;
-      gameSearchText = '';
-      gameSearch.value = '';
-      syncDiscoveryControls();
-      render();
-      // Finish the results jump before another tap; CSS smooth scrolling can move the controls mid-click.
-      document.getElementById('gameBrowseCount').scrollIntoView({block:'start',behavior:'instant'});
-    });
 
     gameFilters.addEventListener('click', event => {
       const button = event.target.closest('[data-filter]');
-      if (!button) return;
-      activeGameFilter = button.dataset.filter || 'all';
-      gameSearchText = '';
-      gameSearch.value = '';
-      syncDiscoveryControls();
-      render();
+      if (button) chooseFilter(button.dataset.filter);
     });
-
-    document.getElementById('games').addEventListener('click', event => {
-      const action = event.target.closest('[data-empty-action]');
-      if (!action) return;
-      if (action.dataset.emptyAction === 'clear-search') {
-        activeGameFilter = 'all';
-        gameSearchText = '';
-        gameSearch.value = '';
-        syncDiscoveryControls();
-        render();
-        gameSearch.focus();
-        return;
-      }
-      if (action.dataset.emptyAction !== 'fresh-picks') return;
-      activeGameFilter = 'starter';
-      gameSearchText = '';
-      gameSearch.value = '';
-      syncDiscoveryControls();
-      render();
-      gameFilters.querySelector('[data-filter="starter"]').focus();
-    });
-
-    document.getElementById('browseAllGames').addEventListener('click', () => {
-      const all = gameFilters.querySelector('[data-filter=all]');
-      all.click();
-      all.focus();
-      document.querySelector('.game-browser-tools').scrollIntoView({block:'start'});
-    });
-
     document.getElementById('surpriseGame').addEventListener('click', () => {
-      const choices = gameInfo.filter(info =>
-        matchesCurrentFilter(info) &&
-        (!gameSearchText || (info.name + ' ' + info.note).toLowerCase().includes(gameSearchText))
-      );
+      const choices = visibleGames();
       const playable = choices.filter(info => info.freeBeta || Arcade.remaining(info.key) > 0);
       const pool = playable.length ? playable : choices;
       if (pool.length) location.href = pool[Math.floor(Math.random() * pool.length)].href;
     });
 
+    // Home's mood buttons and "See all" links open a category: games.html#racing
+    function filterFromAddress() {
+      const wanted = location.hash.slice(1);
+      if ([...gameFilters.children].some(button => button.dataset.filter === wanted)) chooseFilter(wanted);
+    }
+    window.addEventListener('hashchange', filterFromAddress);
 
     syncDiscoveryControls();
     render();
+    filterFromAddress();
+    // The row in the middle of the screen plays.
+    Hub.watch({
+      selector: '#games .catalog-tile',
+      pick() {
+        const tiles = [...document.querySelectorAll('#games .catalog-tile')], middle = innerHeight * .46;
+        let nearest = Infinity, top = 0;
+        for (const tile of tiles) {
+          const box = tile.getBoundingClientRect(), distance = Math.abs(box.top + box.width / 2 - middle);
+          if (distance < nearest) { nearest = distance; top = box.top; }
+        }
+        return tiles.filter(tile => Math.abs(tile.getBoundingClientRect().top - top) < 4).slice(0, 4);
+      }
+    });
     window.addEventListener('pageshow', render);
     window.addEventListener('storage', render);
     window.addEventListener('earnly-data-change', render);

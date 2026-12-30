@@ -267,7 +267,7 @@ test('result screen shows level progress and a single-play rewarded replay', () 
   expect(arcade).toContain("levelProgress.className = 'result-level-progress'");
   expect(arcade).toContain("'📺 Watch Ad · +1 Play & Replay'");
   expect(arcade).toContain('const PLAY_AD_BONUS = 1;');
-  expect(games).toContain("play.textContent = 'Play'");
+  expect(games).toContain("'Play ' + info.name");
   expect(games).toContain("else if (adStatus.remaining > 0) Arcade.out(info.key, render)");
   expect(games).not.toContain('+3 Plays');
   expect(rewards).toContain('voluntary +1-play unlocks');
@@ -645,4 +645,38 @@ test('Bolt Brawl offers a way out from the menu and the fight card, and keeps it
   expect(game.match(/<a class="exit" href="games.html">Exit to games<\/a>/g)).toHaveLength(2);
   expect(game).toContain('src="bolt-brawl-voices.js"');
   expect(game).not.toContain('fonts.googleapis.com');
+});
+
+test('Home and Games share one complete, honest list of games', () => {
+  const vm = require('node:vm');
+  const hub = require('../game-hub.js');
+  const {catalog} = require('../home-featured.js');
+  const keys = catalog.map(game => game.key).sort();
+  const games = read('games.html');
+  const tags = vm.runInNewContext('(' + games.match(/const gameTags = (\{[\s\S]*?\n    \});/)[1] + ')');
+  expect(Object.keys(hub.types).sort()).toEqual(keys);
+  expect(Object.keys(hub.lines).sort()).toEqual(keys);
+  expect(Object.keys(tags).sort()).toEqual(keys);
+  for (const key of keys) {
+    expect(tags[key][0], key).toBe(hub.types[key]);
+    expect(hub.typeNames[hub.types[key]], key).toBeTruthy();
+  }
+  for (const key of hub.paysCoins) expect(keys, key).toContain(key);
+  // The coin badge never lands on a game that says it pays none.
+  const list = vm.runInNewContext('(' + games.match(/const gameInfo = (\[[\s\S]*?\n    \]);/)[1] + ')');
+  for (const {key, note} of list) if (/no (arcade )?coin/i.test(note)) expect(hub.paysCoins.has(key), key).toBe(false);
+});
+
+test('gameplay clips ship on the website and in the app', () => {
+  const fs = require('node:fs');
+  const hub = require('../game-hub.js');
+  const names = [...Object.values(hub.clips), ...hub.heroes.map(key => 'hero-' + hub.clips[key])];
+  for (const name of names) expect(fs.existsSync('clip-' + name + '.mp4'), name).toBe(true);
+  const clips = fs.readdirSync('.').filter(file => /^clip-.*\.(mp4|webp)$/.test(file));
+  expect(clips.length).toBeGreaterThanOrEqual(24);
+  for (const file of clips) {
+    expect(file).toMatch(/^clip-[a-z-]+\.(mp4|webp)$/);
+    expect(fs.readFileSync(file).equals(fs.readFileSync('www/' + file)), file).toBe(true);
+  }
+  expect(read('.github/workflows/pages-after-qa.yml')).toContain('clip-*.mp4');
 });

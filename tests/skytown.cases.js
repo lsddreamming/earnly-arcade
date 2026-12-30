@@ -59,7 +59,7 @@ test('classic race static footer remains public, accessible and usable at narrow
     const html=await (await page.request.get(prefix+'games.html')).text();
     expect(html).toMatch(/href=["'][^"']*skytown\.html/i);
     await page.goto(prefix+'games.html');
-    await page.locator('[data-path="deep-session"]').click();
+    await page.locator('[data-filter=big]').click();
     await expect(page.locator('[data-game="skyTownFlyer"]')).toBeVisible();
     await page.locator('#gameSearch').fill('Sky Town Flyer');
     await expect(page.locator('#games .catalog-tile')).toHaveCount(1);

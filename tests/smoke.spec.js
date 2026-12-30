@@ -290,64 +290,20 @@ test('games page links into playable games', async ({ page }) => {
 for (const prefix of ['', 'www/']) {
 test('games catalog keeps Play readable, disabled actions readable, and avoids duplicate mobile Home control '+(prefix||'root/'), async ({ page }) => {
   await openGuestGamePage(page, '/'+prefix+'games.html');
-  await expect(page.locator('#games .game-play-button')).toHaveCount(4);
+  await expect(page.locator('#games .game-play-button')).toHaveCount(40);
+  await expect(page.locator('#games h2').first()).toHaveCSS('color', 'rgb(243, 248, 255)');
 
-  // The quieter buttons use light accent lettering on a dark tint. Test
-  // contrast across every accent instead of locking in the retired dark text.
-  for (const catalog of ['starter', 'all']) {
-    if (catalog === 'all') await page.locator('[data-filter=all]').click();
-    await expect(page.locator('#games .game-play-button')).toHaveCount(catalog === 'all' ? 40 : 4);
-    const colors = await page.locator('#games .game-play-button:not(:disabled)').evaluateAll(buttons => {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 1;
-      const context = canvas.getContext('2d');
-      function rgba(color) {
-        context.clearRect(0, 0, 1, 1);
-        context.fillStyle = color;
-        context.fillRect(0, 0, 1, 1);
-        return Array.from(context.getImageData(0, 0, 1, 1).data);
-      }
-      function luminance(rgb) {
-        const linear = rgb.slice(0, 3).map(value => {
-          const channel = value / 255;
-          return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-        });
-        return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
-      }
-      return buttons.map(button => {
-        const style = getComputedStyle(button);
-        const foreground = rgba(style.color), background = rgba(style.backgroundColor);
-        const textLight = luminance(foreground), backgroundLight = luminance(background);
-        return {
-          game: button.closest('[data-game]').dataset.game,
-          contrast: (Math.max(textLight, backgroundLight) + 0.05) / (Math.min(textLight, backgroundLight) + 0.05),
-          foreground, fill: rgba(style.webkitTextFillColor || style.color), background,
-          backgroundLight, backgroundImage: style.backgroundImage, opacity: style.opacity
-        };
-      });
-    });
-    expect(colors).toHaveLength(catalog === 'all' ? 40 : 4);
-    for (const color of colors) {
-      expect(color.contrast, color.game+' Play contrast').toBeGreaterThanOrEqual(4.5);
-      expect(color.backgroundLight, color.game+' quiet Play background').toBeLessThan(0.1);
-      expect(color.background[3]).toBe(255);
-      expect(color.backgroundImage).toBe('none');
-      expect(color.fill).toEqual(color.foreground);
-      expect(color.opacity).toBe('1');
-    }
-    await expect(page.locator('#games .reward-rule').first()).toHaveCSS('color', 'rgb(214, 226, 240)');
-  }
-
-  await page.locator('#games .game-card-footer').first().evaluate(footer => {
-    const button = document.createElement('button');
-    button.className = 'wide game-play-button qa-disabled-play';
-    button.disabled = true;
-    button.textContent = 'Come Back Tomorrow';
-    footer.append(button);
+  // Out of plays: the cover says so, stays readable and cannot launch the game.
+  await page.evaluate(() => {
+    Arcade.remaining = key => key === 'snake' ? 0 : 3;
+    Arcade.playAdStatus = () => ({remaining:0, limit:0});
+    render();
   });
-  const disabledPlay = page.locator('#games .qa-disabled-play');
-  await expect(disabledPlay).toHaveCSS('opacity', '1');
-  await expect(disabledPlay).toHaveCSS('color', 'rgb(203, 213, 225)');
+  const snake = page.locator('#games [data-game=snake]');
+  await expect(snake.locator('.status-line')).toHaveText('More plays tomorrow');
+  await expect(snake.locator('.game-play-button')).toBeDisabled();
+  await expect(snake.locator('.game-play-button')).toHaveCSS('opacity', '1');
+  await expect(snake.locator('h2')).toHaveCSS('color', 'rgb(243, 248, 255)');
 
   const backHome = page.locator('.games-back-home');
   const width = page.viewportSize()?.width || 1280;
@@ -356,39 +312,18 @@ test('games catalog keeps Play readable, disabled actions readable, and avoids d
 });
 }
 
-test('mobile catalog shows regular two-column game cards', async ({ page }) => {
+test('mobile catalog shows regular three-across game covers', async ({ page }) => {
   test.skip((page.viewportSize()?.width || 1280) >= 700, 'Phone layout only');
   await page.goto('/games.html');
   const cards = page.locator('#games .catalog-tile');
-  await page.locator('[data-filter=all]').click();
   await expect(cards).toHaveCount(40);
-  const featured = cards.first();
-  await expect(featured).toHaveAttribute('data-game', 'neonSlice');
-  const feature = await featured.boundingBox();
-  const arcade = cards.filter({ hasNot: page.locator('a[href="neon-slice.html"]') });
-  const first = await arcade.nth(0).boundingBox();
-  const second = await arcade.nth(1).boundingBox();
-  expect(feature).toBeTruthy();
-  expect(first).toBeTruthy();
-  expect(second).toBeTruthy();
-  expect(Math.abs(feature.y - first.y)).toBeLessThan(2);
-  expect(first.x).toBeGreaterThan(feature.x + feature.width - 2);
-  expect(first.height).toBeLessThanOrEqual(150);
-  expect(Math.abs(feature.width - first.width)).toBeLessThan(2);
-  expect(Math.abs(feature.height - first.height)).toBeLessThan(2);
-  expect(Math.abs(second.x - feature.x)).toBeLessThan(2);
-  expect(second.y).toBeGreaterThanOrEqual(feature.y + feature.height);
-  await expect(featured.locator('.game-play-button')).toHaveText('Play');
-  const featurePlay = await featured.locator('.game-play-button').boundingBox();
-  expect(featurePlay.height).toBeGreaterThanOrEqual(44);
-  const favorite = await arcade.first().locator('.favorite-button').boundingBox();
-  const play = await arcade.first().locator('.game-play-button').boundingBox();
-  expect(favorite).toBeTruthy();
-  expect(favorite.y - first.y).toBeLessThan(22);
-  expect(play.height).toBeGreaterThanOrEqual(44);
-  await expect(arcade.first().locator('.reward-rule')).toBeVisible();
-  await expect(arcade.first()).toHaveAttribute('data-game','neonBreach');
-  await expect(arcade.first().locator('.game-play-button')).toContainText('Play');
+  await expect(cards.first()).toHaveAttribute('data-game', 'boltBrawl');
+  const [first, second, third, fourth] = await Promise.all([0,1,2,3].map(index => cards.nth(index).boundingBox()));
+  expect(Math.abs(first.y - third.y)).toBeLessThan(2);
+  expect(second.x).toBeGreaterThan(first.x + first.width - 2);
+  expect(Math.abs(first.width - third.width)).toBeLessThan(2);
+  expect(Math.abs(fourth.x - first.x)).toBeLessThan(2);
+  expect(fourth.y).toBeGreaterThanOrEqual(first.y + first.height);
 });
 
 test('Pick for me opens a playable game without searching', async ({ page }) => {
@@ -1436,8 +1371,7 @@ test('game catalog search filters cleanly and recovers', async ({ page }) => {
   const search = page.locator('#gameSearch');
   await expect(search).toBeVisible();
 
-  await page.locator('#gameFilterToggle').click();
-  await page.locator('#gameFilters [data-filter="quick"]').click();
+  await page.locator('#gameFilters [data-filter="puzzle"]').click();
   await expect(page.locator('#games')).not.toContainText('Snake');
   await search.fill('snake');
   await expect(page.locator('#gameFilters [data-filter="all"]')).toHaveAttribute('aria-pressed', 'true');
@@ -1844,7 +1778,7 @@ test('first visit starts with games and optional help without a blocking walkthr
   await expect(page.locator('.home-primary-play')).toBeVisible();
   await page.locator('#howEarnlyWorks').click();
   await expect(page.locator('dialog.onboarding-dialog')).toContainText('How Earnly Works');
-  await page.locator('dialog').getByRole('button', {name:'Close',exact:true}).click();
+  await page.locator('dialog.onboarding-dialog').getByRole('button', {name:'Close',exact:true}).click();
   await page.locator('.home-primary-play').click();
   await expect(page).toHaveURL(/games\.html$/);
 });
@@ -2586,16 +2520,14 @@ test('Crystal Command belongs to the 40-game catalog as a free searchable strate
   await page.goto('/games.html');
   await page.locator('[data-filter=all]').click();
   await expect(page.locator('#games .catalog-tile')).toHaveCount(40);
-  await expect(page.locator('#gameBrowseCount')).toHaveText('40 games to explore');
-  await page.locator('#gameFilterToggle').click();
+  await expect(page.locator('#gameBrowseCount')).toHaveText('40 games');
   await page.locator('[data-filter=strategy]').click();
   const card=page.locator('#games [data-game=crystalCommand]');
   const strategy = page.locator('#games .catalog-tile');
   await expect.poll(() => strategy.evaluateAll(cards => cards.map(card => card.dataset.game).sort())).toEqual([
-    'crystalCommand', 'spuddyDefense', 'spuddyTurf', 'spudsEmpire', 'spudsKitchen'
+    'crystalCommand', 'spuddyDefense', 'spuddyEvolution', 'spuddyTurf', 'spudsEmpire', 'spudsKitchen'
   ]);
   await expect(page.locator('#games [data-game=spuddyTurf] a')).toHaveAttribute('href','spuddy-turf.html');
-  await expect(card.locator('.game-play-button')).toHaveText('Play');
   await expect(card.locator('.game-play-button')).toHaveAttribute('href','crystal-command.html');
   const before=await page.evaluate(()=>({coins:Arcade.number('points'),plays:Arcade.remaining('snake')}));
   await card.locator('.favorite-button').click();
@@ -2893,90 +2825,35 @@ test('Coin Catch sounds share the sound toggle and advertisement mute',async({pa
 
 
 for (const prefix of ['/', '/www/']) {
-  test(prefix + 'starter discovery previews four games and opens the full catalog', async ({ page }) => {
+  test(prefix + 'browsing Games spends nothing and a cover opens its game', async ({ page }) => {
     await page.goto(prefix + 'games.html');
     const cards = page.locator('#games .catalog-tile');
-    await expect(cards).toHaveCount(4);
-    await expect(page.locator('[data-filter=starter]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#games .game-preview')).toHaveCount(4);
-    await expect(page.locator('#games .game-preview-symbol')).toHaveCount(4);
-    await expect(page.locator('#games .game-description')).toHaveCount(4);
-    const selected = await cards.evaluateAll(items=>items.map(item=>item.dataset.game));
-    expect(new Set(selected).size).toBe(4);
-    await expect(page.locator('#gameBrowseCount')).toContainText('fresh picks');
-    const before = await page.evaluate(() => ({coins:Arcade.number('points'), plays:Arcade.remaining('snake')}));
-    await page.locator('#browseAllGames').click();
     await expect(cards).toHaveCount(40);
-    await expect(page.locator('#games [data-game=spuddyEvolution] .reward-rule')).toContainText('no Arcade Coin rewards');
-    await expect(page.locator('[data-filter=all]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#browseAllGames')).toBeHidden();
-    await page.locator('[data-filter=starter]').click();
+    const state = () => page.evaluate(() => ({coins:Arcade.number('points'), plays:Arcade.remaining('snake')}));
+    const before = await state();
+    await page.locator('[data-filter=coins]').click();
     await page.locator('#gameSearch').fill('Neon Breach');
     await expect(cards).toHaveCount(1);
     await expect(cards.first()).toHaveAttribute('data-game','neonBreach');
-    await page.locator('[data-filter=starter]').click();
+    await page.locator('[data-filter=all]').click();
     await expect(page.locator('#gameSearch')).toHaveValue('');
-    await expect(cards).toHaveCount(4);
-    expect(await page.evaluate(() => ({coins:Arcade.number('points'), plays:Arcade.remaining('snake')}))).toEqual(before);
+    expect(await state()).toEqual(before);
     for (const width of [320,390,768,1280]) {
       await page.setViewportSize({width,height:844});
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      for (const card of await cards.all()) {
-        const play = await card.locator('.game-play-button').boundingBox();
-        // DOM rectangles can report 43.999969px for a rendered 44px button.
-        // Ignore only sub-hundredth-pixel rounding; retain the 44px target.
-        expect(Math.round(play.height * 100) / 100).toBeGreaterThanOrEqual(44);
-      }
     }
-    const destination = await cards.first().locator('.game-play-button[href]').getAttribute('href');
-    await cards.first().locator('.game-preview').click();
-    await expect(page).toHaveURL(new URL(prefix+destination,'http://127.0.0.1:4173/').href);
-  });
-}
-
-for (const prefix of ['/', '/www/']) {
-  test(prefix + 'Games starter picks rotate all 40 titles over refreshes',async({page})=>{
-    await page.route('https://**',r=>r.abort());
-    const keys=()=>page.locator('#games > .catalog-tile').evaluateAll(items=>items.map(item=>item.dataset.game));
-    const seen=[],groups=[];
-    for(let visit=0;visit<10;visit++){
-      if(visit===0)await page.goto(prefix+'games.html');
-      else await page.reload();
-      await expect(page.locator('#games > .catalog-tile')).toHaveCount(4);
-      const selected=await keys();
-      expect(new Set(selected).size).toBe(4);
-      if(groups.length)expect(selected.some(id=>groups.at(-1).includes(id))).toBe(false);
-      groups.push(selected);seen.push(...selected);
-    }
-    expect(new Set(seen).size).toBe(40);
-    await page.reload();
-    const next=await keys();
-    expect(next.some(id=>groups.at(-1).includes(id))).toBe(false);
-    const unchanged=await keys();
-    await page.locator('[data-filter=all]').click();
-    await expect(page.locator('#games > .catalog-tile')).toHaveCount(40);
-    await page.locator('[data-filter=starter]').click();
-    expect(await keys()).toEqual(unchanged);
+    const snake = page.locator('#games [data-game=snake]');
+    await snake.locator('.hub-art').click();
+    await expect(page).toHaveURL(new URL(prefix+'snake.html','http://127.0.0.1:4173/').href);
   });
 
-  test(prefix+' Games fall back to illustrated cards when photos cannot load',async({page})=>{
-    const ids=require('../home-featured.js').catalog.map(game=>game.key);
-    await page.addInitScript(catalog=>{
-      localStorage.setItem('earnly.games.starter.queue.v1',JSON.stringify({
-        signature:catalog.slice().sort().join('|'),
-        remaining:['neonSlice','snake','bubblePop','spuddyEvolution'],
-        previous:[]
-      }));
-    },ids);
+  test(prefix+' Games fall back to an icon when photos cannot load',async({page})=>{
     await page.route('**/game-preview-*',r=>r.abort());
     await page.goto(prefix+'games.html');
-    await expect(page.locator('#games .catalog-tile')).toHaveCount(4);
-    await expect(page.locator('#games .game-preview-symbol')).toHaveCount(4);
-    await expect(page.locator('#games .game-preview-photo')).toHaveCount(0);
-    for(const card of await page.locator('#games .catalog-tile').all()){
-      await expect(card.locator('.game-preview')).toBeVisible();
-      await expect(card.locator('.game-play-button')).toBeVisible();
-    }
+    const first=page.locator('#games .catalog-tile').first();
+    await expect(first.locator('.hub-art.no-photo')).toBeVisible();
+    await expect(first.locator('.hub-art')).toHaveText(/.+/);
+    await expect(first.locator('.game-play-button')).toHaveAttribute('href',/\.html/);
   });
 }
 

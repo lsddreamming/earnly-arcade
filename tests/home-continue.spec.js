@@ -6,23 +6,17 @@ test.beforeEach(async ({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
 });
 
-test('guest sees a featured game and Home updates after actual guest gameplay',async ({page})=>{
+test('Keep playing appears after actual guest gameplay',async ({page})=>{
   await page.goto('/index.html');
-  const banner=page.locator('.home-continue-slide');
-  const first=await banner.getAttribute('href');
-  await expect(banner).toContainText('Featured Game');
-  await expect(banner).toContainText('Play Now');
-  await expect(banner.locator('img')).toBeVisible();
-  expect(catalog.some(game=>game.href===first)).toBe(true);
-  await page.reload();
-  expect(await banner.getAttribute('href')).not.toBe(first);
+  const row=page.locator('#continueCard'), banner=page.locator('.home-continue-slide');
+  await expect(page.locator('#homeQuickGames .home-game-card').first()).toHaveAttribute('data-game',/.+/);
+  await expect(row).toBeHidden();
   await page.goto('/snake.html');
   await page.locator('#startButton').click();
   await page.goto('/index.html');
+  await expect(row).toBeVisible();
   await expect(banner).toHaveCount(1);
-  await expect(banner).toContainText('Continue Playing');
   await expect(banner).toHaveAttribute('href','snake.html');
-  await expect(page.locator('#homeContinueDots')).toBeHidden();
   await banner.locator('strong').click();
   await expect(page).toHaveURL(/snake\.html$/);
 });
@@ -58,10 +52,6 @@ test('tracks five unique games, shows saved stats and leaves launch to a tap',as
     link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
   });
   await expect(page).toHaveURL(/index\.html$/);
-  await track.evaluate(element=>element.scrollLeft=element.clientWidth);
-  await expect(page.getByRole('button',{name:'Show Bubble Pop'})).toHaveAttribute('aria-current','true');
-  await page.getByRole('button',{name:'Show BIG FISH ENERGY',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Show BIG FISH ENERGY',exact:true})).toHaveAttribute('aria-current','true');
   await banners.nth(3).click();
   await expect(page).toHaveURL(/big-fish-energy\.html$/);
 });
@@ -82,9 +72,8 @@ test('keeps account-scoped defense progress separate and fits small and large ph
     const banner=page.locator('.home-continue-slide');
     await expect(banner).toContainText('Best round · 24');
     await expect(banner).not.toContainText('Best round · 11');
-    await expect(page.locator('#homeGamesHeading')).toBeInViewport();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
-    expect(await page.locator('#continueCard').evaluate(el=>el.previousElementSibling.matches('.home-arcade-header'))).toBe(true);
+    await banner.scrollIntoViewIfNeeded();
     await expect(banner.locator('img')).toHaveJSProperty('complete',true);
   }
 });
@@ -98,7 +87,7 @@ const independentStarts = [
 ];
 
 for (const [key, control] of independentStarts) {
-  test(`starting ${key} makes it the next Continue Playing destination`, async ({page}) => {
+  test(`starting ${key} makes it the next Keep playing game`, async ({page}) => {
     const game = catalog.find(entry => entry.key === key);
     await page.goto('/' + game.href);
     expect(await page.evaluate(() => localStorage.getItem('arcadeRecentGames'))).toBeNull();
@@ -111,7 +100,6 @@ for (const [key, control] of independentStarts) {
     await page.goto('/index.html');
     const banner = page.locator('#homeContinueTrack a').first();
     await expect(banner).toHaveAttribute('href', game.href);
-    await expect(banner).toContainText('Continue Playing');
     await expect(banner).not.toHaveAttribute('data-unlock', '');
   });
 }

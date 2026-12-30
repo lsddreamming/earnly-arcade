@@ -9,10 +9,10 @@ for(const prefix of ['/','/www/']){
 
       const search=page.getByRole('searchbox',{name:'Search games'});
       await search.fill('definitely no matching game');
-      await expect(page.getByRole('button',{name:'All games',exact:true})).toHaveAttribute('aria-pressed','true');
+      const all=page.locator('[data-filter=all]');
+      await expect(all).toHaveAttribute('aria-pressed','true');
       await expect(page.locator('#gameBrowseCount')).toHaveText('0 games found');
       await expect(page.locator('.game-browser-empty strong')).toHaveText('No games found');
-      await expect(page.locator('.game-browser-empty span')).toHaveText('Try another search or category.');
       const recovery=page.getByRole('button',{name:'Clear search',exact:true});
       await expect(recovery).toBeVisible();
       await expect(page.locator('#surpriseGame')).toBeDisabled();
@@ -20,8 +20,8 @@ for(const prefix of ['/','/www/']){
       await recovery.press('Enter');
       await expect(search).toHaveValue('');
       await expect(search).toBeFocused();
-      await expect(page.getByRole('button',{name:'All games',exact:true})).toHaveAttribute('aria-pressed','true');
-      await expect(page.locator('#gameBrowseCount')).toHaveText(/^[1-9]\d* games to explore$/);
+      await expect(all).toHaveAttribute('aria-pressed','true');
+      await expect(page.locator('#gameBrowseCount')).toHaveText('40 games');
       await expect(page.locator('#games > .catalog-tile').first()).toBeVisible();
       await expect(page.locator('#surpriseGame')).toBeEnabled();
       await expect(page.locator('.game-browser-empty')).toHaveCount(0);
@@ -29,3 +29,11 @@ for(const prefix of ['/','/www/']){
     });
   }
 }
+
+test('plain words find games',async({page})=>{
+  await page.goto('/games.html');
+  for(const [words,key] of [['robot','boltBrawl'],['jet ski','taterTide'],['fish','bigFishEnergy'],['spuds kitchen','spudsKitchen']]){
+    await page.locator('#gameSearch').fill(words);
+    await expect(page.locator(`#games [data-game="${key}"]`),words).toBeVisible();
+  }
+});

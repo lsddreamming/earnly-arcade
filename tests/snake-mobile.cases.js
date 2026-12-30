@@ -333,7 +333,7 @@ test('Unlimited account keeps plays available across every game without a tester
   await page.locator('[data-filter=all]').click();
   await expect(page.locator('#games .catalog-tile')).toHaveCount(40);
   const snake = page.locator('[data-game="snake"]');
-  await expect(snake.locator('.game-play-button')).toContainText('Play');
+  await expect(snake.locator('.game-play-button')).toHaveAccessibleName('Play Snake');
   await expect(snake.locator('.game-play-button')).toHaveAttribute('href','snake.html');
 });
 
@@ -347,7 +347,6 @@ test('Normal account still runs out of plays normally', async ({page}) => {
   const snake = page.locator('[data-game="snake"]');
   await expect(snake.locator('.play-pill')).toHaveCount(0);
   await expect(snake).toContainText('More plays tomorrow');
-  await expect(snake.locator('.game-play-button')).toHaveText('Play');
   await expect(snake.locator('.game-play-button')).toBeDisabled();
   expect(await page.evaluate(() => Arcade.hasUnlimitedPlays())).toBe(false);
 });

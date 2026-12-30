@@ -62,8 +62,8 @@ for (const prefix of ['/', '/www/']) {
     await page.addInitScript(() => localStorage.setItem('arcadeRecentGames', JSON.stringify(['neonDrift','snake','tapRush'])));
     await page.setViewportSize({width:390,height:844});
     await page.goto(prefix + 'index.html');
-    const quick = page.getByRole('group', {name:'Quick Games'});
-    const adventure = page.getByRole('group', {name:'Big Adventure Games'});
+    const quick = page.getByRole('group', {name:'Quick games'});
+    const adventure = page.getByRole('group', {name:'Big adventures'});
     for (const [row, deep] of [[quick,false],[adventure,true]]) {
       const cards = row.getByRole('link');
       await expect(cards).toHaveCount(3);
@@ -71,8 +71,8 @@ for (const prefix of ['/', '/www/']) {
       expect(keys.every(key => deepPlayKeys.has(key) === deep)).toBe(true);
       expect(keys.some(key => ['neonDrift','snake','tapRush'].includes(key))).toBe(false);
       const peek = await row.evaluate(el => {
-        const row = el.getBoundingClientRect(), card = el.children[2].getBoundingClientRect();
-        return card.left < row.right && card.right > row.right;
+        const row = el.getBoundingClientRect();
+        return [...el.children].some(item => item.getBoundingClientRect().left < row.right && item.getBoundingClientRect().right > row.right);
       });
       expect(peek).toBe(true);
       await expect.poll(() => cards.first().locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);

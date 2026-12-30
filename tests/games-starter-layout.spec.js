@@ -1,57 +1,45 @@
 const {test,expect}=require('@playwright/test');
-const {catalog}=require('../home-featured.js');
-const featured=['neonSlice','snake','bubblePop','spuddyEvolution'];
 
-// Reproduce the owner's screenshot, not just the card height: legacy mobile
-// grid areas used to win the cascade, overlap text/photos and narrow Play to
-// 16px. Cover real loaded photos and fallbacks on root and native mirror.
+// Every cover is one big Play target. Names, stars and badges must stay inside
+// their own tile, with real photos and when photos cannot load.
 for(const prefix of ['/', '/www/']){
  for(const width of [320,390,440]){
   for(const pictures of ['loaded','unavailable']){
-   test(`starter card grid keeps full-width Play and separates artwork: ${prefix} ${width}px ${pictures}`,async({page,baseURL},info)=>{
+   test(`game covers line up and stay readable: ${prefix} ${width}px ${pictures}`,async({page,baseURL},info)=>{
     await page.setViewportSize({width,height:956});
-    await page.addInitScript(({ids,featured})=>{
-     localStorage.setItem('earnly.games.starter.queue.v1',JSON.stringify({
-      signature:ids.slice().sort().join('|'),
-      remaining:[...featured,...ids.filter(id=>!featured.includes(id))],previous:[]
-     }));
-    },{ids:catalog.map(game=>game.key),featured});
     if(pictures==='unavailable')await page.route('**/game-preview-*',route=>route.abort());
     await page.goto(new URL(prefix+'games.html',process.env.EARNLY_CATALOG_BASE_URL||baseURL).href);
-    const cards=page.locator('#games.starter-grid > .catalog-tile');
-    await expect(cards).toHaveCount(4);
-    expect(await cards.evaluateAll(nodes=>nodes.map(card=>card.dataset.game))).toEqual(featured);
-    const photos=cards.locator('.game-preview-photo');
-    await expect(photos).toHaveCount(pictures==='loaded'?4:0);
-    if(pictures==='loaded')await expect.poll(()=>photos.evaluateAll(nodes=>nodes.every(img=>img.complete&&img.naturalWidth>0))).toBe(true);
+    const cards=page.locator('#games > .catalog-tile');
+    await expect(cards).toHaveCount(40);
+    const photos=cards.locator('.hub-art img');
+    if(pictures==='loaded')await expect.poll(()=>photos.evaluateAll(nodes=>nodes.slice(0,6).every(img=>img.complete&&img.naturalWidth>0))).toBe(true);
+    else await expect.poll(()=>cards.first().locator('.hub-art.no-photo').count()).toBe(1);
     const layout=await cards.evaluateAll(nodes=>nodes.map(card=>{
      const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
-     const play=card.querySelector('.game-play-button');
-     return {key:card.dataset.game,card:rect(card),areas:getComputedStyle(card).gridTemplateAreas,
-      preview:rect(card.querySelector('.game-preview')),play:rect(play),
-      textFits:play.scrollWidth<=play.clientWidth+1&&play.scrollHeight<=play.clientHeight+1,
-      copy:['.game-title-row','.game-description','.reward-rule'].map(selector=>rect(card.querySelector(selector)))};
+     const title=card.querySelector('h2');
+     return {key:card.dataset.game,card:rect(card),art:rect(card.querySelector('.hub-art')),play:rect(card.querySelector('.game-play-button')),
+      title:rect(title),star:rect(card.querySelector('.favorite-button')),
+      titleFits:title.scrollWidth<=title.clientWidth+1&&title.scrollHeight<=title.clientHeight+1};
     }));
     for(const item of layout){
-     expect(item.areas,item.key).toBe('"preview title" "preview description" "preview reward" "play play"');
-     expect(item.play.width,item.key).toBeGreaterThan(item.card.width*.85);
-     expect(item.play.height,item.key).toBeGreaterThanOrEqual(44);
-     expect(item.textFits,item.key).toBe(true);
-     for(const box of [item.preview,item.play,...item.copy]){
+     expect(item.play.width,item.key).toBeGreaterThan(item.card.width*.95);
+     expect(item.art.width,item.key).toBeGreaterThanOrEqual(85);
+     expect(Math.abs(item.art.width-item.art.height),item.key).toBeLessThan(2);
+     expect(item.star.width,item.key).toBeGreaterThanOrEqual(43.9);
+     expect(item.star.height,item.key).toBeGreaterThanOrEqual(43.9);
+     expect(item.titleFits,item.key).toBe(true);
+     expect(item.title.top,item.key).toBeGreaterThanOrEqual(item.art.bottom-1);
+     for(const box of [item.art,item.title,item.star]){
       expect(box.left,item.key).toBeGreaterThanOrEqual(item.card.left-1);
       expect(box.right,item.key).toBeLessThanOrEqual(item.card.right+1);
-      expect(box.top,item.key).toBeGreaterThanOrEqual(item.card.top-1);
       expect(box.bottom,item.key).toBeLessThanOrEqual(item.card.bottom+1);
      }
-     for(const box of item.copy){
-      const overlap=Math.min(item.preview.right,box.right)-Math.max(item.preview.left,box.left)>1&&
-       Math.min(item.preview.bottom,box.bottom)-Math.max(item.preview.top,box.top)>1;
-      expect(overlap,item.key+' artwork must not overlap text').toBe(false);
-     }
-     expect(item.play.top,item.key).toBeGreaterThanOrEqual(Math.max(item.preview.bottom,...item.copy.map(box=>box.bottom))-1);
     }
+    // Three across, in even rows.
+    expect(layout[2].card.top).toBeCloseTo(layout[0].card.top,0);
+    expect(layout[3].card.top).toBeGreaterThanOrEqual(layout[0].card.bottom);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await page.screenshot({path:info.outputPath(`starter-grid-${width}-${pictures}.png`),fullPage:true});
+    await page.screenshot({path:info.outputPath(`games-${width}-${pictures}.png`)});
    });
   }
  }
