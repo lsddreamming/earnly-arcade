@@ -25,6 +25,13 @@ async function meet(page, age = '18 or older') {
   await page.getByRole('button', {name:'That’s it'}).click();
   await page.getByRole('button', {name:age}).click();
 }
+/* Some of the Macs GitHub lends us cannot draw 3D. There, the page must still work without the robot picture.
+   One Safari machine and the desktop run set REQUIRE_3D, so the robot himself is always checked somewhere. */
+async function draws3d(page) {
+  const works = await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')));
+  if (process.env.REQUIRE_3D) expect(works, 'this machine must be able to draw 3D').toBe(true);
+  return works;
+}
 const message = page => page.getByRole('textbox', {name:'Message'});
 const talk = async (page, text) => { await message(page).fill(text); await message(page).press('Enter'); };
 
@@ -101,7 +108,11 @@ test('The page fits every screen and long answers can be read', async ({page}) =
     const box = await page.locator('#chatForm').boundingBox();
     expect(box.y + box.height).toBeLessThanOrEqual(height);
   }
-  await expect(page.locator('#robot canvas')).toHaveCount(1);
+  if (await draws3d(page)) await expect(page.locator('#robot canvas')).toHaveCount(1);
+  else {
+    await expect(page.locator('#stage')).toHaveClass(/flat/);
+    await expect(page.locator('#ar')).toBeHidden();
+  }
 });
 
 test('He talks out loud only when asked, and listens when you tap the microphone', async ({page}) => {
@@ -135,6 +146,7 @@ test('He talks out loud only when asked, and listens when you tap the microphone
 test('In my room packs a robot file iPhones can open, and other phones use a photo', async ({page}) => {
   await server(page, []);
   await meet(page);
+  test.skip(!await draws3d(page), 'This machine cannot draw 3D, so there is no robot to pack.');
   const button = page.getByRole('button', {name:'In my room'});
   await expect(button).toBeVisible();
   const file = await page.evaluate(async () => {
