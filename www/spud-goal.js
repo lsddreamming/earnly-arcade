@@ -90,6 +90,7 @@
     }
   }
   function load() {
+    if (!signedIn()) return; // Guests are shown how to join, so there is no item list to fetch.
     return loading ||= (async () => {
       try { items = JSON.parse(sessionStorage.getItem('earnlySpudItems')); } catch {}
       if (!Array.isArray(items)) {
@@ -110,7 +111,11 @@
     use({inventory, catalog} = {}) { if (inventory) owned = new Set(inventory); if (catalog) items = catalog; paint(); },
     signedOut() { owned = null; paint(); }
   };
-  window.addEventListener('earnly-spud-user', event => event.detail ? window.EarnlySpudGoal.use(event.detail) : window.EarnlySpudGoal.signedOut());
+  window.addEventListener('earnly-spud-user', event => {
+    if (!event.detail) return window.EarnlySpudGoal.signedOut();
+    window.EarnlySpudGoal.use(event.detail);
+    if (!items) load();
+  });
   for (const name of ['earnly-data-change', 'earnly-server-rewards-synced', 'pageshow']) window.addEventListener(name, () => setTimeout(paint, 0));
   paint();
   if (!document.body?.classList.contains('studio-dashboard') && document.querySelector('[data-spud-goal]')) {

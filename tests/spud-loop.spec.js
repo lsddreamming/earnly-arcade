@@ -66,6 +66,7 @@ for(const prefix of ['/','/www/']){
  });
  test('Guests see how to get an account, never a coin count that an account may not have '+prefix,async({page})=>{
   await setup(page,{signedIn:false,coins:'60'});await page.setViewportSize({width:320,height:700});
+  const catalogReads=[];page.on('request',r=>{if(r.url().includes('/avatars/api/shop')&&!page.url().includes('avatars.html'))catalogReads.push(page.url());});
   for(const file of ['index.html','avatars.html','profile.html']){
    await page.goto(prefix+file);
    const goal=page.locator('[data-spud-goal]').first();
@@ -73,6 +74,7 @@ for(const prefix of ['/','/www/']){
    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
   await expect(page.locator('#profileAvatar img').first()).toBeVisible();
+  expect(catalogReads).toEqual([]);
  });
 }
 test('A broken saved goal never breaks a page',async({page})=>{
