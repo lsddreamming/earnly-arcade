@@ -898,7 +898,7 @@ function warpStep(t,dt){
   pos.lat=p2/D; pos.lng=((pos.lng+dl/D+540)%360)-180;
   const r=heading*D, k=Math.max(.05,Math.cos(pos.lat*D)), pitch=74, H=$('map').clientHeight||900, ahead=view*Math.tan(pitch*D);
   drawOrbit(view,up);
-  $('orbit').textContent=planet?'⬇️':'🌍';
+  const icon=planet?'⬇️':'🌍'; if($('orbit').textContent!==icon)$('orbit').textContent=icon;   // rewriting it every frame makes Safari drop taps
   if(up<1)  map.jumpTo({center:[pos.lng+Math.sin(r)*ahead/(M*k),Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*ahead/M))],
     bearing:heading,pitch,zoom:Math.log2(1.5*H*Math.cos(pitch*D)*40075016*k/(512*view))});
   levels(view);
