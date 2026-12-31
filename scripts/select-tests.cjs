@@ -28,6 +28,8 @@ const GAMES = [
   [/^neon-?drift/, ['neondrift'], 'neon.?drift'],
   [/^paddle-?rally/, ['paddle-rally', 'trio-polish'], 'paddle'],
   [/^perfect-drop/, ['perfect-drop'], 'perfect.?drop'],
+  // Game updates often add a line to the privacy page.
+  [/^privacy\.html$/, ['page-polish'], 'privacy|legal'],
   [/^rainline/, [], 'rainline'],
   [/^safe-?cracker/, ['safe-cracker'], 'safe.?cracker'],
   [/^(sky-?town)/, [], 'sky.?town'],
