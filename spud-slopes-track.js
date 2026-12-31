@@ -10,15 +10,19 @@ export function makeFollower(W,H){
  function groups(hits){const G=[];for(const h of hits){let m=null;for(const k of G)if(Math.hypot(k.x/k.n-h[0],k.y/k.n-h[1])<h[2]*.42){m=k;break}
    if(!m)G.push(m={x:0,y:0,s:0,t:0,n:0});m.x+=h[0];m.y+=h[1];m.s+=h[2];m.t+=h[3];m.n++}
   return G.map(k=>({x:k.x/k.n,y:k.y/k.n,s:k.s/k.n,t:k.t/k.n,n:k.n}))}
- // the whole picture; once we know the player's size, only look for sizes near it
- let size=0,skin=null,rgba=null;
- function sweep(g,tilts,all){const hits=[],lo=size&&!all?Math.max(24,size*.8):24,hi=size&&!all?size*1.5:H*.28;for(const t of tilts)for(let s=lo;s<hi;s*=1.19)scan(g,W,H,W/2,H*.45,W/2-s*.3,H*.42,s,t,hits,2);return groups(hits)}
+ // faces against a bright window look flat and grey: bring out the detail before searching
+ const crisp=new Int16Array(W*H),ink=new Int32Array((W+1)*(H+1)),P=W+1;
+ function sharpen(g){for(let y=0,k=0;y<H;y++){let t=0;for(let x=0;x<W;x++,k++){t+=g[k];ink[(y+1)*P+x+1]=ink[y*P+x+1]+t}}
+  for(let y=0,k=0;y<H;y++){const a=Math.max(0,y-3),b=Math.min(H,y+4);for(let x=0;x<W;x++,k++){const c=Math.max(0,x-3),d=Math.min(W,x+4),m=(ink[b*P+d]-ink[a*P+d]-ink[b*P+c]+ink[a*P+c])/((b-a)*(d-c));crisp[k]=g[k]*4+(g[k]-m)*8+2100}}}
+ // the whole picture. Players start next to the phone and then step back, so when they are lost any size may be right.
+ let size=0,skin=null,rgba=null,gone=0;
+ function sweep(g,tilts,all){const hits=[],lo=size&&!all?Math.max(24,size*.8):24,hi=size&&!all?size*1.5:H*.28;for(const t of tilts)for(let s=lo;s<hi;s*=1.19)scan(crisp,W,H,W/2,H*.45,W/2-s*.3,H*.42,s,t,hits,2);return groups(hits)}
  // average colour of the middle of a face, without brightness. It is learned from the player, not assumed.
  function tint(f){let R=0,G=0,B=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const k=(clamp(Math.round(f.y+j*f.s*.13),0,H-1)*W+clamp(Math.round(f.x+i*f.s*.13),0,W-1))*4;R+=rgba[k];G+=rgba[k+1];B+=rgba[k+2]}const t=R+G+B+1;return[R/t,G/t]}
  const wrong=k=>{if(!rgba||!skin)return 0;const c=tint(k);return Math.min(9,Math.max(0,Math.hypot(c[0]-skin[0],c[1]-skin[1])-.018)*170)};
  function learn(f,k){if(!rgba)return;const c=tint(f);skin=skin?[skin[0]+(c[0]-skin[0])*k,skin[1]+(c[1]-skin[1])*k]:c}
  // a few head-widths around, about the same size
- function nearby(g,f,t){const hits=[],r=f.s*3.4;for(const k of[.84,1,1.19])scan(g,W,H,f.x,f.y,r,r,Math.max(22,f.s*k),t,hits,2);return groups(hits)}
+ function nearby(g,f,t){const hits=[],r=f.s*3.4;for(const k of[.84,1,1.19])scan(crisp,W,H,f.x,f.y,r,r,Math.max(22,f.s*k),t,hits,2);return groups(hits)}
  // when the face blurs in a jump, see how far the chest moved since the last picture and carry the face with it
  let last=null;
  function carried(g,f){if(!last)return null;const r=f.s*.8,cx=f.x,cy=f.y+f.s*1.75,R=f.s*1.15,st=Math.max(3,f.s/9);if(cy+r>=H||cx-r<0||cx+r>=W)return null;
@@ -31,16 +35,16 @@ export function makeFollower(W,H){
  const isDecoy=k=>{let v=0;for(const d of decoys)if(near(k,d,.45))v=Math.max(v,Math.min(1,d.c/3));return v};
  function remember(k){const d=decoys.find(q=>near(q,k,.4));if(d){d.c=Math.min(6,d.c+1);d.at=clock}else decoys.push({x:k.x,y:k.y,s:k.s,c:1,at:clock});if(decoys.length>40)decoys.shift()}
  return{
-  get face(){return face},get skin(){return skin},reset(){face=null;quiet=still=0;first=[];decoys=[];size=0;skin=null},
+  get face(){return face},get skin(){return skin},reset(){face=null;quiet=still=0;first=[];decoys=[];size=0;skin=null;gone=0},
   // returns {x,y,s,t,seen}: centre, size, tilt, and whether the face was really seen in this picture
-  step(g,dt,colour){tick++;rgba=colour||null;const busy=motion(g,dt);decoys=decoys.filter(d=>clock-d.at<25);
-   if(!face){ // setting up, or lost
-    const G=sweep(g,size?[0,[17,-17][tick%2]*rad]:[0],!size);for(const k of G)k.v=k.n-Math.abs(k.x-W/2)/W*4-Math.max(0,k.y/H-.5)*16-isDecoy(k)*6-wrong(k)+Math.min(1,moving(k)*2)*4;
+  step(g,dt,colour){tick++;rgba=colour||null;sharpen(g);const busy=motion(g,dt);decoys=decoys.filter(d=>clock-d.at<25);
+   if(!face){gone+=dt;if(gone>2.5&&skin){skin=null;size=0} // setting up, or lost
+    const G=size&&tick%2?sweep(g,[0,[17,-17][(tick>>1)%2]*rad],false):sweep(g,[0],true);for(const k of G)k.v=k.n-Math.abs(k.x-W/2)/W*4-Math.max(0,k.y/H-.5)*16-isDecoy(k)*6-wrong(k)+Math.min(1,moving(k)*2)*4;
     G.sort((a,b)=>b.v-a.v);const b=G[0];first=first.filter(q=>(q.age+=dt)<1.4);
-    if(b&&b.v>=(size?5:4)){const same=first.find(q=>near(q,b,.6));if(!same)first.push({...b,c:1,age:0});else if(++same.c>=(size?2:3)){face={...b,vx:0,vy:0};quiet=still=0;first=[];if(!size){size=b.s;learn(b,1)}}}
+    if(b&&b.v>=(size?5:4)){const same=first.find(q=>near(q,b,.6));if(!same)first.push({...b,c:1,age:0});else if(++same.c>=(size?2:3)){face={...b,vx:0,vy:0};quiet=still=0;first=[];gone=0;size=skin?b.s:size;if(!size){size=b.s;learn(b,1)}}}
     return face?{...face,seen:true,quiet:0}:null}
    const f=face,px=f.x+f.vx*dt*.7,py=f.y+f.vy*dt*.7,R=f.s*1.25,hits=[];
-   for(const t of[f.t,f.t+(tick%2?14:-14)*rad])for(const k of[.86,1,1.16])scan(g,W,H,px,py,R,R,Math.max(22,f.s*k),t,hits);
+   for(const t of[f.t,f.t+(tick%2?14:-14)*rad])for(const k of[.86,1,1.16])scan(crisp,W,H,px,py,R,R,Math.max(22,f.s*k),t,hits);
    let best=null;const pick=(G,far,need)=>{let b=null;for(const k of G){const d=Math.hypot(k.x-px,k.y-py)/f.s;k.v=k.n-(far?d*.9:d*d*2.2)-Math.abs(Math.log(k.s/f.s))*5-isDecoy(k)*(far?7:3)-wrong(k)-Math.max(0,k.y/H-.6)*14;if(!b||k.v>b.v)b=k}return b&&b.v>=need?b:null};
    best=pick(groups(hits),false,2.2);
    if(!best&&quiet>.05){best=pick(nearby(g,f,[0,f.t,18*rad,-18*rad][tick%4]),true,3.5);if(best&&!moving(best)&&busy>.04)best=null}

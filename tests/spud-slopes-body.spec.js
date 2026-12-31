@@ -37,9 +37,20 @@ test('Spud Slopes shows how to stand before it asks for the camera, and touch st
   const press = id => page.evaluate(i => document.getElementById(i).click(), id);
   await expect.poll(async () => { await press('camGo'); return page.evaluate(() => document.getElementById('camGo').disabled || !document.getElementById('calib').hidden); }, {timeout: 60000}).toBe(true);
   test.skip(await page.evaluate(() => document.getElementById('camGo').disabled), 'This runner has no 3D graphics.');
-  expect(await page.evaluate(() => [document.getElementById('spot').hidden, document.getElementById('spot').textContent.includes('about 4 feet back'), window.__asked])).toEqual([false, true, 0]);
+  expect(await page.evaluate(() => [document.getElementById('spot').hidden, document.getElementById('spot').textContent.includes('about 3 feet back'), window.__asked])).toEqual([false, true, 0]);
   await press('calGo');
   await expect.poll(() => page.evaluate(() => document.getElementById('calNote').textContent), {timeout: 30000}).toContain('tap Allow');
   await press('calX');
   expect(await page.evaluate(() => [document.getElementById('calib').hidden, document.getElementById('start').hidden])).toEqual([true, false]);
+});
+
+test('Body control finds nobody in an empty room and stays quick', async ({page}) => {
+  await page.goto('/about.html');
+  const empty = await page.evaluate(async () => {
+    const {makeFollower} = await import('/spud-slopes-track.js'), W = 288, H = 384, f = makeFollower(W, H), blank = new Uint8Array(W * H).fill(120), t0 = performance.now();
+    for (let i = 0; i < 30; i++) f.step(blank, 1 / 30);
+    return {face: f.face, slow: (performance.now() - t0) / 30};
+  });
+  expect(empty.face).toBeNull(); // an empty room is not a player
+  expect(empty.slow).toBeLessThan(250);
 });
