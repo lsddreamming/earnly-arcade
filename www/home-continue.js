@@ -31,14 +31,16 @@
       return 'Best size · ' + display;
     }
     if (key === 'spuddyDefense') {
-      if (!playerScope) return '';
-      const state = saved('earnly-spuddy-defense-v1:' + playerScope);
-      if (state?.version !== 1) return '';
-      const {best, challenges} = state.profile || {};
-      const rounds = [...Object.values(best || {}).map(record => record?.wave), ...Object.values(challenges || {})];
-      const highest = Math.max(0, ...rounds.filter(Number.isSafeInteger));
-      if (highest > 0) return 'Best round · ' + highest;
-      return state.run?.snapshot && !['won', 'lost'].includes(state.run.snapshot.phase) ? 'Saved defense' : '';
+      const stars = Object.values(saved('spuddydefense3.stars') || {}).reduce((sum, n) => sum + (Number.isInteger(n) && n > 0 && n < 4 ? n : 0), 0);
+      try {
+        const match = JSON.parse(saved('spuddydefense3.match') || 'null');
+        if (Number.isInteger(match?.wave) && match.wave > 0 && match.wave < 15) return 'Saved · wave ' + (match.wave + 1);
+      } catch { /* A damaged save is ignored by the game too. */ }
+      return stars ? stars + (stars === 1 ? ' star' : ' stars') + ' earned' : '';
+    }
+    if (key === 'spudsKitchen') {
+      const level = saved('spudkitchen.v3')?.level;
+      return Number.isInteger(level) && level > 0 ? 'Chef level ' + level : '';
     }
     const best = Arcade.best(key);
     return best.value > 0 && best.label ? 'Personal best · ' + best.display : '';

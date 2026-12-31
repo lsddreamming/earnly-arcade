@@ -1,40 +1,27 @@
 <!doctype html>
-<html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width, initial-scale=1, viewport-fit=cover"
-  /><meta name="theme-color" content="#173f39" /><title>
-    Spud’s Kitchen · Earnly Arcade</title
-  ><link rel="stylesheet" href="public-info.css" /><link
-    rel="stylesheet"
-    href="spuds-kitchen.css"
-  /><body class="game-active">
-  <main>
-    <header>
-      <a href="games.html" aria-label="Return to games">‹ Arcade</a
-      ><strong>Spud’s Kitchen</strong><button id="menu">Journal</button>
-    </header>
-    <section id="hud"></section>
-    <section id="orders" aria-label="Customer orders"></section>
-    <div id="trail"><button id="district" title="Open world map"></button><button id="guide" aria-label="Ask Spuddy for help"><i class="pal" aria-hidden="true"><i></i></i>Spuddy</button></div>
-    <aside id="advice" hidden><strong>Spuddy</strong> <span></span><button aria-label="Dismiss advice">×</button></aside>
-    <section id="board" aria-label="Kitchen board"></section>
-    <div id="tip" role="status"></div>
-    <section id="actions"></section>
-    <footer id="stations"></footer>
-  </main>
-  <dialog>
-    <button id="close">Back to kitchen</button>
-    <article></article>
-  </dialog>
-  <footer class="public-footer" aria-label="Site information">
-    <nav>
-      <a href="index.html">Home</a><a href="games.html">Games</a
-      ><a href="about.html">About</a
-      ><a href="game-guides.html">Game Guides</a
-      ><a href="support.html">Help &amp; Contact</a
-      ><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
-    </nav>
-  </footer>
-  <script src="home-play-history.js"></script><script type="module" src="spuds-kitchen.js"></script>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#8d3f1c"><title>Spud’s Kitchen · Earnly Arcade</title>
+<meta name="description" content="Tap crates, merge food, feed hungry potato customers and fix up your own café in Spud’s Kitchen.">
+<meta property="og:image" content="https://earnlyarcade.com/game-preview-spuds-kitchen.webp">
+<link rel="stylesheet" href="public-info.css"><link rel="stylesheet" href="spuds-kitchen.css?v=2"></head><body>
+<main id="game">
+  <header id="hud">
+    <button id="lvl" aria-label="Chef level"><i></i><b id="lvlN">1</b></button>
+    <button class="pill" id="energy" aria-label="Get energy"><i class="ic bolt"></i><b id="eN">100</b><s>+</s><small id="eT"></small></button>
+    <div class="pill" id="cash"><i class="ic coin"></i><b id="cN">0</b></div>
+    <button class="pill" id="arcade" aria-label="Arcade Coins"><i class="ic arc"></i><b id="aN">0</b><s>+</s></button>
+    <button id="more" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+  </header>
+  <section id="kitchen">
+    <div id="counter"><div id="room" aria-hidden="true"></div><div id="side"><button id="goals" aria-label="Today’s goals"><i class="ic star"></i><em id="goalDot" hidden></em></button><button id="gift" aria-label="Open gift" hidden><i class="ic wrap"></i><em id="giftN"></em></button></div><div id="orders"></div></div>
+    <div id="boardWrap"><div id="board" role="grid" aria-label="Kitchen board"></div><div id="spotBox"><div id="spot" hidden></div></div><div id="fx" aria-hidden="true"></div><div id="coach" role="status" hidden><i></i><div><p id="coachText"></p><button class="big" id="coachOk" hidden>Let’s cook!</button></div></div></div>
+    <footer id="foot"><div id="info"><b id="iName"></b><span id="iText">Tap the crate to get food.</span></div><button id="sell" hidden></button><button id="pantry" aria-label="Pantry" hidden><i></i><span>Pantry</span><em id="pantryN" hidden></em></button><button id="toCafe"><i></i><span>Café</span><em id="cafeDot" hidden></em></button></footer>
+  </section>
+  <section id="cafe" hidden><div id="scene"></div><div id="cafeWait" hidden><i class="who"></i><p id="cafeWaitText">Opening the café…</p></div><div id="cafeBar"><div id="job"></div><button class="big blue" id="toKitchen">Kitchen</button></div></section>
+</main>
+<div id="veil" hidden></div>
+<footer class="public-footer" id="siteLinks" hidden><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer>
+<script src="home-play-history.js"></script>
+<script type="module" src="spuds-kitchen.js?v=2"></script>
 </body></html>

@@ -1,78 +1,27 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import {
-  fresh,
-  capacity,
-  station,
-  collectOrderBonus,
-  move,
-  generate,
-  refill,
-  travel,
-  indices,
-  serve,
-  spaces,
-  empty,
-  order,
-} from "../spuds-kitchen-engine.js";
-test("opening merge fulfills the first ticket exactly once", () => {
-  const s = fresh();
-  assert.equal(move(s, 18, 19), "Merged");
-  assert.ok(serve(s, 0));
-  assert.equal(s.money, 6);
-  assert.equal(indices(s, [1]), null);
-});
-test("full and locked spaces preserve energy and items", () => {
-  const s = fresh();
-  s.board.fill(0, 0, spaces(s));
-  assert.equal(empty(s), -1);
-  assert.equal(generate(s, 0), false);
-  assert.equal(move(s, 1, 79), "");
-  assert.equal(s.energy, 100);
-});
-test("energy catches up in whole intervals", () => {
-  const s = fresh(100);
-  generate(s, 0, 100);
-  refill(s, 120099);
-  assert.equal(s.energy, 99);
-  refill(s, 120100);
-  assert.equal(s.energy, 100);
-});
-test("duplicate requirements consume distinct items", () => {
-  const s = fresh();
-  assert.deepEqual(indices(s, [10, 10]), [20, 21]);
-  assert.equal(indices(s, [10, 10, 10]), null);
-});
-test("new restaurants issue locally achievable orders after restoring progress", () => {
-  const s = fresh();
-  assert.equal(travel(s, 2), false);
-  s.level = 20;
-  assert.ok(travel(s, 2));
-  for (let i = 0; i < 2000; i++)
-    assert.ok(order(s).every((id) => id >= 40 && id < 60));
-  assert.deepEqual(JSON.parse(JSON.stringify(s)), s);
-});
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as E from '../spuds-kitchen-engine.js';
+const dice = (n = 7) => () => (n = n * 16807 % 2147483647) / 2147483647;
 
-test("stations cool independently and resume on the saved deadline", () => {
-  const s = fresh(100);
-  for (let i = 0; i < capacity(s, 0); i++) assert.ok(generate(s, 0, 100));
-  assert.equal(generate(s, 0, 101), false);
-  assert.equal(s.energy, 88);
-  assert.ok(generate(s, 1, 101));
-  const saved = JSON.parse(JSON.stringify(s));
-  const deadline = station(saved, 0, 101).readyAt;
-  assert.equal(generate(saved, 0, deadline - 1), false);
-  assert.ok(generate(saved, 0, deadline));
+test('the first merge, the stuck spot and the first order work as the guide says', () => {
+  const s = E.create(0, dice()), at = k => s.board.findIndex((c, i) => c?.k === k && !c.w && E.isOpen(s, i));
+  const berries = s.board.map((c, i) => c?.k === 'f01' && !c.w && E.isOpen(s, i) ? i : -1).filter(i => i >= 0);
+  assert.equal(E.drop(s, ...berries).merged, 'f02'); assert.equal(E.drop(s, at('f02'), 29).freed, true);
+  const order = s.orders.find(o => o.need[0] === 'f03'); assert.ok(E.ready(s, order)); E.serve(s, order.id); assert.equal(s.coins, order.coins); assert.equal(E.serve(s, order.id), null);
+  assert.deepEqual(E.drop(s, 33, 26).opened, [27]);
 });
-test("only the latest served order can pay a second time", () => {
-  const s = fresh();
-  assert.ok(serve(s, 2));
-  const old = s.bonusTicket;
-  assert.ok(serve(s, 1));
-  const ticket = s.bonusTicket, cash = s.money, xp = s.xp;
-  assert.equal(collectOrderBonus(s, old), false);
-  assert.ok(collectOrderBonus(s, ticket));
-  assert.equal(s.money, cash + ticket.cash);
-  assert.equal(s.xp, xp);
-  assert.equal(collectOrderBonus(s, ticket), false);
+test('crates cost energy and a full board costs nothing', () => {
+  const s = E.create(0, dice()), g = s.board.findIndex(c => c?.k === 'g03'); E.tap(s, g, dice()); assert.equal(s.energy, 99);
+  for (const i of E.empties(s)) s.board[i] = {k:'f01'}; assert.equal(E.tap(s, g).error, 'full'); assert.equal(s.energy, 99); s.energy = 0; assert.equal(E.tap(s, g).error, 'energy');
+});
+test('the pantry keeps food safe, holds only what it should, and never takes the last crate', () => {
+  const s = E.create(0, dice()); assert.equal(E.store(s, 36).error, 'full'); s.coins = 500; E.build(s); assert.equal(E.perks(s).shelves, 2);
+  assert.equal(E.store(s, s.board.findIndex(c => c?.k === 'g03')).error, 'last'); assert.equal(E.store(s, 36).k, 'f01'); E.store(s, 37); s.board[38] = {k:'f04'}; assert.equal(E.store(s, 38).error, 'full'); assert.ok(E.buyShelf(s)); assert.equal(E.store(s, 38).k, 'f04'); assert.equal(E.take(s, 2).k, 'f04'); assert.equal(s.pantry.length, 2);
+});
+test('energy comes back over time up to the cap, and the café raises the cap', () => {
+  const s = E.create(0, dice()); s.energy = 0; E.regen(s, E.REGEN * 5); assert.equal(s.energy, 5); E.regen(s, E.REGEN * 900); assert.equal(s.energy, 100); s.built = 5; E.regen(s, E.REGEN * 1900); assert.equal(s.energy, 120);
+});
+test('energy prices in the page match the database', async () => {
+  const sql = await (await import('node:fs/promises')).readFile(new URL('../supabase/migrations/20261231034000_kitchen_energy.sql', import.meta.url), 'utf8');
+  for (const r of E.REFILLS) assert.ok(sql.includes(`('${r.id}', ${r.arcade}, ${r.energy})`), r.id);
 });

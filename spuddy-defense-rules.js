@@ -1,0 +1,85 @@
+// The rules of Spuddy Defense. No drawing here, so the same code can be tested by thousands of pretend players.
+export const STEP = 1 / 30;
+export const TOWERS = {
+  spray:{name:'Sprayer', tag:'Fast shots', cost:70, up:[60, 110, 190], dmg:[8, 14, 23, 28], rate:[.5, .46, .42, .4], range:[2.35, 2.5, 2.65, 2.9], best:'Seed Storm: 3 targets at once'},
+  cannon:{name:'Blaster', tag:'Blasts groups', cost:110, up:[90, 150, 250], dmg:[24, 42, 68, 105], rate:[1.45, 1.4, 1.3, 1.25], range:[2.3, 2.4, 2.55, 2.75], splash:[.8, .9, 1, 1.2], best:'Fireball: sets the road on fire'},
+  frost:{name:'Frost Fan', tag:'Slows groups', cost:90, up:[70, 120, 210], dmg:[3, 6, 10, 16], rate:[.5, .5, .5, .5], range:[1.95, 2.1, 2.3, 2.55], slow:[.36, .45, .53, .6], best:'Deep Freeze: stops them cold'},
+  coil:{name:'Zapper', tag:'Beats armor', cost:130, up:[110, 170, 280], dmg:[19, 31, 48, 70], rate:[1.25, 1.2, 1.1, 1], range:[2.1, 2.25, 2.4, 2.6], chain:[3, 4, 5, 8], best:'Thunder: zaps up to 8'},
+  mortar:{name:'Mortar', tag:'Huge far bombs', cost:160, up:[130, 210, 330], dmg:[58, 100, 160, 210], rate:[3.2, 3.1, 2.9, 2.7], range:[4.4, 4.8, 5.2, 5.8], min:1.2, splash:[1.2, 1.3, 1.45, 1.6], best:'Carpet bomb: 3 bombs at once'}
+};
+export const ORDER = ['spray', 'cannon', 'frost', 'coil', 'mortar'];
+export const FOES = {
+  pip:{name:'Pip', hp:24, speed:.95, cash:4, r:.34, lives:1, note:'Small and simple.'}, zip:{name:'Zip', hp:20, speed:1.85, cash:4, r:.32, lives:1, note:'Super fast. Frost Fans help.'}, puff:{name:'Puff', hp:105, speed:.68, cash:11, r:.5, lives:2, note:'Big and chunky.'},
+  twin:{name:'Twinsie', hp:62, speed:.85, cash:8, r:.42, lives:2, note:'Splits into two when it pops.'}, mini:{name:'Mini', hp:20, speed:1.2, cash:2, r:.26, lives:1}, tot:{name:'Tin Tot', hp:80, speed:.72, cash:13, r:.42, lives:2, armor:.6, note:'Armored. Zappers go right through.'},
+  moss:{name:'Moss Munch', hp:125, speed:.74, cash:15, r:.46, lives:2, regen:7, note:'Heals itself. Hit it hard and fast.'}, big:{name:'Big Red', hp:1000, speed:.46, cash:90, r:.8, lives:8, boss:1, note:'Calls for help when it gets hurt.'}, king:{name:'King Gloop', hp:2150, speed:.4, cash:250, r:1.05, lives:12, boss:1, note:'The boss of them all.'}
+};
+/* Maps: a long road from the Gloop gate at the top to the potato patch at the bottom. x -4.3..4.3, y -15..15. A river crosses each one. */
+export const MAPS = [
+  {id:'meadow', name:'Sunny Meadow', tough:1.42, cash:240, river:-3.6, road:[[-1.6, -16], [-1.6, -12.9], [-3, -11.4], [-1.5, -10], [1.6, -10.3], [3.4, -9], [2.5, -7.4], [-.4, -7.2], [-2.9, -6.6], [-3.5, -4.9], [-3.4, -2.5], [-2.1, -1.2], [.6, -1.5], [3.2, -.8], [3.2, 1], [.6, 1.6], [-2.5, 1.6], [-3.5, 3.1], [-2.2, 4.5], [.4, 4.1], [2.9, 4.3], [3.5, 5.9], [2.3, 7.2], [-.4, 6.9], [-2.9, 7.4], [-3.4, 9.1], [-1.8, 10.3], [1, 9.8], [3.1, 10.6], [2.8, 12.3], [.9, 13], [.4, 14.2], [.4, 15.4]],
+    waves:['pip*8/.8', 'pip*8/.55 zip*4/.5', 'zip*8/.42 puff*2/1.3 pip*6/.45', 'puff*5/1.1 zip*9/.38', 'pip*14/.34 big*1/1 zip*8/.5', 'zip*18/.3 puff*4/.9', 'twin*9/.7 tot*3/1 pip*10/.35', 'puff*9/.85 zip*16/.3', 'moss*5/1 twin*8/.6 pip*12/.3', 'tot*8/.7 big*2/4 zip*12/.35', 'twin*16/.45 puff*6/.7', 'moss*8/.8 zip*24/.25', 'tot*12/.6 puff*10/.6', 'big*3/3 twin*14/.45', 'zip*16/.28 puff*8/.7 king*1/1 twin*10/.7 moss*8/.8 pip*20/.35']},
+  {id:'frost', name:'Frosty Peaks', tough:1.42, cash:270, river:1.2, road:[[2.2, -16], [2.2, -12.9], [.8, -11.6], [-2.2, -11.8], [-3.5, -10.4], [-2.4, -8.9], [.4, -9.1], [2.9, -8.6], [3.5, -7], [1.9, -5.7], [-1, -6], [-3.1, -5.2], [-3.3, -3.5], [-1.6, -2.4], [1.2, -2.7], [3.2, -1.8], [3.5, 0], [3.5, 2.3], [2.2, 3.6], [-.5, 3.3], [-3, 3.9], [-3.5, 5.6], [-1.8, 6.9], [1, 6.5], [3.2, 7.3], [3, 9.1], [.6, 9.6], [-2.4, 9.5], [-3.4, 11], [-2.1, 12.4], [-.3, 13], [0, 14.2], [0, 15.4]],
+    waves:['pip*9/.7', 'zip*9/.45 pip*7/.5', 'tot*4/1.2 pip*10/.45', 'twin*8/.8 zip*9/.4', 'tot*6/.9 puff*4/1 big*1/1', 'zip*22/.3 puff*3/1', 'puff*9/.8 tot*6/.8', 'moss*5/1 twin*12/.5', 'tot*12/.6 zip*14/.32', 'big*2/3 puff*8/.7 zip*12/.3', 'twin*20/.4 moss*6/.8', 'tot*14/.5 puff*8/.7', 'zip*34/.2 moss*10/.6', 'big*3/3 tot*14/.5', 'tot*10/.6 king*1/1 twin*16/.5 puff*12/.6 zip*20/.3']},
+  {id:'moon', name:'Moonlight Marsh', tough:1.46, cash:310, river:-6.5, road:[[-2.6, -16], [-2.6, -13], [-.8, -11.9], [2, -12.2], [3.5, -10.9], [2.6, -9.4], [-.2, -9.5], [-2.8, -9.2], [-3.6, -7.7], [-3.6, -5.4], [-2.1, -4.2], [.9, -4.6], [3.1, -3.8], [3.4, -2], [1.4, -1], [-1.6, -1.3], [-3.4, -.4], [-3, 1.3], [0, 1.6], [2.6, 1.4], [3.5, 2.9], [2.3, 4.4], [-.6, 4.1], [-3, 4.8], [-3.5, 6.5], [-1.6, 7.6], [1.3, 7.1], [3.3, 8], [3.1, 9.8], [.8, 10.4], [-2, 10.2], [-3.2, 11.6], [-1.9, 13], [-.4, 13.3], [-.2, 14.4], [-.2, 15.4]],
+    waves:['pip*11/.55 zip*5/.45', 'moss*4/1.3 pip*10/.45', 'zip*18/.32 tot*4/.9', 'moss*6/.9 twin*7/.7', 'puff*8/.8 big*2/4', 'tot*10/.7 zip*14/.35', 'moss*10/.7 puff*6/.9', 'twin*18/.45 tot*8/.6', 'moss*12/.55 zip*16/.3', 'big*3/3 tot*10/.6', 'zip*40/.18 puff*10/.6', 'twin*24/.35 moss*10/.6', 'tot*20/.4 puff*12/.5', 'big*4/2.5 moss*14/.5', 'puff*10/.7 king*1/1 moss*14/.6 king*1/1 zip*30/.25 twin*16/.4']}
+];
+export const TOP = -15, END = 15.2;
+/* a smooth road from its corners, sampled evenly */
+export function road(points) {
+  const out = [], P = i => points[Math.max(0, Math.min(points.length - 1, i))]; for (let i = 0; i < points.length - 1; i++) for (let k = 0; k < 24; k++) { const t = k / 24, a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2); out.push([0, 1].map(n => .5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t * t * t))); } out.push(points.at(-1));
+  const L = [0]; for (let i = 1; i < out.length; i++) L.push(L[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1])); return {pts:out, L, length:L.at(-1)};
+}
+export function at(r, d) { d = Math.max(0, Math.min(r.length, d)); let a = 0, b = r.L.length - 1; while (b - a > 1) { const m = a + b >> 1; if (r.L[m] <= d) a = m; else b = m; } const t = (d - r.L[a]) / (r.L[b] - r.L[a] || 1), p = r.pts[a], q = r.pts[b]; return {x:p[0] + (q[0] - p[0]) * t, y:p[1] + (q[1] - p[1]) * t, a:Math.atan2(q[0] - p[0], q[1] - p[1])}; }
+const roads = {}; export const roadOf = map => roads[map] ||= road(MAPS.find(m => m.id === map).road);
+/* Tower spots: found along the bends, always clear of the road, the river and each other */
+for (const m of MAPS) {
+  const r = roadOf(m.id), all = []; for (let x = -3.95; x <= 3.96; x += .25) for (let y = -12.6; y <= 13.2; y += .25) { if (Math.abs(y - m.river) < 1.45) continue; let d = 9, n = 0; for (let i = 0; i < r.pts.length; i += 3) { const q = Math.hypot(r.pts[i][0] - x, r.pts[i][1] - y); d = Math.min(d, q); if (q < 2.3) n++; } if (d > 1.17 && d < 1.75) all.push({x, y, n}); }
+  const got = []; for (const p of all.sort((a, b) => b.n - a.n)) if (got.length < 18 && got.every(q => Math.hypot(q.x - p.x, q.y - p.y) > 1.8)) got.push(p); m.pads = got.sort((a, b) => a.y - b.y).map(p => [+p.x.toFixed(2), +p.y.toFixed(2)]);
+}
+export const parse = w => w.split(' ').map(q => { const [, k, n, gap] = q.match(/(\w+)\*(\d+)\/([\d.]+)/); return {k, n:+n, gap:+gap}; });
+export const preview = s => { const m = MAPS.find(m => m.id === s.map), w = m.waves[s.wave]; return w ? parse(w) : []; };
+export const WAVES = 15, LIVES = 20, POWERS = {meteor:{name:'Tater Meteor', wait:32, first:12}, freeze:{name:'Big Freeze', wait:38, first:20}};
+export function create(map = 'meadow', hard = false, seed = 1) {
+  const m = MAPS.find(m => m.id === map); return {v:2, map, hard, wave:0, on:false, t:0, cash:m.cash, lives:LIVES, towers:[], foes:[], shots:[], fires:[], queue:[], hero:{x:at(roadOf(map), 7).x, y:at(roadOf(map), 7).y, tx:null, ty:null, cd:0}, power:{meteor:POWERS.meteor.first, freeze:POWERS.freeze.first}, strikes:[], auto:0, over:'', seed, id:1, popped:0, events:[]};
+}
+const roll = s => (s.seed = s.seed * 16807 % 2147483647) / 2147483647, say = (s, type, o = {}) => s.events.push({type, ...o});
+export const price = (s, t) => t.lvl > 3 ? 0 : TOWERS[t.type].up[t.lvl - 1];
+export const refund = t => Math.floor(t.spent * .7);
+export function build(s, pad, type) { const m = MAPS.find(m => m.id === s.map), c = TOWERS[type].cost; if (s.over || s.cash < c || !m.pads[pad] || s.towers.some(t => t.pad === pad)) return null; s.cash -= c; const [x, y] = m.pads[pad], t = {id:s.id++, pad, type, lvl:1, x, y, cd:.2, spent:c, a:0, pops:0}; s.towers.push(t); say(s, 'build', {t}); return t; }
+export function upgrade(s, t) { const c = price(s, t); if (!c || s.cash < c || s.over) return false; s.cash -= c; t.spent += c; t.lvl++; say(s, 'up', {t}); return true; }
+export function sell(s, t) { const n = refund(t); s.cash += n; s.towers = s.towers.filter(q => q !== t); say(s, 'sell', {t, n}); return n; }
+export function call(s) { if (s.on || s.over || s.wave >= WAVES) return false; const early = Math.max(0, Math.ceil(s.auto)); if (s.wave && early) { s.cash += early; say(s, 'bonus', {n:early}); } s.on = true; s.wave++; let t = 0; s.queue = []; for (const g of parse(MAPS.find(m => m.id === s.map).waves[s.wave - 1])) { for (let i = 0; i < g.n; i++) { s.queue.push({k:g.k, t}); t += g.gap; } t += .9; } s.t = 0; say(s, 'wave', {n:s.wave}); return true; }
+/* Captain Spud stands beside towers, never on top of one */
+export function move(s, x, y) { x = Math.max(-4.1, Math.min(4.1, x)); y = Math.max(-13.5, Math.min(13.8, y)); for (const [a, b] of MAPS.find(m => m.id === s.map).pads) { const d = Math.hypot(x - a, y - b); if (d < 1) { const r = roadOf(s.map); let best = null; for (const p of r.pts) { const q = Math.hypot(p[0] - x, p[1] - y); if (Math.abs(p[1]) < 13.8 && (!best || q < best.q)) best = {p, q}; } [x, y] = best.p; break; } } s.hero.tx = x; s.hero.ty = y; }
+export function cast(s, k, x, y) { if (s.power[k] > 0 || s.over || !s.on) return false; s.power[k] = POWERS[k].wait; if (k === 'meteor') { s.strikes.push({x, y, t:.75}); say(s, 'meteor', {x, y}); } else { for (const f of s.foes) if (Math.hypot(f.x - x, f.y - y) < 2.5) f.ice = FOES[f.k].boss ? 1.6 : 3.6; say(s, 'freeze', {x, y}); } return true; }
+function spawn(s, k, d = 0) { const F = FOES[k], m = MAPS.find(m => m.id === s.map), hp = F.hp * m.tough * (1 + (s.wave - 1) * .155) * (s.hard ? 1.35 : 1), p = at(roadOf(s.map), d), f = {id:s.id++, k, d, hp, max:hp, x:p.x, y:p.y, a:p.a, slow:0, sl:0, ice:0, call:F.boss ? .66 : 0, side:(roll(s) - .5) * .42}; s.foes.push(f); say(s, 'spawn', {f}); return f; }
+export function hurt(s, f, n, o = {}) { if (f.dead) return; const F = FOES[f.k]; if (F.armor && !o.pierce) n *= 1 - F.armor; if (f.ice > 0 && !o.cold) n *= 1.3; f.hp -= n; f.hurt = .12; say(s, 'hit', {f, n, big:o.big}); if (F.boss && f.call && f.hp / f.max < f.call) { f.call = f.call > .5 ? .33 : 0; for (let i = 0; i < 5; i++) spawn(s, f.k === 'king' ? 'mini' : 'pip', Math.max(0, f.d - .4 - i * .35)); say(s, 'call', {f}); } if (f.hp <= 0) { f.dead = 1; s.cash += F.cash; s.popped++; if (o.t) o.t.pops++; say(s, 'pop', {f, n:F.cash}); if (f.k === 'twin') for (const q of [-.25, .25]) spawn(s, 'mini', Math.max(0, f.d + q)); } }
+const area = (s, x, y, r, n, o) => { for (const f of [...s.foes]) { const d = Math.hypot(f.x - x, f.y - y) - FOES[f.k].r; if (d < r) hurt(s, f, n * (d > r * .55 ? .65 : 1), o); } };
+const stat = (t, k) => { const v = TOWERS[t.type][k]; return Array.isArray(v) ? v[t.lvl - 1] : v; };
+const inRange = (s, x, y, r, min = 0) => s.foes.filter(f => { if (f.dead || f.d < .9) return false; const d = Math.hypot(f.x - x, f.y - y); return d - FOES[f.k].r * .5 < r && d > min; }).sort((a, b) => b.d - a.d);
+export {stat};
+export function step(s) {
+  const dt = STEP; if (s.over) return; s.t += dt; const r = roadOf(s.map);
+  if (!s.on && s.wave > 0 && s.wave < WAVES && s.auto > 0) { s.auto -= dt; if (s.auto <= 0) call(s); }
+  while (s.queue.length && s.queue[0].t <= s.t) spawn(s, s.queue.shift().k);
+  if (s.on) for (const k in s.power) s.power[k] = Math.max(0, s.power[k] - dt);
+  for (const f of s.foes) { const F = FOES[f.k]; if (F.regen && f.hp < f.max) f.hp = Math.min(f.max, f.hp + F.regen * dt); f.hurt = Math.max(0, (f.hurt || 0) - dt); if (f.ice > 0) { f.ice -= dt; continue; } if (f.sl > 0) f.sl -= dt; else f.slow = 0; f.d += F.speed * 1.3 * (1 - f.slow * (F.boss ? .5 : 1)) * dt; const p = at(r, f.d); f.x = p.x + Math.cos(p.a) * f.side; f.y = p.y - Math.sin(p.a) * f.side; f.a = p.a; if (f.d >= r.length - .9) { f.dead = 2; s.lives = Math.max(0, s.lives - F.lives); say(s, 'leak', {f, n:F.lives}); } }
+  for (const t of s.towers) { t.cd -= dt; if (t.cd > 0) continue; const T = TOWERS[t.type], n = stat(t, 'dmg'), list = inRange(s, t.x, t.y, stat(t, 'range'), T.min); if (!list.length) { t.cd = .06; continue; } const f = list[0]; t.a = Math.atan2(f.x - t.x, f.y - t.y); t.cd = stat(t, 'rate');
+    if (t.type === 'spray') { for (const q of t.lvl > 3 ? [0, 1, 2].map(i => list[i % list.length]) : [f]) s.shots.push({id:s.id++, k:'seed', x:t.x, y:t.y, f:q.id, n, v:9, t}); }
+    else if (t.type === 'cannon') s.shots.push({id:s.id++, k:'ball', x:t.x, y:t.y, f:f.id, tx:f.x, ty:f.y, n, v:7, r:stat(t, 'splash'), t, fire:t.lvl > 3});
+    else if (t.type === 'frost') { t.puff = (t.puff || 0) + 1; for (const q of list) { q.slow = Math.max(q.slow, stat(t, 'slow')); q.sl = .8; hurt(s, q, n, {pierce:1, cold:1, t}); if (t.lvl > 3 && t.puff % 10 === 0 && !FOES[q.k].boss) q.ice = 1.1; } }
+    else if (t.type === 'coil') { const hit = [f], pts = [[f.x, f.y]]; let last = f, dmg = n; hurt(s, f, dmg, {pierce:1, t}); while (hit.length < stat(t, 'chain')) { const q = s.foes.filter(q => !q.dead && !hit.includes(q) && Math.hypot(q.x - last.x, q.y - last.y) < 1.7).sort((a, b) => Math.hypot(a.x - last.x, a.y - last.y) - Math.hypot(b.x - last.x, b.y - last.y))[0]; if (!q) break; dmg *= .82; hurt(s, q, dmg, {pierce:1, t}); hit.push(q); pts.push([q.x, q.y]); last = q; } say(s, 'zap', {t, pts}); }
+    else for (let i = 0; i < (t.lvl > 3 ? 3 : 1); i++) { const e = list[Math.min(i, list.length - 1)], lead = at(r, e.d + (e.ice > 0 ? 0 : FOES[e.k].speed * 1.3 * (1 - e.slow)) * 1.15), sp = t.lvl > 3 ? .5 : .12; s.shots.push({id:s.id++, k:'bomb', x:t.x, y:t.y, sx:t.x, sy:t.y, tx:lead.x + (roll(s) - .5) * sp * 2, ty:lead.y + (roll(s) - .5) * sp * 2, n:t.lvl > 3 ? n * .62 : n, age:-i * .13, life:1.15, r:stat(t, 'splash'), t}); }
+    if (t.type !== 'frost') say(s, 'fire', {t, f}); else say(s, 'gust', {t}); }
+  const h = s.hero; if (h.tx !== null) { const d = Math.hypot(h.tx - h.x, h.ty - h.y), v = 2.6 * dt; if (d <= v) { h.x = h.tx; h.y = h.ty; h.tx = null; } else { h.x += (h.tx - h.x) / d * v; h.y += (h.ty - h.y) / d * v; h.a = Math.atan2(h.tx - h.x, h.ty - h.y); } }
+  h.cd -= dt; if (h.cd <= 0) { const f = inRange(s, h.x, h.y, 2)[0]; if (f) { h.a = Math.atan2(f.x - h.x, f.y - h.y); h.cd = .42; s.shots.push({id:s.id++, k:'star', x:h.x, y:h.y, f:f.id, n:7 + s.wave * 2.2 * MAPS.find(m => m.id === s.map).tough, v:10}); say(s, 'hero', {}); } else h.cd = .08; }
+  for (const q of s.shots) { if (q.k === 'bomb') { q.age += dt; const k = Math.max(0, q.age / q.life); q.x = q.sx + (q.tx - q.sx) * k; q.y = q.sy + (q.ty - q.sy) * k; if (k >= 1) { q.dead = 1; area(s, q.tx, q.ty, q.r, q.n, {t:q.t, big:1}); say(s, 'boom', {x:q.tx, y:q.ty, r:q.r, k:'bomb'}); } continue; } const f = s.foes.find(f => f.id === q.f && !f.dead); if (f) { q.tx = f.x; q.ty = f.y; } const d = Math.hypot(q.tx - q.x, q.ty - q.y), v = q.v * dt; if (d <= v + .12) { q.dead = 1; if (q.k === 'ball') { area(s, q.tx, q.ty, q.r, q.n, {t:q.t, big:1}); say(s, 'boom', {x:q.tx, y:q.ty, r:q.r, k:'ball'}); if (q.fire) s.fires.push({x:q.tx, y:q.ty, t:2.6, n:q.n * .16}); } else if (f) { hurt(s, f, q.n, {t:q.t}); say(s, 'tick', {x:q.tx, y:q.ty, k:q.k}); } } else { q.x += (q.tx - q.x) / d * v; q.y += (q.ty - q.y) / d * v; } }
+  for (const q of s.fires) { const was = Math.ceil(q.t * 3); q.t -= dt; if (Math.ceil(q.t * 3) !== was) area(s, q.x, q.y, .75, q.n, {pierce:1}); }
+  for (const q of s.strikes) { q.t -= dt; if (q.t <= 0) { q.dead = 1; area(s, q.x, q.y, 1.9, (150 + s.wave * 48) * MAPS.find(m => m.id === s.map).tough, {pierce:1, big:1}); say(s, 'impact', {x:q.x, y:q.y}); } }
+  s.shots = s.shots.filter(q => !q.dead); s.fires = s.fires.filter(q => q.t > 0); s.strikes = s.strikes.filter(q => !q.dead); s.foes = s.foes.filter(f => !f.dead);
+  if (s.lives <= 0) { s.over = 'lost'; say(s, 'lost'); return; }
+  if (s.on && !s.queue.length && !s.foes.length) { s.on = false; const n = 22 + s.wave * 5; s.cash += n; if (s.wave >= WAVES) { s.over = 'won'; say(s, 'won', {stars:stars(s)}); } else { s.auto = 22; say(s, 'clear', {n}); } }
+}
+export const stars = s => s.lives >= 18 ? 3 : s.lives >= 10 ? 2 : 1;
+/* what a saved match keeps: always the calm moment before a wave */
+export const pack = s => JSON.stringify({...s, events:[], shots:[], fires:[], strikes:[], foes:[], queue:[]});
+export const unpack = t => { try { const s = JSON.parse(t); return s?.v === 2 && MAPS.some(m => m.id === s.map) && !s.over && !s.on && Array.isArray(s.towers) ? {...s, auto:0} : null; } catch { return null; } };
