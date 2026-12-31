@@ -24,5 +24,5 @@ export const store = {
   done(id) { if (pending()?.id === id) localStorage.removeItem(PENDING); },
   async watchAd() { try { if (!window.EarnlyNativeAds) await import('./native-ads.js'); const r = await window.EarnlyNativeAds.showRewarded('extraPlays'); return r?.earned === true && r.placement === 'extraPlays'; } catch { return false; } },
   shop() { location.assign('avatars.html#coin-shop'); }, leave() { location.assign('games.html'); },
-  footer() { const n = document.createElement('div'); n.innerHTML = '<nav class="site" aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>'; return n.firstChild; }
+  footer() { const n = document.getElementById('siteLinks').cloneNode(true); n.removeAttribute('id'); n.hidden = false; return n; }
 };

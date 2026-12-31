@@ -85,5 +85,5 @@ em{position:absolute;right:-6px;top:-6px;min-width:20px;height:20px;border-radiu
 .yum{position:absolute;left:50%;top:-4px;translate:-50% 0;padding:3px 11px;border-radius:13px;background:#fff;color:#c93423;font-size:15px;font-weight:900;white-space:nowrap;box-shadow:0 2px 5px #0004;animation:pop .25s}
 @media (max-width:360px){#pantry{width:46px;font-size:11px}#toCafe{width:52px}#foot{gap:5px;padding-left:6px;padding-right:6px}#sell{width:46px;font-size:12px}#info{padding:4px 7px}#iText{font-size:12.5px}}
 #info{height:54px;min-height:0;overflow:hidden}#iText{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px}#iName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.site{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin-top:14px}.site a{padding:7px 2px;color:#8a4a1f;font-size:14px;font-weight:700}
+.body .public-footer{margin:14px auto 0;padding:0;border:0}.body .public-footer a{padding:7px 6px;color:#8a4a1f;font-size:14px;font-weight:700}
 .link{display:block;padding:12px;color:#8a4a1f;font-weight:800;text-align:center}
