@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Spud Slopes</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Spud Slopes"><meta property="og:description" content="Snowboard a new mountain every day and outrun the avalanche."><meta property="og:url" content="https://earnlyarcade.com/spud-slopes.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-spud-slopes.webp">
 <meta name="description" content="Snowboard a new 3D mountain every day. Carve deep powder, land spins, flips and grabs, and stay ahead of the avalanche. Play by touch, keyboard or with your body.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="public-info.css">
@@ -194,4 +195,4 @@ for(const e of['earnly-cloud-ready','earnly-cloud-auth-change'])addEventListener
 
 
 $('share').onclick=async()=>{const t='I scored '+last.score.toLocaleString()+' on today\'s Spud Slopes mountain. Beat me.';try{await navigator.clipboard.writeText(t+(location.hostname.endsWith('earnlyarcade.com')?' '+location.origin+location.pathname:''));$('share').textContent='Copied!'}catch{$('share').textContent=t}};
-</script></body></html>
+</script><script src="game-share.js" defer></script></body></html>

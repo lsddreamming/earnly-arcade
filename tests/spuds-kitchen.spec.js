@@ -15,7 +15,7 @@ rpc:async(f,a)=>{const s=w(),p={full:150,big:500}[a.p_pack];if(!s.seen[a.p_event
 test('Arcade Coins buy energy once, even when the answer gets lost', async ({ page }) => {
   await page.route('**/crystal-command-vendor.js', r => r.fulfill({contentType:'text/javascript', body:LIBRARY}));
   await page.addInitScript(() => { localStorage['sb-test'] = '1'; }); await page.goto('/spuds-kitchen.html');
-  await page.evaluate(async () => { const {kitchen} = await import('./spuds-kitchen.js?v=2'); kitchen.s.taught = 1; kitchen.s.energy = 0; kitchen.teach(); kitchen.after(); });
+  await page.evaluate(async () => { const {kitchen} = await import('./spuds-kitchen.js?v=3'); kitchen.s.taught = 1; kitchen.s.energy = 0; kitchen.teach(); kitchen.after(); });
   await page.locator('#energy').click(); await page.getByRole('button', {name:'150'}).click(); await expect(page.locator('#eN')).toHaveText('100'); await expect(page.locator('#aN')).toHaveText('550');
   await page.evaluate(() => { localStorage.dropReply = '1'; }); await page.getByRole('button', {name:'500'}).click(); await expect(page.getByRole('dialog')).toContainText('won’t be charged twice'); await expect(page.locator('#eN')).toHaveText('100');
   await page.reload(); await expect(page.locator('#eN')).toHaveText('500'); await expect(page.locator('#aN')).toHaveText('50'); await page.reload(); await expect(page.locator('#eN')).toHaveText('500');

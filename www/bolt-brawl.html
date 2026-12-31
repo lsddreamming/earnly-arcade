@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Bolt Brawl</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Bolt Brawl"><meta property="og:description" content="Robot boxing. Five robots, one belt, bolts everywhere."><meta property="og:url" content="https://earnlyarcade.com/bolt-brawl.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-bolt-brawl.webp">
 <meta name="description" content="Bolt Brawl is a 3D robot boxing game. Two steel robots trade jabs, hooks and combo moves in a packed stadium while bolts, gears and springs fly everywhere.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="public-info.css">
@@ -671,4 +672,4 @@ function tick(rdt){let dt=rdt;S.t+=rdt;if(stop>0){stop-=rdt;dt=0}else if(slowT>0
 let last=0,ft=0,fc=0;function loop(n){requestAnimationFrame(loop);const d=(n-last)/1000;last=n;if(document.hidden||gl.isContextLost())return;if(paused||self.__hold)return;/* sharpness follows how fast the phone is */if(d<.2){ft+=d;if(++fc==50){const a=ft/50;if(a>.0235&&qs>.5)qs=max(.5,qs-.1);else if(a<.0145&&qs<1&&fc&&!loop.lk){qs=min(1,qs+.05)}if(a>.0235)loop.lk=1;ft=fc=0}}tick(min(d,.05))}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),600)});
 menu();requestAnimationFrame(n=>{last=n;loop(n)});
-</script></body></html>
+</script><script src="game-share.js" defer></script></body></html>

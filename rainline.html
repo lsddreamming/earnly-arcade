@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Rainline Downhill</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Rainline Downhill"><meta property="og:description" content="Race a skateboard down the mountain."><meta property="og:url" content="https://earnlyarcade.com/rainline.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-rainline.webp">
 <meta name="description" content="Race a potato skater down six wild mountain roads. Drift for turbos, land kickflips and chase world records in Rainline Downhill on Earnly Arcade.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="public-info.css">
@@ -933,4 +934,4 @@ function boot(){if(!gl){$('err').hidden=false;$('err').textContent='This game ne
  try{initGL();initWorld();press('looks',sel.look);press('modes',0);loadMap();show('menu');bestLine()}catch(e){$('err').hidden=false;$('err').textContent='The graphics could not start on this device. '+e.message.slice(0,300);throw e}
  cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>location.reload());if(!window.__hold)requestAnimationFrame(loop)}
 setTimeout(boot,30);
-</script></body></html>
+</script><script src="game-share.js" defer></script></body></html>

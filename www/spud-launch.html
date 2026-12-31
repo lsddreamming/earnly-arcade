@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Spud Launch</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Spud Launch"><meta property="og:description" content="Fire Spuddy from a cannon and smash the town."><meta property="og:url" content="https://earnlyarcade.com/spud-launch.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-spud-launch.webp">
 <meta name="claude:search" content="A 3D launch game for phones. Pull back a giant cannon, fire a potato down a sunset town, steer him in the air, burp hot sauce for a boost and smash through fruit stands, donuts and billboards. Ends with a slow-motion replay.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="public-info.css">
@@ -487,4 +488,4 @@ function frame(tms){const raw=Math.min(.05,(tms-last)/1000||.016);last=tms;if(!w
  if(!window.__t.off)render(calm?0:Math.max(sp*.9,kick*.6))}
 window.__t={off:false,frame,renderer,cam,get S(){return S},get state(){return state},aim,fireOff,boost,toCannon,get best(){return best},get aimNow(){return aim},setAim(p,y){aim.p=p;aim.yaw=y},get camPos(){return camPos},info:()=>renderer.info.render,get level(){return level}};
 reset();renderer.info.autoReset=false;renderer.setAnimationLoop(t=>{renderer.info.reset();frame(t)});
-</script></body></html>
+</script><script src="game-share.js" defer></script></body></html>

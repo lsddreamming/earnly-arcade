@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Earnly Street Racing</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Earnly Street Racing"><meta property="og:description" content="Pick a car, tune it up and race the streets."><meta property="og:url" content="https://earnlyarcade.com/street-racing.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-street-racing.webp">
 <meta name="description" content="Race rival street cars through a wet neon city, drift the corners for boost, beat three bosses and win their cars in Earnly Street Racing.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="public-info.css">
@@ -866,4 +867,4 @@ function loop(t){requestAnimationFrame(loop);if(man)return;const raw=lastT?(t-la
  if(raw<.2&&mode!='pause'){acc+=raw;if(++fc>=45){const a=acc/fc;if(!qlock&&a>.0215&&Q>.5){if(drops>1&&a>q0*.93){Q=.88;qlock=1}else{if(!drops)q0=a;drops++;Q=max(.5,Q-.12)}}acc=fc=0}}}
 resize();menu();requestAnimationFrame(loop);
 
-</script></body></html>
+</script><script src="game-share.js" defer></script></body></html>
