@@ -519,6 +519,15 @@ test('Street Racing is one self-contained page with a way out of every screen', 
   expect(read('harbor-getaway.html')).toContain('url=street-racing.html');
 });
 
+test('Spuddy Defense and Spud’s Kitchen ship every file in both packages', () => {
+  const files = {'spuddy-defense':['.html', '.css', '-main.js', '-rules.js', '-field.js', '-models.js', '-icons.webp', '-map-meadow.webp', '-map-frost.webp', '-map-moon.webp'],
+    'spuds-kitchen':['.html', '.css', '.js', '-engine.js', '-town.js', '-store.js', '-dishes.webp', '-people.webp', '-things.webp', '-tray.webp', '-door3.webp', '-door4.webp', '-board.webp', '-room.webp']};
+  for (const [name, list] of Object.entries(files)) for (const end of list) expect(fs.readFileSync(path.join(ROOT, 'www', name + end)).equals(fs.readFileSync(path.join(ROOT, name + end))), name + end).toBe(true);
+  // Prices and balances live in the database. The page may ask, but never set them.
+  expect(read('spuds-kitchen-store.js')).toContain("rpc('spend_kitchen_energy'"); expect(read('spuds-kitchen-store.js')).not.toMatch(/\.(insert|update|upsert)\(/);
+  expect(read('supabase/migrations/20261231034000_kitchen_energy.sql')).toContain('revoke all on function public.spend_kitchen_energy(text, text) from public, anon;');
+});
+
 test('every Games preview picture exists in both packages', () => {
   const images = [...read('games.html').matchAll(/\{\s*src:'([^']+)'/g)].map(match => match[1]);
   expect(images.length).toBeGreaterThan(0);

@@ -98,11 +98,11 @@ jobs:
       - name: Verify exact room pixels after camera rotation
         if: matrix.project == 'mobile-webkit' && matrix.shard == '3/3'
         run: npx playwright test tests/world.spec.js --project=mobile-webkit --grep 'An empty room rotates'
-      - name: Verify the Earnly Buddy robot and Street Racing really draw in 3D
+      - name: Verify the 3D games and Spud's Kitchen really work
         if: matrix.project == 'desktop-chromium' || matrix.shard == '3/3'
         env:
           REQUIRE_3D: '1'
-        run: npx playwright test tests/earnly-buddy.spec.js tests/street-racing.spec.js --project=${{ matrix.project }} --workers=1
+        run: node --test tests/spuds-kitchen.test.mjs && npx playwright test tests/earnly-buddy.spec.js tests/street-racing.spec.js tests/spuddy-defense.spec.js tests/spuds-kitchen.spec.js --project=${{ matrix.project }} --workers=1
       - name: Verify furniture touch gesture timing
         if: matrix.project == 'mobile-webkit' && matrix.shard == '2/3'
         run: npx playwright test tests/world.spec.js --project=mobile-webkit --grep 'Owned furniture double-taps'

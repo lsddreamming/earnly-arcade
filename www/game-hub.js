@@ -18,8 +18,8 @@
     spudLaunch:'Fire a potato out of a cannon.', spudSlopes:'Snowboard past an avalanche.',
     skyTownFlyer:'Fly a jet over real towns.', earnlyStreetRacing:'Outrace rivals, drift and win their cars.',
     bubblePop:'Match three and set off chains.', metalMayhem:'Smash robot gladiators to pieces.',
-    spudsKitchen:'Merge food and feed the town.', neonBreach:'Blast waves of robots.',
-    spuddyDefense:'Build towers and guard the patch.', neonDrift:'Drift through neon traffic.',
+    spudsKitchen:'Merge food and build a café.', neonBreach:'Blast waves of robots.',
+    spuddyDefense:'Potato towers against jelly Gloops.', neonDrift:'Drift through neon traffic.',
     blockDrop:'Stack blocks and clear lines.', bigFishEnergy:'Eat small fish. Get huge.',
     crystalCommand:'Build a base and lead an army.', snake:'Eat, grow and don’t crash.',
     neonSlice:'Slice flying food. Dodge bombs.', spuddyEvolution:'Catch monsters and evolve.',
@@ -54,7 +54,8 @@
   const clips = {
     boltBrawl:'bolt-brawl', taterTide:'tater-tide', neonGetaway:'neon-getaway', rainline:'rainline', spudLaunch:'spud-launch',
     spudSlopes:'spud-slopes', metalMayhem:'metal-mayhem', bigFishEnergy:'big-fish-energy', neonDrift:'neon-drift',
-    bubblePop:'bubble-pop', neonSlice:'neon-slice', spuddyTurf:'spuddy-turf', skyTownFlyer:'sky-town', earnlyStreetRacing:'street-racing'
+    bubblePop:'bubble-pop', neonSlice:'neon-slice', spuddyTurf:'spuddy-turf', skyTownFlyer:'sky-town', earnlyStreetRacing:'street-racing',
+    spuddyDefense:'spuddy-defense', spudsKitchen:'spuds-kitchen'
   };
   const heroes = ['earnlyStreetRacing','boltBrawl','skyTownFlyer','taterTide','rainline','spudLaunch'];
   const shortNames = {bigFishEnergy:'Big Fish Energy', spudsKitchen:'Spud’s Kitchen'};

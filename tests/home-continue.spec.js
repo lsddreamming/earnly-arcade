@@ -29,7 +29,7 @@ test('tracks five unique games, shows saved stats and leaves launch to a tap',as
     localStorage.setItem('arcadeRecentGames',JSON.stringify(['dodger','neonDrift','bubblePop','spuddyDefense','bigFishEnergy','spudsEmpire']));
     localStorage.setItem('neonDriftBest','725');
     localStorage.setItem('earnlyBubblePopUnlocked','8');
-    localStorage.setItem('earnly-spuddy-defense-v1:guest',JSON.stringify({version:1,profile:{best:{practice:{wave:11}}}}));
+    localStorage.setItem('spuddydefense3.stars',JSON.stringify({meadow:3,frost:2}));
     localStorage.setItem('earnly-big-fish-energy-best-v1',JSON.stringify({size:2.45}));
     localStorage.setItem('earnly.empire.guest.v1',JSON.stringify({venue:3}));
   });
@@ -41,7 +41,7 @@ test('tracks five unique games, shows saved stats and leaves launch to a tap',as
   expect(rows).toEqual(['neonDrift','bubblePop','spuddyDefense','bigFishEnergy','spudsEmpire'].map(key=>[key,catalog.find(game=>game.key===key).href]));
   await expect(banners.nth(0)).toContainText('Personal best · 725 points');
   await expect(banners.nth(1)).toContainText('Unlocked level 9');
-  await expect(banners.nth(2)).toContainText('Best round · 11');
+  await expect(banners.nth(2)).toContainText('5 stars earned');
   await expect(banners.nth(3)).toContainText('Best size · 2.45 m');
   await expect(banners.nth(4)).toContainText('Venue 4');
   for (const [,href] of rows) expect((await page.request.get(href)).ok()).toBe(true);
@@ -56,25 +56,22 @@ test('tracks five unique games, shows saved stats and leaves launch to a tap',as
   await expect(page).toHaveURL(/big-fish-energy\.html$/);
 });
 
-test('keeps account-scoped defense progress separate and fits small and large phone widths',async ({page})=>{
+test('shows saved defense and kitchen progress and fits small and large phone widths',async ({page})=>{
   await page.addInitScript(()=>{
-    localStorage.setItem('arcadeRecentGames','["spuddyDefense"]');
-    for (const [id,wave] of [['guest',11],['fixture-user',24]]) {
-      localStorage.setItem('earnly-spuddy-defense-v1:'+id,JSON.stringify({version:1,profile:{best:{practice:{wave}}}}));
-    }
+    localStorage.setItem('arcadeRecentGames','["spuddyDefense","spudsKitchen"]');
+    localStorage.setItem('spuddydefense3.match',JSON.stringify(JSON.stringify({v:2,wave:6})));
+    localStorage.setItem('spudkitchen.v3',JSON.stringify({v:2,level:4}));
   });
-  await page.route('**/cloud.js',route=>route.fulfill({contentType:'text/javascript',body:`
-    window.EarnlyCloud={user:async()=>({id:'fixture-user',is_anonymous:false})};
-  `}));
+  await page.route('**/cloud.js',route=>route.fulfill({contentType:'text/javascript',body:'window.EarnlyCloud={user:async()=>null};'}));
   for (const width of [320,390,440]) {
     await page.setViewportSize({width,height:844});
     await page.goto('/index.html');
-    const banner=page.locator('.home-continue-slide');
-    await expect(banner).toContainText('Best round · 24');
-    await expect(banner).not.toContainText('Best round · 11');
+    const banners=page.locator('.home-continue-slide');
+    await expect(banners.nth(0)).toContainText('Saved · wave 7');
+    await expect(banners.nth(1)).toContainText('Chef level 4');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
-    await banner.scrollIntoViewIfNeeded();
-    await expect(banner.locator('img')).toHaveJSProperty('complete',true);
+    await banners.nth(0).scrollIntoViewIfNeeded();
+    await expect(banners.nth(0).locator('img')).toHaveJSProperty('complete',true);
   }
 });
 
@@ -82,7 +79,7 @@ const independentStarts = [
   ['neonSlice', '#sliceStart'],
   ['crystalCommand', '#practice'],
   ['spuddyTurf', '#start'],
-  ['spudsKitchen', '#stations button:first-child']
+  ['spudsKitchen', '#board .tile.gen']
 ];
 
 for (const [key, control] of independentStarts) {

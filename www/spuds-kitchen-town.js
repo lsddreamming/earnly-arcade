@@ -1,163 +1,107 @@
-import { venues, name } from "./spuds-kitchen-data.js";
+// The café in 3D: a little plaza that fills in as things are built. Everything is modelled here from simple shapes.
+import * as T from './arcade-three.module.min.js';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export async function createTown(box, built) {
+  const R = new T.WebGLRenderer({antialias:true, powerPreference:'high-performance'}), S = new T.Scene(); box.append(R.domElement);
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = .88;
+  S.background = new T.Color('#8fd3f0'); S.fog = new T.Fog('#a9dcf0', 34, 62);
+  const cam = new T.PerspectiveCamera(30, 1, 1, 180), sun = new T.DirectionalLight('#ffdfa8', 2.5); sun.position.set(9, 15, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left:-13, right:13, top:13, bottom:-13, near:1, far:44}); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; sun.shadow.radius = 5; S.add(sun, new T.HemisphereLight('#cfe9ff', '#b98a58', .85));
+  { const e = new T.Scene(); const sky = new T.Mesh(new T.SphereGeometry(20, 24, 16), new T.ShaderMaterial({side:T.BackSide, vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader:'varying vec3 p;void main(){float h=normalize(p).y;vec3 c=mix(vec3(1.,.86,.62),vec3(.42,.72,1.),smoothstep(-.05,.6,h));c=mix(vec3(.5,.36,.2),c,smoothstep(-.12,.02,h));c+=vec3(5.,4.2,3.)*smoothstep(.93,1.,dot(normalize(p),normalize(vec3(9.,15.,8.))));gl_FragColor=vec4(c,1.);}'})); e.add(sky); const g = new T.PMREMGenerator(R); S.environment = g.fromScene(e, .04).texture; S.environmentIntensity = .5; g.dispose(); }
+  /* materials: soft painted colours with a little grain */
+  const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
+  const mats = {}; const M = (c, r = .72, o = {}) => mats[c + r + JSON.stringify(o)] ||= new T.MeshStandardMaterial({color:c, roughness:r, ...o});
+  const mk = (geo, mat, x = 0, y = 0, z = 0, p) => { const m = new T.Mesh(geo, typeof mat === 'string' ? M(mat) : mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; p?.add(m); return m; };
+  const rbox = (w, h, d, r = .08) => { const a = w / 2 - r, b = h / 2 - r, s = new T.Shape(); s.moveTo(-a, -b - r); s.lineTo(a, -b - r); s.quadraticCurveTo(a + r, -b - r, a + r, -b); s.lineTo(a + r, b); s.quadraticCurveTo(a + r, b + r, a, b + r); s.lineTo(-a, b + r); s.quadraticCurveTo(-a - r, b + r, -a - r, b); s.lineTo(-a - r, -b); s.quadraticCurveTo(-a - r, -b - r, -a, -b - r); const g = new T.ExtrudeGeometry(s, {depth:Math.max(.01, d - r), bevelEnabled:true, bevelThickness:r / 2, bevelSize:r / 2, bevelSegments:2, curveSegments:3}); g.translate(0, 0, -(d - r) / 2); return g; };
+  const cyl = (a, b, h, n = 20) => new T.CylinderGeometry(a, b, h, n), ball = (r, n = 18) => new T.SphereGeometry(r, n, Math.max(8, n * .7 | 0));
+  /* ground */
+  const paving = cv(512, 512, (g, w) => { g.fillStyle = '#d9b68c'; g.fillRect(0, 0, w, w); const tone = ['#ecd2a8', '#e6c897', '#f1dbb6', '#e2bf8d']; for (let y = 0; y < 8; y++) for (let x = -1; x < 5; x++) { g.fillStyle = tone[(x * 7 + y * 5 + 14) % 4]; g.beginPath(); g.roundRect(x * 128 + (y % 2) * 64 + 3, y * 64 + 3, 122, 58, 9); g.fill(); } g.globalAlpha = .09; for (let i = 0; i < 900; i++) { g.fillStyle = i % 2 ? '#fff' : '#7a4a20'; g.fillRect(Math.random() * w, Math.random() * w, 3, 3); } }); paving.repeat.set(4.5, 4.5);
+  const lawn = cv(512, 512, (g, w) => { g.fillStyle = '#69b342'; g.fillRect(0, 0, w, w); for (let i = 0; i < 60; i++) { g.globalAlpha = .10; g.fillStyle = i % 2 ? '#3f8a2c' : '#a5d65c'; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * w, 40 + Math.random() * 60, 26 + Math.random() * 40, 0, 0, 7); g.fill(); } g.lineWidth = 1.6; for (let i = 0; i < 5200; i++) { const x = Math.random() * w, y = Math.random() * w; g.globalAlpha = .32; g.strokeStyle = ['#3d8a2b', '#8fce50', '#549f38', '#b5dd6d'][i % 4]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.random() * 5 - 2.5, y - 5 - Math.random() * 7); g.stroke(); } }); lawn.repeat.set(26, 26);
+  { const m = mk(new T.CircleGeometry(75, 48), new T.MeshStandardMaterial({map:lawn, roughness:1, envMapIntensity:.3}), 0, -.34, 0, S); m.rotation.x = -Math.PI / 2; m.castShadow = false; }
+  const many = (geo, mat, list, shadow = true) => { const m = new T.InstancedMesh(geo, mat, list.length), d = new T.Object3D(), c = new T.Color(); list.forEach((q, i) => { d.position.set(q[0], q[1], q[2]); d.rotation.set(q[4] || 0, q[5] || 0, q[6] || 0); const k = q[3] ?? 1; Array.isArray(k) ? d.scale.set(...k) : d.scale.setScalar(k); d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (q[7]) m.setColorAt(i, c.set(q[7])); }); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; return m; };
+  { const blades = new T.ConeGeometry(.05, .5, 4), l = []; for (let i = 0; i < 1500; i++) { const a = Math.random() * 6.28, q = 8 + Math.random() * 14, x = Math.cos(a) * q, z = Math.sin(a) * q * 1.05; if (Math.abs(x) < 9.2 && Math.abs(z) < 8.2 || Math.abs(x) < 2.6 && z > 7 || z < -8.6 && z > -11.8) continue; for (let j = 0; j < 3; j++) l.push([x + (j - 1) * .09, -.2, z + j * .05, .7 + Math.random() * .7, Math.random() * .5 - .25, 0, (j - 1) * .4, ['#5da83b', '#86c74e', '#4a9434'][i % 3]]); } S.add(many(blades, new T.MeshStandardMaterial({roughness:.9}), l, false)); } const plaza = mk(rbox(17, 15, .5, .3), new T.MeshStandardMaterial({map:paving, roughness:.85}), 0, -.25, 0, S); plaza.rotation.x = -Math.PI / 2; { const u = plaza.geometry.attributes.uv, p = plaza.geometry.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / 17, p.getY(i) / 17); }
+  const rim = mk(rbox(17.8, 15.8, .4, .3), '#e9b98a', 0, -.3, 0, S); rim.rotation.x = -Math.PI / 2;
+  /* town around the edges: rolling trees and cottages, so the plaza never floats in nothing */
+  const leafGeo = (() => { const s = new T.Shape(); s.moveTo(0, -.15); s.quadraticCurveTo(.17, -.02, 0, .17); s.quadraticCurveTo(-.17, -.02, 0, -.15); const g = new T.ShapeGeometry(s, 4); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -Math.abs(p.getX(i)) * .7); g.computeVertexNormals(); return g; })(), leafMat = new T.MeshStandardMaterial({roughness:.65, side:T.DoubleSide});
+  const crown = (balls, cols, per) => { const l = [], v = new T.Vector3(), q = new T.Object3D(); for (const [a, b, d, r] of balls) for (let i = 0; i < per * r * r; i++) { v.randomDirection(); if (v.y < -.55) continue; q.position.set(0, 0, 0); q.lookAt(v.x, v.y + .35, v.z); const k = r * (.95 + Math.random() * .13), lit = v.y * .5 + .5; l.push([a + v.x * k, b + v.y * k, d + v.z * k, .75 + Math.random() * .7, q.rotation.x + Math.random() * .9 - .45, q.rotation.y + Math.random() * .9 - .45, Math.random() * 6, cols[Math.min(cols.length - 1, Math.floor(lit * cols.length * .8 + Math.random() * 1.2))]]); } return many(leafGeo, leafMat, l); };
+  const greens = ['#1f6a22', '#2c7f28', '#3c9330', '#52a83a', '#74bd48'];
+  const leaf = (x, z, s, c = '#4ea63d') => { const g = new T.Group(); g.position.set(x, -.3, z); g.scale.setScalar(s); mk(cyl(.14, .2, 1.1, 9), '#8a5630', 0, .5, 0, g); for (const [a, b, d, r] of [[0, 1.75, 0, .95], [-.6, 1.4, .2, .62], [.62, 1.45, -.1, .64], [.1, 2.35, .1, .62]]) mk(ball(r * .95, 14), '#2f7d2b', a, b, d, g); g.add(crown([[0, 1.75, 0, .95], [-.6, 1.4, .2, .62], [.62, 1.45, -.1, .64], [.1, 2.35, .1, .62]], greens, 300)); S.add(g); return g; };
+  for (const [x, z, k, c] of [[-10.5, -6, 1.5], [-11.5, -1, 1.2, '#63b548'], [-10.6, 4, 1.35], [10.6, -6.5, 1.5, '#63b548'], [11.4, -1, 1.25], [10.5, 4.5, 1.3, '#5cad42'], [-6, -10.5, 1.6, '#5cad42'], [6.5, -10.6, 1.7], [0, -12.5, 1.9, '#63b548'], [-14, -9, 2], [14, -9.6, 2, '#5cad42'], [-15, 3, 1.7, '#63b548'], [15, 3, 1.8]]) leaf(x, z, k, c);
+  const cottage = (x, z, ry, wall, roof) => { const g = new T.Group(); g.position.set(x, -.3, z); g.rotation.y = ry; mk(rbox(3.6, 2.7, 3, .12), wall, 0, 1.35, 0, g); const r = mk(new T.CylinderGeometry(0, 2.75, 1.7, 4), roof, 0, 3.5, 0, g); r.rotation.y = Math.PI / 4; for (const q of [-1, 1]) mk(rbox(.75, .85, .1, .06), M('#ffe9a6', .4, {emissive:'#c98a2c', emissiveIntensity:.25}), q, 1.5, 1.53, g); mk(rbox(.7, 1.35, .1, .06), '#8a4f28', 0, .7, 1.53, g); for (const q of [-1, 1]) { for (const e of [-.5, .5]) mk(rbox(.2, .9, .08, .03), roof, q + e * 1.02, 1.5, 1.56, g); mk(rbox(.95, .16, .28, .04), '#a5652f', q, .98, 1.62, g); mk(rbox(.14, 2.6, .12, .03), '#8a5a34', q * 1.74, 1.35, 1.48, g); for (let i = 0; i < 4; i++) mk(ball(.1, 8), ['#ff6fa3', '#ffd23f'][i % 2], q - .33 + i * .22, 1.12, 1.66, g); } mk(rbox(3.7, .14, .12, .03), '#8a5a34', 0, 2.6, 1.5, g); mk(rbox(.5, 1.3, .5, .05), '#b8694a', .9, 3.7, -.2, g); mk(rbox(1, .16, .5, .05), '#d8c3a0', 0, .06, 1.8, g); { const rows = []; for (let y = 0; y < 5; y++) for (let k = 0; k < 4; k++) { const u = 1 - (y + .5) / 5.2, w = u * 1.94, n = Math.max(1, Math.round(w / .3)); for (let i = 0; i < n; i++) { const o = (i + .5) / n * 2 - 1, c = [[o * w, w], [w, o * w], [o * w, -w], [-w, o * w]][k]; rows.push([c[0], 2.72 + (1 - u) * 1.7, c[1], [1.05, .22, 1], 0, 0, 0, i % 3 ? roof : new T.Color(roof).offsetHSL(0, 0, .06).getStyle()]); } } g.add(many(new T.SphereGeometry(.2, 8, 6), new T.MeshStandardMaterial({roughness:.7}), rows)); } S.add(g); };
+  { const hill = [[-16, -22, 2], [-10, -24, 2.3], [-3, -23, 1.9], [3, -25, 2.4], [10, -23, 2], [17, -22, 2.2], [-20, -15, 2], [20, -16, 2]]; for (const [x, z, k] of hill) leaf(x, z, k); }
+  cottage(-7.5, -27, .1, '#ffe9d0', '#d9653f'); cottage(7, -29, -.1, '#f6efe0', '#3f86bd'); cottage(0, -31, .05, '#ffe0c8', '#7a5bb0');
+  { const l = []; for (let i = 0; i < 46; i++) l.push([-23 + i, .1, -20.2 + Math.sin(i * .7) * .3, .62]); S.add(crown(l, greens, 120)); S.add(many(ball(.58, 10), M('#1f6a22'), l.map(q => [q[0], q[1], q[2]]))); }
+  const roadT = mk(rbox(60, .1, 2.6, .04), '#d8b98d', 0, -.33, -10.2, S); roadT.castShadow = false;
+  cottage(-13, -14, .5, '#fff0d8', '#4b93c8'); cottage(12.5, -15, -.5, '#ffe3c2', '#e0684a'); cottage(4.5, -17, -.1, '#f3f0e4', '#5aa886'); cottage(-4.5, -17.5, .15, '#ffe6d6', '#c9574a');
+  /* the garden in front: a path, hedges and wild flowers */
+  for (let i = 0; i < 7; i++) { const m = mk(cyl(.95 + i % 3 * .12, 1, .16, 9), i % 2 ? '#ecd2a8' : '#dfbf92', Math.sin(i * 1.1) * .9, -.32 + i * .012, 9 + i * 2.05, S); m.rotation.y = i; m.scale.x = 1.35; }
+  for (const x of [-7.6, -5.7, -3.8, 3.8, 5.7, 7.6]) for (const q of [-.5, .5]) mk(ball(.7, 12), '#2f7d2b', x + q, .02, 8.7, S); { const l = []; for (const x of [-7.6, -5.7, -3.8, 3.8, 5.7, 7.6]) for (const q of [-.5, .5]) l.push([x + q, .05, 8.7, .74]); S.add(crown(l, greens, 190)); }
+  { const col = ['#ffd23f', '#ff6fa3', '#fff6e2', '#b06be8', '#ff7a45'], g = ball(.15, 8), st = cyl(.03, .03, .4, 5); const A = [], B = []; for (let i = 0; i < 90; i++) { const sd = i % 2 ? 1 : -1, x = sd * (2.6 + (i * 37 % 100) / 13), z = 10 + (i * 53 % 100) / 9; A.push([x, -.18, z, 1, 0, 0, 0, '#3d8f30']); for (let j = 0; j < 5; j++) B.push([x + Math.cos(j * 1.257) * .1, .05, z + Math.sin(j * 1.257) * .1, [.62, .4, .62], 0, 0, 0, col[i % 5]]); B.push([x, .09, z, [.45, .4, .45], 0, 0, 0, i % 5 ? '#ffd23f' : '#c9781a']); } const fm = new T.MeshStandardMaterial({roughness:.7}); S.add(many(st, fm, A, false), many(g, fm, B)); }
+  leaf(-6.6, 13.5, 1.05, '#5cad42'); leaf(6.9, 15, 1.2);
+  /* litter and crates that the first job clears away */
+  const mess = new T.Group(); S.add(mess); for (const [x, z, r] of [[-5, 3, .3], [-3.6, 4.4, .9], [2, 4.6, .4], [4.4, 1.8, 1.1], [5.6, 4, .2], [-1, 2.6, .7]]) { const b = new T.Group(); b.position.set(x, .36, z); b.rotation.y = r; mess.add(b); mk(rbox(.8, .62, .7, .03), '#8a5328', 0, 0, 0, b); for (let k = -1; k < 2; k++) { for (const q of [-1, 1]) { mk(rbox(.92, .2, .06, .02), '#c98d4e', 0, k * .235, q * .39, b); mk(rbox(.06, .2, .8, .02), '#c98d4e', q * .44, k * .235, 0, b); } mk(rbox(.9, .06, .24, .02), '#d59a59', 0, .34, k * .27, b); } for (let i = 0; i < 4; i++) { const l = mk(new T.CircleGeometry(.16, 6), i % 2 ? '#c98a3a' : '#9fae45', x + Math.cos(i * 2 + r) * 1.1, .03, z + Math.sin(i * 2.4 + r) * .9, mess); l.rotation.x = -Math.PI / 2; } }
 
-const neighborhoods = `Bayou Landing|The mailboat brings six shutters and a letter asking for supper on the water.|Mailboat Café|Cypress Canoes|Pelican Post|Porchlight Records|Reed Basket Market|Firefly Dock
-Magnolia Square|Dot finds the old dance card. Someone has circled every Friday.|Tea Porch|Ribbon Shop|Magnolia Florist|Bandstand|Dance Hall|Moon Garden
-Switchyard|A conductor needs packed lunches before the midnight train can run again.|Lunch Car|Signal Box|Ticket Hall|Clock Repair|Rail Museum|Sleeper Hotel
-Pelican Pier|Pip promises the fishing crews breakfast before the first ferry.|Bait Shop|Net Loft|Oyster Counter|Ferry Booth|Tackle Exchange|Harbor Beacon
-Cinema Mile|An usher discovers the missing reel of the town’s first film.|Poster Press|Popcorn Cart|Costume Loft|Foley Studio|Projection Booth|Starlight Cinema
-Pine Ridge|The trail crew hears bells from the abandoned lookout.|Trail Pantry|Boot Works|Map Room|Cabin Café|Ranger Lodge|Lookout Tower
-Carnival Quay|The carousel organ plays one note. Every ride holds another pipe.|Ticket Wagon|Candy Kitchen|Ring Toss|Mirror Maze|Painted Carousel|Ferris Wheel
-Copper Hill|An apprentice wants the silent foundry to cast one last bell.|Tool Library|Kiln House|Copper Kettle|Glass Studio|Smithy|Bell Tower
-Orchard Bend|A lost cider recipe turns up on the back of a harvest poster.|Seed Library|Pear Stand|Jam Pantry|Cider Mill|Pie Barn|Harvest Hall
-Coral Bay|A diver brings back a cracked tile from the first public aquarium.|Shell Studio|Dive Shack|Tide Pool|Coral Nursery|Seafood Terrace|Ocean Gallery
-Bookbinder Lane|The last page of the town atlas has been left blank for you.|Ink Counter|Bindery|Reading Room|Paper Mill|Poetry Café|Atlas Library
-Aurora Heights|Spuddy follows a penciled star chart into the hills.|Cable Station|Alpine Bakery|Snowshoe Shop|Aurora Lodge|Lens Workshop|Observatory
-Melody Ward|Six musicians remember different verses of the same song.|Drum Shop|Jazz Kitchen|Brass Repair|Radio Booth|Vinyl Press|Jubilee Theater
-Cloud Harbor|An old balloon pilot offers the cooks a view of every town they fed.|Canvas Loft|Weather Hut|Flight School|Sky Galley|Mooring Mast|Balloon Port
-Champion Park|Moonpin’s first league challenges the whole county to play.|Skate Shop|Courtside Grill|Batting Cage|Swim Club|Roller Rink|Victory Arena
-Festival Island|All sixteen crews return to set a place at one enormous table.|Welcome Wharf|Lantern Studio|Parade Garage|Festival Bakery|Grand Pavilion|Founders’ Table`.split("\n").map(row => {
-  const [district, story, ...places] = row.split("|");
-  return { district, story, places };
-});
-
-export function commission(step, chains) {
-  const site = Math.floor(step / 4), district = Math.floor(site / 6);
-  const phase = step % 4;
-  const tier = Math.min(9, 3 + Math.floor(district / 2) + (phase === 3 ? 1 : 0));
-  return { id: chains[(site + phase) % chains.length] * 10 + tier, count: 2 + Math.floor(district / 4) + phase % 2 };
-}
-
-function county(s, page, note, act) {
-  const step = s.countyStep || 0, site = Math.floor(step / 4);
-  const area = neighborhoods[Math.min(15, Math.floor(site / 6))];
-  const h = document.createElement("h3");
-  h.textContent = area.district;
-  page.append(h);
-  
-  if (site < 96) {
-    const venue = s.countyVenue ?? s.venue;
-    const job = commission(step, venues[venue].chains);
-    const delivered = s.countyDelivered || 0;
-    const ready = s.board.filter(id => id === job.id).length;
-    note("Next storefront: " + area.places[site % 6] + " · " + ["Feed the surveyors","Stock the workshop","Cater the crew lunch","Host opening night"][step % 4] + " · " + name(job.id) + " " + delivered + "/" + job.count);
-    if (venue !== s.venue) note("Find these ingredients at " + venues[venue].name + ".");
-    if (!ready) note("Back in the kitchen, merge ingredients to make "+name(job.id)+". Return here to deliver one at a time.");
-    if (ready) act("Deliver " + name(job.id), () => {
-      const at = s.board.indexOf(job.id);
-      if ((s.countyStep || 0) !== step || at < 0) return;
-      s.board[at] = null;
-      s.countyVenue = venue;
-      // Credit each contribution immediately so the player need not store a whole order.
-      s.countyDelivered = (s.countyDelivered || 0) + 1;
-      if (s.countyDelivered >= job.count) {
-        s.countyStep = step + 1;
-        delete s.countyVenue;
-        s.countyDelivered = 0;
-        s.money += 10 + Math.floor(site / 6) * 5;
-      }
-    });
-  } else note("Founders’ Table is open. Every neighborhood is ready for festival night.");
-  note(area.story);
-  const atlas = document.createElement("details");
-  const title = document.createElement("summary");
-  title.textContent = "County atlas · " + (4 + site) + "/100 places open";
-  atlas.append(title);
-  neighborhoods.forEach(({district, places}, index) => {
-    const row = document.createElement("p");
-    const count = Math.max(0, Math.min(6, site - index * 6));
-    row.textContent = district + " · " + count + "/6 · " + places.map((place,i) => (i < count ? "✓ " : "") + place).join(" · ");
-    atlas.append(row);
+  /* ---------- café parts, in the order they are built ---------- */
+  const parts = [], part = f => { const g = new T.Group(); f(g); S.add(g); parts.push(g); return g; };
+  const Z = -3.4, wall = cv(256, 256, (g, w) => { g.fillStyle = '#fff1d6'; g.fillRect(0, 0, w, w); g.fillStyle = '#e59d7a'; for (let i = 0; i < 9; i++) { const x = Math.random() * 220, y = Math.random() * 230; for (let q = 0; q < 3; q++) { g.globalAlpha = .55; g.beginPath(); g.roundRect(x + q % 2 * 14, y + q * 12, 24, 9, 3); g.fill(); } } });
+  const ruin = new T.Group(); S.add(ruin); for (const [x, w, h, z, d] of [[-3.4, 1.4, 1.5, Z + 2, .3], [-2, 1.3, .8, Z + 2, .3], [3.3, 1.5, 1.2, Z + 2, .3], [1.6, 1, .5, Z + 2, .3], [0, 8, 1.9, Z - 1.8, .3]]) mk(rbox(w, h, d, .05), '#e9cfaa', x, h / 2, z, ruin); mk(rbox(8.4, .2, 4.4, .06), '#cfa677', 0, .1, Z, ruin);
+  part(() => {}); // sweeping only removes the mess
+  part(g => { // walls, roof, door and windows
+    mk(rbox(8.6, .25, 4.6, .08), '#c98f5e', 0, .12, Z, g); mk(rbox(8, 3.5, 4, .14), new T.MeshStandardMaterial({map:wall, roughness:.9}), 0, 1.95, Z, g);
+    const tile = cv(256, 256, (c, w) => { c.fillStyle = '#c94f33'; c.fillRect(0, 0, w, w); for (let y = 0; y < 8; y++) for (let x = -1; x < 9; x++) { c.fillStyle = ['#e56a45', '#dc5f3d', '#ee7a52'][(x + y * 2 + 3) % 3]; c.beginPath(); c.roundRect(x * 32 + y % 2 * 16 + 1, y * 32 - 9, 30, 38, 14); c.fill(); } }); tile.repeat.set(.42, .42);
+    const prof = new T.Shape(); prof.moveTo(-2.55, 0); prof.lineTo(0, 1.75); prof.lineTo(2.55, 0); prof.lineTo(2.4, -.2); prof.lineTo(-2.4, -.2); const roof = mk(new T.ExtrudeGeometry(prof, {depth:9, bevelEnabled:true, bevelSize:.07, bevelThickness:.07, bevelSegments:2}), new T.MeshStandardMaterial({map:tile, roughness:.7}), -4.5, 3.85, Z, g); roof.rotation.y = Math.PI / 2; { const tg = new T.CylinderGeometry(.27, .29, .62, 10, 1, false, -1.5, 3), l = [], sl = Math.atan2(1.75, 2.55), len = Math.hypot(1.75, 2.55), col = ['#e2643f', '#d65535', '#ee7a4e', '#c94a2e', '#f08a5c']; for (const sd of [1, -1]) for (let y = 0; y < 7; y++) for (let x = 0; x < 20; x++) { const u = (y + .45) / 6.9 * len; l.push([-4.45 + x * .468, 3.95 + 1.8 - Math.sin(sl) * u, Z + sd * Math.cos(sl) * u, 1, sd > 0 ? Math.PI / 2 - (Math.PI / 2 - sl) - Math.PI / 2 + Math.PI / 2 : Math.PI / 2 - sl + 0, 0, 0, col[(x * 7 + y * 3 + (x * y) % 5) % 5]]); } const m = many(tg, new T.MeshStandardMaterial({roughness:.6}), l.map(q => q)); const d = new T.Object3D(); l.forEach((q, i) => { const sd = q[2] >= Z ? 1 : -1; d.position.set(q[0], q[1], q[2]); d.rotation.set(sd > 0 ? Math.PI / 2 - (Math.PI / 2 - sl) + Math.PI / 2 - Math.PI / 2 : 0, 0, 0); d.up.set(0, 1, 0); const dir = new T.Vector3(0, Math.sin(sl), -sd * Math.cos(sl)), nor = new T.Vector3(0, Math.cos(sl), sd * Math.sin(sl)), side = new T.Vector3().crossVectors(dir, nor); d.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(side, dir, nor)); d.scale.set(1, 1, .55); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); g.add(m); const ridge = mk(cyl(.17, .17, 9.2, 14), '#c94a2e', 0, 5.72, Z, g); ridge.rotation.z = Math.PI / 2; }
+    const f = Z + 2.02; mk(rbox(1.35, 2.4, .14, .12), '#2e8c78', 0, 1.42, f, g); mk(rbox(.95, 1.15, .1, .08), M('#ffe9a0', .3, {emissive:'#ffb63d', emissiveIntensity:.55}), 0, 1.85, f + .08, g); mk(ball(.08, 10), M('#ffcf4d', .3, {metalness:.6}), .48, 1.25, f + .13, g);
+    for (const x of [-2.55, 2.55]) { mk(rbox(2.2, 1.65, .16, .1), '#8b5227', x, 1.72, f, g); mk(rbox(1.94, 1.39, .12, .06), M('#fff0b0', .25, {emissive:'#ffab3a', emissiveIntensity:.5}), x, 1.72, f + .05, g); mk(rbox(.09, 1.4, .1, .02), '#8b5227', x, 1.72, f + .1, g); mk(rbox(2.4, .3, .5, .08), '#a5652f', x, .82, f + .2, g); }
+    for (const x of [-4.02, 4.02]) mk(rbox(.12, 1.3, 1.5, .04), M('#fff0b0', .25, {emissive:'#ffab3a', emissiveIntensity:.4}), x, 1.8, Z, g); g.add(crown([[-4.1, 1.1, Z + 1.9, .42], [-4.1, 1.8, Z + 1.92, .36], [-4, 2.5, Z + 1.95, .33], [-3.75, 3, Z + 2, .3], [4.1, .9, Z + 1.9, .42], [4.1, 1.5, Z + 1.92, .3]], greens, 330)); mk(rbox(.8, 1.6, .8, .06), '#d18a62', 2.8, 5.3, Z - .7, g);
   });
-  page.append(atlas);
-}
-const stops = [
-  { name: "Pip’s Night Market", sign: "MARKET", color: "#e87c52", orders: 1, cost: 5, line: "Pip unfolds the striped awning. Inside a dusty crate he finds a brass token stamped LAST LIGHT.", item: 1 },
-  { name: "Last Light Arcade", sign: "ARCADE", color: "#885abe", orders: 5, cost: 20, line: "Dot slips the token into a dark cabinet. The screen hums awake. Its high-score initials spell LANES." },
-  { name: "Moonpin Lanes", sign: "BOWL", color: "#287eaa", orders: 12, cost: 45, line: "Roux rolls the first ball in years. Behind pin ten is Marlo’s old supper-club invitation." },
-  { name: "Marlo’s Moonrise Diner", sign: "DINER", color: "#db4969", orders: 24, cost: 90, line: "Marlo flips the OPEN sign. Every window on the block lights up for the first Friday Night Supper Club.", item: 2 }
-];
+  part(g => { // awning
+    const st = cv(256, 32, (c, w) => { for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#fff8ea' : '#e2452f'; c.fillRect(i * w / 10, 0, w / 10 + 1, 32); } }), a = mk(new T.BoxGeometry(8.2, .1, 1.75), new T.MeshStandardMaterial({map:st, roughness:.8}), 0, 3.15, Z + 2.8, g); a.rotation.x = .34;
+    for (let i = 0; i < 20; i++) { const x = -3.9 + i * 7.8 / 19, v = mk(cyl(.205, .205, .07, 14), Math.floor((x + 4.1) / .82) % 2 ? '#fff8ea' : '#e2452f', x, 2.82, Z + 3.63, g); v.rotation.x = Math.PI / 2; }
+  });
+  part(g => { // tables
+    for (const [x, z, c] of [[-3.4, 1.3, '#e85b45'], [3.4, 1.3, '#3a97d4'], [-1.1, 3.1, '#f2b134']]) { mk(cyl(.8, .8, .1, 28), '#fff7e6', x, .92, z, g); mk(cyl(.09, .09, .9, 10), '#6b7785', x, .45, z, g); mk(cyl(.42, .5, .09, 18), '#6b7785', x, .06, z, g); mk(cyl(.13, .1, .17, 14), '#fff', x + .28, 1.05, z + .1, g); mk(cyl(.26, .2, .05, 18), '#9ad0ea', x - .22, 1, z + .05, g); mk(ball(.13, 12), '#e0993f', x - .22, 1.08, z + .05, g).scale.y = .7;
+      for (const q of [-1, 1]) { const h = new T.Group(); h.position.set(x + q * 1.15, 0, z + .15); h.rotation.y = -q * 1.4; mk(rbox(.62, .1, .6, .04), c, 0, .55, 0, h); mk(rbox(.62, .75, .1, .05), c, 0, 1, -.27, h); for (const [a, b] of [[-.24, -.22], [.24, -.22], [-.24, .22], [.24, .22]]) mk(cyl(.035, .035, .52, 6), '#8a5630', a, .27, b, h); g.add(h); } }
+  });
+  const glow = M('#fff3b8', .3, {emissive:'#ffc64a', emissiveIntensity:1.5});
+  part(g => { for (const [x, z] of [[-6.4, 5.4], [6.4, 5.4], [-6.6, -.6], [6.6, -.6]]) { mk(cyl(.24, .32, .3, 12), '#2d4a56', x, .15, z, g); mk(cyl(.075, .1, 3.2, 10), '#2d4a56', x, 1.7, z, g); mk(ball(.34, 16), glow, x, 3.5, z, g); mk(cyl(.05, .3, .22, 12), '#2d4a56', x, 3.86, z, g); } });
+  part(g => { const x = -6.2, z = 2.3; mk(cyl(1, 1.1, .4, 22), '#d98a5f', x, .2, z, g); mk(cyl(.2, .28, 1.7, 10), '#8a5630', x, 1.1, z, g); for (const [a, b, c, r] of [[0, 2.7, 0, 1.15], [-.75, 2.3, .3, .75], [.78, 2.4, .1, .78], [.1, 3.4, 0, .75]]) mk(ball(r * .95, 16), '#2f7d2b', x + a, b, z + c, g); g.add(crown([[x, 2.7, z, 1.15], [x - .75, 2.3, z + .3, .75], [x + .78, 2.4, z + .1, .78], [x + .1, 3.4, z, .75]], greens, 170)); for (const [a, b, c] of [[.3, 2.6, 1.12], [-.9, 2.3, .95], [1.1, 2.2, .72], [-.25, 3.3, .72], [.5, 3.5, .55], [-.3, 2, .95], [.9, 2.85, .65]]) mk(ball(.17, 12), M('#e8382c', .35), x + a, b, z + c, g); });
+  const stall = (g, x, z, ry, a, b, fill) => { const s = new T.Group(); s.position.set(x, 0, z); s.rotation.y = ry; mk(rbox(2.5, .95, 1.1, .07), '#b57437', 0, .5, 0, s); mk(rbox(2.6, .1, 1.25, .04), '#d99a56', 0, 1, 0, s); for (const p of [-1.18, 1.18]) for (const q of [-.45, .45]) mk(cyl(.05, .05, 1.6, 8), '#8a5630', p, 1.75, q, s); for (let i = 0; i < 6; i++) { const m = mk(new T.BoxGeometry(.47, .08, 1.7), i % 2 ? a : b, -1.17 + i * .468, 2.6, .1, s); m.rotation.x = .24; } fill(s); g.add(s); };
+  part(g => stall(g, 6, 2.6, -.75, '#fff8ea', '#45a857', s => { const c = ['#f39b2a', '#e8382c', '#8fce3a']; for (let q = 0; q < 3; q++) { mk(rbox(.72, .2, .8, .04), '#94602f', -.8 + q * .8, 1.13, .1, s); for (let i = 0; i < 9; i++) mk(ball(.135, 12), M(c[q], .4), -1.02 + q * .8 + i % 3 * .22, 1.31 + (i === 4 ? .1 : 0), -.12 + (i / 3 | 0) * .22, s); } }));
+  part(g => { for (const x of [-2.6, 2.6]) { mk(rbox(2.6, .5, .7, .08), '#e9ddc9', x, .25, Z + 2.75, g); mk(rbox(2.4, .1, .55, .02), '#5d3a20', x, .5, Z + 2.75, g); for (let i = 0; i < 9; i++) { const a = x - 1.05 + i * .26, h = .72 + i % 3 * .08, c = ['#ff6fa3', '#ffd23f', '#b06be8', '#ff7a45'][i % 4]; mk(ball(.12, 9), '#4fa83c', a, .58, Z + 2.72, g); mk(ball(.12, 10), c, a, h, Z + 2.8 + i % 2 * .12, g); mk(ball(.05, 8), '#fff3b0', a, h + .04, Z + 2.91 + i % 2 * .12, g); } } });
+  let smoke; part(g => { const x = 5.6, z = -3.2; mk(rbox(1.9, .7, 1.7, .08), '#b7a48e', x, .35, z, g); const d = mk(new T.SphereGeometry(1, 24, 14, 0, 6.3, 0, 1.6), '#d98a62', x, .68, z, g); d.scale.set(1, 1, .92); const m = mk(cyl(.42, .42, .2, 20), M('#ffb13a', .5, {emissive:'#ff6a1a', emissiveIntensity:1.4}), x, 1.02, z + .84, g); m.rotation.x = Math.PI / 2; const r = mk(new T.TorusGeometry(.48, .11, 10, 24), '#8d5a3c', x, 1.02, z + .88, g); r.rotation.x = -.1; mk(cyl(.17, .2, .8, 12), '#8d5a3c', x, 1.95, z - .3, g); smoke = [0, 1, 2].map(() => { const p = mk(ball(.2, 10), new T.MeshStandardMaterial({color:'#fff', transparent:true, roughness:1}), x, 2.4, z - .3, g); p.castShadow = false; return p; }); });
+  part(g => { const at = [[-6.6, 3.95, -.6], [-3.9, 3.7, Z + 2.2], [3.9, 3.7, Z + 2.2], [6.6, 3.95, -.6]], col = ['#ff5a4a', '#ffd23f', '#48c15a', '#3fa3f0', '#c56bf0']; let n = 0; const run = (a, b, k) => { let prev; for (let i = 0; i <= k; i++) { const t = i / k, p = new T.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * .7, a[2] + (b[2] - a[2]) * t); if (i && i < k) { const c = col[n++ % 5]; mk(ball(.12, 10), M(c, .3, {emissive:c, emissiveIntensity:.8}), p.x, p.y - .12, p.z, g).castShadow = false; } if (prev) { const w = mk(cyl(.018, .018, prev.distanceTo(p), 5), '#3b3b3b', (p.x + prev.x) / 2, (p.y + prev.y) / 2, (p.z + prev.z) / 2, g); w.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), p.clone().sub(prev).normalize()); w.castShadow = false; } prev = p; } }; run([-6.4, 3.8, 5.4], at[0], 9); run(at[0], at[1], 6); run(at[2], at[3], 6); run(at[3], [6.4, 3.8, 5.4], 9); });
+  let drops; part(g => { const x = 1.9, z = 4.2, stone = '#e6e2d8', water = M('#52c3f1', .12, {metalness:.1, emissive:'#1d7fb0', emissiveIntensity:.25}); mk(cyl(1.45, 1.55, .5, 32), stone, x, .25, z, g); mk(cyl(1.28, 1.28, .06, 32), water, x, .5, z, g); mk(cyl(.16, .26, 1.2, 14), stone, x, 1, z, g); mk(cyl(.72, .25, .24, 24), stone, x, 1.55, z, g); mk(cyl(.62, .62, .04, 24), water, x, 1.68, z, g); mk(ball(.17, 14), stone, x, 1.82, z, g); drops = Array.from({length:22}, (_, i) => { const d = mk(ball(.055, 7), M('#e8faff', .1), x, 0, z, g); d.castShadow = false; d.userData = {a:i * .9, x, z, p:i / 22}; return d; }); });
+  part(g => { const x = -5.6, z = -2.4; stall(g, x, z, .55, '#fff8ea', '#6b4bc0', s => { mk(rbox(.7, .7, .55, .07), '#d9443a', -.7, 1.4, 0, s); mk(rbox(.5, .2, .1, .03), '#fff3d0', -.7, 1.52, .3, s); for (let i = 0; i < 3; i++) { mk(cyl(.13, .1, .22, 14), '#fff', .15 + i * .36, 1.16, .2, s); mk(cyl(.11, .11, .02, 14), '#6d3b1c', .15 + i * .36, 1.27, .2, s); } for (const q of [-.8, .8]) { const w = mk(new T.TorusGeometry(.36, .07, 8, 22), '#4c4c54', q, .36, .64, s); mk(cyl(.09, .09, .12, 10), '#ffcf4d', q, .36, .64, s).rotation.x = Math.PI / 2; w.castShadow = false; } }); });
+  part(g => { const y = 3.72, z = Z + 2.35; mk(rbox(2.6, .16, .95, .05), '#fff4de', 0, y + .02, z, g); mk(rbox(1.5, 1.5, .5, .08), '#fff1d6', 0, y + .75, Z + 1.95, g); mk(rbox(1, 1.15, .1, .1), M('#ffe9a0', .3, {emissive:'#ffb63d', emissiveIntensity:.6}), 0, y + .7, Z + 2.22, g); const r = mk(new T.CylinderGeometry(0, 1.25, .75, 4), '#3f97c9', 0, y + 1.85, Z + 1.95, g); r.rotation.y = Math.PI / 4; r.scale.z = .6; for (let i = 0; i < 9; i++) mk(cyl(.035, .035, .55, 6), '#2d4a56', -1.2 + i * .3, y + .35, z + .42, g); mk(rbox(2.6, .07, .08, .02), '#2d4a56', 0, y + .64, z + .42, g); for (const q of [-.85, 0, .85]) { mk(ball(.2, 10), '#4fa83c', q, y + .22, z + .5, g); mk(ball(.11, 10), '#ff6fa3', q + .1, y + .35, z + .58, g); } });
+  let sign; part(g => { sign = new T.Group(); sign.position.set(-2.7, 6.1, Z + .3); g.add(sign); const n = 9; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = Math.PI * (.12 + .76 * t), r = .3 + Math.sin(t * Math.PI) * .42, m = mk(ball(r, 18), i % 2 ? '#e39a3d' : '#f0b355', Math.cos(a) * 1.35, Math.sin(a) * .95 - .5, 0, sign); m.scale.set(.75, 1, .9); m.rotation.z = a; } mk(cyl(.1, .1, 1.4, 10), '#6b7785', 0, -.7, -.1, sign); });
 
-function skyline(open) {
-  const shops = stops.map((place, i) => {
-    const x = 8 + 78 * i, color = i < open ? place.color : "#526279";
-    const trim = i < open ? "#ffd77b" : "#84929e";
-    const roof = [
-      '<path d="M0 39l5-14h55l6 14z" fill="' + trim + '"/><path d="M12 38l3-13m12 13 1-13m15 13-1-13m15 13-3-13" stroke="' + color + '" stroke-width="6"/>',
-      '<path d="M3 25V13h8V7h44v6h8v12" fill="' + color + '"/>',
-      '<ellipse cx="32" cy="20" rx="20" ry="14" fill="' + trim + '"/><circle cx="32" cy="15" r="8" fill="' + color + '"/>',
-      '<path d="M0 34q0-18 14-18h38q14 0 14 18z" fill="' + trim + '"/>'
-    ][i];
-    return '<g transform="translate('+x+' 27)"><rect x="2" y="24" width="62" height="53" rx="4" fill="'+color+'"/>'+roof+'<rect x="9" y="42" width="48" height="13" rx="3" fill="#263443"/><text x="33" y="52" text-anchor="middle" font-size="9" font-weight="bold" fill="'+trim+'">'+place.sign+'</text><path d="M9 61h20v12H9zm28 0h14v16H37z" fill="'+trim+'"/></g>';
-  }).join("");
-  return '<svg role="img" aria-label="Lantern Row, '+open+' of four storefronts lit" viewBox="0 0 320 118" style="display:block;width:100%;border-radius:12px"><rect width="320" height="118" fill="#334969"/><circle cx="275" cy="19" r="10" fill="#ffe4a0"/><path d="M0 9q80 32 160 0t160 0" fill="none" stroke="#172a39"/>'+[20,55,90,125,160,200,240].map((x,i)=>'<circle cx="'+x+'" cy="'+[16,23,24,20,10,0,0][i]+'" r="3" fill="#ffe296"/>').join("")+'<path d="M0 99h320v19H0z" fill="#b98169"/>'+shops+'</svg>';
-}
+  /* potato people stroll about */
+  const eye = M('#33200f', .3), people = []; function spud(skin, hat, apron) { const g = new T.Group(), b = mk(ball(.42, 22), M(skin, .8), 0, .68, 0, g); b.scale.set(.92, 1.2, .86); for (const x of [-.14, .14]) { mk(ball(.075, 12), '#fff', x, .87, .33, g); mk(ball(.042, 10), eye, x, .87, .395, g); } const m = mk(new T.TorusGeometry(.1, .022, 6, 14, Math.PI), eye, 0, .76, .365, g); m.rotation.z = Math.PI; m.rotation.x = -.1; if (apron) { const a = mk(ball(.425, 18), apron, 0, .54, .035, g); a.scale.set(.9, .72, .86); } const legs = [-1, 1].map(x => { const l = new T.Group(); l.position.set(x * .16, .26, 0); mk(cyl(.055, .055, .24, 8), M(skin, .8), 0, -.1, 0, l); mk(ball(.1, 10), '#6b3a1e', 0, -.2, .05, l).scale.set(.9, .65, 1.3); g.add(l); return l; }), arms = [-1, 1].map(x => { const l = new T.Group(); l.position.set(x * .37, .72, 0); l.rotation.z = x * .35; mk(cyl(.045, .045, .32, 8), M(skin, .8), 0, -.14, 0, l); mk(ball(.075, 10), M(skin, .8), 0, -.32, 0, l); g.add(l); return l; });
+    if (hat === 'chef') { mk(cyl(.24, .22, .2, 16), '#fff', 0, 1.22, 0, g); for (const [x, z] of [[-.13, 0], [.13, 0], [0, .1], [0, -.1]]) mk(ball(.17, 12), '#fff', x, 1.4, z, g); } else if (hat) { mk(cyl(.44, .44, .04, 22), hat, 0, 1.13, 0, g); mk(cyl(.2, .25, .2, 16), hat, 0, 1.23, 0, g); } S.add(g); people.push({g, legs, arms, t:Math.random() * 9}); return people.at(-1); }
+  const paths = [[[0, 1.2], [-2, .6], [0, 4.9], [4.6, 5.4], [1, 1.6]], [[-5, 5.4], [-2.6, 4.9], [-.1, 5.6], [5, 6], [0, 6.2]], [[5, 0], [2, .4], [0, 1.9], [4.4, 3.4]], [[-5, .3], [-2, .3], [-2.7, 3], [-5, 4.4]]];
+  [spud('#d9a25e', 'chef', '#fff6e6'), spud('#c98d4c', '#e85b45'), spud('#e2b574', null, '#3a97d4'), spud('#b97b41', '#f2c14a')].forEach((p, i) => { p.path = paths[i]; p.at = 1; p.wait = i; p.g.position.set(paths[i][0][0], 0, paths[i][0][1]); });
+  /* clouds */
+  const clouds = [[-9, 9.5, -20], [6, 11, -24], [17, 9, -19]].map(([x, y, z]) => { const g = new T.Group(), m = new T.MeshBasicMaterial({color:'#fff', fog:false}); for (const [a, b, r] of [[-1.5, 0, 1], [0, .45, 1.4], [1.6, 0, 1.1]]) { const q = mk(ball(r, 14), m, a, b, 0, g); q.castShadow = false; q.scale.y = .7; } g.position.set(x, y, z); S.add(g); return g; });
 
-function playRound(page, bowling, record, finish) {
-  const arena = document.createElement("section");
-  const guide = document.createElement("p"), track = document.createElement("div"), marker = document.createElement("span"), shot = document.createElement("button");
-  guide.textContent = bowling ? "Roll when the ball crosses the gold center stripe. Three rolls, ten pins each." : "Catch the spark in the gold zone. Three tries to beat your score.";
-  track.style.cssText = "position:relative;overflow:hidden;height:32px;border-radius:16px;background:linear-gradient(90deg,#27435c 40%,#ffd476 40% 60%,#27435c 60%);";
-  marker.style.cssText = "position:absolute;inset:3px auto 3px 0;width:26px;border-radius:50%;background:radial-gradient(at 30% 25%,#fff,#67ced2 40%,#167092);";
-  track.append(marker);
-  shot.textContent = bowling ? "Roll ball" : "Catch spark";
-  arena.append(guide,track,shot);
-  page.append(arena);
-  const motion = marker.animate([{left:"0%"},{left:"calc(100% - 26px)"}],{duration:bowling?1150:830,direction:"alternate",iterations:Infinity});
-  let tries=0, total=0;
-  shot.onclick = () => {
-    if (tries >= 3) return;
-    const a=marker.getBoundingClientRect(), b=track.getBoundingClientRect();
-    const offset=Math.abs((a.left+a.width/2-b.left)/b.width-.5);
-    const score=bowling?Math.max(0,10-Math.floor(offset*24)):offset<=.10?100:offset<=.20?50:0;
-    total+=score; tries++;
-    guide.textContent="Attempt "+tries+"/3 · "+score+(bowling?" pins":" points")+" · Total "+total;
-    if(tries===3){motion.cancel();shot.disabled=true;guide.textContent+=" · Personal best "+Math.max(record,total);finish(total);}
-  };
-}
-
-export function showTown(s, page, note, act, save) {
-  const open=s.townOpen || 0;
-
-
-  const next=stops[open];
-  if(next){
-    note("Your goal · Reopen "+next.name);
-    const remaining = Math.max(0, next.orders - s.served);
-    if (remaining) note("Serve "+remaining+" more customer"+(remaining === 1 ? "" : "s")+" in the kitchen.");
-    else if (s.money < next.cost) note("Earn $"+(next.cost-s.money)+" more by serving customers.");
-    note("Next opening · "+next.name+" · Orders "+Math.min(s.served,next.orders)+"/"+next.orders+" · Restaurant cash $"+s.money+"/$"+next.cost);
-    if(s.served>=next.orders && s.money>=next.cost)act("Reopen "+next.name,()=>{if((s.townOpen||0)===open && s.money>=next.cost){s.money-=next.cost;s.townOpen=open+1;}});
+  /* ---------- showing what's built ---------- */
+  let done = built; const bits = [], fresh = new Map(); const see = () => { parts.forEach((g, i) => g.visible = i < done); mess.visible = done < 1; ruin.visible = done < 2; }; see();
+  const focus = [[0, 3], [0, -3], [0, -1], [0, 2], [0, 1], [-5.4, 2.3], [5.2, 2.4], [0, -1], [5, -3], [0, 0], [1.9, 3.6], [-5, -2.4], [0, -1.5], [-2.5, -2]];
+  const look = new T.Vector3(0, 1.9, 0), aim = new T.Vector3(0, 1.9, 0); let zoom = 1, zoomTo = 1, yaw = 0, yawTo = 0, hold = 0;
+  function size() { const w = box.clientWidth || 1, h = box.clientHeight || 1; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!on) frame(performance.now(), true); }
+  let on = false, last = 0, raf = 0;
+  function frame(now, once) {
+    if (!on && !once) return; const d = Math.min(.05, (now - last) / 1000 || .016), t = now / 1000; last = now; if (on) raf = requestAnimationFrame(frame);
+    for (const p of people) { const [x, z] = p.path[p.at], q = p.g.position, dx = x - q.x, dz = z - q.z, l = Math.hypot(dx, dz); p.t += d; if (p.wait > 0) { p.wait -= d; p.g.position.y = Math.abs(Math.sin(p.t * 2.6)) * .035; p.legs.forEach(a => a.rotation.x *= .8); p.arms[1].rotation.x = -Math.max(0, Math.sin(p.t * 5)) * .8; } else if (l < .1) { p.at = (p.at + 1) % p.path.length; p.wait = Math.random() * 2.6; } else { q.x += dx / l * d * .95; q.z += dz / l * d * .95; q.y = Math.abs(Math.sin(p.t * 8)) * .06; const r = Math.atan2(dx, dz); let e = r - p.g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); p.g.rotation.y += e * Math.min(1, d * 7); p.legs.forEach((a, i) => a.rotation.x = Math.sin(p.t * 8 + i * Math.PI) * .65); p.arms.forEach((a, i) => a.rotation.x = -Math.sin(p.t * 8 + i * Math.PI) * .5); } }
+    if (drops && parts[10].visible) for (const q of drops) { const u = q.userData, k = (t * .8 + u.p) % 1; q.position.set(u.x + Math.cos(u.a) * k * 1.05, 1.85 + k * 1.5 - k * k * 2.9, u.z + Math.sin(u.a) * k * 1.05); }
+    if (smoke && parts[8].visible) smoke.forEach((q, i) => { const k = (t * .3 + i / 3) % 1; q.position.y = 2.4 + k * 1.7; q.position.x = 5.6 + Math.sin(t + i) * .15; q.scale.setScalar(.6 + k * 1.3); q.material.opacity = .65 * (1 - k); }); if (sign) sign.rotation.y = Math.sin(t * .8) * .25;
+    clouds.forEach((c, i) => c.position.x += d * .14 * (i % 2 ? 1 : -1) * (Math.abs(c.position.x) > 22 ? -400 : 1));
+    for (const [g, at] of fresh) { const k = (now - at) / 650; if (k < 0) continue; if (k >= 1) { g.scale.setScalar(1); fresh.delete(g); } else { const e = 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2; g.scale.set(1, Math.max(.01, e), 1); g.position.y = (1 - k) * .4; } if (k >= 1) g.position.y = 0; }
+    for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], u = b.userData; u.l -= d; if (u.l <= 0) { S.remove(b); bits.splice(i, 1); continue; } u.v.y -= 9 * d; b.position.addScaledVector(u.v, d); b.rotation.x += d * 6; b.rotation.y += d * 5; b.scale.setScalar(Math.min(1, u.l * 2)); }
+    if (hold > 0 && (hold -= d) <= 0) { aim.set(0, 1.9, 0); zoomTo = 1; } look.lerp(aim, Math.min(1, d * 3.4)); zoom += (zoomTo - zoom) * Math.min(1, d * 3.4); yaw += (yawTo - yaw) * Math.min(1, d * 7);
+    const wide = Math.max(23, 14.6 / Math.tan(cam.fov * Math.PI / 360) / Math.max(.45, cam.aspect) / 2) * zoom, a = yaw + (calm ? 0 : Math.sin(t * .22) * .05); cam.position.set(look.x + Math.sin(a) * wide * .78, look.y + wide * .56, look.z + Math.cos(a) * wide * .78); cam.lookAt(look.x, look.y - wide * .02, look.z); S.fog.near = wide * 1.1; S.fog.far = wide * 2.1; R.render(S, cam);
   }
-  if (open === stops.length) county(s, page, note, act);
-  else note("Restore Lantern Row to open the county atlas: 16 more neighborhoods await.");
-  page.insertAdjacentHTML("beforeend", skyline(open));
-  if (open) note(stops[open-1].line);
-  let optional;
-  if (open) {
-    optional = document.createElement("details");
-    const summary = document.createElement("summary");
-    summary.textContent = "Optional stops · shop deliveries & mini-games";
-    optional.append(summary);
-    page.append(optional);
-    const heading = document.createElement("h3");
-    heading.textContent = "Optional stops";
-    page.append(heading);
-    note("Shop deliveries earn restaurant cash. Arcade and bowling games save your best score. You can skip them and keep rebuilding.");
-  }
-  for(const place of stops.slice(0,open)){
-    const h=document.createElement("h3");h.textContent=place.name;page.append(h);
-    if(place.item!==undefined){
-      const item=place.item===1?"milled flour":"soft dough";
-      const at=s.board.indexOf(place.item+10);
-      note("Counter order · Deliver "+item+" for $"+(place.item*4)+".");
-      if(at>=0)act("Deliver "+item,()=>{if(s.board[at]===place.item+10){s.board[at]=null;s.money+=place.item*4;}});
-    }else{
-      const bowling=place.sign==="BOWL", key=bowling?"bowlingBest":"arcadeBest";
-      note(bowling ? "Tap Roll ball when the ball reaches the gold stripe. Three rolls, up to 30 pins." : "Tap Catch spark when the spark reaches the gold stripe. Three catches, up to 300 points.");
-      const start=document.createElement("button");start.textContent=(bowling?"Play three rolls":"Play Spark Catch")+" · Best "+(s[key]||0);
-      const stage=document.createElement("div");page.append(start,stage);
-      start.onclick=()=>{start.disabled=true;stage.replaceChildren();playRound(stage,bowling,s[key]||0,total=>{s[key]=Math.max(s[key]||0,total);save();start.textContent=(bowling?"Play three rolls":"Play Spark Catch")+" · Best "+s[key];start.disabled=false;});};
-    }
-  }
-  while (optional?.nextSibling) optional.append(optional.nextSibling);
+  const puffAt = (x, z, n = 26) => { const col = ['#fff6e2', '#ffd23f', '#f0b27a', '#ffffff']; for (let i = 0; i < n; i++) { const b = mk(rbox(.17, .17, .17, .03), col[i % 4], x + (Math.random() - .5) * 2.6, .4 + Math.random(), z + (Math.random() - .5) * 2, S), a = Math.random() * 6.3; b.castShadow = false; b.userData = {l:.8 + Math.random() * .7, v:new T.Vector3(Math.cos(a) * 2.6, 3 + Math.random() * 3.4, Math.sin(a) * 2.6)}; bits.push(b); } };
+  let grab = null; const c = R.domElement; c.addEventListener('pointerdown', e => { grab = {x:e.clientX, y:yawTo}; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointermove', e => { if (grab) yawTo = Math.max(-.85, Math.min(.85, grab.y - (e.clientX - grab.x) * .005)); }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => grab = null);
+  addEventListener('resize', size); size();
+  return {info:() => R.info.render, start() { if (on) return; on = true; last = performance.now(); size(); raf = requestAnimationFrame(frame); }, stop() { on = false; cancelAnimationFrame(raf); }, set(n) { done = n; see(); }, turn(v) { yaw = yawTo = v; },
+    build(i) { const [x, z] = focus[i]; aim.set(x * .75, 1, z * .75); zoomTo = .68; hold = 2.3; setTimeout(() => { puffAt(x, z); done = Math.max(done, i + 1); see(); const g = parts[i]; g.scale.y = .01; fresh.set(g, performance.now()); }, 620); }};
 }
