@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Back Forty</title>
+<meta name="description" content="Fix up an old farm in first person. Ride the mower through tall grass, feed the hens, gather eggs and honey, and sell it all at your farm stand by the road.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:'Barlow Condensed';src:url('metal-mayhem-display.woff2') format('woff2');font-weight:500 900;font-display:swap}
+:root{--ink:#26301f;--paper:#f3ecd9;--barn:#a5382b;--f:"Barlow Condensed","Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fbad0;color:#fff;font-family:var(--f);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+*{box-sizing:border-box}[hidden]{display:none!important}#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 5px #1a2412b0}
+#tl{position:absolute;left:calc(env(safe-area-inset-left) + 16px);top:calc(env(safe-area-inset-top) + 12px)}
+#money{font-size:40px;font-weight:800;line-height:.95;font-variant-numeric:tabular-nums}#clock{font-size:17px;font-weight:600;margin-top:3px}
+#list{list-style:none;margin:10px 0 0;padding:0;font-size:16px;font-weight:600;line-height:1.42}#list li.done{opacity:.62;text-decoration:line-through}
+#tr{position:absolute;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 12px);display:flex;gap:8px;pointer-events:auto}
+#tr button{height:46px;min-width:46px;padding:0 14px;border-radius:23px;background:#1f2a17a6;color:#fff;font:700 18px var(--f)}#tr svg{width:21px;height:21px;display:block}#tr .i{padding:0 12px}
+#toast{position:absolute;left:16px;right:16px;top:27%;text-align:center;font-size:23px;font-weight:700;line-height:1.15;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}#toast.on{opacity:1;transform:none}
+#act{position:absolute;right:calc(env(safe-area-inset-right) + 16px);bottom:calc(env(safe-area-inset-bottom) + 30px);max-width:min(56vw,300px);min-height:64px;padding:10px 20px;border-radius:18px;background:var(--paper);color:var(--ink);font:800 21px/1.08 var(--f);pointer-events:auto;overflow:hidden;text-shadow:none;touch-action:none}
+#act i{position:absolute;inset:0;background:#e0b64c;transform-origin:left;transform:scaleX(0)}#act span{position:relative}#act small{display:block;font-size:14px;font-weight:600;opacity:.75;margin-top:2px}
+#stick{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid #ffffff70;background:#1f2a1733}#stick b{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fffffff0}
+#tip{position:absolute;left:16px;bottom:calc(env(safe-area-inset-bottom) + 34px);max-width:46vw;font-size:18px;font-weight:700;line-height:1.2;transition:opacity .5s}
+#bag{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 6px);font-size:15px;font-weight:600;white-space:nowrap}
+button{border:0;cursor:pointer;font-family:var(--f)}button:focus-visible,a:focus-visible{outline:3px solid #e0b64c;outline-offset:2px}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 26px) 22px calc(env(safe-area-inset-bottom) + 24px);pointer-events:none;background:linear-gradient(#17301a00 60%,#17240fa8)}#start>*{pointer-events:auto}
+#start h1{margin:0;font-size:clamp(76px,25vw,168px);line-height:.78;font-weight:900;letter-spacing:-.02em;text-shadow:0 3px 30px #1a241270}#start p{margin:26px 0 0;font-size:20px;font-weight:600;line-height:1.25;max-width:22em;text-shadow:0 1px 8px #1a2412b0}
+.go{width:100%;max-width:380px;min-height:62px;border-radius:16px;background:var(--barn);color:#fff;font-weight:800;font-size:26px}.row{display:flex;gap:18px;margin-top:8px}.txt{background:none;color:#fff;font-size:18px;font-weight:700;min-height:46px;padding:0;text-decoration:none;display:inline-flex;align-items:center;text-shadow:0 1px 6px #1a2412c0}
+.sheet{position:fixed;inset:0;background:var(--paper);color:var(--ink);overflow-y:auto;touch-action:pan-y;padding:calc(env(safe-area-inset-top) + 18px) max(20px,calc(50vw - 300px)) calc(env(safe-area-inset-bottom) + 30px);-webkit-overflow-scrolling:touch}
+.top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--paper);padding:4px 0 10px}.sheet h2{margin:0;font-size:46px;line-height:.9;font-weight:900}.sheet h3{margin:26px 0 2px;font-size:22px;font-weight:800;color:var(--barn)}
+.close{background:var(--ink);color:#fff;font-size:19px;font-weight:800;min-height:46px;padding:0 20px;border-radius:23px}
+.it{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1.5px solid #26301f24}.it b{display:block;font-size:22px;font-weight:800;line-height:1.05}.it span{font-size:17px;font-weight:500;line-height:1.25;display:block;margin-top:2px}
+.it button,.it em{flex:none;min-width:86px;min-height:48px;border-radius:12px;font:800 20px var(--f)}.it button{background:var(--barn);color:#fff}.it button:disabled{background:#26301f1c;color:#26301f99}.it em{display:grid;place-items:center;color:#4d7a3a}
+.sheet p{font-size:18px;line-height:1.35;font-weight:500}.sheet .go{margin-top:12px;font-size:22px;min-height:54px}.sheet .go.alt{background:#26301f1c;color:var(--ink)}
+#fade{position:fixed;inset:0;background:#0b0f08;opacity:0;pointer-events:none;transition:opacity .7s;display:grid;place-items:center;font-size:64px;font-weight:900}#fade.on{opacity:1;pointer-events:auto}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#8fb0c9;font-size:24px;font-weight:700;text-align:center;padding:30px}
+@media(orientation:landscape) and (max-height:520px){#start h1{font-size:84px}#list{font-size:14px;margin-top:4px}#money{font-size:32px}#toast{top:16%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#help{z-index:2}
+</style></head><body>
+<canvas id="c" aria-label="Your farm, seen in first person"></canvas>
+<div id="hud" hidden>
+ <div id="tl"><div id="money">$0</div><div id="clock"></div><ul id="list"></ul></div>
+ <div id="tr"><button id="shop">Catalog</button><button id="mute" class="i" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="waves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg></button><button id="pause" class="i" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+ <div id="toast" role="status"></div><div id="tip"></div><div id="bag"></div><div id="stick" hidden><b></b></div>
+ <button id="act" hidden><i></i><span></span></button>
+</div>
+<div id="start" hidden><div><h1>Back<br>Forty</h1><p id="intro">You inherited an old farm. Mow the tall grass, do the chores, sell at the road, and fix the place up.</p></div><div><button class="go" id="go">Start farming</button><div class="row"><button class="txt" id="how">How to play</button><a class="txt" id="exit" href="games.html">Exit to games</a></div></div></div>
+<div id="cat" class="sheet" hidden><div class="top"><h2>Catalog</h2><button class="close" data-close>Close</button></div><div id="catBody"></div></div>
+<div id="help" class="sheet" hidden><div class="top"><h2>How to play</h2><button class="close" data-close>Close</button></div>
+<h3>Moving</h3><p><b>Phone:</b> put your left thumb down and drag to drive or walk. Drag on the right side to look around.<br><b>Computer:</b> WASD or arrow keys to move, drag the mouse to look, E or Space for actions.</p>
+<h3>Making money</h3><p>The mower cuts as you drive. Every 90 m² of tall grass becomes a hay bale. Get off the mower to feed the hens, collect eggs from the box beside the coop and harvest the white hives. Carry everything to the farm stand by the road. Cars pull over and buy it.</p>
+<h3>Each day</h3><p>Finish all five chores for a $15 bonus. Sleep at the house to start a new day: hens lay, bees fill the hives and the grass grows back.</p>
+<h3>Growing the farm</h3><p>Open the Catalog for better mowers, house repairs, more hens and hives. Walk to a For Sale sign to buy the field next door. Your farm saves by itself on this device. Farm dollars stay in this game and are not Arcade Coins.</p></div>
+<div id="paused" class="sheet" hidden><div class="top"><h2>Paused</h2><button class="close" data-close>Resume</button></div><p id="stat"></p><button class="go alt" id="how2">How to play</button><button class="go alt" id="reset">Start a new farm</button><p id="exitRow"><a href="games.html" style="color:inherit;font-weight:800">Save and exit to games</a></p></div>
+<div id="fade"></div><div id="load"><div id="loadT">Growing the grass…</div></div>
+<script type="module">
+const $=i=>document.getElementById(i);await new Promise(r=>setTimeout(r,60));
+let G;try{G=await import('./back-forty-game.js')}catch(e){console.error(e);$('loadT').textContent="This device couldn't start the 3D farm. Update your browser, or try another one.";throw e}
+const {ui,game,input,sound,buy,save,wipe,hadSave,CHORES,FIXES,LAND,RIDE,LABEL}=G,S=()=>game.S();window.BackForty=G;
+const usd=n=>'$'+Math.round(n).toLocaleString();let tt;
+const bag=()=>{$('bag').textContent=Object.entries(S().inv).filter(([,n])=>n).map(([k,n])=>`${n} ${LABEL[k][n===1?0:1]}`).join('  ·  ')};
+ui.money=n=>{$('money').textContent=usd(n)};ui.toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3200);bag()};
+ui.clock=()=>{const t=S().t,h=Math.floor(t),m=Math.floor(t%1*6)*10;$('clock').textContent=`Day ${S().day}, ${(h+11)%12+1}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+ui.chores=()=>{const d=S().today;$('list').replaceChildren(...CHORES.map(([k,t])=>{const li=document.createElement('li'),ok=k==='mow'?d.mow>=150:d[k];li.className=ok?'done':'';li.textContent=k==='mow'&&!ok&&d.mow>0?`Mow ${Math.floor(d.mow/10)*10} of 150 m²`:t;return li}));bag()};
+let label='';ui.act=(t,p,h)=>{const a=$('act');a.hidden=!t;if(!t){label='';return}if(t!==label){label=t;const s=a.querySelector('span');s.textContent=t;if(h){const m=document.createElement('small');m.textContent='Hold';s.append(m)}}a.firstChild.style.transform=`scaleX(${Math.min(1,p)})`};
+ui.fade=(f,t)=>new Promise(r=>{const e=$('fade');e.textContent=t||'';e.classList.add('on');setTimeout(()=>{f();ui.clock();setTimeout(()=>{e.classList.remove('on');r()},900)},800)});
+function cat(){const s=S(),b=$('catBody');b.replaceChildren();const sec=t=>{const h=document.createElement('h3');h.textContent=t;b.append(h)},it=(n,d,p,own,f,lock)=>{const r=document.createElement('div');r.className='it';const x=document.createElement('div'),B=document.createElement('b'),D=document.createElement('span');B.textContent=n;D.textContent=lock||d;x.append(B,D);r.append(x);if(own){const e=document.createElement('em');e.textContent='Owned';r.append(e)}else{const u=document.createElement('button');u.textContent=usd(p);u.setAttribute('aria-label',`Buy ${n} for ${usd(p)}`);u.disabled=!!lock||s.money<p;u.onclick=f;r.append(u)}b.append(r)};
+ const m=document.createElement('p');m.style.margin='0';m.textContent=`You have ${usd(s.money)}.`;b.append(m);
+ sec('Mowers');it('Rusty Red Rider','It starts. Most days. Cuts 1.3 m wide.',0,true);it('Restored Red Rider','Rebuilt engine and new paint. Cuts 1.7 m wide.',RIDE[1],s.mower>=1,()=>buy('mower',1));it('Field Boss 60','Big orange deck. Cuts 2.4 m wide.',RIDE[2],s.mower>=2,()=>buy('mower',2));
+ sec('The old house');FIXES.forEach(([n,d,p],i)=>it(n,d,p,s.fix>i,()=>buy('fix',i),i>s.fix?`After: ${FIXES[i-1][0].toLowerCase()}`:''));
+ sec('Hens and bees');it('3 more hens',`You have ${s.hens}. Each fed hen lays 1 egg a day.`,60,s.hens>=14,()=>buy('hens'));it('Another hive','2 jars of honey every 2 days.',120,s.moreHives>0,()=>buy('hive'));
+ sec('Land next door');for(const k in LAND)it(LAND[k][0],LAND[k][1],LAND[k][2],s.lots.includes(k),()=>buy('land',k))}
+ui.refresh=()=>{if(!$('cat').hidden){const y=$('cat').scrollTop;cat();$('cat').scrollTop=y}ui.chores()};
+let was=false;const show=i=>{was=was||game.playing;game.playing=false;keys.clear();input.x=input.y=0;input.press(false);$(i).hidden=false};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{b.closest('.sheet').hidden=true;if([...document.querySelectorAll('.sheet')].every(s=>s.hidden)&&was){game.playing=true;was=false}});
+$('shop').onclick=()=>{cat();show('cat')};$('pause').onclick=()=>{save();$('stat').textContent=`Day ${S().day}. You've earned ${usd(S().earned)} so far. Your farm is saved.`;$('reset').textContent='Start a new farm';show('paused')};$('how').onclick=$('how2').onclick=()=>show('help');
+let sure=0;$('reset').onclick=()=>{if(Date.now()-sure<4000)wipe();else{sure=Date.now();$('reset').textContent='Tap again to erase this farm'}};
+$('mute').onclick=()=>{sound.muted=!sound.muted;$('waves').style.display=sound.muted?'none':''};
+if(!/earnlyarcade\.com$|^localhost$|^127\./.test(location.hostname)&&!window.Capacitor){$('exit').hidden=true;$('exitRow').hidden=true}
+if(hadSave&&S().earned+S().day>1){$('go').textContent='Back to the farm';$('intro').textContent=`Day ${S().day}. ${usd(S().money)} saved up.`}
+const touch=matchMedia('(pointer:coarse)').matches;
+$('go').onclick=()=>{sound.start();$('start').hidden=true;$('hud').hidden=false;game.playing=true;window.EarnlyPlayHistory?.mark('backForty');$('tip').textContent=touch?'Drag here to drive. Drag on the right to look.':'W to drive, A and D to steer. Drag to look.'};
+// thumbs: left side moves, right side looks
+let mv=null,lk=null;const c=$('c'),st=$('stick'),knob=st.firstChild;
+c.addEventListener('pointerdown',e=>{if(!game.playing)return;c.setPointerCapture(e.pointerId);if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.5&&!mv){mv={id:e.pointerId,x:e.clientX,y:e.clientY};st.hidden=false;st.style.left=e.clientX+'px';st.style.top=e.clientY+'px';knob.style.transform='';$('tip').style.opacity=0}else if(!lk)lk={id:e.pointerId,x:e.clientX,y:e.clientY}});
+c.addEventListener('pointermove',e=>{if(mv?.id===e.pointerId){let x=(e.clientX-mv.x)/52,y=(e.clientY-mv.y)/52;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}knob.style.transform=`translate(${x*38}px,${y*38}px)`;const dz=v=>Math.abs(v)<.12?0:v;input.x=dz(x);input.y=-dz(y)}else if(lk?.id===e.pointerId){const k=e.pointerType==='mouse'?.0032:.0052;input.look((e.clientX-lk.x)*k,(e.clientY-lk.y)*k);lk.x=e.clientX;lk.y=e.clientY}});
+const up=e=>{if(mv?.id===e.pointerId){mv=null;st.hidden=true;input.x=input.y=0}if(lk?.id===e.pointerId)lk=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+const a=$('act');a.addEventListener('pointerdown',e=>{e.preventDefault();a.setPointerCapture(e.pointerId);input.press(true)});for(const n of['pointerup','pointercancel','lostpointercapture'])a.addEventListener(n,()=>input.press(false));a.addEventListener('contextmenu',e=>e.preventDefault());
+const keys=new Set(),mk=()=>{const k=(...n)=>n.some(x=>keys.has(x))?1:0;input.x=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft');input.y=k('KeyW','ArrowUp')-k('KeyS','ArrowDown');if(input.y||input.x)$('tip').style.opacity=0};
+addEventListener('keydown',e=>{if(!game.playing)return;if(['KeyE','Space','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)input.press(true);return}if(e.code==='Escape'){$('pause').click();return}if(/^(Key[WASD]|Arrow)/.test(e.code)){e.preventDefault();keys.add(e.code);mk()}});addEventListener('keyup',e=>{if(['KeyE','Space','Enter'].includes(e.code))input.press(false);if(keys.delete(e.code))mk()});addEventListener('blur',()=>{keys.clear();if(game.playing)mk();input.press(false)});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+ui.money(S().money);ui.clock();ui.chores();$('load').remove();$('start').hidden=false;
+</script></body></html>

@@ -1,0 +1,34 @@
+// Back Forty: every sound is made live. No audio files.
+const {random,sin,PI,min,max}=Math;
+export function makeSound(){let ac,out,nz,eng,wind,buzz,car,muted=false;const now=()=>ac.currentTime;
+ const g=(v,to)=>{const n=ac.createGain();n.gain.value=v;n.connect(to||out);return n},flt=(t,f,q,to)=>{const n=ac.createBiquadFilter();n.type=t;n.frequency.value=f;n.Q.value=q;n.connect(to);return n};
+ const loop=(to)=>{const s=ac.createBufferSource();s.buffer=nz;s.loop=true;s.connect(to);s.start(0,random()*3);return s};
+ const tone=(f0,f1,t,d,v,type='sine',to=out)=>{const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(max(20,f1),t+d);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+min(.012,d*.3));a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(to);o.start(t);o.stop(t+d+.02)};
+ const puff=(t,d,f,q,v,type='bandpass')=>{const s=ac.createBufferSource(),a=ac.createGain();s.buffer=nz;const b=flt(type,f,q,a);s.connect(b);a.connect(out);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);s.start(t,random()*3,d+.02)};
+ let nb=0,nh=0,ncr=0;
+ const S={
+  start(){if(ac){ac.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();const cp=ac.createDynamicsCompressor();cp.connect(ac.destination);out=ac.createGain();out.gain.value=muted?0:.8;out.connect(cp);
+   nz=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const d=nz.getChannelData(0);let a=0;for(let i=0;i<d.length;i++){const w=random()*2-1;a=.97*a+.03*w;d[i]=w*.35+a*3}
+   wind=g(0);loop(flt('lowpass',420,.4,wind));
+   // one-cylinder mower engine: a train of soft thumps with rattle on top
+   const n=2048,b=ac.createBuffer(1,n*4,ac.sampleRate),e=b.getChannelData(0);for(let k=0;k<4;k++){const v=.8+random()*.35;for(let i=0;i<n;i++){const x=i/n;e[k*n+i]=v*(sin(x*PI*2*3.2)*Math.exp(-x*7)+.45*sin(x*PI*2*9.3)*Math.exp(-x*11)+(random()*2-1)*.32*Math.exp(-x*9)+.10*sin(x*PI*2))}}
+   const eg=g(0),lp=flt('lowpass',900,.7,eg),s=ac.createBufferSource();s.buffer=b;s.loop=true;s.connect(lp);s.start();const bg=g(0),bf=flt('bandpass',1500,.8,bg);loop(bf);eng={g:eg,s,lp,bg,base:ac.sampleRate/n};
+   const zg=g(0);buzz={g:zg,o:[118,121,239].map(f=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(flt('bandpass',420,1.1,zg));o.start();return o})};const cg=g(0);car={g:cg,f:flt('lowpass',500,.3,cg)};loop(car.f)},
+  set muted(m){muted=m;if(ac)out.gain.setTargetAtTime(m?0:.8,now(),.05)},get muted(){return muted},
+  hide(h){if(ac)h?ac.suspend():ac.resume()},
+  engine(on,v,cut){if(!eng)return;const t=now();eng.g.gain.setTargetAtTime(on?.34:0,t,.12);const hz=on?17+v*13:9;eng.s.playbackRate.setTargetAtTime(hz/eng.base,t,.18);eng.lp.frequency.setTargetAtTime(620+v*900,t,.2);eng.bg.gain.setTargetAtTime(on?.012+cut*.085:0,t,.08)},
+  world(dt,o){if(!ac)return;const t=now();wind.gain.setTargetAtTime(.05+.05*sin(t*.23)+.03*sin(t*.71),t,.4);buzz.g.gain.setTargetAtTime(.05*max(0,1-o.hive/5),t,.2);car.g.gain.setTargetAtTime(.22*max(0,1-o.car/38)**2*o.carV,t,.1);
+   const q=o.riding?.35:1;
+   if((nb-=dt)<0&&o.day>.25){nb=.6+random()*3.2;const v=(.010+random()*.03)*q,k=random(),f=2300+random()*2300;let u=t+.02;if(k<.35)for(let i=0;i<3+random()*5;i++){tone(f,f*1.3,u,.07,v);u+=.10}else if(k<.65){tone(f,f*.72,u,.28,v);tone(f*.8,f*.86,u+.36,.32,v)}else if(k<.85)for(let i=0;i<9;i++){tone(f*1.1,f*.92,u,.035,v*.7);u+=.048}else{tone(620,560,u,.32,v*1.3);tone(590,520,u+.5,.5,v*1.3)}}
+   if(o.day<.5&&(ncr-=dt)<0){ncr=.55+random()*.3;for(let i=0;i<4;i++)tone(4300,4250,t+i*.045,.03,.008*(1-o.day))}
+   if((nh-=dt)<0){nh=.8+random()*2.6;const v=.12*max(0,1-o.hen/16)*q;if(v>.004){let u=t;const n=1+random()*4|0;for(let i=0;i<n;i++){tone(520+random()*160,340,u,.09,v,'triangle');u+=.17+random()*.1}if(random()<.22)tone(480,950,u,.34,v*.8,'sawtooth',flt('bandpass',900,1.6,out))}}},
+  step(){if(ac){puff(now(),.13,900+random()*700,.6,.10);puff(now()+.03,.08,240,.8,.10)}},
+  cash(){if(ac){const t=now();puff(t,.05,3200,1,.12);tone(1568,1568,t+.03,.5,.10);tone(2093,2093,t+.10,.8,.11);tone(3136,3136,t+.10,.5,.03)}},
+  pop(k=1){if(ac)tone(420*k,760*k,now(),.09,.12)},
+  grain(){if(ac)for(let i=0;i<9;i++)puff(now()+i*.045+random()*.02,.03,3600+random()*1500,2,.05)},
+  smoke(){if(ac)puff(now(),.34,1100,.5,.12)},
+  hammer(){if(ac)for(let i=0;i<5;i++){const t=now()+i*.24;puff(t,.05,1900,2.5,.35);tone(210,120,t,.08,.3,'triangle')}},
+  done(){if(ac)[523,659,784,1047].forEach((f,i)=>tone(f,f,now()+i*.09,.5,.07,'triangle'))},
+  horn(){if(ac)for(const f of[392,494]){tone(f,f,now(),.13,.05,'square');tone(f,f,now()+.19,.2,.05,'square')}},
+  no(){if(ac)tone(200,150,now(),.16,.12,'triangle')}};
+ return S}
