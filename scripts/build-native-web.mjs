@@ -19,7 +19,6 @@ const allowedExtensions = new Set([
 // Gameplay clips for Home and Games covers. Other videos stay out of the app.
 const gameClip = /^clip-[a-z-]+\.mp4$/;
 const excluded = new Set([
-  'MiraFace.jpg',
   'coin-sandbox.html',
   'coin-sandbox.js',
   'native-ads-entry.js',

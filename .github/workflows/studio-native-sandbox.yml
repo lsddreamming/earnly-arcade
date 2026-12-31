@@ -28,8 +28,6 @@ on:
       - 'native-ads-entry.js'
       - 'earnly-studio*'
       - 'capacitor.config.json'
-      - 'native/EarnlyRealms.swift'
-      - 'native/MiraFace.jpg'
   push:
     branches: [main]
 
