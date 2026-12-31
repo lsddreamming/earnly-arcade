@@ -11,6 +11,8 @@ services:
     dockerfilePath: ./world-server/Dockerfile
     dockerContext: ./world-server
     healthCheckPath: /health
+    # A cancelled check skips the deploy for good. Re-running that check is not enough:
+    # use Manual Deploy in Render, or change a file listed in buildFilter.
     autoDeployTrigger: checksPass
     maxShutdownDelaySeconds: 30
     buildFilter:
