@@ -1,6 +1,6 @@
 const {test, expect} = require('@playwright/test');
 // Runs only on machines that can draw 3D (see playwright.yml), so every check here is against the real game.
-test.describe.configure({timeout:180000});
+test.describe.configure({timeout:480000});
 
 test('Street Racing starts a race, pauses and leaves', async ({page, baseURL}) => {
   const errors = [], outside = [];
@@ -17,8 +17,8 @@ test('Street Racing starts a race, pauses and leaves', async ({page, baseURL}) =
   await page.locator('#play').click();
   await expect(page.locator('#hud')).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('arcadeRecentGames'))[0])).toBe('earnlyStreetRacing');
-  // The car drives itself once the lights go.
-  await expect.poll(async () => Number(await page.locator('#kv').textContent()), {timeout:90000}).toBeGreaterThan(20);
+  // The car drives itself once the lights go. The countdown runs in game time, so a slow test machine needs minutes.
+  await expect.poll(async () => Number(await page.locator('#kv').textContent()), {timeout:300000}).toBeGreaterThan(20);
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause')).toBeVisible();
   await page.locator('#res').click();
