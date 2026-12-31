@@ -2,6 +2,8 @@ const { defineConfig, devices } = require('@playwright/test');
 
 module.exports = defineConfig({
   testDir: './tests',
+  // CI sets this to leave out games a change did not touch (scripts/select-tests.cjs).
+  grepInvert: process.env.EARNLY_SKIP_TESTS ? new RegExp(process.env.EARNLY_SKIP_TESTS, 'i') : undefined,
   timeout: 30000,
   expect: { timeout: 5000 },
   fullyParallel: true,
