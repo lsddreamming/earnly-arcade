@@ -317,7 +317,7 @@ test('mobile catalog shows regular three-across game covers', async ({ page }) =
   await page.goto('/games.html');
   const cards = page.locator('#games .catalog-tile');
   await expect(cards).toHaveCount(40);
-  await expect(cards.first()).toHaveAttribute('data-game', 'boltBrawl');
+  await expect(cards.first()).toHaveAttribute('data-game', 'earnlyStreetRacing');
   const [first, second, third, fourth] = await Promise.all([0,1,2,3].map(index => cards.nth(index).boundingBox()));
   expect(Math.abs(first.y - third.y)).toBeLessThan(2);
   expect(second.x).toBeGreaterThan(first.x + first.width - 2);
