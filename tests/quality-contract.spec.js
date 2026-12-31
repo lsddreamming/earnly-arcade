@@ -548,6 +548,22 @@ test('Spud Slopes gear matches its shop items, artwork and shop categories', () 
   }
 });
 
+test('Spud Slopes keeps its boards, missions, camera privacy and app copy connected', () => {
+  const page = read('spud-slopes.html');
+  const service = read('supabase/functions/leaderboard/index.ts');
+  for (const key of ['spudSlopesDaily', 'spudSlopes']) {
+    expect(page).toContain('data-tab="' + key + '"');
+    expect(service).toContain('  ' + key + ':{label:"points",max:1000000}');
+  }
+  expect(page).toContain('Math.min(TOP,full)');
+  for (const id of ['go', 'camGo', 'boardBtn', 'gearBtn', 'how', 'missions', 'streak', 'recal', 'restart', 'quit', 'share']) expect(page).toContain('id="' + id + '"');
+  expect(page).not.toContain('fonts.googleapis.com');
+  // body control never records or uploads the camera picture
+  for (const file of ['spud-slopes-game.js', 'spud-slopes-track.js']) expect(read(file)).not.toMatch(/MediaRecorder|toBlob|toDataURL|fetch\(|XMLHttpRequest|WebSocket|sendBeacon/);
+  expect(read('privacy.html')).toContain('id="spud-slopes-camera"');
+  for (const file of ['spud-slopes.html', 'spud-slopes-game.js', 'spud-slopes-sound.js', 'spud-slopes-track.js', 'privacy.html']) expect(read('www/' + file), file).toBe(read(file));
+});
+
 for (const file of ['spud-slopes.html', 'spud-launch.html']) test(file + ' always offers a clear way out when paused or after a run', () => {
   const game = read(file);
   for (const id of ['menuPanel', 'over']) {
