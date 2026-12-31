@@ -513,7 +513,8 @@ test('Street Racing is one self-contained page with a way out of every screen', 
   expect(read('www/street-racing.html')).toBe(game);
   expect(game.match(/<a class="exit" href="games.html">Exit to games<\/a>/g)).toHaveLength(3);
   expect(game).toContain("mark('earnlyStreetRacing')");
-  expect(game).not.toMatch(/https?:\/\//);
+  // The link preview tags name the public site. Nothing the game loads may come from elsewhere.
+  expect(game.replace(/<meta property="og:[^>]*>/g, '')).not.toMatch(/https?:\/\//);
   // The first version's files are gone, so nothing may still ask for them.
   for (const file of ['service-worker.js', 'www/service-worker.js']) expect(read(file)).not.toMatch(/street-racing(-[a-z-]+\.js|\.css)/);
   expect(read('harbor-getaway.html')).toContain('url=street-racing.html');
@@ -556,12 +557,12 @@ test('Spud Slopes keeps its boards, missions, camera privacy and app copy connec
     expect(service).toContain('  ' + key + ':{label:"points",max:1000000}');
   }
   expect(page).toContain('Math.min(TOP,full)');
-  for (const id of ['go', 'camGo', 'boardBtn', 'gearBtn', 'how', 'missions', 'streak', 'recal', 'restart', 'quit', 'share']) expect(page).toContain('id="' + id + '"');
+  for (const id of ['go', 'camGo', 'boardBtn', 'gearBtn', 'how', 'missions', 'streak', 'recal', 'restart', 'quit', 'share', 'spot', 'calGo', 'calX']) expect(page).toContain('id="' + id + '"');
   expect(page).not.toContain('fonts.googleapis.com');
   // body control never records or uploads the camera picture
-  for (const file of ['spud-slopes-game.js', 'spud-slopes-track.js']) expect(read(file)).not.toMatch(/MediaRecorder|toBlob|toDataURL|fetch\(|XMLHttpRequest|WebSocket|sendBeacon/);
+  for (const file of ['spud-slopes-game.js', 'spud-slopes-track.js', 'spud-slopes-body.js', 'spud-slopes-face.js']) expect(read(file)).not.toMatch(/MediaRecorder|toBlob|toDataURL|fetch\(|XMLHttpRequest|WebSocket|sendBeacon/);
   expect(read('privacy.html')).toContain('id="spud-slopes-camera"');
-  for (const file of ['spud-slopes.html', 'spud-slopes-game.js', 'spud-slopes-sound.js', 'spud-slopes-track.js', 'privacy.html']) expect(read('www/' + file), file).toBe(read(file));
+  for (const file of ['spud-slopes.html', 'spud-slopes-game.js', 'spud-slopes-sound.js', 'spud-slopes-track.js', 'spud-slopes-body.js', 'spud-slopes-face.js', 'privacy.html']) expect(read('www/' + file), file).toBe(read(file));
 });
 
 for (const file of ['spud-slopes.html', 'spud-launch.html']) test(file + ' always offers a clear way out when paused or after a run', () => {
@@ -715,4 +716,18 @@ test('gameplay clips ship on the website and in the app', () => {
 test('Rewards counts the same coin games as the Games page', () => {
   const {paysCoins} = require('../game-hub.js');
   expect(read('rewards.html')).toContain(paysCoins.size + ' games pay coins');
+});
+
+test('every listed game can be shared and shows its name and cover in a text message', () => {
+  const pages = new Set([...read('games.html').matchAll(/key:'\w+'[^\n]*?href:'([\w-]+\.html)/g)].map(match => match[1]));
+  expect(pages.size).toBeGreaterThan(30);
+  for (const file of pages) {
+    const page = read(file);
+    expect(page, file).toContain('<script src="game-share.js" defer></script>');
+    expect(page, file).toMatch(/<meta property="og:title" content="[^"]+">/);
+    const cover = page.match(/<meta property="og:image" content="https:\/\/earnlyarcade\.com\/([\w-]+\.webp)">/)?.[1];
+    expect(cover && fs.existsSync(path.join(ROOT, cover)), file + ' cover').toBe(true);
+    expect(read('www/' + file), file).toBe(page);
+  }
+  expect(read('www/game-share.js')).toBe(read('game-share.js'));
 });

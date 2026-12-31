@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Tater Tide</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Tater Tide"><meta property="og:description" content="Jet ski racing with big waves and big air."><meta property="og:url" content="https://earnlyarcade.com/tater-tide.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-tater-tide.webp">
 <meta name="description" content="Tater Tide is a 3D jet ski racing game. Potato people race three laps around a tropical island, launching off big waves, riding a barrel and carving past waterfalls as the sun goes down.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="public-info.css">
@@ -719,4 +720,4 @@ function tick(dt){if(mode!='pause'){cloudStrip();const n=max(1,ceil_(dt/.0171));
 function loop(t){if(dead)return;requestAnimationFrame(loop);if(man)return;const raw=last?(t-last)/1000:.016;last=t;resize();tick(clamp(raw,.001,.05));if(raw<.2&&mode!='pause'){acc+=raw;if(++fc>=45){const a=acc/fc;if(!qlock&&a>.0215&&Q>.5){if(drops>1&&a>q0*.93){Q=.88;qlock=1}else{if(!drops)q0=a;drops++;Q=max(.5,Q-.12)}}acc=fc=0}}}
 const CQ=1;for(const e of TOD)bakeClouds(e,CQ);for(let i=0;i<4;i++)cloudStrip();simInit();
 resize();menu();if(!man)requestAnimationFrame(loop);
-</script></body></html>
+</script><script src="game-share.js" defer></script></body></html>

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Neon Getaway</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Neon Getaway"><meta property="og:description" content="Outrun every cop in the city on a superbike."><meta property="og:url" content="https://earnlyarcade.com/neon-getaway.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-neon-getaway.webp">
 <meta name="description" content="Outrun every cop in the city on a neon superbike. Weave through traffic, flip off ramps, smash roadblocks and chase the world record in Neon Getaway on Earnly Arcade.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="public-info.css">
@@ -785,4 +786,4 @@ function tick(dt){if(mode!='pause'){slow=max(0,slow-dt);tscale=mix(tscale,slow>0
 function loop(t){requestAnimationFrame(loop);if(man)return;const raw=last?(t-last)/1000:.016;last=t;resize();tick(clamp(raw,.001,.05));
  if(raw<.2&&mode!='pause'){acc+=raw;if(++fc>=45){const a=acc/fc;if(!qlock&&a>.0215&&Q>.5){if(drops>1&&a>q0*.93){Q=.88;qlock=1/* screen is capped (low power mode), detail is not the cause */}else{if(!drops)q0=a;drops++;Q=max(.5,Q-.12)}}acc=fc=0}}}
 resize();menu();requestAnimationFrame(loop);
-</script></body></html>
+</script><script src="game-share.js" defer></script></body></html>
