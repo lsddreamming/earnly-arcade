@@ -765,7 +765,7 @@ function frame(now){const raw=(now-last)/1000;let dt=min(.034,max(0,raw));last=n
   if(bodyMode&&S.air&&S.airT>.1){bodyCd-=dt;if(abs(ctl.steer)>.45&&bodyCd<=0){spinBy(Math.sign(ctl.steer));bodyCd=.55}if(ctl.crouch>.95&&!S.flipT)flipBy(-1);grab(ctl.crouch>.35&&S.airT<1.25)}
   if(S.air&&down&&down.air&&!down.sw&&performance.now()-down.t>120)grab(true);step(dt)}
  else if(state==='over'){overT+=dt;S.gap=max(-20,S.gap-dt*16);if(S.v>.1){S.v*=Math.exp(-dt*2.5);S.z-=S.v*dt;S.x=cx(S.z)+S.u;S.y=ground(S.x,S.z);S.st*=.95}}
- if(play){if(hintT>0){hintT-=dt;$('hint').textContent=bodyMode?(hintT>4.5?'Lean to steer':hintT>2?'Crouch for speed, pop up to jump':'In the air: lean to spin, duck to grab'):S.air||S.rail?(S.rail?'Swipe to boardslide, tap to jump off':'Swipe to spin or flip, hold to grab'):(hintT>6?'Drag left or right to carve':hintT>3?'Tap to jump. In the air, swipe for tricks':'Tricks keep you ahead of the avalanche')}else $('hint').textContent=''}
+ if(play){if(hintT>0){hintT-=dt;$('hint').textContent=bodyMode?(hintT>4.5?'Lean your whole body to steer':hintT>2?'Crouch for speed, pop up to jump':'In the air: lean to spin, duck to grab'):S.air||S.rail?(S.rail?'Swipe to boardslide, tap to jump off':'Swipe to spin or flip, hold to grab'):(hintT>6?'Drag left or right to carve':hintT>3?'Tap to jump. In the air, swipe for tricks':'Tricks keep you ahead of the avalanche')}else $('hint').textContent=''}
  // rider
  const yaw=Math.atan(dcx(S.z)),e=1.2,gx=(ground(S.x+e,S.z)-ground(S.x-e,S.z))/(2*e),gz=(ground(S.x,S.z+e)-ground(S.x,S.z-e))/(2*e);
  let pit=-Math.atan(gz);if(!S.air)for(const c of chunks)for(const o of c.objs)if(o.t==='ramp'&&abs(o.u-S.u)<RW){const t=(o.z-S.z)/RL;if(t>.02&&t<.93)pit+=.62*t}
@@ -843,19 +843,56 @@ $('mute').onclick=()=>{muted=!muted;audio();snd?.mute(muted);$('waves').style.di
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);ac?.suspend();closeSound()}else if(ac){openSound();ac.resume().catch(()=>{})}});
 
 // ---------- Camera Mode ----------
-function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;tracker=null;bodyMode=false;$('cam').hidden=true;$('calib').hidden=true;clearInterval(cnt)}
-let cnt=0,wasLost=false;
-$('camGo').onclick=async()=>{audio();$('note').textContent='Asking for your camera…';
- try{if(!navigator.mediaDevices?.getUserMedia)throw{name:'NotAllowedError'};stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}})}
- catch(e){$('note').textContent=e?.name==='NotFoundError'?'No camera found on this device.':"The camera isn't available here. Open this page in Safari or Chrome and tap Allow.";return}
- $('note').textContent='';$('v').srcObject=stream;await $('v').play().catch(()=>{});tracker=makeTracker($('v'));$('start').hidden=true;$('cam').hidden=$('calib').hidden=false;$('cam').className='big';$('dot').removeAttribute('style');$('calGo').hidden=false;$('calT').textContent='Prop your phone up and step back. Put your head in the circle.'};
+function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;tracker?.stop();tracker=null;bodyMode=false;setup=null;$('cam').hidden=$('calib').hidden=true}
+let setup=null;
+const guide=on=>{$('spot').hidden=!on;$('live').hidden=on;$('calGo').hidden=!on};
+$('camGo').onclick=()=>{audio();$('start').hidden=true;$('calib').hidden=false;guide(true);$('calNote').textContent=''};
 $('calX').onclick=()=>{stopCam();toMenu()};
-$('recal').onclick=()=>{$('menuPanel').hidden=true;$('calib').hidden=false;$('cam').className='big';$('dot').removeAttribute('style');$('calGo').onclick()};
-$('calGo').onclick=()=>{$('calGo').hidden=true;let resume=state==='play'&&paused;bodyMode=false;let n=6;clearInterval(cnt);const tick=()=>{if(n>0){$('calT').textContent=(n>3?'Get in position: ':'Hold still: ')+n;snd?.tick();n--;return}clearInterval(cnt);
-  if(!tracker.lock(.5,.33,.27*.75)){$('calT').textContent="I couldn't see you clearly. Add some light and try again.";$('calGo').hidden=false;return}
-  snd?.tick(1);bodyMode=true;$('cam').className='';if(resume){$('calib').hidden=true;pause(false)}else start()};tick();cnt=setInterval(tick,1000)};
-function readBody(){if(!bodyMode||!tracker)return;const r=tracker.update();if(!r)return;T.body=r;$('dot').style.left=r.fx*100+'%';$('dot').style.top=r.fy*100+'%';$('dot').style.borderColor=r.ok?'#ff5a2a':'#fff8';
- if(!r.ok&&r.lost>.8){ctl.steer*=.9;ctl.crouch=0;if(state==='play')$('hint').textContent='Step back into view',hintT=0}else{ctl.steer=r.steer;ctl.crouch=r.crouch}
+$('calGo').onclick=async()=>{audio();$('calNote').textContent='Asking for your camera…';
+ try{if(!navigator.mediaDevices?.getUserMedia)throw{name:'NotAllowedError'};const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});if($('calib').hidden){s.getTracks().forEach(t=>t.stop());return}stream=s}
+ catch(e){$('calNote').textContent=e?.name==='NotFoundError'?'No camera found on this device.':"The camera isn't available here. Open this page in Safari or Chrome and tap Allow.";return}
+ $('calNote').textContent='';$('v').srcObject=stream;await $('v').play().catch(()=>{});
+ try{tracker=makeTracker($('v'))}catch{stopCam();toMenu();$('note').textContent="Body control isn't supported on this browser. Touch works great.";return}
+ begin(false)};
+$('recal').onclick=()=>{$('menuPanel').hidden=true;begin(true)};
+function begin(again){bodyMode=false;setup={step:'find',t:0,hold:0,again,far:[0,0],say:'',next:'',nt:0};tracker.forget();guide(false);$('calib').hidden=$('cam').hidden=false;$('cam').className='big';$('dot').hidden=true}
+// words change only when the advice has been the same for a moment, so it never flickers
+function tell(big,small='',now){const m=big+'|'+small;if(m===setup.say)return;if(m!==setup.next){setup.next=m;setup.nt=performance.now()}if(!now&&setup.say&&performance.now()-setup.nt<350)return;setup.say=m;$('calT').textContent=big;$('calS').textContent=small;$('calS').className=small.startsWith('Riding')?'count':''}
+// what to fix first: distance, then where you are in the picture
+function advice(r){
+ if(r.fs>.15)return['Step back','You are too close. About 4 feet is best.'];
+ if(r.fs<.066)return['Come closer','You are too far. About 4 feet is best.'];
+ if(r.fx<.32)return['Move to your right','Get in the middle of the picture.'];
+ if(r.fx>.68)return['Move to your left','Get in the middle of the picture.'];
+ if(r.fy<.15)return['Tilt the phone back','Leave room above your head for jumps.'];
+ if(r.fy>.56)return['Tilt the phone down','Your head should be in the top half.']}
+function guideBody(r,dt){const q=setup,R=tracker.rider;q.t+=dt;
+ $('dot').hidden=!r.face;if(r.face)markHead(r,'#ffd34a');
+ if(q.step==='find'){const fix=r.ok?advice(r):null;
+  if(!r.face){q.hold=0;tell('Stand about 4 feet back',q.t>7?"I can't find your face yet. Face the phone and turn on a light in front of you.":'Face the phone so it can see your head and chest.');return}
+  if(fix){q.hold=0;tell(...fix);return}
+  if(!r.ok)return;q.hold+=dt;$('dot').style.borderColor='#4dff9a';tell('Perfect spot','Stand up straight and hold still.');
+  if(q.hold>1.3){R.full=1.25;R.center(r.face);snd?.tick(1);q.step=q.again?'ready':'left';q.t=q.hold=0}return}
+ meter(r.steer);
+ if(q.step==='left'||q.step==='right'){const side=q.step==='left'?-1:1,k=side<0?0:1,lean=R.lean*side;q.far[k]=max(q.far[k],lean);
+  if(r.lost>1.2&&q.t>2){q.step='find';q.t=q.hold=0;return}
+  if(q.far[k]>.75){q.hold+=dt;$('dot').style.borderColor='#4dff9a';if(q.hold>.45){snd?.tick(1);q.step=side<0?'right':'ready';q.t=q.hold=0}return}
+  tell(side<0?'← Lean left':'Lean right →',q.t>5?'A little more. Bend at your waist and move your head sideways.':'Bend sideways, like you are carving.',q.t<.1);return}
+ if(q.step==='ready'){if(!q.again)R.full=min(q.far[0],q.far[1])*.72;
+  if(!r.ok){tell('Stand up straight','Look at the phone.');return}
+  // count only while the player stands still, then use that exact spot as the middle
+  const still=abs(R.lean)<.45||q.t>9;q.hold=still?q.hold+dt:0;const n=3-floor(q.hold);tell('Stand up straight',still&&n>0?'Riding in '+n:'Come back to the middle.');if(n!==q.n&&still&&n>0){q.n=n;snd?.tick()}
+  if(q.hold>=3){const f=R.full;R.center(r.face);R.full=f;snd?.tick(1);bodyMode=true;setup=null;$('cam').className='';if(q.again){$('calib').hidden=true;pause(false)}else start()}}}
+const meter=v=>{$('lean').style.transform=`translateX(${v*46}%)`};
+function markHead(r,colour){const d=$('dot').style;d.left=r.fx*100+'%';d.top=r.fy*100+'%';d.width=r.fs*190+'%';d.borderColor=colour}
+let bodyT=0;
+function readBody(){if(!tracker)return;const now=performance.now();
+ if(tracker.failed){const was=state;stopCam();if(was!=='play')toMenu();else pause(false);$('note').textContent=$('hint').textContent="Body control isn't supported on this browser. Touch works great.";return}
+ const r=tracker.update();if(!r)return;const dt=min(.2,(now-bodyT)/1000);bodyT=now;T.body=r;
+ if(setup){guideBody(r,dt);return}if(!bodyMode)return;
+ $('dot').hidden=!r.face;if(r.face)markHead(r,r.ok?'#4dff9a':'#fff8');$('cam').classList.toggle('away',r.lost>.8);
+ ctl.steer=r.steer;ctl.crouch=r.crouch;
+ if(r.lost>.8&&state==='play'){$('hint').textContent='Step back into the picture';hintT=0}
  if(r.jump){if(state==='play'&&!paused)hop(.4);else if(state==='over'&&overT>1.6)start()}}
 
 export const game={wear,setSkin,setFace,start,toMenu,get state(){return state},room(tab){if(tab&&state!=='menu')toMenu();room=tab;$('start').hidden=!!tab},ping(){snd?.win(5)},wake:audio};
