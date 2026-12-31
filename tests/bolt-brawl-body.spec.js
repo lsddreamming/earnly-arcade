@@ -24,7 +24,7 @@ test('Bolt Brawl explains where to stand before it asks for the camera, and the 
   test.setTimeout(120000);
   await page.addInitScript(() => { window.__asked = 0; const get = async () => { window.__asked++; throw new DOMException('no', 'NotAllowedError'); }; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = get; else Object.defineProperty(navigator, 'mediaDevices', {value: {getUserMedia: get}}); });
   await page.goto('/bolt-brawl.html', {waitUntil: 'domcontentloaded'});
-  await expect.poll(() => page.evaluate(() => { const b = document.getElementById('bodyGo'); if (b?.onclick && !document.getElementById('bodyUp')) b.click(); return document.getElementById('bodyUp')?.textContent || ''; }), {timeout: 60000}).toContain('about 4 feet back');
+  await expect.poll(() => page.evaluate(() => { const b = document.getElementById('bodyGo'); if (b?.onclick && !document.getElementById('bodyUp')) b.click(); return document.getElementById('bodyUp')?.textContent || ''; }), {timeout: 60000}).toContain('about 3 feet back');
   expect(await page.evaluate(() => window.__asked)).toBe(0);
   await page.evaluate(() => document.querySelector('#bodyUp .go1').click());
   await expect.poll(() => page.evaluate(() => document.getElementById('byN').textContent), {timeout: 30000}).toContain('tap Allow');

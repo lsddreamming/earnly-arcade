@@ -860,8 +860,8 @@ function begin(again){bodyMode=false;setup={step:'find',t:0,hold:0,again,far:[0,
 function tell(big,small='',now){const m=big+'|'+small;if(m===setup.say)return;if(m!==setup.next){setup.next=m;setup.nt=performance.now()}if(!now&&setup.say&&performance.now()-setup.nt<350)return;setup.say=m;$('calT').textContent=big;$('calS').textContent=small;$('calS').className=small.startsWith('Riding')?'count':''}
 // what to fix first: distance, then where you are in the picture
 function advice(r){
- if(r.fs>.15)return['Step back','You are too close. About 4 feet is best.'];
- if(r.fs<.066)return['Come closer','You are too far. About 4 feet is best.'];
+ if(r.fs>.185)return['Step back','You are too close. About 3 feet is best.'];
+ if(r.fs<.06)return['Come closer','You are too far. About 3 feet is best.'];
  if(r.fx<.32)return['Move to your right','Get in the middle of the picture.'];
  if(r.fx>.68)return['Move to your left','Get in the middle of the picture.'];
  if(r.fy<.15)return['Tilt the phone back','Leave room above your head for jumps.'];
@@ -869,7 +869,7 @@ function advice(r){
 function guideBody(r,dt){const q=setup,R=tracker.rider;q.t+=dt;
  $('dot').hidden=!r.face;if(r.face)markHead(r,'#ffd34a');
  if(q.step==='find'){const fix=r.ok?advice(r):null;
-  if(!r.face){q.hold=0;tell('Stand about 4 feet back',q.t>7?"I can't find your face yet. Face the phone and turn on a light in front of you.":'Face the phone so it can see your head and chest.');return}
+  if(!r.face){q.hold=0;tell('Stand about 3 feet back',q.t>7?"I can't find your face yet. Face the phone. If a bright window is behind you, turn so it is in front of you.":'Face the phone so it can see your head and chest.');return}
   if(fix){q.hold=0;tell(...fix);return}
   if(!r.ok)return;q.hold+=dt;$('dot').style.borderColor='#4dff9a';tell('Perfect spot','Stand up straight and hold still.');
   if(q.hold>1.3){R.full=1.25;R.center(r.face);snd?.tick(1);q.step=q.again?'ready':'left';q.t=q.hold=0}return}
