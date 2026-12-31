@@ -508,9 +508,15 @@ test('Tap Rush web and native page assets stay byte-for-byte synchronized', () =
   }
 });
 
-test('Street Racing public build preserves career completion, isolated local save and adaptive resolution contracts', () => {
-  const {execFileSync}=require('node:child_process');
-  execFileSync(process.execPath, ['--test','tests/street-racing-market.test.mjs','tests/street-racing-storage.test.mjs','tests/street-racing-adaptive.test.mjs'],{stdio:'inherit',timeout:25000});
+test('Street Racing is one self-contained page with a way out of every screen', () => {
+  const game = read('street-racing.html');
+  expect(read('www/street-racing.html')).toBe(game);
+  expect(game.match(/<a class="exit" href="games.html">Exit to games<\/a>/g)).toHaveLength(3);
+  expect(game).toContain("mark('earnlyStreetRacing')");
+  expect(game).not.toMatch(/https?:\/\//);
+  // The first version's files are gone, so nothing may still ask for them.
+  for (const file of ['service-worker.js', 'www/service-worker.js']) expect(read(file)).not.toMatch(/street-racing(-[a-z-]+\.js|\.css)/);
+  expect(read('harbor-getaway.html')).toContain('url=street-racing.html');
 });
 
 test('every Games preview picture exists in both packages', () => {

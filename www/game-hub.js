@@ -16,7 +16,7 @@
     boltBrawl:'Giant robots. Big punches. Flying bolts.', taterTide:'Ride a jet ski through a giant wave.',
     neonGetaway:'Outrun the whole police force at night.', rainline:'Fly downhill on a skateboard.',
     spudLaunch:'Fire a potato out of a cannon.', spudSlopes:'Snowboard past an avalanche.',
-    skyTownFlyer:'Fly a jet over real towns.', earnlyStreetRacing:'Drive and race an open city.',
+    skyTownFlyer:'Fly a jet over real towns.', earnlyStreetRacing:'Outrace rivals, drift and win their cars.',
     bubblePop:'Match three and set off chains.', metalMayhem:'Smash robot gladiators to pieces.',
     spudsKitchen:'Merge food and feed the town.', neonBreach:'Blast waves of robots.',
     spuddyDefense:'Build towers and guard the patch.', neonDrift:'Drift through neon traffic.',
@@ -35,7 +35,7 @@
   const words = {
     boltBrawl:'robot boxing fight', taterTide:'jet ski water boat potato', neonGetaway:'motorcycle bike police chase',
     rainline:'skateboard skating', spudLaunch:'cannon daily potato', spudSlopes:'snowboard snow daily potato',
-    skyTownFlyer:'plane jet flying', earnlyStreetRacing:'car driving drift', bubblePop:'match 3 levels',
+    skyTownFlyer:'plane jet flying', earnlyStreetRacing:'car driving drift police jump boss', bubblePop:'match 3 levels',
     metalMayhem:'robot fight sword', spudsKitchen:'food cooking potato', neonBreach:'shooter blaster robot',
     spuddyDefense:'tower defense potato', neonDrift:'car', blockDrop:'lines', bigFishEnergy:'ocean eat',
     crystalCommand:'base army tank', snake:'classic apple', neonSlice:'food fruit cut burger', spuddyEvolution:'monsters potato',
@@ -54,9 +54,9 @@
   const clips = {
     boltBrawl:'bolt-brawl', taterTide:'tater-tide', neonGetaway:'neon-getaway', rainline:'rainline', spudLaunch:'spud-launch',
     spudSlopes:'spud-slopes', metalMayhem:'metal-mayhem', bigFishEnergy:'big-fish-energy', neonDrift:'neon-drift',
-    bubblePop:'bubble-pop', neonSlice:'neon-slice', spuddyTurf:'spuddy-turf', skyTownFlyer:'sky-town'
+    bubblePop:'bubble-pop', neonSlice:'neon-slice', spuddyTurf:'spuddy-turf', skyTownFlyer:'sky-town', earnlyStreetRacing:'street-racing'
   };
-  const heroes = ['boltBrawl','skyTownFlyer','taterTide','rainline','spudLaunch','neonGetaway'];
+  const heroes = ['earnlyStreetRacing','boltBrawl','skyTownFlyer','taterTide','rainline','spudLaunch'];
   const shortNames = {bigFishEnergy:'Big Fish Energy', spudsKitchen:'Spud’s Kitchen'};
   // Wide covers keep their subject when they are cropped to a square.
   const focus = {taterTide:'60%', snake:'62%', neonSlice:'55%', spudsKitchen:'40%', spuddyEvolution:'50% 46%'};
