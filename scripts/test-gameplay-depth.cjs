@@ -37,7 +37,7 @@ test('Shape Fit 3D gates are geometric, solvable and bounded',()=>{
   assert.equal(JSON.stringify(rules.shapes),original);
 });
 test('Shape Fit WebGL Euler rotation matches the collision lattice',async()=>{
-  const THREE=await import('../realms-three.js');
+  const THREE=await import('../arcade-three.module.min.js');
   for(const shape of rules.shapes)for(let x=0;x<4;x++)for(let y=0;y<4;y++)for(let z=0;z<4;z++){
     const euler=new THREE.Euler(x*Math.PI/2,y*Math.PI/2,z*Math.PI/2,'ZYX');
     const rendered=shape.cells.map(cell=>new THREE.Vector3(...cell).applyEuler(euler).toArray().map(Math.round).join(',')).sort();

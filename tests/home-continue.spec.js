@@ -82,7 +82,6 @@ const independentStarts = [
   ['neonSlice', '#sliceStart'],
   ['crystalCommand', '#practice'],
   ['spuddyTurf', '#start'],
-  ['earnlyStreetRacing', '#resume'],
   ['spudsKitchen', '#stations button:first-child']
 ];
 
@@ -115,97 +114,3 @@ for (const prefix of ['/', '/www/']) {
     await expect(page.locator('#homeContinueTrack a')).toHaveCount(5);
   });
 }
-
-for (const prefix of ['/', '/www/']) {
-  test(`Street Racing early access launches, drives, and quits on ${prefix}`, async ({page}, testInfo)=>{
-    test.setTimeout(60000);
-    const external=[];
-    page.on('request', req=>{if(!req.url().startsWith(testInfo.project.use.baseURL||'http://127.0.0.1:4173')) external.push(req.url());});
-    await page.goto(prefix+'harbor-getaway.html');
-    await expect(page).toHaveURL(new RegExp(prefix.replaceAll('/','\\/')+'street-racing\\.html$'));
-    await expect(page.locator('#menu'), 'Driving view must initialize; inspect loading status on failure').toBeVisible({timeout:45000});
-    await expect(page.locator('#graphics-status')).toContainText(/WebGL graphics enabled|Software graphics|Compatibility view/);
-    await expect(page.locator('#career-save-status')).toContainText('Saving is off');
-    await expect(page.locator('#quick-mission')).toHaveText('Start first mission');
-    await expect(page.locator('#contract-MIS-HB-02')).toBeHidden();
-    await expect(page.locator('#settings')).toBeHidden();
-    await page.locator('#mission-list summary').click();
-    await expect(page.locator('#contract-MIS-HB-02')).toBeDisabled();
-    await page.locator('#mission-list summary').click();
-    await expect(page.locator('#resume')).toHaveText('Just drive');
-    expect(await page.evaluate(()=>localStorage.getItem('earnly-street-racing:early-access:local-career:v1'))).toBeNull();
-    await page.locator('#resume').click();
-    await expect(page.locator('#hud')).toBeVisible();
-    if(testInfo.project.name==='mobile-webkit') {
-      // Real pointer events on the same accessible gas pedal used by touch players.
-      const pedal=page.locator('[data-hold="throttle"]');
-      await expect(pedal).toBeVisible();
-      const box=await pedal.boundingBox();
-      await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
-      await page.mouse.down();
-      try {await expect.poll(async()=>Number(await page.locator('#speed').textContent()),{timeout:15000}).toBeGreaterThan(0);} finally {await page.mouse.up();}
-    } else {
-      await page.keyboard.down('ArrowUp');
-      try {await expect.poll(async()=>Number(await page.locator('#speed').textContent()),{timeout:15000}).toBeGreaterThan(0);} finally {await page.keyboard.up('ArrowUp');}
-    }
-    await page.locator('#pause').click();
-    await expect(page.locator('#menu')).toBeVisible();
-    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('arcadeRecentGames'))[0])).toBe('earnlyStreetRacing');
-    expect(external).toEqual([]);
-    await expect(page.locator('#resume')).toHaveText('Resume');
-    await page.locator('#quit-game').click();
-    await expect(page).toHaveURL(new RegExp(prefix.replaceAll('/','\\/')+'games\\.html$'));
-  });
-}
-
-test('Street Racing plays in the explicitly labeled compatibility view when WebGL is unavailable',async ({page})=>{
-  test.setTimeout(60000);
-  await page.addInitScript(()=>{
-    const real=HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext=function(name,...args){
-      if(name==='webgl'||name==='webgl2'||name==='experimental-webgl')return null;
-      return real.call(this,name,...args);
-    };
-  });
-  await page.goto('/street-racing.html');
-  await expect(page.locator('#menu')).toBeVisible({timeout:45000});
-  await expect(page.locator('#graphics-status')).toContainText('Compatibility view');
-  const samples=await page.locator('#scene').evaluate(canvas=>{
-    const ctx=canvas.getContext('2d');const colors=new Set();
-    for(let y=1;y<8;y++)for(let x=1;x<8;x++){
-      colors.add(Array.from(ctx.getImageData(Math.floor(canvas.width*x/8),Math.floor(canvas.height*y/8),1,1).data).join(','));
-    }
-    return colors.size;
-  });
-  expect(samples).toBeGreaterThan(4);
-  await page.locator('#resume').click();
-  await page.keyboard.down('ArrowUp');
-  try {await expect.poll(async()=>Number(await page.locator('#speed').textContent()),{timeout:15000}).toBeGreaterThan(0);} finally {await page.keyboard.up('ArrowUp');}
-  await page.locator('#pause').click();
-  await expect(page.locator('#menu')).toBeVisible();
-  await page.locator('#quit-game').click();
-  await expect(page).toHaveURL(/games\.html$/);
-});
-
-test('Street Racing first mission works in one tap on a narrow phone',async ({page})=>{
-  test.setTimeout(60000);
-  await page.setViewportSize({width:375,height:667});
-  await page.goto('/street-racing.html');
-  const menu=page.locator('#menu');
-  await expect(menu).toBeVisible({timeout:45000});
-  await expect(page.locator('#quick-mission')).toBeInViewport({ratio:1});
-  await expect(page.locator('#resume')).toBeInViewport({ratio:1});
-  expect(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-  await page.locator('#quick-mission').click();
-  await expect(menu).toBeHidden();
-  await expect(page.locator('#task-label')).toContainText('First mission');
-  await expect(page.locator('#target')).toHaveText('Crane Row');
-  await page.locator('#pause').click();
-  await expect(page.locator('#brief')).toContainText('gold ring');
-  await expect(page.locator('#quick-mission')).toBeHidden();
-  await page.locator('#drive-options summary').click();
-  await expect(page.locator('#settings')).toBeVisible();
-  await page.locator('#resume').click();
-  await expect(menu).toBeHidden();
-  await expect(page.locator('#target')).toHaveText('Crane Row');
-});

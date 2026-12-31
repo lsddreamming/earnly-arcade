@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffe2b0">
+<title>Earnly Buddy | Your own robot friend</title>
+<meta name="description" content="Name your own little robot, chat about anything, and put it in a picture of your room. Free, no ads, and always friendly.">
+<link rel="canonical" href="https://earnlyarcade.com/buddy.html">
+<link rel="stylesheet" href="public-info.css"><link rel="stylesheet" href="buddy.css?v=3">
+</head>
+<body>
+<main id="app" class="setup">
+  <header>
+    <a id="back" href="apps.html" aria-label="Back to Apps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+    <h1><span id="title">Earnly Buddy</span><small>AI robot</small></h1>
+    <button id="menuOpen" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <section id="stage" aria-label="Your robot">
+    <div id="robot"></div>
+    <p id="say" role="status" aria-live="polite"></p>
+    <button id="ar" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 7.2v9.6L12 21l7.5-4.2V7.2zM4.5 7.2 12 11.5l7.5-4.3M12 11.5V21"/></svg>In my room</button>
+    <div id="roomBar" hidden><label>Size <input id="roomSize" type="range" min="35" max="130" value="80"></label><button id="roomDone" type="button">Done</button></div>
+  </section>
+  <section id="dock">
+    <form id="nameForm"><label for="nameInput">What’s my name?</label><div class="line"><input id="nameInput" maxlength="12" autocomplete="off" enterkeyhint="done" required><button type="submit">That’s it</button></div></form>
+    <div id="agePick" hidden><p>How old are you? It helps me talk the right way.</p><div class="three"><button type="button" data-age="kid">Under 13</button><button type="button" data-age="teen">13 to 17</button><button type="button" data-age="adult">18 or older</button></div></div>
+    <div id="chat" hidden>
+      <p id="mine" hidden></p>
+      <div id="chips"></div>
+      <form id="chatForm" class="line"><label class="hide" for="text">Message</label><textarea id="text" rows="1" maxlength="500" enterkeyhint="send" placeholder="Say something…"></textarea><button id="mic" type="button" aria-label="Talk instead of typing" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11.5 12 5.5l6 6"/></svg></button></form>
+    </div>
+  </section>
+</main>
+
+<dialog id="menu" aria-labelledby="menuTitle">
+  <div class="head"><h2 id="menuTitle">Your robot</h2><button type="button" data-close aria-label="Close">×</button></div>
+  <label class="field">Name <input id="rename" maxlength="12" autocomplete="off"></label>
+  <p class="field" id="colorLabel">Color</p><div id="colors" role="group" aria-labelledby="colorLabel"></div>
+  <div class="list">
+    <button class="row" type="button" id="voice" role="switch" aria-checked="false" hidden>Talk out loud <span class="switch" aria-hidden="true"></span></button>
+    <div id="tones" class="three" role="group" aria-label="Voice" hidden><button type="button" data-tone="low">Low</button><button type="button" data-tone="mid">Medium</button><button type="button" data-tone="high">High</button></div>
+    <label class="row" tabindex="0" id="roomPick">Put me in a picture of my room<input id="roomPhoto" type="file" accept="image/*" hidden></label>
+    <button class="row" type="button" data-open="log">Our chat</button>
+    <button class="row" type="button" data-open="memory">What I remember <span id="noteCount"></span></button>
+    <button class="row" type="button" data-open="about">About, privacy &amp; safety</button>
+  </div>
+</dialog>
+<dialog id="log" aria-labelledby="logTitle"><div class="head"><h2 id="logTitle">Our chat</h2><button type="button" data-close aria-label="Close">×</button></div><div id="logList"></div><button id="clearLog" class="danger" type="button">Clear chat</button></dialog>
+<dialog id="memory" aria-labelledby="memoryTitle"><div class="head"><h2 id="memoryTitle">What I remember</h2><button type="button" data-close aria-label="Close">×</button></div><p>Little things you told me. They stay on this device.</p><ul id="notes"></ul><button id="forget" class="danger" type="button">Forget everything and start over</button></dialog>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <div class="head"><h2 id="aboutTitle">About Earnly Buddy</h2><button type="button" data-close aria-label="Close">×</button></div>
+  <h3>I’m an AI robot</h3><p>I’m a character, not a person. I can be wrong, so check anything important with someone who knows. Chatting is for ages 13 and up and may not suit every teen.</p>
+  <h3>Free, with no ads</h3><p>There’s a daily limit so it can stay free. When I run low, I rest until tomorrow.</p>
+  <h3>Your privacy</h3><p>Your chat and what I remember are saved on this device. Earnly doesn’t keep them. To write a reply, your message, the recent chat and those notes go to OpenAI, which may keep them for up to 30 days to check for misuse. Please don’t share private details. A picture of your room never leaves your device. If you use the microphone button, your phone or browser turns your speech into words, and may use its own online service to do it. Earnly never gets the recording.</p>
+  <h3>Friends only</h3><p>I don’t do romance or anything adult, for anyone.</p>
+  <h3 id="safety">If you’re having a hard time</h3><p>If someone talks about hurting themselves, I stop joking, share where to get real help and ask if they’re safe. I never give details about ways to do it. Messages are checked for this before I answer, and help always shows even when I’m resting.</p>
+  <p><strong>In the US, call or text <a href="tel:988">988</a> any time.</strong> If you’re in danger now, call <a href="tel:911">911</a>. Anywhere else, visit <a href="https://findahelpline.com" rel="external noreferrer">findahelpline.com</a>.</p>
+  <footer class="public-footer" aria-label="Earnly site information"><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="cloud.js"></script>
+<script src="world-config.js"></script>
+<script type="module" src="buddy.js?v=4"></script>
+</body>
+</html>

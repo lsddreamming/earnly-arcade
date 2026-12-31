@@ -195,7 +195,7 @@
     "name": "Earnly Street Racing",
     "href": "street-racing.html",
     "icon": "🏎️",
-    "description": "Open-world driving · missions and races (early access)"
+    "description": "Race rivals and police through a neon city, drift for boost and win boss cars."
   },
   {
     "key": "spuddyEvolution",

@@ -33,8 +33,6 @@ jobs:
         run: node scripts/test-studio-owner-preview.mjs && npx playwright test tests/studio-owner-preview.spec.js --project=desktop-chromium
       - name: Run simulations and source contracts once
         run: npx playwright test tests/game-stress.spec.js tests/bubble-pop-campaign.spec.js tests/quality-contract.spec.js --project=desktop-chromium
-      - name: Verify Street Racing recovery, canal routes, graphics budgets and local saves
-        run: node --test scripts/test-street-racing-context.mjs tests/street-racing-{adaptive,market,storage,world}.test.mjs
       - name: Upload simulation failure report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -48,7 +46,7 @@ jobs:
   smoke:
     name: smoke (${{ matrix.project }}, shard ${{ matrix.shard }})
     # Keep shards 1 and 2 on Intel for capacity. Shard 3 needs working WebGL
-    # for the Street Racing context loss tests on mobile WebKit.
+    # so the 3D checks really draw on mobile WebKit.
     # WebKit and all three mobile shards remain required.
     runs-on: ${{ matrix.os }}
     # Include browser installation and the growing regression suite, including
@@ -100,6 +98,11 @@ jobs:
       - name: Verify exact room pixels after camera rotation
         if: matrix.project == 'mobile-webkit' && matrix.shard == '3/3'
         run: npx playwright test tests/world.spec.js --project=mobile-webkit --grep 'An empty room rotates'
+      - name: Verify the Earnly Buddy robot and Street Racing really draw in 3D
+        if: matrix.project == 'desktop-chromium' || matrix.shard == '3/3'
+        env:
+          REQUIRE_3D: '1'
+        run: npx playwright test tests/earnly-buddy.spec.js tests/street-racing.spec.js --project=${{ matrix.project }} --workers=1
       - name: Verify furniture touch gesture timing
         if: matrix.project == 'mobile-webkit' && matrix.shard == '2/3'
         run: npx playwright test tests/world.spec.js --project=mobile-webkit --grep 'Owned furniture double-taps'
@@ -250,7 +253,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Run smoke suite
-        run: npx playwright test tests/spuddy-turf.spec.js tests/tower-lifetime.spec.js tests/neon-slice.spec.js tests/owner.spec.js tests/apple-coins.spec.js tests/coin-shop.spec.js tests/arcade-chat.spec.js tests/account-surfaces.spec.js tests/coin-sandbox.spec.js tests/avatar-studio.spec.js tests/avatar-shop-finish.spec.js tests/smoke.spec.js tests/daily-results.spec.js tests/page-polish.spec.js tests/mobile-density.spec.js tests/home-continue.spec.js tests/home-discovery.spec.js tests/neonbreach.spec.js tests/neondrift.spec.js tests/dodger-style.spec.js tests/merge-rush.spec.js tests/taprush-polish.spec.js tests/junglehopper-polish.spec.js tests/crystal-command.spec.js tests/crystal-relay.spec.js tests/crystal-factions.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }} ${{ matrix.smoke_workers }}
+        run: npx playwright test tests/earnly-buddy.spec.js tests/spuddy-turf.spec.js tests/tower-lifetime.spec.js tests/neon-slice.spec.js tests/owner.spec.js tests/apple-coins.spec.js tests/coin-shop.spec.js tests/arcade-chat.spec.js tests/account-surfaces.spec.js tests/coin-sandbox.spec.js tests/avatar-studio.spec.js tests/avatar-shop-finish.spec.js tests/smoke.spec.js tests/daily-results.spec.js tests/page-polish.spec.js tests/mobile-density.spec.js tests/home-continue.spec.js tests/home-discovery.spec.js tests/neonbreach.spec.js tests/neondrift.spec.js tests/dodger-style.spec.js tests/merge-rush.spec.js tests/taprush-polish.spec.js tests/junglehopper-polish.spec.js tests/crystal-command.spec.js tests/crystal-relay.spec.js tests/crystal-factions.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }} ${{ matrix.smoke_workers }}
       - name: Upload smoke failure report
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4
@@ -269,21 +272,3 @@ jobs:
           path: test-results/neonbreach-*.png
           if-no-files-found: ignore
           retention-days: 7
-
-      # Run all four cases per browser, independent of the catalog smoke shards.
-      # The third WebKit runner has the live WebGL context required by the tests.
-      - name: Drive both Street Racing crossings in WebGL and compatibility mode
-        id: crossing
-        if: matrix.project == 'desktop-chromium' || (matrix.project == 'mobile-webkit' && matrix.shard == '3/3')
-        env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: crossing-report
-          PLAYWRIGHT_HTML_OPEN: never
-        run: npx playwright test tests/street-racing-crossing.spec.js --project=${{ matrix.project }} --workers=1 --output=crossing-results --reporter=list,html
-      - name: Retain crossing captures and route measurements
-        if: always() && (steps.crossing.outcome == 'success' || steps.crossing.outcome == 'failure')
-        uses: actions/upload-artifact@v4
-        with:
-          name: street-racing-crossings-${{ matrix.project }}
-          path: crossing-report/
-          retention-days: 7
-          if-no-files-found: error
