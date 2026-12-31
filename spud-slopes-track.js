@@ -31,7 +31,7 @@ export function makeFollower(W,H){
  const isDecoy=k=>{let v=0;for(const d of decoys)if(near(k,d,.45))v=Math.max(v,Math.min(1,d.c/3));return v};
  function remember(k){const d=decoys.find(q=>near(q,k,.4));if(d){d.c=Math.min(6,d.c+1);d.at=clock}else decoys.push({x:k.x,y:k.y,s:k.s,c:1,at:clock});if(decoys.length>40)decoys.shift()}
  return{
-  get face(){return face},reset(){face=null;quiet=still=0;first=[];decoys=[];size=0;skin=null},
+  get face(){return face},get skin(){return skin},reset(){face=null;quiet=still=0;first=[];decoys=[];size=0;skin=null},
   // returns {x,y,s,t,seen}: centre, size, tilt, and whether the face was really seen in this picture
   step(g,dt,colour){tick++;rgba=colour||null;const busy=motion(g,dt);decoys=decoys.filter(d=>clock-d.at<25);
    if(!face){ // setting up, or lost
@@ -71,8 +71,8 @@ export function makeTracker(video,make=()=>new Worker(new URL('./spud-slopes-bod
  const H=384,c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),rider=makeRider(),worker=make();
  let W=0,busy=false,lastFrame=-1,lastT=performance.now(),fresh=null,reset=false,sent=0,lost=0,failed=false,seenAny=false;
  worker.onerror=()=>{failed=true};
- worker.onmessage=({data:{f}})=>{busy=false;lost=f?.seen?0:lost+sent;seenAny||=!!f;const r=rider.step(f,sent);
-  fresh={face:f,fx:f?f.x/W:.5,fy:f?f.y/H:.4,fs:f?f.s/H:0,lost,ok:!!f?.seen,steer:0,crouch:0,jump:false,...r}};
+ worker.onmessage=({data:{f,h}})=>{busy=false;lost=f?.seen?0:lost+sent;seenAny||=!!f;const r=rider.step(f,sent);
+  fresh={face:f,h,lean:rider.lean,dt:sent,W,H,fx:f?f.x/W:.5,fy:f?f.y/H:.4,fs:f?f.s/H:0,lost,ok:!!f?.seen,steer:0,crouch:0,jump:false,...r}};
  return{rider,get failed(){return failed},forget(){reset=true},stop(){worker.terminate()},
   update(){const vw=video.videoWidth,vh=video.videoHeight,r=fresh;fresh=null;
    if(vw&&!busy&&!failed&&video.currentTime!==lastFrame){lastFrame=video.currentTime;

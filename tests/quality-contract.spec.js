@@ -679,6 +679,18 @@ test('Bolt Brawl offers a way out from the menu and the fight card, and keeps it
   expect(game).not.toContain('fonts.googleapis.com');
 });
 
+test('Bolt Brawl body control is optional, private and shipped in both packages', () => {
+  const page = read('bolt-brawl.html');
+  expect(page).toContain('id="bodyGo"');
+  expect(page).toContain('Capacitor?.isNativePlatform?.()');
+  for (const file of ['bolt-brawl-body.js', 'bolt-brawl-hands.js', 'bolt-brawl-worker.js']) {
+    expect(read(file), file).not.toMatch(/MediaRecorder|toBlob|toDataURL|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage/);
+    expect(read('www/' + file), file).toBe(read(file));
+  }
+  expect(read('www/bolt-brawl.html')).toBe(page);
+  expect(read('privacy.html')).toContain('Spud Slopes and Bolt Brawl can be played with your body');
+});
+
 test('Home and Games share one complete, honest list of games', () => {
   const vm = require('node:vm');
   const hub = require('../game-hub.js');
