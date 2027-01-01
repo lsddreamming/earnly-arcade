@@ -24,10 +24,32 @@ test('Bolt Brawl explains where to stand before it asks for the camera, and the 
   test.setTimeout(120000);
   await page.addInitScript(() => { window.__asked = 0; const get = async () => { window.__asked++; throw new DOMException('no', 'NotAllowedError'); }; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = get; else Object.defineProperty(navigator, 'mediaDevices', {value: {getUserMedia: get}}); });
   await page.goto('/bolt-brawl.html', {waitUntil: 'domcontentloaded'});
-  await expect.poll(() => page.evaluate(() => { const b = document.getElementById('bodyGo'); if (b?.onclick && !document.getElementById('bodyUp')) b.click(); return document.getElementById('bodyUp')?.textContent || ''; }), {timeout: 60000}).toContain('about 4 feet back');
+  await expect.poll(() => page.evaluate(() => { const b = document.getElementById('bodyGo'); if (b?.onclick && !document.getElementById('bodyUp')) b.click(); return document.getElementById('bodyUp')?.textContent || ''; }), {timeout: 60000}).toContain('about 3 feet back');
   expect(await page.evaluate(() => window.__asked)).toBe(0);
   await page.evaluate(() => document.querySelector('#bodyUp .go1').click());
   await expect.poll(() => page.evaluate(() => document.getElementById('byN').textContent), {timeout: 30000}).toContain('tap Allow');
   await page.evaluate(() => document.querySelector('#bodyUp .alt').click());
   expect(await page.evaluate(() => [!document.getElementById('bodyUp'), document.getElementById('menu').hidden])).toEqual([true, false]);
+});
+
+test('Bolt Brawl sees both arms thrown up even when the fists move too fast to follow', async ({page}) => {
+  await page.goto('/about.html');
+  const got = await page.evaluate(async () => {
+    const {makeHands, makeBoxer} = await import('/bolt-brawl-hands.js'), W = 288, H = 384, S = 58, FX = 146, FY = 200;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', {willReadFrequently: true});
+    const dot = (X, Y, r, col) => { x.fillStyle = col; x.beginPath(); x.arc(FX + X * S, FY + Y * S, r * S, 0, 7); x.fill(); };
+    // the arms jump straight to the top: none, one, or both
+    const run = (arms, lean) => {
+      const P = makeHands(W, H), B = makeBoxer(); let over = 0;
+      for (let i = 0; i < 75; i++) {
+        x.fillStyle = 'rgb(134,129,109)'; x.fillRect(0, 0, W, H); x.fillStyle = 'rgb(30,30,32)'; x.fillRect(FX - S * 1.3, FY + S, S * 2.6, 200); dot(0, 0, .55, 'rgb(125,89,73)');
+        for (const k of [-1, 1]) { const up = i > 45 && arms.includes(k); dot(up ? k * .5 : k * .8, up ? -2 : 1.2, .3, 'rgb(125,92,78)'); }
+        const face = {x: FX, y: FY, s: S, seen: true}, h = P.step(x.getImageData(0, 0, W, H).data, face, [.435, .311], 1 / 30);
+        if (B.step({face, h, lost: 0, lean, crouch: 0, steer: 0}, 1 / 30).over) over++;
+      }
+      return over;
+    };
+    return {none: run([], 0), left: run([-1], 0), right: run([1], 0), both: run([-1, 1], 0)};
+  });
+  expect(got).toEqual({none: 0, left: 0, right: 0, both: 1});
 });
