@@ -3,15 +3,21 @@ import {THREE,V,noise3,rng,fbm,vn,clamp,lerp,ss,sin,cos,abs,min,max,floor,sqrt,P
 import {light} from './back-forty-sky.js';
 export const WORLD=256,ROAD=43; // metres covered by the maps; z of the road's centre line
 // land you can own. Home is yours from the start.
-export const LOTS={home:{x0:-31,x1:31,z0:-31,z1:38},west:{x0:-85,x1:-31,z0:-31,z1:38},north:{x0:-31,x1:31,z0:-85,z1:-31},east:{x0:31,x1:85,z0:-31,z1:38}};
-const FLAT=[[-9,-15,9],[17,-13,8],[-22,6,4],[11,31,5],[22,3,5],[0,20,3]];let flat=FLAT;
+export const LOTS={home:{x0:-31,x1:31,z0:-31,z1:38},west:{x0:-85,x1:-31,z0:-31,z1:38},north:{x0:-85,x1:85,z0:-119,z1:-31},east:{x0:31,x1:85,z0:-31,z1:38}};
+// the back field: a pond with a dock, a trail, and woods along the back
+const PD={x:10,z:-58,a:15,b:11};export const pondD=(x,z)=>{const u=(x-PD.x)/PD.a,v=(z-PD.z)/PD.b,a=Math.atan2(v,u);return(hypot(u,v)-1-.07*sin(a*3+1)-.05*sin(a*5))*12};
+export const POND={...PD,y:(fbm(PD.x*.021+40,PD.z*.021+11,3)-.5)*1.5-.30},DOCK={x0:5,x1:7,z0:-53.6,z1:-46,y:POND.y+.40};
+export const WOODS={glade:[-22,-104,12],stand:[-22,-89.5],sign:[-16.6,-80]};
+const TRAIL=[[-3,-2,-2.9,-24,.75],[-2.9,-24,0,-40,.75],[0,-40,6,-45.2,.95],[0,-40,-15,-62,.6],[-15,-62,-19,-86,.55],[-19,-86,-22,-97,.5]];
+const FLAT=[[10,-58,24],[-9,-15,9],[17,-13,8],[-22,6,4],[11,31,5],[22,3,5],[0,20,3]];let flat=FLAT;
 export function height(x,z){let h=(fbm(x*.021+40,z*.021+11,3)-.5)*1.5+(vn(x*.11,z*.11)-.5)*.10;
  let k=1-ss(6,16,abs(z-ROAD))*1;h=lerp(h,-.05,k);for(const[a,b,r]of flat){const d=hypot(x-a,z-b),t=1-ss(r*.7,r*1.9,d);if(t>0)h=lerp(h,(fbm(a*.021+40,b*.021+11,3)-.5)*1.5,t)}
+ if(flat===FLAT&&abs(x-PD.x)<20&&abs(z-PD.z)<16){const d=pondD(x,z);if(d<1.7)h=lerp(h,POND.y-1.7,ss(1.7,-5.2,d))}
  return h*(1-ss(150,400,hypot(x,z))*.8)}
 const segd=(x,z,a,b,c,d)=>{const vx=c-a,vz=d-b,t=clamp(((x-a)*vx+(z-b)*vz)/(vx*vx+vz*vz));return hypot(x-a-vx*t,z-b-vz*t)};
 // bare dirt: driveway, yard paths, hen run
 export function dirt(x,z){const w=(vn(x*.7,z*.7)-.5)*.8+(vn(x*2.3,z*2.3)-.5)*.35;let d=99;
- for(const s of[[3,40,2.5,16,1.55],[2.5,16,-3,1,1.5],[-3,1,-6,-8,1.3],[2.5,16,14,3,1.1],[14,3,20,3,1.7],[-3,1,12,-6,.7],[-6,-8,-20,5,.38],[3,36,9,33.5,1.2],[2,33,-9,33,1.5]])d=min(d,segd(x,z,s[0],s[1],s[2],s[3])-s[4]);
+ for(const s of[[3,40,2.5,16,1.55],[2.5,16,-3,1,1.5],[-3,1,-6,-8,1.3],[2.5,16,14,3,1.1],[14,3,20,3,1.7],[-3,1,12,-6,.7],[-6,-8,-20,5,.38],[3,36,9,33.5,1.2],[2,33,-9,33,1.5],...TRAIL])d=min(d,segd(x,z,s[0],s[1],s[2],s[3])-s[4]);
  d=min(d,max(abs(x-17)-4.4,abs(z+8.2)-3.2));d=min(d,hypot(x+22,z-6)-1.9);
  return clamp(.5-(d+w)*1.3)}
 export const GLSL=`
@@ -45,11 +51,11 @@ export function makeLand(scene,q){
  const MW=1024,mow=new Uint8Array(MW*MW*4),aux=new Uint8Array(R*R*4);
  const FB=[[-13.2,-4.8,-18.4,-9.4],[14.4,19.6,-16.2,-11.6],[19.2,24.8,.4,5.6],[8.6,13.6,29.2,32.6]];let site=null;
  // site null is your farm. Any other site brings its own paths, buildings and lawn size.
- const fill=()=>{const bb=site?site.bare:FB,A=site?.area,pd=site?(x,z)=>abs(x)<70&&z>-50&&z<42?site.path(x,z):0:(x,z)=>x>-34&&x<34&&z>-34&&z<42?dirt(x,z):0,rf=rng(3);
+ const fill=()=>{const bb=site?site.bare:FB,A=site?.area,pd=site?(x,z)=>abs(x)<70&&z>-50&&z<42?site.path(x,z):0:(x,z)=>x>-34&&x<34&&z>-102&&z<42?dirt(x,z):0,rf=rng(3);
  for(let j=0;j<MW;j++)for(let i=0;i<MW;i++){const x=(i+.5)/MW*WORLD-WORLD/2,z=(j+.5)/MW*WORLD-WORLD/2,k=(j*MW+i)*4;let v=255;if(site){const d=max(A[0]-x,x-A[1],A[2]-z,z-A[3]);v=d<0?255*site.tall:z>A[3]&&z<40&&x>A[0]-5&&x<A[1]+5?190:hypot(x,z)<118?58:255;if(d<0&&site.short)for(const[a,c,r]of site.short)if(hypot(x-a,z-c)<r)v=0}mow[k]=v;mow[k+1]=128;mow[k+2]=128;
-  let b=pd(x,z);b=max(b,1-ss(3.5,4.6,abs(z-ROAD)+(vn(x*.9,z*.9)-.5)*.9));for(const[a,c,d,e]of bb)if(x>a&&x<c&&z>d&&z<e)b=1;mow[k+3]=255*b}
+  let b=pd(x,z);if(!site&&z<-34){if(abs(x-PD.x)<20&&abs(z-PD.z)<16)b=max(b,ss(.9,-.1,pondD(x,z)));if(z<-82){const w=ss(-83,-90,z+(vn(x*.13,z*.13)-.5)*7)*(1-.75*ss(3,-3,hypot(x-WOODS.glade[0],z-WOODS.glade[1])-10));b=max(b,w*(.18+.62*ss(.36,.60,fbm(x*.23+5,z*.23,2))));mow[k]=255*(1-.42*w)}}b=max(b,1-ss(3.5,4.6,abs(z-ROAD)+(vn(x*.9,z*.9)-.5)*.9));for(const[a,c,d,e]of bb)if(x>a&&x<c&&z>d&&z<e)b=1;mow[k+3]=255*b}
  for(let j=0;j<R;j++)for(let i=0;i<R;i++){const x=(i+.5)/R*WORLD-WORLD/2,z=(j+.5)/R*WORLD-WORLD/2,k=(j*R+i)*4;aux[k]=0;
-  aux[k+1]=255*max(pd(x,z),1-ss(3.3,5,abs(z-ROAD)));let ao=1;for(const[a,c,d,e,lo]of bb){if(lo)continue;const dx=max(a-x,x-c,0),dz=max(d-z,z-e,0);ao=min(ao,.42+.58*ss(-.2,1.5,hypot(dx,dz)))}aux[k+2]=255*ao;
+  aux[k+1]=255*max(pd(x,z),!site&&abs(x-PD.x)<20&&abs(z-PD.z)<16?ss(.9,-.1,pondD(x,z)):0,1-ss(3.3,5,abs(z-ROAD)));let ao=1;for(const[a,c,d,e,lo]of bb){if(lo)continue;const dx=max(a-x,x-c,0),dz=max(d-z,z-e,0);ao=min(ao,.42+.58*ss(-.2,1.5,hypot(dx,dz)))}aux[k+2]=255*ao;
   aux[k+3]=255*clamp(ss(.52,.72,fbm(x*.045+7,z*.045+3,3))*(site?.35:.9)+(!site&&z<-31&&abs(x)<31?.55:0)+.06)}};fill();
  const tex=(d,n)=>{const t=new THREE.DataTexture(d,n,n);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t};
  const mT=tex(mow,MW),aT=tex(aux,R);
@@ -190,11 +196,11 @@ function treeGeo(kind,seed){const r=rng(seed),P=[],N=[],C=[],T=[],leaves=[];// T
 const TV=`attribute vec4 tex;attribute vec3 color;varying vec3 vN,vC,vW;varying vec4 vT;varying float vF;uniform float uTime;`;
 const LIT=`vec3 leafLit(vec3 alb,vec3 n,vec3 w,float ao,float leaf,float sh){vec3 v=normalize(uCam-w);float nl=dot(n,uSun);float d=mix(max(nl,0.),clamp(nl*.62+.38,0.,1.)*.8,leaf);float tr=pow(max(dot(-v,uSun),0.),3.)*leaf;
  vec3 sky=mix(uHor*.34+vec3(.02,.03,.008),uZen*.72+uHor*.44,n.y*.5+.5);sh*=cloudSh(w.xz);
- return alb*(uSunC*sh*(d*.80+tr*.42)*mix(.22,1.,ao)+sky*(.10+.90*ao*ao))+alb*vec3(1.2,1.1,.35)*uSunC*sh*tr*ao*.22;}
+ return alb*(uSunC*sh*(d*.80+tr*.42)*mix(.34,1.,ao)+sky*(.30+.70*ao*ao))+alb*vec3(1.2,1.1,.35)*uSunC*sh*tr*ao*.22;}
 float dith(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}`;
 const NEAR=30;
 export function makeTrees(scene,renderer,land,q){
- const U=land.U,kinds=[0,1,2],geo=kinds.map(k=>treeGeo(k,11+k*7)),tx=kinds.map(leafTexture),SZ=[[13,12.5],[10.5,14.5],[8,14]];
+ const U=land.U,NR=U.uNr={value:NEAR},kinds=[0,1,2],geo=kinds.map(k=>treeGeo(k,11+k*7)),tx=kinds.map(leafTexture),SZ=[[13,12.5],[10.5,14.5],[8,14]];
  // pictures: 4 sides of each kind, colour then surface direction
  const cw=q.fast?128:512,A=()=>new THREE.WebGLRenderTarget(cw*4,cw*3,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),rtC=A(),rtN=A();
  const bm=kinds.map(k=>new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{tL:{value:tx[k]},uM:{value:0}},vertexShader:TV+'void main(){vN=normal;vC=color;vT=tex;vW=position;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',
@@ -211,6 +217,8 @@ export function makeTrees(scene,renderer,land,q){
  // trees standing on land you can buy
  for(const[lot,n]of[['west',9],['north',8],['east',7]]){const l=LOTS[lot];for(let i=0;i<n;i++){const x=lerp(l.x0+5,l.x1-5,r()),z=lerp(l.z0+5,l.z1-8,r());add(x,z,r()<.5?0:1,.6+r()*.5);list.at(-1).lot=lot}}
  for(let i=0;i<8;i++){add(-41-(i%4)*10,-8+floor(i/4)*17,0,.40);Object.assign(list.at(-1),{need:'west',apple:i,solid:.35})}
+ {const wr=rng(414),wf=(x,z)=>hypot(x-WOODS.glade[0],z-WOODS.glade[1])>WOODS.glade[2]&&!(abs(x-WOODS.stand[0])<3.2&&z>-96&&z<-83)&&TRAIL.every(t=>segd(x,z,t[0],t[1],t[2],t[3])>2.3);for(let i=list.length;i--;)if(list[i].z<-76&&list[i].z>-122&&abs(list[i].x)<60&&!wf(list[i].x,list[i].z))list.splice(i,1);
+  let n=0;for(let i=0;i<9000&&n<(q.fast?120:250);i++){const x=(wr()*2-1)*112,z=-87-pow(wr(),.9)*37;if(!wf(x,z)||list.some(t=>hypot(t.x-x,t.z-z)<4))continue;const p=fbm(x*.05+5,z*.05,2);list.push({x,z,k:p>.55?2:wr()<.55?0:1,s:.72+wr()*.5,a:wr()*PI*2,y:hypot(x,z)<160?land.ground(clamp(x,-126,126),clamp(z,-126,126)):0,woods:1,solid:.5});n++}}
  // hedgerows and woodlots running out to the horizon
  const row=(x0,z0,x1,z1,n,j,s=1)=>{for(let i=0;i<n;i++){const t=(i+r())/n,x=lerp(x0,x1,t)+(r()-.5)*j,z=lerp(z0,z1,t)+(r()-.5)*j;if(abs(z-ROAD)>9)add(x,z,r()<.55?0:r()<.5?1:2,(.7+r()*.6)*s)}};
  const hr=rng(9);for(let i=0;i<34;i++){const a=i/34*PI*2+hr()*.1,d=230+hr()*520,L=60+hr()*150,x=cos(a)*d,z=sin(a)*d,h=hr()<.5?.17:1.74;row(x,z,x+cos(h)*L,z+sin(h)*L,round(L/5),7)}
@@ -218,30 +226,30 @@ export function makeTrees(scene,renderer,land,q){
  // far pictures
  const ig=new THREE.InstancedBufferGeometry();ig.setAttribute('position',new THREE.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));ig.setIndex([0,1,2,0,2,3]);
  const iA=new THREE.InstancedBufferAttribute(new Float32Array((list.length+90)*4),4),iB=new THREE.InstancedBufferAttribute(new Float32Array((list.length+90)*4),4);ig.setAttribute('iA',iA);ig.setAttribute('iB',iB);
- const IV=GLSL+`attribute vec4 iA,iB;uniform vec3 uFace;varying vec2 vQ;varying vec3 vW,vX,vZ;varying float vF,vR;void main(){vec2 sz=iB.x<.5?vec2(13.,12.8):iB.x<1.5?vec2(10.5,14.8):vec2(8.,14.3);
+ const IV=GLSL+`uniform float uNr;attribute vec4 iA,iB;uniform vec3 uFace;varying vec2 vQ;varying vec3 vW,vX,vZ;varying float vF,vR;void main(){vec2 sz=iB.x<.5?vec2(13.,12.8):iB.x<1.5?vec2(10.5,14.8):vec2(8.,14.3);
 #ifdef SHD
  vec3 f=normalize(vec3(uSun.x,0.,uSun.z));
 #else
  vec3 f=normalize(vec3(uCam.x-iA.x,0.,uCam.z-iA.z));
 #endif
  vec3 x=vec3(f.z,0.,-f.x);float a=atan(f.x,f.z)-iB.y,s=mod(floor(a/1.5708+.5),4.);vec3 p=iA.xyz+x*position.x*sz.x*iA.w+vec3(0.,(position.y*sz.y-.3)*iA.w,0.);
- vQ=vec2((position.x+.5+s)/4.,(position.y+iB.x)/3.);vW=p;float t=s*1.5708+iB.y;vX=vec3(cos(iB.y),0.,-sin(iB.y));vZ=vec3(sin(iB.y),0.,cos(iB.y));vF=smoothstep(${NEAR-5}.,${NEAR}.,distance(uCam.xz,iA.xz));vR=iB.z;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
+ vQ=vec2((position.x+.5+s)/4.,(position.y+iB.x)/3.);vW=p;float t=s*1.5708+iB.y;vX=vec3(cos(iB.y),0.,-sin(iB.y));vZ=vec3(sin(iB.y),0.,cos(iB.y));vF=smoothstep(uNr*.8,uNr,distance(uCam.xz,iA.xz));vR=iB.z;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
  const iu={...U,tC:{value:rtC.texture},tNr:{value:rtN.texture}};
  const im=new THREE.ShaderMaterial({uniforms:iu,vertexShader:IV,fragmentShader:GLSL+LIT+`uniform sampler2D tC,tNr;varying vec2 vQ;varying vec3 vW,vX,vZ;varying float vF,vR;void main(){vec4 c=texture(tC,vQ);if(c.a<.42||dith()>vF)discard;vec4 n=texture(tNr,vQ);c.rgb/=c.a;vec3 m=n.xyz/c.a*2.-1.;m=normalize(vX*m.x+vec3(0.,m.y,0.)+vZ*m.z);
  vec3 a=c.rgb*c.rgb/3.;a*=mix(vec3(.86,.92,.9),vec3(1.22,1.1,.95),vR);gl_FragColor=vec4(fogIt(leafLit(a,m,vW,n.a,.9,1.),vW),1.);}`});
  const pack='#include <packing>\n';
  const imp=new THREE.Mesh(ig,im);imp.frustumCulled=false;imp.castShadow=true;imp.customDepthMaterial=new THREE.ShaderMaterial({uniforms:iu,defines:{SHD:1},side:THREE.DoubleSide,vertexShader:IV,fragmentShader:pack+'uniform sampler2D tC;varying vec2 vQ;void main(){if(texture2D(tC,vQ).a<.45)discard;gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}'});scene.add(imp);
  // close trees
- const MAX=q.fast?5:9,meshes=kinds.map(k=>{const v=GLSL+TV+`void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);float s=tex.w*step(.01,tex.z);float g=textureLod(tN,vec3(w.xz*.02-uTime*vec2(.09,.03),.2),0.).r-.4;w.xyz+=vec3(.9,-.2,.35)*g*.35*s+(textureLod(tN,vec3(w.xy*.3+uTime*.23,w.z*.3),0.).rgb-.5)*.16*s;
- vN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);vC=color;vT=tex;vW=w.xyz;vec3 o=instanceMatrix[3].xyz;vF=smoothstep(${NEAR-5}.,${NEAR}.,distance(uCam.xz,o.xz));gl_Position=projectionMatrix*viewMatrix*w;}`;
-  const u={...U,tL:{value:tx[k]}};const m=new THREE.ShaderMaterial({uniforms:u,side:THREE.DoubleSide,vertexShader:v.replace('uniform float uTime;`','`').replace(TV,TV.replace('uniform float uTime;','')),fragmentShader:GLSL+LIT+`uniform sampler2D tL;varying vec3 vN,vC,vW;varying vec4 vT;varying float vF;void main(){float l=step(.01,vT.z);vec4 t=texture(tL,vT.xy);if((l>.5&&t.a<.4)||dith()<=vF)discard;float br=.55+.9*texture(tN,vec3(vT.x*3.,vT.y*.35,.3)).b;vec3 c=vC*mix(br,t.r*t.r*1.9+.12,l);
+ const MAX=q.fast?5:9,meshes=kinds.map(k=>{const v=GLSL+TV+`uniform float uNr;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);float s=tex.w*step(.01,tex.z);float g=textureLod(tN,vec3(w.xz*.02-uTime*vec2(.09,.03),.2),0.).r-.4;w.xyz+=vec3(.9,-.2,.35)*g*.35*s+(textureLod(tN,vec3(w.xy*.3+uTime*.23,w.z*.3),0.).rgb-.5)*.16*s;
+ vN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);vC=color;vT=tex;vW=w.xyz;vec3 o=instanceMatrix[3].xyz;vF=smoothstep(uNr*.8,uNr,distance(uCam.xz,o.xz));gl_Position=projectionMatrix*viewMatrix*w;}`;
+  const u={...U,tL:{value:tx[k]}};const m=new THREE.ShaderMaterial({uniforms:u,side:THREE.DoubleSide,vertexShader:v.replace('uniform float uTime;`','`').replace(TV,TV.replace('uniform float uTime;','')),fragmentShader:GLSL+LIT+`uniform sampler2D tL;varying vec3 vN,vC,vW;varying vec4 vT;varying float vF;void main(){float l=step(.01,vT.z);vec4 t=texture(tL,vT.xy);if((l>.5&&t.a<.4)||dith()<=vF||l>.5&&dith()>smoothstep(1.,3.2,distance(vW,uCam)))discard;float br=.55+.9*texture(tN,vec3(vT.x*3.,vT.y*.35,.3)).b;vec3 c=vC*mix(br,t.r*t.r*1.9+.12,l);
   gl_FragColor=vec4(fogIt(leafLit(c,normalize(vN),vW,mix(.75,vT.z,l),l,shAt(vW+normalize(uCam-vW)*.12)*.75+.25*l),vW),1.);}`});
   const e=new THREE.InstancedMesh(geo[k],m,MAX);e.frustumCulled=false;e.castShadow=false;e.count=0;scene.add(e);return e});
  const mx=new THREE.Matrix4();let shown=[];
  const api={list,meshes,imp,
   get shown(){return shown},
-  refresh(owned,site){if(site){const A=site.area,ca=cos(site.turn),sa=sin(site.turn),near=(x,z)=>x>A[0]-7&&x<A[1]+7&&z>A[2]-9&&z<74||site.keep?.some(k=>hypot(x-k[0],z-k[1])<k[2]);shown=[];for(const t of list){if(t.lot||t.need||hypot(t.x,t.z)<62)continue;const x=t.x*ca-t.z*sa,z=t.x*sa+t.z*ca;if(abs(z-ROAD)<9||near(x,z))continue;shown.push({...t,x,z,solid:0})}for(const[x,z,k,s]of site.trees)shown.push({x,z,k,s,a:x*3+z,solid:.5});for(const t of shown)t.y=hypot(t.x,t.z)<125?land.ground(t.x,t.z):0;api.put();return}
+  refresh(owned,site){if(site){const A=site.area,ca=cos(site.turn),sa=sin(site.turn),near=(x,z)=>x>A[0]-7&&x<A[1]+7&&z>A[2]-9&&z<74||site.keep?.some(k=>hypot(x-k[0],z-k[1])<k[2]);shown=[];for(const t of list){if(t.lot||t.need||t.woods||hypot(t.x,t.z)<62)continue;const x=t.x*ca-t.z*sa,z=t.x*sa+t.z*ca;if(abs(z-ROAD)<9||near(x,z))continue;shown.push({...t,x,z,solid:0})}for(const[x,z,k,s]of site.trees)shown.push({x,z,k,s,a:x*3+z,solid:.5});for(const t of shown)t.y=hypot(t.x,t.z)<125?land.ground(t.x,t.z):0;api.put();return}
    shown=list.filter(t=>(!t.lot||!owned.includes(t.lot))&&(!t.need||owned.includes(t.need)));api.put()},
   put(){shown.forEach((t,i)=>{iA.setXYZW(i,t.x,t.y,t.z,t.s);iB.setXYZW(i,t.k,t.a,r(),0)});ig.instanceCount=shown.length;iA.needsUpdate=iB.needsUpdate=true},
-  update(cam){const n=[[],[],[]];for(const t of shown){const d=hypot(t.x-cam.position.x,t.z-cam.position.z);if(d<NEAR+1)n[t.k].push([d,t])}n.forEach((l,k)=>{l.sort((a,b)=>a[0]-b[0]);const m=meshes[k];m.count=min(MAX,l.length);for(let i=0;i<m.count;i++){const t=l[i][1];mx.makeRotationY(t.a).scale(V(t.s,t.s,t.s)).setPosition(t.x,t.y,t.z);m.setMatrixAt(i,mx)}m.instanceMatrix.needsUpdate=true})}};
+  update(cam){const n=[[],[],[]];for(const t of shown){const d=hypot(t.x-cam.position.x,t.z-cam.position.z);if(d<NEAR+1)n[t.k].push([d,t])}let lim=NEAR;const top=q.phone&&cam.position.z<-72?6:MAX;for(const l of n){l.sort((a,b)=>a[0]-b[0]);if(l.length>top)lim=min(lim,l[top][0])}NR.value=min(lim,NR.value+.25);n.forEach((l,k)=>{const m=meshes[k];m.count=min(top,l.length);for(let i=0;i<m.count;i++){const t=l[i][1];mx.makeRotationY(t.a).scale(V(t.s,t.s,t.s)).setPosition(t.x,t.y,t.z);m.setMatrixAt(i,mx)}m.instanceMatrix.needsUpdate=true})}};
  return api}

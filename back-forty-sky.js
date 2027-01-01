@@ -7,11 +7,13 @@ const KEY=[ // sun height in degrees: zenith, horizon, sunlight
  [9,[.11,.25,.56],[.98,.74,.48],[4.6,2.65,1.22]],
  [22,[.085,.25,.62],[.70,.76,.80],[5.5,4.3,2.9]],
  [60,[.065,.22,.62],[.50,.70,.92],[5.9,5.2,4.3]]];
-export const light={sun:V(0,1,0),sunC:V(),zen:V(),hor:V(),amb:V(),fog:new THREE.Color(),day:1};
+export const light={sun:V(0,1,0),sunC:V(),zen:V(),hor:V(),amb:V(),fog:new THREE.Color(),day:1,rain:0};
+const _r=V();
 export function setTime(h){
  const a=PI*(h-6)/14.6,e=clamp(56*sin(a),-6,60),er=e*PI/180;light.sun.set(cos(a)*cos(er)*.94,sin(er),(.34+.5*sin(a))*cos(er)).normalize();light.elev=e;
  let i=0;while(i<KEY.length-2&&e>KEY[i+1][0])i++;const A=KEY[i],B=KEY[i+1],t=clamp((e-A[0])/(B[0]-A[0]));
  ['zen','hor','sunC'].forEach((k,j)=>light[k].set(...A[j+1].map((v,c)=>lerp(v,B[j+1][c],t))));
+ if(light.rain>0){const k=light.rain,d=clamp((e+3)/12);light.sunC.multiplyScalar(1-.80*k);light.zen.lerp(_r.set(.26,.31,.37).multiplyScalar(.12+.88*d),.85*k);light.hor.lerp(_r.set(.42,.47,.50).multiplyScalar(.12+.88*d),.85*k)}
  light.amb.copy(light.zen).lerp(light.hor,.42);light.day=clamp((e+3)/12);
  light.fog.setRGB(light.hor.x*.80+light.zen.x*.1,light.hor.y*.84+light.zen.y*.1,light.hor.z*.88+light.zen.z*.1)}
 const SKY=`uniform vec3 uSun,uSunC,uZen,uHor;
@@ -21,15 +23,15 @@ vec3 skyCol(vec3 d){float h=max(d.y,0.),m=max(dot(d,uSun),0.),low=1.-smoothstep(
  c+=uSunC*(pow(m,5.)*.035*(1.+low*1.6)+pow(m,40.)*.10+pow(m,400.)*.35);return c;}`;
 const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 export function makeSky(renderer,q){
- const W=q.sky,H=W/4,TX=q.fast?4:16,TY=q.fast?2:q.phone?8:4,U={uSun:{value:V()},uSunC:{value:V()},uZen:{value:V()},uHor:{value:V()},tN:{value:noise3},uOff:{value:0}};
+ const W=q.sky,H=W/4,TX=q.fast?4:16,TY=q.fast?2:q.phone?8:4,U={uSun:{value:V()},uSunC:{value:V()},uZen:{value:V()},uHor:{value:V()},tN:{value:noise3},uOff:{value:0},uWet:{value:0}};
  const rt=()=>{const t=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});t.texture.wrapS=THREE.RepeatWrapping;return t};
  let A=rt(),B=rt(),tile=-1,wait=0,mixT=1;
- const bake=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,vertexShader:VS,fragmentShader:`precision highp sampler3D;uniform sampler3D tN;uniform float uOff;varying vec2 vUv;${SKY}
+ const bake=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,vertexShader:VS,fragmentShader:`precision highp sampler3D;uniform sampler3D tN;uniform float uOff,uWet;varying vec2 vUv;${SKY}
 const float LO=1300.,HI=4300.;
 float shape(vec3 p,int lod){float hf=(p.y-LO)/(HI-LO);if(hf<0.||hf>1.)return 0.;vec2 w=p.xz+vec2(uOff,uOff*.35);
  vec4 wp=textureLod(tN,vec3(w*.00013,.77),0.);w+=(wp.ra-.5)*1900.;
  float big=textureLod(tN,vec3(w*.000060,.21),0.).a*.60+textureLod(tN,vec3(w*.00017,.63),0.).a*.40;
- float cov=smoothstep(.545,.80,big-.16*(1.-smoothstep(1500.,5200.,length(p.xz))));if(cov<=0.)return 0.;
+ float cov=smoothstep(.545-.23*uWet,.80-.22*uWet,big-.16*(1.-smoothstep(1500.,5200.,length(p.xz))));if(cov<=0.)return 0.;
  float top=.10+.95*cov,prof=smoothstep(0.,.03,hf)*(1.-smoothstep(top*.45,top,hf));
  vec3 q=vec3(w.x,p.y,w.y);float puff=textureLod(tN,q*.00026,0.).g;
  float d=min(1.,cov*2.4)*prof-(1.-puff)*1.25+.10;if(d<=-.45)return 0.;if(lod==0)return d>-.35?.01:0.;if(lod==1)return clamp(d*4.,0.,1.);
@@ -54,7 +56,7 @@ void main(){float az=vUv.x*6.2831853,el=pow(vUv.y,1.6)*1.5707963;vec3 d=vec3(cos
   float e=smoothstep(.012,.05,d.y);col*=e;T=mix(1.,T,e);}
  vec3 o=sky*T+col;gl_FragColor=vec4(sqrt(clamp(o/8.,0.,1.)),T);}`});
  const qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),bake);quad.frustumCulled=false;qs.add(quad);
- const snap=()=>{U.uSun.value.copy(light.sun);U.uSunC.value.copy(light.sunC);U.uZen.value.copy(light.zen);U.uHor.value.copy(light.hor)};
+ const snap=()=>{U.uWet.value=light.rain;U.uSun.value.copy(light.sun);U.uSunC.value.copy(light.sunC);U.uZen.value.copy(light.zen);U.uHor.value.copy(light.hor)};
  const step=()=>{const x=tile%TX,y=tile/TX|0;B.scissorTest=true;B.scissor.set(x*W/TX,y*H/TY,W/TX,H/TY);const old=renderer.getRenderTarget(),au=renderer.shadowMap.autoUpdate,ac=renderer.autoClear;renderer.shadowMap.autoUpdate=false;renderer.autoClear=false;renderer.setRenderTarget(B);renderer.render(qs,qc);renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=au;renderer.autoClear=ac;if(++tile>=TX*TY){tile=-1;[A,B]=[B,A];D.tA.value=A.texture;D.tB.value=B.texture;mixT=0;return true}return false};
  const D={tA:{value:null},tB:{value:null},uMix:{value:1},uSun:{value:light.sun},uSunC:{value:light.sunC},uZen:{value:light.zen},uHor:{value:light.hor},uGround:{value:V(.10,.12,.05)}};
  const dome=new THREE.Mesh(new THREE.SphereGeometry(900,48,32),new THREE.ShaderMaterial({uniforms:D,side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
