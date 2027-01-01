@@ -123,7 +123,8 @@ export function makeFarm(G){const{farm,place,land,gy,bit,chaff,sound,ui,me,M,cam
    const R=.40,x0=floor((u-R/w.w)*q.nx),x1=floor((u+R/w.w)*q.nx),y0=floor((v-R/w.h)*q.ny),y1=floor((v+R/w.h)*q.ny);let got=0;for(let y=max(0,y0);y<=min(q.ny-1,y1);y++)for(let x=max(0,x0);x<=min(q.nx-1,x1);x++){const d=hypot(((x+.5)/q.nx-u)*w.w,((y+.5)/q.ny-v)*w.h);if(d>R)continue;const k=y*q.nx+x,o=q.d[k];if(!o)continue;const e=max(0,o-255*dt*9*(1.15-d/R));got+=o-e;q.d[k]=e}if(!got)return;q.k.needsUpdate=true;
    if((w.c=(w.c||0)-dt)<0){w.c=.2;let s=0;for(const d of q.d)s+=d;w.left=s/255/q.d.length;if(w.left<.07){w.on=false;q.d.fill(0);q.k.needsUpdate=true;(S().wash??=[])[i]=S().day;sound.flourish();G.earn(w.pay,`Spotless! You cleaned ${w.name}. $${w.pay}`);G.save()}ui.chores()}};
  // ---------- what you can do here
- const need=(k,what,say,o)=>({bias:.5,...o,say:()=>o.on()?has(k)?say():`Needs a ${what}`:null,get r(){return has(k)?o.R:min(o.R,1.7)},get hold(){return has(k)?o.H:0},get tool(){return has(k)?k:null},get free(){return has(k)&&o.H>99},go(){if(!has(k))ui.shop?.();else o.go?.()}});
+ const told={},tell=(k,what)=>{if(told[k]!==S().day){told[k]=S().day;ui.toast(`This needs a ${what}. Find it in the shop.`)}return null};
+ const need=(k,what,say,o)=>({bias:.5,...o,say:()=>o.on()?has(k)?say():tell(k,what):null,get r(){return has(k)?o.R:min(o.R,1.7)},get hold(){return o.H},get tool(){return has(k)?k:null},get free(){return has(k)&&o.H>99},go(){o.go?.()}});
  const near=(a,b,c,d)=>[clamp(me.x,a,b),clamp(me.z,c,d)];
  const spots=[
   ...ht.map((h,i)=>need('hedge','hedge trimmer',()=>'Trim the hedge',{at:()=>near(h.x-.4,h.x+.4,h.z-HL,h.z+HL),R:1.9,H:1e9,bias:0,on:()=>h.on,tick(p,dt){toolK=1;const c=hedgeCut(i);if(c){sound.snip(.7);G.praise(c*.045,.6,dt)}else if(random()<dt*12)sound.snip(.15);if(h.left<HN*.1){hedgeCut(i,true);h.on=false;(S().hedge??=[])[i]=S().day;sound.flourish();G.earn(6,'Neat hedge! $6');ui.chores();G.save()}}})),

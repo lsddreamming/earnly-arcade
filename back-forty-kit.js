@@ -23,17 +23,26 @@ export const noise3=(()=>{
  const t=new THREE.Data3DTexture(d,N,N,N);t.format=THREE.RGBAFormat;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.generateMipmaps=true;t.unpackAlignment=1;t.needsUpdate=true;return t})();
 
 // Warm lamps that brighten whatever is near them after dark. Shared by the grass, the ground, trees and buildings.
-export const LAMP={uLamp:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLampC:{value:Array.from({length:10},()=>V(1,1,1))},uNight:{value:0}};
+export const LAMP={uLamp:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLampC:{value:Array.from({length:10},()=>V(1,1,1))},uNight:{value:0},uRoom:{value:0},uRL:{value:Array.from({length:8},()=>new THREE.Vector4(0,0,0,0))},uRC:{value:Array.from({length:8},()=>V())},uRB:{value:[V(),V()]}};
 export const LAMPK=`uniform vec4 uLamp[10];uniform vec3 uLampC[10];uniform float uNight;
 vec3 lampK(vec3 w){vec3 o=vec3(1.);if(uNight<.01)return o;for(int i=0;i<10;i++){if(uLamp[i].w<=0.)continue;vec3 d=w-uLamp[i].xyz;float q=dot(d,d);o+=uLampC[i]*(uLamp[i].w*uNight/(1.+q*.13)*smoothstep(190.,10.,q));}return o;}
 `;
+// Inside the house: soft light from the windows, lamps and fire, with darker corners.
+const ROOMK=`uniform float uRoom;uniform vec4 uRL[8];uniform vec3 uRC[8];uniform vec3 uRB[2];
+vec3 litK(vec3 o,vec3 alb,vec3 w,vec3 n){if(uRoom<.5||any(lessThan(w,uRB[0]))||any(greaterThan(w,uRB[1])))return o*lampK(w);
+ vec3 a=w-uRB[0],b=uRB[1]-w,p=max(n,0.),q=max(-n,0.);vec3 k=(1.-.42*exp(-a*4.2)*(1.-p))*(1.-.42*exp(-b*4.2)*(1.-q));float ao=k.x*k.y*k.z;vec3 s=vec3(0.);
+ for(int i=0;i<8;i++){if(uRL[i].w<=0.)continue;vec3 d=uRL[i].xyz-w;float r=dot(d,d);s+=uRC[i]*uRL[i].w*clamp(dot(n,d)/sqrt(r+.0001)*.72+.28,0.,1.)/(1.+r*.28);}
+ return o*ao+alb*s*ao;}
+`;
+const LITK='outgoingLight=litK(outgoingLight,diffuseColor.rgb,vLw,inverseTransformDirection(normal,viewMatrix));\n#include <opaque_fragment>';
+export const roomPatch=m=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,LAMP);s.vertexShader='varying vec3 vLw;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLw=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='varying vec3 vLw;\n'+s.fragmentShader.replace('void main() {',LAMPK+ROOMK+'void main() {').replace('#include <opaque_fragment>',LITK)};m.customProgramCacheKey=()=>'room'};
 // Solid material: colour, wear and bumps come from 3D noise at each vertex's `nc` coordinate, so nothing needs unwrapping.
 export function mat({color=0xffffff,rough=.8,metal=0,vary=.35,wear=0,wearColor=0x6b6258,bump=.4,wearRough=.9,emissive=0,side,ei=1}={}){
  const m=new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,vertexColors:true,emissive,emissiveIntensity:ei,side:side??THREE.FrontSide});
  m.u={uWear:{value:wear}};const wc=new THREE.Color(wearColor);
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,LAMP,m.u,{tN:{value:noise3},uWC:{value:wc}});
   s.vertexShader='attribute vec3 nc;varying vec3 vNc;varying vec3 vLw;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvNc=nc;vLw=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader='precision highp sampler3D;uniform sampler3D tN;uniform float uWear;uniform vec3 uWC;varying vec3 vNc;varying vec3 vLw;float gW;vec4 gN;\n'+LAMPK+s.fragmentShader
+  s.fragmentShader='precision highp sampler3D;uniform sampler3D tN;uniform float uWear;uniform vec3 uWC;varying vec3 vNc;varying vec3 vLw;float gW;vec4 gN;\n'+LAMPK+ROOMK+s.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
 gN=texture(tN,vNc);vec4 g2=texture(tN,vNc*.31+.37);
 gW=smoothstep(1.-uWear,1.12-uWear,g2.r*.55+gN.b*.3+g2.a*.25);
@@ -45,7 +54,7 @@ roughnessFactor=mix(clamp(roughnessFactor+(gN.r-.5)*.25,.04,1.),${wearRough.toFi
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float hB=(gN.b*.6+gN.r-gW*.7)*${(bump*.004).toFixed(5)};vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);
 vec2 dh=clamp(vec2(dFdx(hB),dFdy(hB)),-.004,.004);normal=normalize(abs(dt)*normal+sign(dt)*(dh.x*r1+dh.y*r2));}`)
-   .replace('#include <opaque_fragment>','outgoingLight*=lampK(vLw);\n#include <opaque_fragment>')};
+   .replace('#include <opaque_fragment>',LITK)};
  m.customProgramCacheKey=()=>['kit',vary,bump,wearRough].join();return m}
 
 // Every geometry gets the same attributes: position, normal, color, nc.
