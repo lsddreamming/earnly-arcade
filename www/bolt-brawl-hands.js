@@ -32,12 +32,16 @@ export function makeHands(W,H){
     return h&&{x:(h.x+.5)*C,y:(h.y+.5)*C,seen:!h.lost,vx:h.vx/s,vy:h.vy/s,v:h.v}});
    // a left fist that stays on the right of the right fist means we mixed them up
    {const[a,b]=hands;crossed=a&&b&&a.x>b.x+s*.9&&!a.lost&&!b.lost?crossed+dt:0;if(crossed>.3){hands=[b,a];out.reverse();crossed=0}}
+   // both arms thrown up is too quick to follow fist by fist, so look above the head for two separate patches that turned from wall to skin
+   let high=0;{for(let y=0,k=0;y<ch;y++)for(let x=0;x<cw;x++,k++){const Y=(y+.5-fy)/s,a=skin[0]-bgR[k],b=skin[1]-bgG[k],q=a*a+b*b;w[k]=Y>-.95||lum[k]<30||q<6e-4?0:clamp((((cr[k]-bgR[k])*a+(cg[k]-bgG[k])*b)/q-.22)/.25,0,1)}total();
+    const z=s*.3,peak=side=>{let b={v:0};for(let y=Math.max(z,fy-s*3)|0;y<fy-s*1.45;y++)for(let x=fx+(side<0?-1.6:.2)*s;x<fx+(side<0?-.2:1.6)*s;x++){const v=area(x-z+.5,y-z+.5,x+z+.5,y+z+.5)/(z*z*4);if(v>b.v)b={x,y,v}}return b},A=peak(-1),B=peak(1);
+    if(A.v&&B.v&&B.x-A.x>s*.5&&Math.abs(A.y-B.y)<s*.9){const mx=(A.x+B.x)/2+.5,y0=Math.min(A.y,B.y)-z,y1=Math.max(A.y,B.y)+z,gap=area(mx-1,y0,mx+1,y1)/(2*(y1-y0)),low=Math.min(A.v,B.v);if(gap<low*.5)high=low}}
    // how much each side of the body is moving, in face-sized areas
    for(let k=0;k<N;k++)w[k]=move[k];total();const E=(x0,x1,y0,y1)=>area(fx+x0*s,fy+y0*s,fx+x1*s,fy+y1*s)/(s*s);
-   return{hands:out,left:E(-3.6,0,-1,3.6),right:E(0,3.6,-1,3.6),upL:E(-3,-.1,-2.6,-.75),upR:E(.1,3,-2.6,-.75)}}}}
+   return{hands:out,high,left:E(-3.6,0,-1,3.6),right:E(0,3.6,-1,3.6),upL:E(-3,-.1,-2.6,-.75),upR:E(.1,3,-2.6,-.75)}}}}
 // Turns the followed fists, face and lean into boxing moves. Distances are in face widths, speeds per second.
 export function makeBoxer(){
- const H=[0,1].map(()=>({rest:null,x:0,y:0,on:false,wait:0,slow:1,go:0,far:0,up:0})),hist=[];let blockT=0,cover=0,armed=true,duck=true,upT=[-9,-9],odC=0,T=0,sense=1,lastF=null,fv=0,sinceP=9;
+ const H=[0,1].map(()=>({rest:null,x:0,y:0,on:false,wait:0,slow:1,go:0,far:0,up:0})),hist=[];let blockT=0,cover=0,armed=true,duck=true,upT=[-9,-9],odC=0,armsT=0,T=0,sense=1,lastF=null,fv=0,sinceP=9;
  return{set sense(v){sense=clamp(v,.45,1.4)},get sense(){return sense},
   step(r,dt){T+=dt;sinceP+=dt;const f=r.face,h=r.h,out={punch:null,side:-1,block:false,over:false,dodge:null,lean:r.steer||0,fists:[false,false]};
    if(!f||!h){cover=f?cover:0;return out}
@@ -60,7 +64,7 @@ export function makeBoxer(){
    const at=a=>a.on&&Math.abs(a.x)<1.35&&a.y>-.6&&a.y<.8;if(hot>=0&&(r.lost>.02||(at(H[0])&&at(H[1])))&&Math.max(H[1-hot].go,H[1-hot].hot)>.3&&!H[hot].fireUp){H[hot].wait=.15;H[hot].go=0;hot=-1}
    if(hot>=0){const a=H[hot];if(sinceP>.16){out.punch=a.fireUp?'u':hot?'h':'j';out.side=hot;sinceP=0}a.wait=.2;a.go=0;a.home=false;H[1-hot].go*=.4;cover=0}
    // both fists above the head
-   if(odC<=0&&T-upT[0]<.22&&T-upT[1]<.22){out.over=true;odC=1.2;out.punch=null}
+   armsT=h.high>.3&&Math.abs(r.lean||0)<.8?Math.min(.1,armsT+dt):Math.max(0,armsT-dt);if(odC<=0&&(armsT>.06||(T-upT[0]<.22&&T-upT[1]<.22))){out.over=true;odC=1.2;out.punch=null}
    // hands up in front of the face: either we see both there, or the face has gone behind them
    const up=(at(H[0])&&at(H[1]))||(r.lost>.12&&r.lost<3.5&&sinceP>.35&&fv<3);cover=up?cover+dt:Math.max(0,cover-dt*2.5);if(cover>.4)cover=.4;blockT=cover>.09?blockT+dt:0;out.block=cover>.09&&sinceP>.12;
    // slips: a quick lean
