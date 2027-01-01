@@ -181,7 +181,7 @@ for (const width of [320, 390, 440]) {
     await page.locator('#walkthroughButton').click();
     const dialog = page.locator('dialog.onboarding-info-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText('Bubble Pop does not use daily plays.');
+    await expect(dialog).toContainText('Play every game as much as you like, free.');
     const bounds = await dialog.boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
