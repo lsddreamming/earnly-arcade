@@ -752,3 +752,13 @@ test('Golden Acres keeps its way out, its saved farms and its app copy', () => {
   expect(files.length).toBeGreaterThanOrEqual(13);
   for (const file of ['golden-acres.html', ...files]) expect(read('www/' + file), file).toBe(read(file));
 });
+
+test('every share picture named on a page exists and gets published', () => {
+  const fs = require('node:fs'), publish = fs.readFileSync('.github/workflows/pages-after-qa.yml', 'utf8');
+  for (const page of fs.readdirSync('.').filter(name => name.endsWith('.html'))) {
+    for (const [, file] of fs.readFileSync(page, 'utf8').matchAll(/(?:og|twitter):image" content="https:\/\/earnlyarcade\.com\/([^"?]+)"/g)) {
+      expect(fs.existsSync(file), page + ' shares ' + file).toBe(true);
+      expect(publish.includes(file) || /^[^/]+\.webp$/.test(file), file + ' is published').toBe(true);
+    }
+  }
+});

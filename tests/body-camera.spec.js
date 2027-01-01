@@ -37,3 +37,25 @@ for (const [game, screen, go, box] of [['bolt-brawl', '#bodyUp', '#bodyUp .go1',
   await page.evaluate(s => [...document.querySelectorAll(s + ' button')].at(-1).click(), screen);
   expect(await page.evaluate(([s, b]) => [document.querySelectorAll(s).length, document.querySelectorAll(b).length], [screen, box])).toEqual([0, 0]);
 });
+
+test('Home and Games point players to the games they can play with their body', async ({page}) => {
+  await page.addInitScript(() => { if (!navigator.mediaDevices?.getUserMedia) Object.defineProperty(navigator, 'mediaDevices', {value: {getUserMedia: async () => null}}); });
+  await page.goto('/index.html');
+  await expect(page.locator('#homeBodyGames .hub-card')).toHaveCount(4);
+  await page.goto('/games.html#body');
+  await expect(page.locator('#games .catalog-tile')).toHaveCount(4);
+  await expect(page.locator('#games .hub-body')).toHaveCount(4);
+  await expect(page.locator('#gameBrowseCount')).toHaveText('4 games that use your body');
+  // every game offered there really has the button
+  const links = await page.locator('#games .game-play-button').evaluateAll(all => all.map(a => a.getAttribute('href')));
+  for (const link of links) expect(await (await page.request.get('/' + link)).text()).toMatch(/id="(bodyGo|camGo)"/);
+});
+
+test('the iPhone app does not offer body play yet', async ({page}) => {
+  await page.addInitScript(() => { window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: {}}; });
+  await page.goto('/games.html');
+  await expect(page.locator('#games .catalog-tile').first()).toBeVisible();
+  await expect(page.locator('[data-filter=body]')).toBeHidden(); await expect(page.locator('#games .hub-body')).toHaveCount(0);
+  await page.goto('/index.html');
+  await expect(page.locator('#homeNewGames .hub-card').first()).toBeAttached(); await expect(page.locator('#homeBodySection')).toBeHidden();
+});
