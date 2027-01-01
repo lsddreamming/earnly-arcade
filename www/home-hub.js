@@ -99,12 +99,7 @@
   /* ---------- surprise me ---------- */
   const dialog = $('homeSurprise'), stage = $('homeSurpriseGame'), frame = stage.querySelector('.hub-art');
   let last, spin;
-  const playable = () => {
-    const open = catalog.filter(({key}) => {
-      try { return !Object.hasOwn(Arcade.names, key) || Arcade.remaining(key) > 0; } catch { return true; }
-    });
-    return open.length ? open : catalog;
-  };
+  const playable = () => catalog;
   function set(game) {
     stage.dataset.game = game.key;
     frame.replaceChildren(Hub.cover(game.key, art(game.key), true));

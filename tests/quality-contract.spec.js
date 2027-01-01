@@ -94,7 +94,7 @@ function objectKeysNear(source, label) {
     .map(match => match[1]);
 }
 
-test('40 catalog games retain historical reward records for the unlisted racer', () => {
+test('41 catalog games retain historical reward records for the unlisted racer', () => {
   const arcade = read('arcade.js');
   const games = read('games.html');
   const mini = read('mini-games.js');
@@ -104,8 +104,8 @@ test('40 catalog games retain historical reward records for the unlisted racer',
   const miniConfigs = objectKeysNear(mini, 'const configs');
   const catalog = [...games.matchAll(/\{\s*key:'([^']+)'/g)].map(match => match[1]);
 
-  expect(new Set(catalog).size).toBe(40);
-  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'boltBrawl', 'taterTide', 'neonGetaway', 'rainline', 'spudLaunch', 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
+  expect(new Set(catalog).size).toBe(41);
+  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'goldenAcres', 'boltBrawl', 'taterTide', 'neonGetaway', 'rainline', 'spudLaunch', 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
   expect([...names].sort()).toEqual([...expectedGameKeys].sort());
   expect([...bestConfig].sort()).toEqual([...expectedGameKeys, 'dodger'].sort());
   expect([...miniConfigs].sort()).toEqual([
@@ -248,16 +248,15 @@ test('rewarded play unlocks stay play-only and guarded against duplicate grants'
   expect(rewardedFlow).not.toMatch(/setNumber\(\s*['"]points['"]/);
 });
 
-test('result replay checks the live play balance before acting', () => {
+test('result replay never depends on a play balance', () => {
   const arcade = read('arcade.js');
   const start = arcade.indexOf('function gameResult(');
   const end = arcade.indexOf('function toast(', start);
   const resultFlow = arcade.slice(start, end);
 
-  expect(resultFlow).toContain('const livePlays = game ? remaining(game) : resultPlaysLeft;');
-  expect(resultFlow).toContain("if (livePlays > 0)");
+  expect(resultFlow).toContain("primary.textContent = '▶ Play Again';");
   expect(resultFlow).toContain("playAd(game, onReplay)");
-  expect(resultFlow).toContain("else if (typeof onMorePlays === 'function')");
+  expect(arcade).not.toContain('Plays Refill Tomorrow');
 });
 
 test('result screen shows level progress and a single-play rewarded replay', () => {
@@ -265,12 +264,11 @@ test('result screen shows level progress and a single-play rewarded replay', () 
   const games = read('games.html');
   const rewards = read('rewards.html');
   expect(arcade).toContain("levelProgress.className = 'result-level-progress'");
-  expect(arcade).toContain("'📺 Watch Ad · +1 Play & Replay'");
+  expect(arcade).toContain("'📺 Watch Ad · Next run earns coins'");
   expect(arcade).toContain('const PLAY_AD_BONUS = 1;');
   expect(games).toContain("'Play ' + info.name");
-  expect(games).toContain("else if (adStatus.remaining > 0) Arcade.out(info.key, render)");
   expect(games).not.toContain('+3 Plays');
-  expect(rewards).toContain('voluntary +1-play unlocks');
+  expect(rewards).toContain('voluntary +1 coin-run unlocks');
 });
 
 
@@ -460,7 +458,7 @@ test('Games starter refresh cycles every published title before repeating', () =
   const vm=require('node:vm');
   const {nextBatch}=require('../games-starter-rotation.js');
   const gameInfo=vm.runInNewContext('(' + read('games.html').match(/const gameInfo = (\[[\s\S]*?\n    \]);/)[1] + ')');
-  expect(gameInfo).toHaveLength(40);
+  expect(gameInfo).toHaveLength(41);
   expect(read('games-starter-rotation.js')).toBe(read('www/games-starter-rotation.js'));
   for(const random of [()=>0,()=>0.999999,Math.random]){
     let saved=null,previous=[];
@@ -513,7 +511,8 @@ test('Street Racing is one self-contained page with a way out of every screen', 
   expect(read('www/street-racing.html')).toBe(game);
   expect(game.match(/<a class="exit" href="games.html">Exit to games<\/a>/g)).toHaveLength(3);
   expect(game).toContain("mark('earnlyStreetRacing')");
-  expect(game).not.toMatch(/https?:\/\//);
+  // The link preview tags name the public site. Nothing the game loads may come from elsewhere.
+  expect(game.replace(/<meta property="og:[^>]*>/g, '')).not.toMatch(/https?:\/\//);
   // The first version's files are gone, so nothing may still ask for them.
   for (const file of ['service-worker.js', 'www/service-worker.js']) expect(read(file)).not.toMatch(/street-racing(-[a-z-]+\.js|\.css)/);
   expect(read('harbor-getaway.html')).toContain('url=street-racing.html');
@@ -556,12 +555,12 @@ test('Spud Slopes keeps its boards, missions, camera privacy and app copy connec
     expect(service).toContain('  ' + key + ':{label:"points",max:1000000}');
   }
   expect(page).toContain('Math.min(TOP,full)');
-  for (const id of ['go', 'camGo', 'boardBtn', 'gearBtn', 'how', 'missions', 'streak', 'recal', 'restart', 'quit', 'share']) expect(page).toContain('id="' + id + '"');
+  for (const id of ['go', 'camGo', 'boardBtn', 'gearBtn', 'how', 'missions', 'streak', 'recal', 'restart', 'quit', 'share', 'spot', 'calGo', 'calX']) expect(page).toContain('id="' + id + '"');
   expect(page).not.toContain('fonts.googleapis.com');
   // body control never records or uploads the camera picture
-  for (const file of ['spud-slopes-game.js', 'spud-slopes-track.js']) expect(read(file)).not.toMatch(/MediaRecorder|toBlob|toDataURL|fetch\(|XMLHttpRequest|WebSocket|sendBeacon/);
+  for (const file of ['spud-slopes-game.js', 'spud-slopes-track.js', 'spud-slopes-body.js', 'spud-slopes-face.js']) expect(read(file)).not.toMatch(/MediaRecorder|toBlob|toDataURL|fetch\(|XMLHttpRequest|WebSocket|sendBeacon/);
   expect(read('privacy.html')).toContain('id="spud-slopes-camera"');
-  for (const file of ['spud-slopes.html', 'spud-slopes-game.js', 'spud-slopes-sound.js', 'spud-slopes-track.js', 'privacy.html']) expect(read('www/' + file), file).toBe(read(file));
+  for (const file of ['spud-slopes.html', 'spud-slopes-game.js', 'spud-slopes-sound.js', 'spud-slopes-track.js', 'spud-slopes-body.js', 'spud-slopes-face.js', 'privacy.html']) expect(read('www/' + file), file).toBe(read(file));
 });
 
 for (const file of ['spud-slopes.html', 'spud-launch.html']) test(file + ' always offers a clear way out when paused or after a run', () => {
@@ -624,8 +623,8 @@ test('every website game is complete enough to ship in the iPhone app', async ()
   // These three are created by the app build itself.
   const {games, problems} = checkAppGames(ROOT, ['native-ads.js', 'native-purchases.js', 'native-share.js']);
   expect(problems).toEqual([]);
-  expect(games.length).toBeGreaterThanOrEqual(40);
-  expect(games.map(game => game.key)).toEqual(expect.arrayContaining(['spudLaunch', 'spudSlopes', 'neonGetaway', 'rainline', 'taterTide', 'boltBrawl']));
+  expect(games.length).toBeGreaterThanOrEqual(41);
+  expect(games.map(game => game.key)).toEqual(expect.arrayContaining(['spudLaunch', 'spudSlopes', 'neonGetaway', 'rainline', 'taterTide', 'boltBrawl', 'goldenAcres']));
   expect(JSON.parse(read('package.json')).scripts['native:web']).toBe('node scripts/build-native-web.mjs && node scripts/app-games.mjs www');
 });
 
@@ -678,6 +677,18 @@ test('Bolt Brawl offers a way out from the menu and the fight card, and keeps it
   expect(game).not.toContain('fonts.googleapis.com');
 });
 
+test('Bolt Brawl body control is optional, private and shipped in both packages', () => {
+  const page = read('bolt-brawl.html');
+  expect(page).toContain('id="bodyGo"');
+  expect(page).toContain('Capacitor?.isNativePlatform?.()');
+  for (const file of ['bolt-brawl-body.js', 'bolt-brawl-hands.js', 'bolt-brawl-worker.js', 'lean-control.js', 'body-camera.js', 'spud-slopes-game.js']) {
+    expect(read(file), file).not.toMatch(/MediaRecorder|toBlob|toDataURL|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage/);
+    expect(read('www/' + file), file).toBe(read(file));
+  }
+  expect(read('www/bolt-brawl.html')).toBe(page);
+  expect(read('privacy.html')).toContain('Spud Slopes, Bolt Brawl, Rainline Downhill and Tater Tide can be played with your body');
+});
+
 test('Home and Games share one complete, honest list of games', () => {
   const vm = require('node:vm');
   const hub = require('../game-hub.js');
@@ -715,4 +726,29 @@ test('gameplay clips ship on the website and in the app', () => {
 test('Rewards counts the same coin games as the Games page', () => {
   const {paysCoins} = require('../game-hub.js');
   expect(read('rewards.html')).toContain(paysCoins.size + ' games pay coins');
+});
+
+test('every listed game can be shared and shows its name and cover in a text message', () => {
+  const pages = new Set([...read('games.html').matchAll(/key:'\w+'[^\n]*?href:'([\w-]+\.html)/g)].map(match => match[1]));
+  expect(pages.size).toBeGreaterThan(30);
+  for (const file of pages) {
+    const page = read(file);
+    expect(page, file).toContain('<script src="game-share.js" defer></script>');
+    expect(page, file).toMatch(/<meta property="og:title" content="[^"]+">/);
+    const cover = page.match(/<meta property="og:image" content="https:\/\/earnlyarcade\.com\/([\w-]+\.webp)">/)?.[1];
+    expect(cover && fs.existsSync(path.join(ROOT, cover)), file + ' cover').toBe(true);
+    expect(read('www/' + file), file).toBe(page);
+  }
+  expect(read('www/game-share.js')).toBe(read('game-share.js'));
+});
+
+test('Golden Acres keeps its way out, its saved farms and its app copy', () => {
+  const page = read('golden-acres.html');
+  expect(page.match(/href="games\.html"/g).length).toBeGreaterThanOrEqual(2);
+  expect(read('back-forty-game.js')).toContain('backFortySave');
+  expect(page).toContain('<script src="home-play-history.js"></script>');
+  expect(page).toContain("mark('goldenAcres')");
+  const files = fs.readdirSync(ROOT).filter(file => /^back-forty-[a-z]+\.js$/.test(file));
+  expect(files.length).toBeGreaterThanOrEqual(13);
+  for (const file of ['golden-acres.html', ...files]) expect(read('www/' + file), file).toBe(read(file));
 });

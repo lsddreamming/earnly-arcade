@@ -7,7 +7,7 @@ const GAMES = [
   [/^alien-invasion/, ['alien-invasion-ar'], 'alien.?invasion'],
   [/^big-fish/, ['big-fish-energy', 'big-fish-energy-catalog'], 'big.?fish'],
   [/^(block-?drop)/, ['trio-polish'], 'block.?drop'],
-  [/^bolt-brawl/, [], 'bolt.?brawl'],
+  [/^bolt-brawl/, ['bolt-brawl-body'], 'bolt.?brawl'],
   [/^bounce-run/, ['bounce-run'], 'bounce.?run'],
   [/^brick-?breaker/, ['brickbreaker-polish'], 'brick.?breaker'],
   [/^bubble-pop/, ['bubble-pop', 'bubble-pop-rewards', 'bubble-pop-campaign'], 'bubble.?pop'],
@@ -16,6 +16,8 @@ const GAMES = [
   [/^color-?match/, ['color-match-polish'], 'color.?match'],
   [/^crystal-command/, ['crystal-command', 'crystal-factions', 'crystal-relay', 'crystal-voices'], 'crystal'],
   [/^dodger/, ['dodger-style'], 'dodger'],
+  // Golden Acres keeps its first name, Back Forty, in its file names.
+  [/^(golden-acres|back-forty)/, [], 'golden.?acres'],
   [/^(jungle-?hopper)/, ['junglehopper-polish'], 'jungle.?hopper'],
   [/^(lane-?runner|shape-fit)/, ['gameplay-depth'], 'lane.?runner|shape.?fit'],
   [/^memory/, ['memory-polish'], 'memory'],
@@ -36,7 +38,7 @@ const GAMES = [
   [/^snake/, [], 'snake'],
   [/^spiral-drop/, ['spiral-drop'], 'spiral.?drop'],
   [/^spud-launch/, [], 'spud.?launch'],
-  [/^spud-slopes/, [], 'spud.?slopes'],
+  [/^spud-slopes/, ['spud-slopes-body'], 'spud.?slopes'],
   [/^spuddy-defense/, ['spuddy-defense'], 'spuddy.?defense'],
   [/^spuddy-evolution/, ['spuddy-evolution', 'spuddy-evolution-catalog', 'spuddy-evolution-visual'], 'spuddy.?evolution'],
   [/^spuddy-turf/, ['spuddy-turf'], 'spuddy.?turf'],
@@ -64,6 +66,8 @@ function skipPattern(files) {
     if (!game) return null;
     game[1].forEach(s => specs.add(s));
     words.add(game[2]);
+    // Every page must keep its links to About, Help, Privacy and Terms.
+    if (name.endsWith('.html')) words.add('every public page');
   }
   // The source contracts are quick and cover the whole site, so they always run.
   specs.add('quality-contract');

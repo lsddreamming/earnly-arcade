@@ -13,6 +13,7 @@
   <link rel="icon" href="earnly-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="earnly-icon.svg">
   <title>Snake - Online Snake Game | Earnly Arcade</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Snake"><meta property="og:description" content="Grow the snake and beat the high score."><meta property="og:url" content="https://earnlyarcade.com/snake.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-snake.webp">
   <meta name="description" content="Grow a neon snake by collecting apples while keeping a route open for its expanding body.">
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="premium.css?v=32">
@@ -179,9 +180,9 @@
       balanceEl.textContent = Arcade.number('points').toLocaleString();
       rewardPreviewEl.textContent = snakeTestRun ? 'TEST' : snakeReward(score);
       if (game === null && !starting) {
-        startButton.textContent = plays > 0
-          ? '▶ Start Snake'
-          : (tester ? '🧪 Start Private Test Run' : '🎟 Get More Plays');
+        startButton.textContent = plays <= 0 && tester
+          ? '🧪 Start Private Test Run'
+          : '▶ Start Snake';
       }
     }
 
@@ -732,7 +733,7 @@
 
       starting = false;
       startButton.disabled = false;
-      startButton.textContent = Arcade.remaining('snake') > 0 ? '▶ Play Again' : '🎟 Get More Plays';
+      startButton.textContent = '▶ Play Again';
       setStatus('Game Over', 'over');
 
       Arcade.gameResult({
@@ -903,17 +904,7 @@
     fitSnakeBoard();
 
     async function startFromPrimaryAction() {
-      if (Arcade.remaining('snake') > 0) {
-        startGame();
-        return;
-      }
-      if (currentTesterState()) {
-        startGame({ testRun:true });
-        return;
-      }
-      const tester = await refreshTesterState();
-      if (tester) startGame({ testRun:true });
-      else startGame();
+      startGame({ testRun:Arcade.remaining('snake') <= 0 && Boolean(currentTesterState()) });
     }
 
     startButton.addEventListener('click', startFromPrimaryAction);
@@ -932,5 +923,5 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud.js"></script>
-</body>
+<script src="game-share.js" defer></script></body>
 </html>

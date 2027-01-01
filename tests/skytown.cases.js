@@ -284,6 +284,8 @@ test('upgraded hypersonic and orbit preserve pin diving and shareable town searc
   await expect(page.locator('#shareTown')).toBeVisible();
   await page.locator('#takeoff').click();
   // Give the existing trip time to settle; starting orbit also safely ends its trip.
+  // The button must stay the same during a trip: replacing its icon every frame loses the tap in Safari.
+  expect(await page.evaluate(async()=>{const icon=document.getElementById('orbit').firstChild,from=window.__frames;while(window.__frames<from+5)await new Promise(r=>setTimeout(r,20));return document.getElementById('orbit').firstChild===icon;})).toBe(true);
   const before=await page.evaluate(()=>window.__frames);
   await page.locator('#orbit').click();
   try{await expect(page.locator('body')).toHaveClass(/hyper/,{timeout:45000});}

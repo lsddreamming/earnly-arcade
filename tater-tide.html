@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Tater Tide</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Tater Tide"><meta property="og:description" content="Jet ski racing with big waves and big air."><meta property="og:url" content="https://earnlyarcade.com/tater-tide.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-tater-tide.webp">
 <meta name="description" content="Tater Tide is a 3D jet ski racing game. Potato people race three laps around a tropical island, launching off big waves, riding a barrel and carving past waterfalls as the sun goes down.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="public-info.css">
@@ -38,7 +39,7 @@ h1{font:italic 900 min(27vw,128px)/.78 var(--f);letter-spacing:-.01em;margin-top
 .alt,.exit{display:flex;align-items:center;justify-content:center;min-height:46px;padding:6px 10px;font-size:18px;white-space:nowrap;color:#fff;text-decoration:none;background:#06334699;border:2px solid #fff7}
 .exit:focus-visible{outline:3px solid #fff;outline-offset:3px}#net{min-height:25px;font-size:20px;margin:0 0 4px}#net a{color:#ffd52e}
 #menu .public-footer{margin:2px auto 0;padding:0;border:0;font-size:14px}#menu .public-footer nav{gap:0}#menu .public-footer a{color:#fff;padding:4px 8px;text-shadow:0 1px 5px #003246}
-#menu .opt .go2{padding:9px 10px}
+#menu .opt .go2{padding:9px 10px}#bodyGo{width:100%;max-width:380px;margin:8px auto 0;font-size:20px;border-color:#ffd52e}.leanOn .pad,.leanOn #ring{display:none!important}
 #boards{position:fixed;inset:0;z-index:8;background:#07344af7;display:flex;flex-direction:column;align-items:center;gap:12px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;padding:calc(var(--t) + 22px) 18px calc(var(--b) + 20px)}#boards>*{width:min(400px,100%);flex-shrink:0;text-align:center}#boards h2{font:italic 900 48px/1 var(--f)}
 #brows{list-style:none;padding:0;font-size:21px}#brows li{display:flex;justify-content:space-between;gap:12px;padding:9px 6px;border-bottom:1px solid #fff3;text-align:left}#brows b{font-variant-numeric:tabular-nums}
 @media (max-height:700px) and (orientation:portrait){.alt,.exit{min-height:44px}#rid{margin-bottom:6px}.go1{padding:11px}.two{margin-top:6px}#fin{font-size:84px}#stats div{padding:4px 0}}
@@ -49,7 +50,7 @@ h1{font:italic 900 min(27vw,128px)/.78 var(--f);letter-spacing:-.01em;margin-top
 </style></head><body>
 <canvas id="c"></canvas><div id="big" role="status"></div>
 <div id="hud" hidden><div id="pl"><span id="pos">6</span><small id="ord">th</small></div><div id="lt"><span id="lap"></span><span id="time"></span></div><canvas id="map" width="200" height="200"></canvas><div id="sp"><span id="kmh">0</span> <small>km/h</small></div><button id="bP" aria-label="Pause"></button><div id="turn" hidden><i></i><i></i><i></i></div><div id="pop"></div><div id="tip"></div><div id="ring" hidden><i></i></div><div id="mt" aria-hidden="true"><i></i><i></i><i></i></div><button class="pad" id="bT">Trick</button><button class="pad" id="bB">Boost</button></div>
-<div id="menu"><div><h1>Tater Tide</h1><p id="sub">Loading the island…</p></div><div><div id="rid" role="group" aria-label="Choose your racer"></div><button class="go1" id="play">Race</button><div class="two"><button class="alt" id="bdA">Leaderboard</button><a class="exit" href="games.html">Exit to games</a></div><div class="opt"><button class="go2" id="hlp"></button><button class="go2" id="snd">Sound: on</button></div>
+<div id="menu"><div><h1>Tater Tide</h1><p id="sub">Loading the island…</p></div><div><div id="rid" role="group" aria-label="Choose your racer"></div><button class="go1" id="play">Race</button><button class="alt" id="bodyGo">Play with your body</button><div class="two"><button class="alt" id="bdA">Leaderboard</button><a class="exit" href="games.html">Exit to games</a></div><div class="opt"><button class="go2" id="hlp"></button><button class="go2" id="snd">Sound: on</button></div>
 <footer class="public-footer"><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer></div></div>
 <div id="pause" hidden><h2>Paused</h2><button class="go1" id="res">Keep racing</button><button class="go2" id="hl2"></button><div class="two"><button class="alt" id="quit">Quit to menu</button><a class="exit" href="games.html">Exit to games</a></div></div>
 <div id="end" hidden><h2 id="eh"></h2><div id="fin"></div><p id="net" role="status"></p><div id="stats"></div><p id="nx"></p><button class="go1" id="again">Race again</button><div class="two"><button class="alt" id="home">Pick a racer</button><button class="alt" id="bdB">Leaderboard</button></div><div class="two"><a class="exit" href="games.html">Exit to games</a></div></div>
@@ -564,7 +565,7 @@ function move(s,dt,steer){
  let yr;if(hum){/* the ski follows the course by itself; the thumb slides it left and right */
   const k=C.k[s.ci],wd=(k>10.6&&k<14.2)?13.5:21,c0=at(s.pr),lo=(s.x-c0.x)*cos(c0.h)-(s.z-c0.z)*sin(c0.h),ca=0;s.lo=lo;
   /* the thumb turns the ski. Help only takes part of each bend and gently straightens up when the thumb lets go */
-  const [ha,hb,he]=HELP[help],h0=at(s.pr+3).h,rel=wrapA(s.hd-h0),cr=wrapA(at(s.pr+12).h-at(s.pr+1).h)/11*s.v,out=smooth(wd-4,wd+4,abs(lo))*max(0,sgn(lo)*(sgn(rel)*min(abs(rel)*3,1)+.25));
+  const [ha,hb,he]=HELP[LN?.on&&s==me?1:help],h0=at(s.pr+3).h,rel=wrapA(s.hd-h0),cr=wrapA(at(s.pr+12).h-at(s.pr+1).h)/11*s.v,out=smooth(wd-4,wd+4,abs(lo))*max(0,sgn(lo)*(sgn(rel)*min(abs(rel)*3,1)+.25));
   yr=s.st*(air?.75:1.42)*(s.boost>0?.9:1)+cr*ha-rel*hb*(1-min(1,abs(s.st)*1.6))-sgn(lo)*out*he-sgn(rel)*max(0,abs(rel)-1.05)*3.2;
   yr=clamp(yr,-2,2)*clamp(s.v/14,.15,1);s.bend=wrapA(at(s.pr+16).h-at(s.pr-2).h)/18*s.v}
  else yr=s.st*(air?.35:1.32)*clamp(s.v/14,.15,1)*(s.boost>0?.86:1);s.yaw=mix(s.yaw,yr,1-exp(-dt*9));s.hd+=yr*dt;const grip=air?(hum?2.4:.4):hum?9:5.2;s.vh+=wrapA(s.hd-s.vh)*(1-exp(-dt*grip));
@@ -703,20 +704,29 @@ const kd={};const ks=()=>keyS_=(kd.ArrowRight||kd.KeyD?1:0)-(kd.ArrowLeft||kd.Ke
 addEventListener('keydown',e=>{if(!$('boards').hidden){if(e.code=='Escape')$('bcl').click();return}if(e.code=='Escape'||e.code=='KeyP'){mode=='play'?pause():mode=='pause'&&resume();return}if(mode!='play')return;if(/Arrow|Space/.test(e.code))e.preventDefault();kd[e.code]=1;ks();if(e.repeat)return;if(e.code=='Space'||e.code=='ShiftLeft')doBoost();if(e.code=='ArrowUp'||e.code=='KeyW')doTrick()});addEventListener('keyup',e=>{kd[e.code]=0;ks()});
 let hT=0;function hint(t){$('tip').textContent=t;hT=2.8}
 const TOUCH=matchMedia('(pointer:coarse)').matches;let hl={};
-function hints(){const n=store.get('runs',0);if(n>2)return;const h=(k,c,t)=>{if(!hl[k]&&c&&hT<=0){hl[k]=1;hint(t)}};h('s',rt>.6,TOUCH?'Drag left and right to steer':'Steer with the left and right arrow keys');h('g',rt>5,'Ride between the glowing buoys to fill your boost');h('t',me.air&&me.vy>2,TOUCH?'Tap Trick while you are in the air':'Press Up while you are in the air');h('b',me.meter>.7&&rt>9,TOUCH?'Tap Boost to use a bar':'Press Space to use a boost bar');h('c',me.carve>.5,'Lean into the bends to charge a carve boost')}
+function hints(){const n=store.get('runs',0);if(n>2)return;const h=(k,c,t)=>{if(!hl[k]&&c&&hT<=0){hl[k]=1;hint(t)}};h('s',rt>.6,LN?.on?'Lean left and right to steer':TOUCH?'Drag left and right to steer':'Steer with the left and right arrow keys');h('g',rt>5,'Ride between the glowing buoys to fill your boost');h('t',me.air&&me.vy>2,LN?.on?'Jump or duck while you are in the air':TOUCH?'Tap Trick while you are in the air':'Press Up while you are in the air');h('b',me.meter>.7&&rt>9,LN?.on?'Crouch to use a boost bar':TOUCH?'Tap Boost to use a bar':'Press Space to use a boost bar');h('c',me.carve>.5,'Lean into the bends to charge a carve boost')}
 /* ---------- on-screen display ---------- */
 const mx=$('map').getContext('2d');let ht=0;const MSC=.196;
 const MAPB=(()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');x.strokeStyle='#04283a';x.lineWidth=11;x.lineJoin='round';const p=()=>{x.beginPath();for(let i=0;i<=N;i+=4)x.lineTo(100+C.x[i%N]*MSC*1.25,100-C.z[i%N]*MSC*1.25);x.closePath();x.stroke()};p();x.strokeStyle='#fff';x.lineWidth=5;p();return c})();
 function hud(dt){ht-=dt;hT-=dt;$('tip').style.opacity=hT>0?1:0;if(ht>0)return;ht=.06;const p=place();$('pos').textContent=ORD[p].slice(0,1);$('ord').textContent=ORD[p].slice(1);$('lap').textContent='Lap '+clamp(me.lap+1,1,LAPS)+' of '+LAPS;$('time').textContent=fmt(rt);$('kmh').textContent=floor(me.v*3.2);
  {const a=wrapA(at(me.pr+34).h-me.hd),on=!me.done&&count<=0&&abs(a)>($('turn').hidden?.62:.42);$('turn').hidden=!on;if(on)$('turn').className=a<0?'l':'r'}$('bT').classList.toggle('rdy',!!(me.air&&!me.trick&&me.y-me.Sp>.5));$('bB').classList.toggle('rdy',me.meter>=.325);[...$('mt').children].forEach((e,i)=>e.style.setProperty('--f',clamp(me.meter*3-i,0,1)));
  mx.clearRect(0,0,200,200);mx.drawImage(MAPB,0,0);for(const s of all){const X=100+s.x*MSC*1.25,Y=100-s.z*MSC*1.25;mx.fillStyle=s==me?'#fff':css(RID[s.r].a);mx.beginPath();mx.arc(X,Y,s==me?10:7,0,7);mx.fill();if(s==me){mx.fillStyle='#ff5a12';mx.beginPath();mx.arc(X,Y,6.5,0,7);mx.fill()}}}
+/* ---------- play with your body: lean to steer, crouch to boost, jump for tricks ---------- */
+let LN=null,wasLow=false,hopT=0;
+if(!navigator.mediaDevices?.getUserMedia||self.Capacitor?.isNativePlatform?.())$('bodyGo').hidden=true;
+$('bodyGo').onclick=async()=>{const b=$('bodyGo');if(b.disabled)return;b.disabled=true;SND.start();try{LN??=(await import('./lean-control.js')).makeLean({colors:{bg:'#07344a',accent:'#ffd52e',ink:'#240b00'},font:'var(--f)',
+  crouch:'A quick crouch on the water uses a boost.',jump:'Jump or duck in the air to do a trick.',tips:['Lean your whole body to steer','Crouch to boost','Jump off waves and ramps for tricks','Ride between the buoys to earn boost'],
+  start:begin,menu(){SND.hush(0);menu()},pause:v=>v?pause():resume(),get state(){return mode},ding:v=>SND.beep(v),get cue(){return me.air&&!me.trick&&me.y-(me.Sp??0)>.5?'Duck for a trick!':''},
+  input(v){if(!v){inp.steer=0;wasLow=false;return}inp.steer=sgn(v.steer)*abs(v.steer)**1.15;const down=v.low&&!wasLow;wasLow=v.low;hopT=v.jump?.7:max(0,hopT-v.dt);
+   const up=me.air&&me.y-(me.Sp??0)>.5;if(up&&!me.trick&&(hopT>0||down)){hopT=0;doTrick()}else if(down&&!me.air)doBoost()}});LN.open()}catch(e){$('sub').textContent="Body control didn't load. Check your connection and try again."}b.disabled=false};
+if(location.hostname=='127.0.0.1')window.__tt={get me(){return me},inp,get mode(){return mode},get LN(){return LN},results};
 /* ---------- loop, with automatic picture quality ---------- */
 addEventListener('blur',pause);addEventListener('pagehide',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();SND.hush(1)}else if(mode!='pause')SND.hush(0)});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();$('sub').textContent='The picture stopped. Reload the page to keep playing.';dead=1});
 let last=0,acc=0,fc=0,man=0,qlock=0,drops=0,q0=1,dead=0,simA=0;
 function tick(dt){if(mode!='pause'){cloudStrip();const n=max(1,ceil_(dt/.0171));for(let i=0;i<n;i++)step(dt/n);const a=min(floor(tod),1);ENV=lerpE(TOD[a],TOD[a+1],tod-a);ENV.c0=TOD[a].cl;ENV.c1=TOD[a+1].cl;ENV.cm=tod-a;const fx=shot(dt);simA=min(simA+dt,.034);let k=0;while(simA>=.0166&&k++<2){simA-=.0167;simStep(me.x+sin(me.hd)*SZ*.22*(mode=='menu'?0:1),me.z+cos(me.hd)*SZ*.22*(mode=='menu'?0:1))}frame();render(cam,fx);
   if(mode=='play'){hud(dt);if(count<=0)hints();if(me.done){resT-=dt;if(resT<0)results()}}const k0=((me.pr%LEN)+LEN)%LEN;SND.tick(me.v,mode=='play'&&!me.done,me.air,me.boost>0,me.done?1:mode=='play'?max(0,1-min(k0,LEN-k0)/110):.25)}}
-function loop(t){if(dead)return;requestAnimationFrame(loop);if(man)return;const raw=last?(t-last)/1000:.016;last=t;resize();tick(clamp(raw,.001,.05));if(raw<.2&&mode!='pause'){acc+=raw;if(++fc>=45){const a=acc/fc;if(!qlock&&a>.0215&&Q>.5){if(drops>1&&a>q0*.93){Q=.88;qlock=1}else{if(!drops)q0=a;drops++;Q=max(.5,Q-.12)}}acc=fc=0}}}
+function loop(t){if(dead)return;requestAnimationFrame(loop);if(man)return;const raw=last?(t-last)/1000:.016;last=t;LN?.frame();resize();tick(clamp(raw,.001,.05));if(raw<.2&&mode!='pause'){acc+=raw;if(++fc>=45){const a=acc/fc;if(!qlock&&a>.0215&&Q>.5){if(drops>1&&a>q0*.93){Q=.88;qlock=1}else{if(!drops)q0=a;drops++;Q=max(.5,Q-.12)}}acc=fc=0}}}
 const CQ=1;for(const e of TOD)bakeClouds(e,CQ);for(let i=0;i<4;i++)cloudStrip();simInit();
 resize();menu();if(!man)requestAnimationFrame(loop);
-</script></body></html>
+</script><script src="game-share.js" defer></script></body></html>

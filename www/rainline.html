@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Rainline Downhill</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Rainline Downhill"><meta property="og:description" content="Race a skateboard down the mountain."><meta property="og:url" content="https://earnlyarcade.com/rainline.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-rainline.webp">
 <meta name="description" content="Race a potato skater down six wild mountain roads. Drift for turbos, land kickflips and chase world records in Rainline Downhill on Earnly Arcade.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="public-info.css">
@@ -36,7 +37,7 @@ h1,h2,.n{font-family:'Barlow Condensed',Impact,sans-serif;font-weight:900;font-s
 .exit:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:3px}#net{min-height:20px;margin:-10px 0 14px;font-size:16px}#net a{color:var(--sun)}
 .sheet .public-footer{margin:0;padding:0;border:0}.sheet .two>*{align-self:center}.sheet .public-footer a{color:#fff;min-height:44px;padding:4px 8px}.sheet{max-height:100%;overflow-y:auto;gap:10px}
 @media(pointer:coarse){.how{display:none}}@media(max-width:350px){.road span{display:none}.road b{font-size:15px}.road b,.road span{padding:0 6px}.big{padding:12px 18px;font-size:24px}.alt,.exit{padding:8px 10px;font-size:15px}#es{gap:14px}#es b{font-size:28px}}@media(max-height:620px) and (orientation:portrait){#menu h1{display:none}.road i{height:26px}.look svg{height:34px}}@media(max-height:700px){.how{display:none}.sheet{gap:8px}}
-#boards{position:fixed;inset:0;z-index:8;background:#101c42f5;display:flex;flex-direction:column;align-items:center;gap:10px;overflow-y:auto;padding:calc(var(--st) + 22px) 18px calc(20px + env(safe-area-inset-bottom))}#boards h2{font-size:44px}#boards>*{width:min(420px,100%);flex-shrink:0}#boards h2{text-align:center}
+@media(max-height:480px){#menu h1{display:none}}#bodyGo{min-height:46px;box-shadow:inset 0 0 0 2px var(--sun)}.leanOn .btn,.leanOn #knob{display:none!important}@media(pointer:fine){.leanOn .bl{left:calc(min(15vh,112px) + 34px)}}#boards{position:fixed;inset:0;z-index:8;background:#101c42f5;display:flex;flex-direction:column;align-items:center;gap:10px;overflow-y:auto;padding:calc(var(--st) + 22px) 18px calc(20px + env(safe-area-inset-bottom))}#boards h2{font-size:44px}#boards>*{width:min(420px,100%);flex-shrink:0}#boards h2{text-align:center}
 #bsel{font:700 17px system-ui;min-height:48px;border-radius:12px;border:2px solid var(--sun);background:#1c2c5e;color:#fff;padding:0 12px}#brows{list-style:none;padding:0}#brows li{display:flex;justify-content:space-between;gap:12px;padding:9px 6px;border-bottom:1px solid #ffffff2b}#brows b{font-variant-numeric:tabular-nums}
 /* ride */
 #pad{position:absolute;inset:0;touch-action:none}
@@ -74,6 +75,7 @@ h1,h2,.n{font-family:'Barlow Condensed',Impact,sans-serif;font-weight:900;font-s
 <div class="sheet"><div class="row" id="roads"></div><div class="row" id="looks"></div>
 <div class="row" id="modes"><button data-i="0" aria-pressed="true">Race Juno</button><button data-i="1" aria-pressed="false">Free ride</button></div>
 <div class="fin"><button class="big" id="go">Ride</button><p id="best"></p></div>
+<button class="alt" id="bodyGo">Play with your body</button>
 <div class="row two"><button class="alt" id="bdA">Leaderboard</button><a class="exit" href="games.html">Exit to games</a></div>
 <p class="how">Hold Drift in corners, let go for a turbo. Jump, then tap again to kickflip. Tricks earn Boost.<span class="kb"><br>Keyboard: arrows, Shift drifts, Space jumps, up arrow boosts.</span></p>
 <footer class="public-footer"><nav aria-label="Site information"><a href="index.html">Home</a><a href="games.html">Games</a><a href="about.html">About</a><a href="game-guides.html">Game Guides</a><a href="support.html">Help &amp; Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></footer></div></div>
@@ -906,31 +908,43 @@ function coach(dt){const o=me_,near=abs(at(o.s+max(14,o.v*.85)).k)>.0062||abs(at
  let jq=0;if(!o.y&&!o.fall&&cd<=0)for(const q of things)if(q.t=='barrier'&&!q.hit){const d=q.s-o.s;if(d>1&&d<o.v*.72&&abs(q.x-o.x-o.vx*d/max(o.v,8)*.6)<1.7){jq=1;break}}
  $('bj').classList.toggle('cue',!!jq);if(jq&&!o.jq)snd.beep(0);o.jq=jq;
  const L=o.lv,h=$('dm');if(o.on&&W.vp){const p=[o.pos[0],o.pos[1]+2.15-o.y*0,o.pos[2]],m=W.vp,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15],x=(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w,y=(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w;
-  h.style.transform=`translate(${clamp((x*.5+.5)*innerWidth,80,innerWidth-80)}px,${clamp((.5-y*.5)*innerHeight,90,innerHeight*.6)}px)`;const c=o.ch,seg=[c/.65,(c-.65)/.8,(c-1.45)/1.05];seg.forEach((v,i)=>{h.children[i].firstChild.style.transform=`scaleX(${clamp(v,0,1)})`});h.className='on';$('bs').style.setProperty('--lc',LCOL[L]);txt('dl',L==3?'Max! Let go!':L?'Let go for turbo':'')}else{h.className='';$('bs').style.setProperty('--lc','#fff')}
+  h.style.transform=`translate(${clamp((x*.5+.5)*innerWidth,80,innerWidth-80)}px,${clamp((.5-y*.5)*innerHeight,90,innerHeight*.6)}px)`;const c=o.ch,seg=[c/.65,(c-.65)/.8,(c-1.45)/1.05];seg.forEach((v,i)=>{h.children[i].firstChild.style.transform=`scaleX(${clamp(v,0,1)})`});h.className='on';$('bs').style.setProperty('--lc',LCOL[L]);txt('dl',L==3?LN?.on?'Max! Stand up!':'Max! Let go!':L?LN?.on?'Stand up for turbo':'Let go for turbo':'')}else{h.className='';$('bs').style.setProperty('--lc','#fff')}
  slow=1;if(co.n>=2){if(co.st){co.st=0;say('')}return}
- co.t+=dt;const by=touchy?'Hold the Drift button':'Hold Shift to drift';
+ co.t+=dt;const body=LN?.on,by=body?'Crouch down to drift':touchy?'Hold the Drift button':'Hold Shift to drift';
  if(o.fall||cd>0){say('');co.st=0;co.t=0;return}
  if(co.st==0){say('');if(near&&!o.y&&co.t>1.2&&o.v>10){co.st=1;co.t=0;co.tb=o.tb}else if(o.on){co.st=2;co.t=0;co.tb=o.tb}}
- else if(co.st==1){slow=.28;say('Corner! '+by,touchy?'Slide your thumb left or right to aim':'Arrow keys aim the drift');if(o.on){co.st=2;co.t=0}else if(co.t>5){co.st=0;co.t=-5}}
- else if(co.st==2){if(o.on){slow=L?.6:.75;say(L?'Now let go!':'Keep holding…',L?(L<3?'Or hold longer for a bigger turbo':'That is the biggest turbo'):'Sparks are charging your turbo')}else{const ok=o.tb>co.tb;co.st=3;co.t=0;if(ok){co.n++;save()}co.ok=ok}}
+ else if(co.st==1){slow=.28;say('Corner! '+by,body?'Lean to aim it':touchy?'Slide your thumb left or right to aim':'Arrow keys aim the drift');if(o.on){co.st=2;co.t=0}else if(co.t>5){co.st=0;co.t=-5}}
+ else if(co.st==2){if(o.on){slow=L?.6:.75;say(L?body?'Now stand up!':'Now let go!':body?'Stay low…':'Keep holding…',L?(L<3?'Or hold longer for a bigger turbo':'That is the biggest turbo'):'Sparks are charging your turbo')}else{const ok=o.tb>co.tb;co.st=3;co.t=0;if(ok){co.n++;save()}co.ok=ok}}
  else if(co.st==3){say(co.ok?'Turbo!':'Almost! Hold it longer',co.ok?'Longer drift, bigger turbo: blue, orange, purple':'Wait for blue sparks, then let go');if(co.t>(co.ok?2.6:2)){co.st=0;co.t=co.ok?-2:.6}}}
 
 document.addEventListener('touchmove',e=>{if(mode=='ride')e.preventDefault()},{passive:false});document.addEventListener('contextmenu',e=>{if(mode=='ride')e.preventDefault()});
 let popT=0,last={};const txt=(id,v)=>{if(last[id]!==v){last[id]=v;$(id).textContent=v}};
-function hud(dt){inp.steer=clamp((key.r?1:0)-(key.l?1:0)+ts+ds,-1,1);inp.slide=key.s||bs;inp.boost=key.b||bb;inp.brake=key.d;if(mode!='ride')return;const o=me_;
+function hud(dt){inp.steer=clamp((key.r?1:0)-(key.l?1:0)+ts+ds,-1,1);inp.slide=key.s||bs;inp.boost=key.b||bb;inp.brake=key.d;if(LN?.on&&mode=='ride')bodyRide();if(mode!='ride')return;const o=me_;
  txt('spd',Math.round(o.v*3.6*.95)+'');txt('sco',o.score.toLocaleString());txt('mul',o.mult>1?'x'+o.mult:'');txt('tim',cd>0?'0:00.0':fmt(t-t0));
  if(sel.free)txt('lives',`${Math.round(o.s-6).toLocaleString()} m · ${max(0,3-o.crash)} ${3-o.crash==1?'life':'lives'} left`);else{const g=Math.round(o.s-rv.s);txt('gap',g>=0?`Juno ${g} m behind`:`Juno ${-g} m ahead`);const q=(s,e)=>{const f=clamp(s/RACE,0,.999)*60,i=f|0,a=W.mini[i],b=W.mini[i+1];$(e).setAttribute('cx',mix(a[0],b[0],f-i));$(e).setAttribute('cy',mix(a[1],b[1],f-i))};q(rv.s,'mr');q(o.s,'mm')}
  $('ch').style.transform=`scaleX(${o.on?min(1,o.ch/2.5):o.boost/1.8})`;$('ch').style.background=LCOL[o.on?o.lv:o.bl];
  const nq=Math.round(o.nitro*40);if(last.n!==nq){last.n=nq;$('bb').style.setProperty('--n',nq*9+'deg');$('bb').classList.toggle('low',nq<3);$('bb').classList.toggle('full',nq>=40)}
  coach(dt);
  popT-=dt;if(EV.length&&popT<.75){const[a,b,c]=EV.shift();EV.length=min(EV.length,2);$('pa').textContent=a;$('pb').textContent=b;const p=$('pop');p.className='';void p.offsetWidth;p.className='on'+(c?' hot':'');popT=1.3}else if(popT<0&&popT>-1)$('pop').className=''}
+// ---------- play with your body: lean to steer, crouch to drift, jump, duck in the air to kickflip
+let LN=null,lin=null,air0=0,jet=0,lowT=0;
+function bodyRide(){const o=me_,i=lin;if(!i)return;inp.steer=clamp(i.steer+clamp(at(o.s+4).k*o.v*.9,-.45,.45)*(1-abs(i.steer)*.6),-1,1); // the board helps hold the corner
+ const up=o.y>0||o.vy>0;if(i.jump&&!up)inp.jump=1;if(!i.low)air0=1;
+ // a kickflip only starts when there is time to land it, so bending your knees on the way down never bails
+ if(up&&i.low&&air0&&!o.fl&&(o.vy+Math.sqrt(max(0,o.vy*o.vy+27*o.y)))/13.5>.38){inp.jump=1;air0=0}i.jump=false;lowT=!up&&i.low?lowT+.016:0;inp.slide=lowT>.1?1:0;
+ if(o.nitro>=.55&&!inp.slide&&abs(i.steer)<.35)jet=1;if(o.nitro<.02||inp.slide)jet=0;inp.boost=jet}
+if(!navigator.mediaDevices?.getUserMedia||self.Capacitor?.isNativePlatform?.())$('bodyGo').hidden=true;
+$('bodyGo').onclick=async()=>{const b=$('bodyGo');if(b.disabled)return;b.disabled=true;snd.init();try{LN??=(await import('./lean-control.js')).makeLean({colors:{bg:'#101c42',accent:'#ffc21f',ink:'#14244f'},font:"'Barlow Condensed',system-ui,sans-serif",
+  crouch:'Hold a crouch in corners to drift, then stand up for a turbo.',jump:'Jump, then duck in the air to kickflip.',tips:['Lean your whole body to steer','Crouch in corners, stand up for a turbo','Jump, then duck in the air to kickflip','Boost fires by itself when it is ready'],
+  get cue(){const o=me_;return o.jq?'Jump!':o.y>.4&&o.vy>0&&!o.fl?'Duck!':''},start,menu,pause,get state(){return paused?'pause':mode=='ride'?'play':mode=='end'?'end':'menu'},input(v){if(v&&lin?.jump)v.jump=true;lin=v;if(!v)jet=0},ding:v=>snd.beep(v)});LN.open()}catch(e){$('best').textContent="Body control didn't load. Check your connection and try again."}b.disabled=false};
+if(location.hostname=='127.0.0.1')window.__rl={get me(){return me_},inp,get mode(){return mode},get LN(){return LN},get paused(){return paused},finish};
 // ---------- main loop with automatic resolution
 let lt=0,ms=16,fc=0;
-function loop(n){if(!window.__hold)requestAnimationFrame(loop);const d=min(.05,(n-lt)/1000||.016);ms=mix(ms,n-lt,.05);lt=n;if(paused||gl.isContextLost())return;
+function loop(n){if(!window.__hold)requestAnimationFrame(loop);const d=min(.05,(n-lt)/1000||.016);ms=mix(ms,n-lt,.05);lt=n;LN?.frame();if(paused||gl.isContextLost())return;
  if(++fc>70){if(ms>23&&RS>.6){RS=max(.6,RS*.86);fc=0;ms=16;if(RS<.65)W.low=1}else fc=70}
  const sd=mode=='ride'?d*slow:d,k=Math.ceil(sd/.0168);for(let i=0;i<k;i++)step(sd/k);hud(d);snd.tick(me_,mode=='ride'&&cd<=0);render()}
 function boot(){if(!gl){$('err').hidden=false;$('err').textContent='This game needs WebGL 2 graphics, which this browser has turned off.';return}
  try{initGL();initWorld();press('looks',sel.look);press('modes',0);loadMap();show('menu');bestLine()}catch(e){$('err').hidden=false;$('err').textContent='The graphics could not start on this device. '+e.message.slice(0,300);throw e}
  cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>location.reload());if(!window.__hold)requestAnimationFrame(loop)}
 setTimeout(boot,30);
-</script></body></html>
+</script><script src="game-share.js" defer></script></body></html>

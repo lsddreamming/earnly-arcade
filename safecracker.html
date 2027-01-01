@@ -13,6 +13,7 @@
   <link rel="icon" href="earnly-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="earnly-icon.svg">
   <title>Safe Cracker - Mechanical Vault Challenge | Earnly Arcade</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Safe Cracker"><meta property="og:description" content="Turn the dial, feel the click and open the vault."><meta property="og:url" content="https://earnlyarcade.com/safecracker.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-safe-cracker.webp">
   <meta name="description" content="Turn a mechanical combination dial, find each contact point, set the tumblers, and open increasingly difficult safes.">
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="premium.css?v=32">
@@ -33,7 +34,7 @@
       <div class="game-meta"><span class="meta-pill">Locks: <span id="score">0</span></span>
         <span class="meta-pill">Lives: <span id="lives">3</span></span>
         <span class="meta-pill">Reward: <span id="rewardPreview">0</span> 🪙</span>
-        <span class="meta-pill"><span id="plays">0</span> plays left</span></div>
+        <span class="meta-pill"><span id="plays">0</span> coin runs</span></div>
       <span class="game-status" id="gameStatus">Ready</span>
     </header>
     <button class="green wide" id="startButton" type="button">Start Safe Cracker</button>
@@ -315,5 +316,5 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud.js"></script>
-</body>
+<script src="game-share.js" defer></script></body>
 </html>

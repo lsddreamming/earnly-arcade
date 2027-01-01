@@ -19,6 +19,14 @@ test('a game change runs that game and leaves the others', () => {
   assert.ok(!runs(files, 'mobile-webkit smoke.spec.js Brick Breaker starts fair'));
 });
 
+test('a Golden Acres change leaves every other game alone', () => {
+  const files = ['golden-acres.html', 'back-forty-home.js', 'www/back-forty-home.js', 'game-preview-golden-acres.webp'];
+  assert.ok(runs(files, 'mobile-webkit quality-contract.spec.js Golden Acres keeps its way out'));
+  assert.ok(runs(files, 'mobile-webkit page-polish.spec.js every public page has working static information links'));
+  assert.ok(!runs(files, 'mobile-webkit safe-cracker.spec.js Safe Cracker countdown starts fresh'));
+  assert.ok(!runs(files, 'mobile-webkit smoke.spec.js Coin Catch basket'));
+});
+
 test('a changed test file runs', () => {
   assert.ok(runs(['tests/safe-cracker.spec.js'], 'desktop-chromium safe-cracker.spec.js x'));
   assert.ok(!runs(['tests/safe-cracker.spec.js'], 'desktop-chromium spiral-drop.spec.js x'));
