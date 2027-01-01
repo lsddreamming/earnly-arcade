@@ -3,7 +3,7 @@ import * as T from './arcade-three.module.min.js?v=buddy-1';
 export const COLORS=[['Apricot','#ff7a2e','#fff0d8'],['Sky','#1f86dc','#eef8ff'],['Berry','#dc2f6d','#ffe9ef'],['Mint','#159a70','#eafff5'],['Lilac','#7a4fd0','#f5eeff']];
 export function createRobot(host,{onTap=()=>{},topGap=150}={}){
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('reduce-motion');
-let clock=0,last=performance.now(),running=true,act='',rest='happy',held=false,talk=0,photoOn=false,scale=.8;
+let clock=0,last=performance.now(),pending=0,act='',rest='happy',held=false,talk=0,photoOn=false,scale=.8;
 // Older graphics chips sometimes refuse the smooth-edged mode, so fall back to the plain one before giving up.
 let r;try{r=new T.WebGLRenderer({antialias:true,alpha:true})}catch{r=new T.WebGLRenderer({alpha:true,powerPreference:'low-power'})}
 r.setPixelRatio(Math.min(devicePixelRatio,2));r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;host.append(r.domElement);
@@ -72,7 +72,11 @@ new ResizeObserver(size).observe(host);
 
 // ---- life ----
 const ease=(a,b,k)=>a+(b-a)*k,S=Math.sin;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;const t=clock,a=t-at,k=1-Math.exp(-dt*7);
+// Only ever one frame waiting. Browsers hold it while the page is hidden, so asking again on return would stack loops.
+const go=()=>{if(!pending)pending=requestAnimationFrame(frame)};
+function frame(now){pending=0;const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;clock+=dt;const t=clock,a=t-at,k=1-Math.exp(-dt*7),
+ // per(x) closes x of the gap each sixtieth of a second, so slower screens (iPhone Low Power Mode) move him just as fast.
+ per=x=>1-(1-x)**(dt*60);
  if(act&&!held&&a>(act==='sleepy'?7:act==='dance'?5:3.4)){act='';mood=rest}
  look.x=ease(look.x,act==='sleepy'?0:want.x,k);look.y=ease(look.y,act==='sleepy'?-.3:want.y,k);
  next-=dt;if(next<0&&blink<=0){blink=1;next=1.6+Math.random()*3.5}if(blink>0)blink-=dt*6;
@@ -86,21 +90,21 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;co
  if(act==='spin'){const p=Math.min(1,a/1.5);spin=(p<.5?2*p*p:1-(2-2*p)**2/2)*Math.PI*4;arm=[-1.35*S(p*Math.PI)-.22,1.35*S(p*Math.PI)+.22]}
  if(act==='sleepy'){nod=.26;tilt=.12;sq=1+S(t*1.3)*.025}
  if(mood==='caring'){nod=.1;tilt=.06;arm=[-.16,.16];sq=1+S(t*1.5)*.012}
- if(act==='think'){tilt=-.16;nod=-.06;arm[1]=2.35;look.y=ease(look.y,.5,.2);look.x=ease(look.x,.4,.2)}
+ if(act==='think'){tilt=-.16;nod=-.06;arm[1]=2.35;look.y=ease(look.y,.5,per(.2));look.x=ease(look.x,.4,per(.2))}
  if(act==='surprise'){y=Math.max(0,S(Math.min(1,a/.45)*Math.PI))*.28;arm=[-2.3,2.3]}
  if(calm){y=0;sway=0;spin=0;step=0}
  turn=ease(turn,turnTo,k);bot.rotation.y=turn+spin+look.x*.12;
- hips.position.y=.42+y;legs.forEach((l,i)=>{l.position.y=.44+y;l.rotation.x=(i?1:-1)*step*.5});hips.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));body.rotation.z=ease(body.rotation.z,sway,.3);
+ hips.position.y=.42+y;legs.forEach((l,i)=>{l.position.y=.44+y;l.rotation.x=(i?1:-1)*step*.5});hips.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));body.rotation.z=ease(body.rotation.z,sway,per(.3));
  head.rotation.set(ease(head.rotation.x,nod-look.y*.22,k),ease(head.rotation.y,look.x*.42,k),ease(head.rotation.z,tilt,k));
- arms.forEach((m,i)=>{m.rotation.x=ease(m.rotation.x,act==='wave'&&i?-.5:0,k);m.rotation.z=ease(m.rotation.z,arm[i],act==='wave'||act==='dance'?.4:k);m.f.rotation.z=m.rotation.z*.12});
- ant.rotation.z=ease(ant.rotation.z,-head.rotation.z*1.4+S(t*3)*.05+(y?S(t*18)*.2:0),.2);
+ arms.forEach((m,i)=>{m.rotation.x=ease(m.rotation.x,act==='wave'&&i?-.5:0,k);m.rotation.z=ease(m.rotation.z,arm[i],act==='wave'||act==='dance'?per(.4):k);m.f.rotation.z=m.rotation.z*.12});
+ ant.rotation.z=ease(ant.rotation.z,-head.rotation.z*1.4+S(t*3)*.05+(y?S(t*18)*.2:0),per(.2));
  glow.emissiveIntensity=act==='sleepy'?.35+S(t*1.3)*.25:1.3+mouth*1.2;
  const z=photoOn?scale:1;bot.scale.setScalar(z);
  bot.position.x=spot.x*cam.span;cam.position.y=1.5-spot.y*cam.span;cam.lookAt(0,1.2-spot.y*cam.span,0);sun.position.set(bot.position.x-3,6,4);sun.target.position.set(bot.position.x,.6,0);sun.target.updateMatrixWorld();
- draw(t);r.render(scene,cam);if(running)requestAnimationFrame(frame)}
+ draw(t);r.render(scene,cam);go()}
 
-document.addEventListener('visibilitychange',()=>{const on=!document.hidden;if(on&&!running){running=true;last=performance.now();requestAnimationFrame(frame)}else running=on});
-size();requestAnimationFrame(frame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(pending);pending=0}else{last=performance.now();go()}});
+size();go();
 return {
  /** Plays a move. hold keeps it going until the next one. */
  play(move,hold=false){held=hold;at=clock;if(move==='caring'){act='';mood=rest='caring';return}rest='happy';act=move;mood=['wave','spin','think'].includes(move)?(move==='think'?'curious':'happy'):move},
