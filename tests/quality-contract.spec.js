@@ -94,7 +94,7 @@ function objectKeysNear(source, label) {
     .map(match => match[1]);
 }
 
-test('40 catalog games retain historical reward records for the unlisted racer', () => {
+test('41 catalog games retain historical reward records for the unlisted racer', () => {
   const arcade = read('arcade.js');
   const games = read('games.html');
   const mini = read('mini-games.js');
@@ -104,8 +104,8 @@ test('40 catalog games retain historical reward records for the unlisted racer',
   const miniConfigs = objectKeysNear(mini, 'const configs');
   const catalog = [...games.matchAll(/\{\s*key:'([^']+)'/g)].map(match => match[1]);
 
-  expect(new Set(catalog).size).toBe(40);
-  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'boltBrawl', 'taterTide', 'neonGetaway', 'rainline', 'spudLaunch', 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
+  expect(new Set(catalog).size).toBe(41);
+  expect([...catalog].sort()).toEqual([...expectedGameKeys.filter(game => game !== 'turboKart'), 'goldenAcres', 'boltBrawl', 'taterTide', 'neonGetaway', 'rainline', 'spudLaunch', 'spudSlopes', 'crystalCommand', 'bubblePop', 'neonSlice', 'earnlyStreetRacing', 'spuddyTurf', 'spuddyEvolution', 'bigFishEnergy', 'metalMayhem', 'spudsKitchen', 'spudsEmpire', 'spuddyDefense', 'skyTownFlyer'].sort());
   expect([...names].sort()).toEqual([...expectedGameKeys].sort());
   expect([...bestConfig].sort()).toEqual([...expectedGameKeys, 'dodger'].sort());
   expect([...miniConfigs].sort()).toEqual([
@@ -458,7 +458,7 @@ test('Games starter refresh cycles every published title before repeating', () =
   const vm=require('node:vm');
   const {nextBatch}=require('../games-starter-rotation.js');
   const gameInfo=vm.runInNewContext('(' + read('games.html').match(/const gameInfo = (\[[\s\S]*?\n    \]);/)[1] + ')');
-  expect(gameInfo).toHaveLength(40);
+  expect(gameInfo).toHaveLength(41);
   expect(read('games-starter-rotation.js')).toBe(read('www/games-starter-rotation.js'));
   for(const random of [()=>0,()=>0.999999,Math.random]){
     let saved=null,previous=[];
@@ -623,8 +623,8 @@ test('every website game is complete enough to ship in the iPhone app', async ()
   // These three are created by the app build itself.
   const {games, problems} = checkAppGames(ROOT, ['native-ads.js', 'native-purchases.js', 'native-share.js']);
   expect(problems).toEqual([]);
-  expect(games.length).toBeGreaterThanOrEqual(40);
-  expect(games.map(game => game.key)).toEqual(expect.arrayContaining(['spudLaunch', 'spudSlopes', 'neonGetaway', 'rainline', 'taterTide', 'boltBrawl']));
+  expect(games.length).toBeGreaterThanOrEqual(41);
+  expect(games.map(game => game.key)).toEqual(expect.arrayContaining(['spudLaunch', 'spudSlopes', 'neonGetaway', 'rainline', 'taterTide', 'boltBrawl', 'goldenAcres']));
   expect(JSON.parse(read('package.json')).scripts['native:web']).toBe('node scripts/build-native-web.mjs && node scripts/app-games.mjs www');
 });
 
@@ -740,4 +740,15 @@ test('every listed game can be shared and shows its name and cover in a text mes
     expect(read('www/' + file), file).toBe(page);
   }
   expect(read('www/game-share.js')).toBe(read('game-share.js'));
+});
+
+test('Golden Acres keeps its way out, its saved farms and its app copy', () => {
+  const page = read('golden-acres.html');
+  expect(page.match(/href="games\.html"/g).length).toBeGreaterThanOrEqual(2);
+  expect(read('back-forty-game.js')).toContain('backFortySave');
+  expect(page).toContain('<script src="home-play-history.js"></script>');
+  expect(page).toContain("mark('goldenAcres')");
+  const files = fs.readdirSync(ROOT).filter(file => /^back-forty-[a-z]+\.js$/.test(file));
+  expect(files.length).toBeGreaterThanOrEqual(13);
+  for (const file of ['golden-acres.html', ...files]) expect(read('www/' + file), file).toBe(read(file));
 });

@@ -10,7 +10,7 @@ for(const prefix of ['/', '/www/']){
     if(pictures==='unavailable')await page.route('**/game-preview-*',route=>route.abort());
     await page.goto(new URL(prefix+'games.html',process.env.EARNLY_CATALOG_BASE_URL||baseURL).href);
     const cards=page.locator('#games > .catalog-tile');
-    await expect(cards).toHaveCount(40);
+    await expect(cards).toHaveCount(41);
     const photos=cards.locator('.hub-art img');
     if(pictures==='loaded')await expect.poll(()=>photos.evaluateAll(nodes=>nodes.slice(0,6).every(img=>img.complete&&img.naturalWidth>0))).toBe(true);
     else await expect.poll(()=>cards.first().locator('.hub-art.no-photo').count()).toBe(1);
