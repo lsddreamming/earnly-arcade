@@ -1,4 +1,4 @@
-// Back Forty: sky, sun and clouds. Clouds are marched through 3D noise into a picture of the whole sky a piece at a time,
+// Golden Acres: sky, sun and clouds. Clouds are marched through 3D noise into a picture of the whole sky a piece at a time,
 // then two pictures are blended, so detailed clouds that drift and change light cost almost nothing per frame.
 import {THREE,V,noise3,lerp,clamp,sin,cos,PI} from './back-forty-kit.js';
 const KEY=[ // sun height in degrees: zenith, horizon, sunlight

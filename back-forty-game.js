@@ -1,4 +1,4 @@
-// Back Forty: the farm and the lawn business. Driving, jobs, chores, selling, repairs, land and saving.
+// Golden Acres: the farm and the lawn business. Driving, jobs, chores, selling, repairs, land and saving.
 import {LAMP,THREE,V,clamp,lerp,ss,sin,cos,abs,min,max,floor,round,hypot,PI,random,M4} from './back-forty-kit.js';
 import {light,setTime,makeSky} from './back-forty-sky.js';
 import {makeLand,makeTrees,LOTS,ROAD} from './back-forty-land.js';

@@ -1,4 +1,4 @@
-// Back Forty: buildings, mower, hands, hens, cars and birds.
+// Golden Acres: buildings, mower, hands, hens, cars and birds.
 import {THREE,V,mat,Batch,box,cyl,ball,tor,M4,sculpt,smin,cap,rbox,ell,mixc,rng,vn,clamp,lerp,ss,sin,cos,abs,min,max,floor,sqrt,PI,hypot,random,prep} from './back-forty-kit.js';
 const D=THREE.DoubleSide;
 export const MT={

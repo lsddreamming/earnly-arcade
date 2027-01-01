@@ -1,4 +1,4 @@
-// Back Forty: the animals. Fur is made of layers of fine strands, feathers are laid one by one, and everyone blinks, breathes and bends at the knee.
+// Golden Acres: the animals. Fur is made of layers of fine strands, feathers are laid one by one, and everyone blinks, breathes and bends at the knee.
 import {THREE,V,mat,roomPatch,noise3,Batch,box,cyl,ball,tor,M4,sculpt,smin,cap,rbox,ell,mixc,rng,vn,clamp,lerp,ss,sin,cos,abs,min,max,floor,round,hypot,PI,random,sqrt} from './back-forty-kit.js';
 import {MT,ell2} from './back-forty-props.js';
 const D=THREE.DoubleSide,exp=Math.exp,C=new THREE.Color();

@@ -1,4 +1,4 @@
-// Back Forty: the back field. The pond and its fish, ducks, the deer woods, the farm dog, hidden eggs, butter and rain.
+// Golden Acres: the back field. The pond and its fish, ducks, the deer woods, the farm dog, hidden eggs, butter and rain.
 import {THREE,V,LAMP,Batch,box,cyl,ball,M4,sculpt,smin,cap,rbox,ell,mixc,rng,vn,clamp,lerp,ss,sin,cos,abs,min,max,floor,round,hypot,PI,random,pow} from './back-forty-kit.js';
 import {MT,ell2} from './back-forty-props.js';
 import {duck,deer,dog} from './back-forty-animals.js';

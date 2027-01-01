@@ -1,4 +1,4 @@
-// Back Forty: every sound is made live. No audio files.
+// Golden Acres: every sound is made live. No audio files.
 const {random,sin,PI,min,max}=Math;
 export function makeSound(){let ac,out,nz,eng,wind,buzz,car,muted=false;const now=()=>ac.currentTime;
  const g=(v,to)=>{const n=ac.createGain();n.gain.value=v;n.connect(to||out);return n},flt=(t,f,q,to)=>{const n=ac.createBiquadFilter();n.type=t;n.frequency.value=f;n.Q.value=q;n.connect(to);return n};

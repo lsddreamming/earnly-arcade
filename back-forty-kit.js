@@ -1,4 +1,4 @@
-// Back Forty: shared tools. Shapes, solid textures and noise are all made in code, so there are no downloads.
+// Golden Acres: shared tools. Shapes, solid textures and noise are all made in code, so there are no downloads.
 import * as THREE from './arcade-three.module.min.js';
 export {THREE};
 export const {sin,cos,abs,min,max,floor,sqrt,PI,hypot,atan2,pow,exp,round,sign,random}=Math;

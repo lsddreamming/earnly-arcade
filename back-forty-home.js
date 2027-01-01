@@ -1,4 +1,4 @@
-// Back Forty: inside the farmhouse. The room, the furniture you buy, and carrying, turning and placing it.
+// Golden Acres: inside the farmhouse. The room, the furniture you buy, and carrying, turning and placing it.
 import {THREE,V,mat,LAMP,roomPatch,Batch,box,cyl,ball,tor,M4,sculpt,smin,cap,rbox,ell,mixc,rng,vn,clamp,lerp,ss,sin,cos,abs,min,max,floor,round,hypot,PI,random} from './back-forty-kit.js';
 import {MT,F,ell2} from './back-forty-props.js';
 import {PAINT,flame} from './back-forty-style.js';

@@ -1,4 +1,4 @@
-// Back Forty: the lawns you can be hired to cut. Every one sits on the same road, with its own yard, buildings and things to trim around.
+// Golden Acres: the lawns you can be hired to cut. Every one sits on the same road, with its own yard, buildings and things to trim around.
 import {THREE,V,Batch,box,cyl,ball,tor,M4,mixc,rng,vn,clamp,lerp,ss,sin,cos,abs,min,max,floor,round,PI,hypot,prep} from './back-forty-kit.js';
 import {MT,done,glassQuad,textPlane,F,ell2,bale} from './back-forty-props.js';
 const seg=(x,z,a,b,c,d)=>{const vx=c-a,vz=d-b,t=clamp(((x-a)*vx+(z-b)*vz)/(vx*vx+vz*vz||1));return hypot(x-a-vx*t,z-b-vz*t)},rect=(x,z,a,b,c,d)=>max(a-x,x-b,c-z,z-d),on=d=>clamp(.5-d*2.2);

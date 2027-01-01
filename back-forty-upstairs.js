@@ -1,4 +1,4 @@
-// Back Forty: upstairs in the farmhouse. Stairs, bedroom, loft, bathroom, and the furniture that came with them.
+// Golden Acres: upstairs in the farmhouse. Stairs, bedroom, loft, bathroom, and the furniture that came with them.
 import {THREE,V,mat,Batch,box,cyl,ball,tor,M4,sculpt,smin,cap,rbox,ell,mixc,rng,clamp,lerp,sin,cos,abs,min,max,floor,round,hypot,PI,random} from './back-forty-kit.js';
 import {MT,F,ell2} from './back-forty-props.js';
 const HX=3.9,HZ=3.2,H=2.8,D=THREE.DoubleSide;

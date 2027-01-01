@@ -1,4 +1,4 @@
-// Back Forty: the ground, every blade of grass, wildflowers and trees.
+// Golden Acres: the ground, every blade of grass, wildflowers and trees.
 import {THREE,V,LAMP,LAMPK,noise3,rng,fbm,vn,clamp,lerp,ss,sin,cos,abs,min,max,floor,sqrt,PI,hypot,pow,random,round} from './back-forty-kit.js';
 import {light} from './back-forty-sky.js';
 export const WORLD=256,ROAD=43; // metres covered by the maps; z of the road's centre line
