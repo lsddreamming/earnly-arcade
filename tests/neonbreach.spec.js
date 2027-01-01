@@ -311,21 +311,12 @@ test('Neon Breach keeps moving and aiming when pointer capture fails',async({pag
  expect(errors).toEqual([]);
 });
 
-test('Neon Breach native rewarded play restarts the same game once',async({page})=>{
+test('Neon Breach starts as free play once coin runs are used',async({page})=>{
  await page.goto('/neonbreach.html');
- await page.evaluate(()=>{
-  // Seed an exhausted daily allowance; consume() locks until the next frame.
-  Arcade.remaining('neonBreach');
-  localStorage.setItem('neonBreachGamesPlayed',String(Arcade.FREE_PLAYS));
-  window.adCalls=0;
-  window.EarnlyNativeAds={isNative:true,testMode:true,showRewarded:async()=>{window.adCalls++;return {earned:true}}};
- });
+ await page.evaluate(()=>{Arcade.remaining('neonBreach');localStorage.setItem('neonBreachGamesPlayed',String(Arcade.FREE_PLAYS));});
  await page.locator('#startButton').click();
- await page.getByRole('button',{name:/Watch test ad.*Play Again/}).click();
  await expect(page.locator('#gameStatus')).toHaveText('Running',{timeout:10000});
- await expect(page).toHaveURL(/neonbreach.html$/);
  await expect(page.locator('#plays')).toHaveText('0');
- expect(await page.evaluate(()=>window.adCalls)).toBe(1);
 });
 
 test('Touch-only controls move the player, aim and fire together without pointer events',async({page})=>{

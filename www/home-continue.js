@@ -78,16 +78,12 @@
   function updateDetails() {
     for (const link of track.children) {
       const key = link.dataset.game;
-      const locked = Object.hasOwn(Arcade.names, key) && Arcade.remaining(key) <= 0;
-      const unlock = locked && Arcade.playAdStatus(key).remaining > 0;
-      link.toggleAttribute('data-unlock', unlock);
       const stat = link.querySelector('.home-continue-stat');
       const detail = progress(key);
       if (stat.textContent !== detail) stat.textContent = detail;
       stat.hidden = !detail;
-      const cta = unlock ? 'Get +' + Arcade.PLAY_AD_BONUS + ' Plays' : locked ? 'View Game' : 'Play';
       const button = link.querySelector('.home-continue-cta');
-      if (button.textContent !== cta) button.textContent = cta;
+      if (button.textContent !== 'Play') button.textContent = 'Play';
     }
   }
 
@@ -112,10 +108,6 @@
     const link = event.target.closest('a[data-game]');
     if (!link) return;
     if (event.detail && gesture?.moved) { event.preventDefault(); return; }
-    if (link.hasAttribute('data-unlock')) {
-      event.preventDefault();
-      Arcade.out(link.dataset.game, render);
-    }
   });
 
   function setPlayer(user) {

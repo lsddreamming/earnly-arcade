@@ -99,8 +99,8 @@ test('Neon Drift controls release on pointer cancellation and background pause',
 test('Neon Drift awards a run once and replay costs one play',async({page})=>{
  await page.goto('/neondrift.html');await page.evaluate(()=>{const original=NeonDriftEngine.create;NeonDriftEngine.create=()=>{const s=original();s.time=89.99;s.stage=6;s.sectorClean=false;s.points=400;NeonDriftEngine.create=original;return s;};});await page.locator('#startButton').click();await expect(page.locator('dialog.game-result-dialog')).toBeVisible({timeout:10000});await expect(page.locator('#balance')).toHaveText('8');await page.waitForTimeout(300);await expect(page.locator('#balance')).toHaveText('8');await page.locator('dialog').getByRole('button',{name:/Play Again/}).click();await expect(page.locator('#gameStatus')).toHaveText('Running',{timeout:10000});await expect(page.locator('#plays')).toHaveText('1');
 });
-test('Neon Drift refuses a start with no plays',async({page})=>{
- await page.goto('/neondrift.html');await page.evaluate(async()=>{for(let i=0;i<3;i++){Arcade.consume('neonDrift');await new Promise(requestAnimationFrame);}});await expect.poll(()=>page.evaluate(()=>Arcade.remaining('neonDrift'))).toBe(0);await page.locator('#startButton').click();await expect(page.locator('#gameStatus')).toHaveText('Ready');await expect(page.getByRole('dialog')).toBeVisible();
+test('Neon Drift still starts with no coin runs left',async({page})=>{
+ await page.goto('/neondrift.html');await page.evaluate(async()=>{for(let i=0;i<3;i++){Arcade.consume('neonDrift');await new Promise(requestAnimationFrame);}});await expect.poll(()=>page.evaluate(()=>Arcade.remaining('neonDrift'))).toBe(0);await page.locator('#startButton').click();await expect(page.locator('#gameStatus')).toHaveText('Running',{timeout:10000});
 });
 test('Neon Drift fills small phone and landscape viewports with actions below steering',async({page})=>{
  await page.setViewportSize({width:390,height:664});await ready(page);

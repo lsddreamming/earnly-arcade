@@ -75,7 +75,7 @@
     }
   }
   async function refreshAccount() {
-    const session=await window.EarnlyCloud?.session?.();$('extra-plays').hidden=!session;
+    const session=await window.EarnlyCloud?.session?.();
     if(window.EarnlyPaidPlays)await window.EarnlyPaidPlays.refresh();
   }
   async function checkOrder() {

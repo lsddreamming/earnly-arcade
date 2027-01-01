@@ -181,7 +181,7 @@ for (const width of [320, 390, 440]) {
     await page.locator('#walkthroughButton').click();
     const dialog = page.locator('dialog.onboarding-info-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText('Bubble Pop does not use daily plays.');
+    await expect(dialog).toContainText('Play every game as much as you like, free.');
     const bounds = await dialog.boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
@@ -198,7 +198,7 @@ for (const width of [320, 390, 440]) {
     }
     const question = page.getByText('How do free plays work?', { exact:true });
     await question.click();
-    await expect(page.locator('details[open]')).toContainText('Most games include three free plays with a daily refill. Bubble Pop has unlimited plays (no daily limit).');
+    await expect(page.locator('details[open]')).toContainText('Every game is free to play as many times as you like.');
     await expect(page.getByRole('link', { name:'Email support', exact:true })).toHaveAttribute('href', 'mailto:support@earnlyarcade.com?subject=Earnly%20Arcade%20Support');
     const terms = page.locator('.help-legal-links a[href="terms.html"]');
     await terms.scrollIntoViewIfNeeded();

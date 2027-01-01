@@ -153,11 +153,8 @@ test('rewarded play flow returns directly into the same game', async ({ page }) 
   });
   await page.reload();
 
-  await startGame(page);
-  const gate=page.locator('dialog');
-  await expect(gate).toContainText('One more run?');
-  await gate.getByRole('button',{name:/Watch ad.*Play Again/i}).click();
-  await page.waitForTimeout(3900);
+  await page.evaluate(()=>Arcade.gameResult({game:'shapeFit',score:4,coins:0,onReplay:()=>document.getElementById('startButton').click()}));
+  await page.getByRole('button',{name:/Watch Ad.*Next run earns coins/}).click();
 
   await expect(page.locator('#gameStatus')).toHaveText('Running',{timeout:5000});
   await expect(page).toHaveURL(/mini\.html\?game=shapeFit/);
@@ -293,15 +290,15 @@ test('games catalog keeps Play readable, disabled actions readable, and avoids d
   await expect(page.locator('#games .game-play-button')).toHaveCount(41);
   await expect(page.locator('#games h2').first()).toHaveCSS('color', 'rgb(243, 248, 255)');
 
-  // Out of plays: the cover says so, stays readable and cannot launch the game.
+  // Coin runs used: the cover still opens the game, because playing is unlimited.
   await page.evaluate(() => {
     Arcade.remaining = key => key === 'snake' ? 0 : 3;
     Arcade.playAdStatus = () => ({remaining:0, limit:0});
     render();
   });
   const snake = page.locator('#games [data-game=snake]');
-  await expect(snake.locator('.status-line')).toHaveText('More plays tomorrow');
-  await expect(snake.locator('.game-play-button')).toBeDisabled();
+  await expect(snake.locator('.status-line')).toHaveCount(0);
+  await expect(snake.locator('.game-play-button')).toHaveAttribute('href','snake.html');
   await expect(snake.locator('.game-play-button')).toHaveCSS('opacity', '1');
   await expect(snake.locator('h2')).toHaveCSS('color', 'rgb(243, 248, 255)');
 
@@ -490,9 +487,9 @@ test('result popup clearly shows rewards, time, and replay state', async ({ page
   await expect(dialog).toContainText('Coins Earned');
   await expect(dialog).toContainText('XP Earned');
   await expect(dialog).toContainText('Level');
-  await expect(dialog.locator('.result-stat').filter({ hasText:'Plays Left' })).toContainText('3');
+  await expect(dialog.locator('.result-stat').filter({ hasText:'Coin Runs Left' })).toContainText('3');
   await expect(dialog).toContainText('Time played: 33s');
-  await expect(dialog.getByRole('button', { name:/Play Again · 3 Left/ })).toBeVisible();
+  await expect(dialog.getByRole('button', { name:'▶ Play Again' })).toBeVisible();
 });
 
 test('rewarded plays cannot be unlocked while plays remain', async ({ page }) => {
@@ -504,7 +501,7 @@ test('rewarded plays cannot be unlocked while plays remain', async ({ page }) =>
     Arcade.playAd('shapeFit');
   });
   await expect(page.locator('dialog.reward-ad-dialog')).not.toBeVisible();
-  await expect(page.locator('#arcadeToast')).toContainText('play');
+  await expect(page.locator('#arcadeToast')).toContainText('coin runs left');
   expect(await page.evaluate(() => Arcade.remaining('shapeFit'))).toBe(3);
 });
 
@@ -1268,25 +1265,15 @@ test('result popup supports accurate failure badges', async ({ page }) => {
   await expect(page.locator('.result-badge')).toHaveText('💥 BOMB HIT');
 });
 
-test('disabled result actions stay readable on mobile', async ({ page }) => {
-  await page.goto('/index.html');
+test('the replay button is always ready, even with no coin runs left', async ({ page }) => {
+  await page.goto('/snake.html');
   await page.evaluate(() => {
-    localStorage.setItem('arcadeOnboardingSeen','1');
-    Arcade.gameResult({
-      icon:'🎮',
-      title:'Test Run Over',
-      scoreLabel:'Score',
-      score:1,
-      coins:0,
-      result:{xpAward:10},
-      playsLeft:0,
-      game:null
-    });
+    Arcade.remaining('snake');
+    localStorage.setItem('snakeGamesPlayed','9');
+    Arcade.gameResult({game:'snake', score:1, coins:0, onReplay:() => { window.replayed = true; }});
   });
-  const disabled = page.locator('.game-result-dialog .result-actions button:disabled');
-  await expect(disabled).toBeVisible();
-  await expect(disabled).toHaveCSS('opacity','1');
-  await expect(disabled).toHaveCSS('color','rgb(203, 213, 225)');
+  await page.getByRole('button', {name:'▶ Play Again'}).click();
+  await expect.poll(() => page.evaluate(() => window.replayed)).toBe(true);
 });
 
 test('driving games hide mobile navigation during live play', async ({ page }) => {
@@ -1398,7 +1385,7 @@ test('game start screen explains plays reward and controls before play', async (
     await expect(page.locator('.game-guide-more')).toContainText('Up to 100 Coins per run');
   } else {
     await expect(summary).toBeVisible();
-    await expect(summary.locator('.game-start-plays')).toContainText('play');
+    await expect(summary.locator('.game-start-plays')).toContainText('coin run');
     await expect(summary.locator('.game-start-reward')).toContainText('Coin');
     await expect(summary.locator('.game-start-control')).toContainText('Steer');
   }
@@ -1746,26 +1733,39 @@ test('new player flow keeps plays and results consistent', async ({ page }) => {
   await expect(page.locator('#plays')).toHaveText('2');
 });
 
-test('out-of-plays flow offers rewarded plays without spending coins', async ({ page }) => {
+test('runs are unlimited and only the first three each day pay coins', async ({ page }) => {
   await page.goto('/mini.html?game=shapeFit');
-  await page.evaluate(() => {
-    const d=new Date();
-    const day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    localStorage.setItem('arcadePlayDay', day);
-    localStorage.setItem('shapeFitGamesPlayed', '3');
-    localStorage.setItem('shapeFitBonusPlays', '0');
-    localStorage.setItem('shapeFitPlayAdUnlocks', '0');
+  const runs = await page.evaluate(async () => {
+    const out = [];
+    for (let i = 0; i < 6; i++) {
+      const before = Arcade.number('points');
+      const started = Arcade.consume('shapeFit');
+      const shown = Arcade.gameReward('shapeFit', 20);
+      Arcade.earn(shown, 'Shape Fit', {kind:'game', game:'shapeFit', metric:20});
+      out.push({started, shown, paid:Arcade.number('points') - before, left:Arcade.remaining('shapeFit')});
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+    return out;
   });
-  await page.reload();
-  expect(await page.evaluate(() => Arcade.remaining('shapeFit'))).toBe(0);
-  await startGame(page);
-  const outDialog=page.locator('dialog');
-  await expect(outDialog).toContainText('One more run?');
-  await expect(outDialog).toContainText('Website video ads aren’t available yet');
-  await expect(outDialog.getByRole('button', { name:'▶ Neon Slice · Unlimited free play' })).toBeVisible();
-  await expect(outDialog.getByRole('button', { name:/Watch ad.*Play Again/i })).toHaveCount(0);
-  await expect(outDialog.getByRole('button', { name:'Choose Another Game' })).toBeVisible();
-  await expect(outDialog).not.toContainText(/spend .*coin/i);
+  expect(runs.every(run => run.started)).toBe(true);
+  expect(runs.map(run => run.left)).toEqual([2,1,0,0,0,0]);
+  for (const run of runs.slice(0,3)) { expect(run.shown).toBeGreaterThan(0); expect(run.paid).toBe(run.shown); }
+  for (const run of runs.slice(3)) expect(run).toMatchObject({shown:0, paid:0});
+
+  // A game that reports its own amount still cannot pay out in free play, and
+  // other rewards are untouched.
+  const extra = await page.evaluate(() => {
+    const start = Arcade.number('points');
+    Arcade.earn(50, 'Shape Fit', {kind:'game', game:'shapeFit', metric:20});
+    const afterGame = Arcade.number('points') - start;
+    Arcade.earn(7, 'Daily mission', {kind:'mission'});
+    return {afterGame, afterMission:Arcade.number('points') - start};
+  });
+  expect(extra).toEqual({afterGame:0, afterMission:7});
+
+  await page.evaluate(() => Arcade.gameResult({game:'shapeFit', score:20, coins:0, onReplay:() => {}}));
+  await expect(page.locator('dialog.game-result-dialog')).toContainText('Free play · no coins');
+  await expect(page.getByRole('button', {name:/Watch Ad/})).toHaveCount(0);
 });
 
 
@@ -1830,33 +1830,20 @@ test('first completed run explains Coins and XP once', async ({ page }) => {
   await expect(page.locator('.result-first-run')).toHaveCount(0);
 });
 
-test('one-more-run gate grants exactly one play then returns control', async ({ page }) => {
+test('a rewarded ad makes exactly one more run pay coins', async ({ page }) => {
   await page.addInitScript(() => { window.EarnlyNativeAds = { isNative:true, showRewarded:async () => ({earned:true}) }; });
   await page.goto('/mini.html?game=shapeFit');
   await page.evaluate(() => {
-    const d = new Date();
-    const day = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    localStorage.setItem('arcadePlayDay', day);
+    Arcade.remaining('shapeFit');
     localStorage.setItem('shapeFitGamesPlayed', '3');
-    localStorage.setItem('shapeFitBonusPlays', '0');
-    localStorage.setItem('shapeFitPlayAdUnlocks', '0');
+    Arcade.gameResult({game:'shapeFit', score:4, coins:0, onReplay:() => {
+      Arcade.consume('shapeFit');
+      window.adRunPays = Arcade.gameReward('shapeFit', 20) > 0;
+    }});
   });
-  await page.reload();
-
-  await startGame(page);
-  const gate = page.locator('dialog');
-  await expect(gate).toContainText('One more run?');
-  await gate.getByRole('button', { name:/Watch ad.*Play Again/i }).click();
-  await expect.poll(
-    () => page.evaluate(() => Arcade.playAdStatus('shapeFit').used),
-    { timeout: 8000 }
-  ).toBe(1);
-  expect(await page.evaluate(() => Number(localStorage.getItem('shapeFitBonusPlays') || 0))).toBe(1);
-  await expect(page.locator('dialog.reward-ad-dialog')).toBeHidden({ timeout: 8000 });
-  await expect.poll(
-    () => page.evaluate(() => Number(localStorage.getItem('shapeFitGamesPlayed') || 0)),
-    { timeout: 5000 }
-  ).toBe(4);
+  await page.getByRole('button', { name:/Watch Ad.*Next run earns coins/ }).click();
+  await expect.poll(() => page.evaluate(() => window.adRunPays)).toBe(true);
+  expect(await page.evaluate(() => Arcade.playAdStatus('shapeFit').used)).toBe(1);
   expect(await page.evaluate(() => Arcade.remaining('shapeFit'))).toBe(0);
 });
 
@@ -2092,21 +2079,6 @@ test('full player journey preserves rewards missions and bonus plays', async ({ 
   const missions = await page.evaluate(() => Arcade.dailyMissionStatus());
   expect(missions.missions.find(m => m.id === 'play3').complete).toBeTruthy();
   expect(missions.missions.find(m => m.id === 'coins15').complete).toBeTruthy();
-
-  await page.evaluate(() => Arcade.out('shapeFit'));
-  await expect(page.locator('dialog')).toContainText('One more run?');
-  await page.getByRole('button', { name:/Watch ad.*Play Again/i }).click();
-  await expect.poll(
-    () => page.evaluate(() => Arcade.playAdStatus('shapeFit').used),
-    { timeout: 8000 }
-  ).toBe(1);
-  expect(await page.evaluate(() => Number(localStorage.getItem('shapeFitBonusPlays') || 0))).toBe(1);
-  await expect(page.locator('dialog.reward-ad-dialog')).toBeHidden({ timeout: 8000 });
-  await expect.poll(
-    () => page.evaluate(() => Number(localStorage.getItem('shapeFitGamesPlayed') || 0)),
-    { timeout: 5000 }
-  ).toBe(4);
-  expect(await page.evaluate(() => Arcade.remaining('shapeFit'))).toBe(0);
 
   await page.reload();
   expect(await page.evaluate(() => Arcade.remaining('shapeFit'))).toBe(0);

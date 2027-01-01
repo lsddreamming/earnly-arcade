@@ -106,7 +106,7 @@
     <div class="games-simple-note">
       <details>
         <summary>ⓘ How it works</summary>
-        <p>Pick a game and play for a score to earn XP and Arcade Coins. Most games include 3 free plays daily; some games offer unlimited play. No account needed: guest progress saves in this browser on this device. Sign in for cloud backup. Rewarded ads may offer extra plays only when an ad provider is available and verifies completion.</p>
+        <p>Pick a game and play for a score to earn XP and Arcade Coins. Play every game as much as you like; in most games your first 3 runs each day earn coins. No account needed: guest progress saves in this browser on this device. Sign in for cloud backup. Rewarded ads may offer extra coin runs only when an ad provider is available and verifies completion.</p>
       </details>
       <a href="game-guides.html" class="catalog-guide-link">Guides &amp; tips →</a>
     </div>
@@ -350,30 +350,16 @@
     const starIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.7 7 .7-5.300 4.800 1.600 7.100L12 17.500l-6.300 3.800 1.600-7.100L2 9.400l7-.7Z"/></svg>';
 
     function gameTile(info, position) {
-      const remaining = info.freeBeta ? Infinity : Arcade.remaining(info.key);
-      const adStatus = info.freeBeta ? {remaining:0,limit:0} : Arcade.playAdStatus(info.key);
-      const testerState = window.EarnlyCloud?.testerAccess?.() || {};
-      const privateSnakeTester = info.key === 'snake' && testerState.loaded === true && testerState.snakeUnlimited === true;
       const card = document.createElement('section');
       card.className = 'game-card catalog-tile';
       card.dataset.game = info.key;
 
-      // The whole cover is the Play control: a real link, or a button when today's plays are used up.
-      const play = document.createElement(remaining ? 'a' : 'button');
+      // The whole cover is the Play control. Every game can be played any number of times.
+      const play = document.createElement('a');
       play.className = 'game-play-button';
-      if (remaining) { play.href = info.href; play.draggable = false; }
-      else {
-        play.type = 'button';
-        play.disabled = adStatus.remaining <= 0 && !privateSnakeTester;
-        play.addEventListener('click', () => {
-          if (privateSnakeTester) location.href = 'snake.html?test=1';
-          else if (adStatus.remaining > 0) Arcade.out(info.key, render);
-        });
-      }
-      play.setAttribute('aria-label', remaining ? 'Play ' + info.name
-        : privateSnakeTester ? 'Start a private Snake test run with no rewards'
-        : adStatus.remaining > 0 ? 'Watch a voluntary rewarded ad for 1 more ' + info.name + ' play'
-        : info.name + ' plays refill tomorrow');
+      play.href = info.href;
+      play.draggable = false;
+      play.setAttribute('aria-label', 'Play ' + info.name);
       play.title = info.note;
 
       const art = document.createElement('span');
@@ -414,12 +400,6 @@
       });
       card.append(favorite);
 
-      if (!remaining) {
-        const status = document.createElement('div');
-        status.className = 'status-line';
-        status.textContent = privateSnakeTester ? 'Test run · no rewards' : adStatus.remaining > 0 ? 'Watch an ad to play again' : 'More plays tomorrow';
-        art.append(status);
-      }
       return card;
     }
 
@@ -465,9 +445,7 @@
     });
     document.getElementById('surpriseGame').addEventListener('click', () => {
       const choices = visibleGames();
-      const playable = choices.filter(info => info.freeBeta || Arcade.remaining(info.key) > 0);
-      const pool = playable.length ? playable : choices;
-      if (pool.length) location.href = pool[Math.floor(Math.random() * pool.length)].href;
+      if (choices.length) location.href = choices[Math.floor(Math.random() * choices.length)].href;
     });
 
     // Home's mood buttons and "See all" links open a category: games.html#racing

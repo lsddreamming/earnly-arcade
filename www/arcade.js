@@ -1183,6 +1183,8 @@ const Arcade = (() => {
     return sessionStorage.getItem('earnlyUnlimitedPlays') === '1';
   }
 
+  // Playing is always free and unlimited. This is how many more runs today still
+  // earn Arcade Coins; after that a run is free play and pays none.
   function remaining(g) {
     refreshDaily();
     if (hasUnlimitedPlays()) return FREE_PLAYS;
@@ -1198,7 +1200,7 @@ const Arcade = (() => {
     });
     localStorage.setItem('arcadePlayDay', dateKey());
     queueEvent('prototype_plays_reset', { games:Object.keys(names), freePlays:FREE_PLAYS });
-    toast('🧪 Test plays reset · 3 free plays per game');
+    toast('🧪 Test plays reset · 3 coin runs per game');
     window.dispatchEvent(new CustomEvent('earnly-prototype-plays-reset'));
     return Object.fromEntries(Object.keys(names).map(g => [g, remaining(g)]));
   }
@@ -1225,27 +1227,34 @@ const Arcade = (() => {
   }
 
   let consumeLocks = new Set();
+  // Games whose current run started after today's coin runs were used.
+  const freePlayRuns = new Set();
 
   function consume(g) {
     // Treat consuming a play like a tiny transaction. A fast double-tap,
     // Enter+tap, or duplicate mobile event must never spend two plays before
     // the game has had a chance to enter its starting state.
-    if (!g || consumeLocks.has(g) || !remaining(g)) return false;
+    if (!g || consumeLocks.has(g)) return false;
+    const coinRuns = remaining(g);
     consumeLocks.add(g);
 
     try {
       const unlimited = hasUnlimitedPlays();
-      if (!unlimited) {
+      let paysCoins = coinRuns > 0;
+      if (!unlimited && paysCoins) {
         const dailyLeft=Math.max(0,FREE_PLAYS+number(g+'BonusPlays')-number(g+'GamesPlayed'));
-        if (!dailyLeft) {
-          if (!window.EarnlyPaidPlays?.tryConsume(g)) return false;
-        } else setNumber(g + 'GamesPlayed', number(g + 'GamesPlayed') + 1);
+        // A bought run may still be preparing online. Never make the player wait:
+        // this run is free play and the bought one is ready for the next.
+        if (!dailyLeft) paysCoins = window.EarnlyPaidPlays?.tryConsume(g) === true;
+        else setNumber(g + 'GamesPlayed', number(g + 'GamesPlayed') + 1);
       }
+      if (paysCoins) freePlayRuns.delete(g); else freePlayRuns.add(g);
       markRecent(g);
       queueEvent('play_started', {
         game:g,
         playsUsed:number(g + 'GamesPlayed'),
         bonusPlays:number(g + 'BonusPlays'),
+        paysCoins,
         unlimitedPlays:unlimited
       });
       return true;
@@ -1567,9 +1576,16 @@ const Arcade = (() => {
   }
   // END BALANCED GAME REWARDS
 
+  // What the current run really pays, so previews and results never promise coins
+  // that free play does not give.
+  function runReward(game, metric, aux = 0) {
+    return freePlayRuns.has(game) ? 0 : gameReward(game, metric, aux);
+  }
+
   function earn(n, source = 'Arcade reward', server = null) {
     n = Math.max(0, Math.floor(Number(n) || 0));
     if (!n && !server) return number('points');
+    if (server?.kind === 'game' && freePlayRuns.has(server.game)) return number('points');
 
     refreshCoinEarnDay();
     if (n) {
@@ -2000,9 +2016,11 @@ const Arcade = (() => {
     // Always display the same live balance the replay action will use.
     const resultPlaysLeft = game ? remaining(game) : Math.max(0, Number(playsLeft) || 0);
     const statData = [
-      ['🪙', '+' + coins, pendingRun ? 'Coins this run' : 'Coins Earned'],
+      freePlayRuns.has(game)
+        ? ['🪙', 'Free', 'Free play · no coins']
+        : ['🪙', '+' + coins, pendingRun ? 'Coins this run' : 'Coins Earned'],
       ...(!pendingRun ? [['⭐', '+' + ((result?.xpAward || 0) + autoMissionXP), 'XP Earned']] : []),
-      ['🎟️', String(resultPlaysLeft), resultPlaysLeft === 1 ? 'Play Left' : 'Plays Left']
+      ['🎟️', String(resultPlaysLeft), resultPlaysLeft === 1 ? 'Coin Run Left' : 'Coin Runs Left']
     ];
 
     statData.forEach(([statIcon, statValue, statLabel], index) => {
@@ -2195,39 +2213,19 @@ const Arcade = (() => {
 
     const primary = document.createElement('button');
     primary.className = 'wide green';
-    const resultAdStatus = game ? playAdStatus(game) : { remaining:0, bonus:PLAY_AD_BONUS };
-    if (resultPlaysLeft > 0) {
-      primary.textContent = '▶ Play Again · ' + resultPlaysLeft + ' Left';
-    } else if (resultAdStatus.remaining > 0 && rewardedProvider()) {
-      primary.textContent = '📺 Watch Ad · +1 Play & Replay';
-    } else {
-      primary.textContent = '🎟️ Plays Refill Tomorrow';
-      primary.disabled = true;
-    }
+    primary.textContent = '▶ Play Again';
 
     let resultActionBusy = false;
     primary.addEventListener('click', () => {
       if (primary.disabled || resultActionBusy) return;
 
-      // Re-check the live balance instead of trusting the playsLeft snapshot
-      // captured when the result screen opened. This keeps replay/ad behavior
-      // correct if another tab or a reward event changed the balance.
-      const livePlays = game ? remaining(game) : resultPlaysLeft;
       resultActionBusy = true;
       primary.disabled = true;
       finalize();
 
       closeModalThen(() => {
         modal.className = '';
-        if (livePlays > 0) {
-          if (typeof onReplay === 'function') onReplay();
-        } else if (game && typeof onReplay === 'function') {
-          playAd(game, onReplay);
-        } else if (typeof onMorePlays === 'function') {
-          onMorePlays();
-        } else if (game) {
-          out(game, () => {});
-        }
+        if (typeof onReplay === 'function') onReplay();
       });
     });
 
@@ -2245,21 +2243,23 @@ const Arcade = (() => {
       });
     });
 
-    if (resultPlaysLeft <= 0 && !rewardedProvider()) {
-      const freeGame = document.createElement('button');
-      freeGame.type = 'button';
-      freeGame.addEventListener('click', () => { finalize(); location.href = 'neon-slice.html'; });
-      freeGame.className = 'wide green result-free-game';
-      freeGame.style.gridColumn = '1/-1';
-      freeGame.textContent = '▶ Neon Slice · Unlimited free play';
-      const availability = document.createElement('p');
-      availability.className = 'result-web-ad-note';
-      availability.style.cssText = 'grid-column:1/-1;margin:0;font-size:12px;line-height:1.4';
-      availability.textContent = 'Website video ads aren’t available yet. Keep playing free — no Coins or daily plays needed.';
-      primary.className = 'wide secondary';
-      actions.append(freeGame, availability);
-    }
     actions.append(primary, back);
+    // Optional: one more coin-paying run for a rewarded ad. Playing never needs it.
+    if (game && !pendingRun && resultPlaysLeft <= 0 && typeof onReplay === 'function' &&
+        rewardedProvider() && playAdStatus(game).remaining > 0) {
+      const adRun = document.createElement('button');
+      adRun.type = 'button';
+      adRun.className = 'wide secondary result-ad-run';
+      adRun.style.gridColumn = '1/-1';
+      adRun.textContent = '📺 Watch Ad · Next run earns coins';
+      adRun.addEventListener('click', () => {
+        if (resultActionBusy) return;
+        resultActionBusy = true;
+        finalize();
+        closeModalThen(() => { modal.className = ''; playAd(game, onReplay); });
+      });
+      actions.append(adRun);
+    }
     const roomLink = document.createElement('a');
     roomLink.href = 'world.html?catalog=All';
     roomLink.className = 'result-shop-link result-room-link';
@@ -2270,12 +2270,6 @@ const Arcade = (() => {
     roomLink.append(roomHint);
     actions.append(roomLink);
     const shopLink=document.createElement('a');shopLink.href='avatars.html';shopLink.textContent='✦ Customize your avatar';shopLink.className='result-shop-link';actions.append(shopLink);
-    let buy;
-    if(game&&window.EarnlyPaidPlays&&!pendingRun){
-      buy=document.createElement('button');buy.className='wide secondary';buy.textContent='3 extra plays · 5,000 Arcade Coins';
-      buy.onclick=async()=>{buy.disabled=true;try{await window.EarnlyPaidPlays.buy(game);buy.textContent='Extra plays ready · return to Games to play';}catch(error){toast(error.message);buy.disabled=false;}};
-      actions.append(buy);
-    }
     // Keep the result and next action visible; secondary information stays available on demand.
     modal.append(hero, main, actions);
     if (spudGoal) modal.append(spudGoal);
@@ -2294,7 +2288,6 @@ const Arcade = (() => {
     const exploreLabel = document.createElement('summary');
     exploreLabel.textContent = 'Use your coins';
     explore.append(exploreLabel, roomLink, shopLink);
-    if (buy && resultPlaysLeft > 0) explore.append(buy);
     modal.append(details, explore);
     window.EarnlyShopAppearance?.decorate(hero);
     if (typeof render === 'function') render(modal);
@@ -2735,14 +2728,14 @@ const Arcade = (() => {
     // Rewarded-play unlocks are only for a genuinely empty play balance.
     // Re-check here so a stale popup or double tap can never grant an extra pack.
     if (remaining(g) > 0) {
-      toast('🎟️ You still have ' + remaining(g) + ' ' + (names[g] || 'game') + ' play' + (remaining(g) === 1 ? '' : 's') + ' left');
+      toast('🎟️ You still have ' + remaining(g) + ' ' + (names[g] || 'game') + ' coin run' + (remaining(g) === 1 ? '' : 's') + ' left');
       return;
     }
 
     if (adStatus.remaining <= 0) {
       panel(
-        'Bonus plays used for today',
-        'You’ve used both rewarded-play unlocks for ' + (names[g] || 'this game') + ' today. Free plays refill tomorrow.',
+        'Bonus coin runs used for today',
+        'You’ve used both bonus coin runs for ' + (names[g] || 'this game') + ' today. Keep playing free as long as you like. Coin runs come back tomorrow.',
         [['Back to Arcade', () => location.href = 'games.html', 'secondary']]
       );
       return;
@@ -2780,7 +2773,7 @@ const Arcade = (() => {
             return;
           }
 
-          toast('🎟️ +1 ' + gameName + ' play');
+          toast('🪙 Your next ' + gameName + ' run earns coins');
           if (typeof done === 'function') done();
         })
         .catch(error => {
@@ -2792,7 +2785,7 @@ const Arcade = (() => {
               ? 'The ad privacy check could not finish. Check your connection and try again. (A02)'
               : error?.code === 'EARNLY_AD_TRACKING'
                 ? 'The iPhone privacy prompt could not finish. Return to the app and try again. (A01)'
-                : 'The ad could not load right now. Please try again later.') + ' Your play balance was not changed.',
+                : 'The ad could not load right now. Please try again later.') + ' You can still keep playing free.',
             [
               ['Try Again', () => playAd(g, done), 'green'],
               ['Back to Arcade', () => location.href = 'games.html', 'secondary']
@@ -2806,102 +2799,11 @@ const Arcade = (() => {
     out(g, done);
   }
 
-  function resumeGameAfterRewardedPlay(g, done) {
-    if (typeof done === 'function') {
-      try { done(); } catch (error) { console.error('Earnly rewarded return callback failed', error); }
-    }
-
-    // Some games historically passed only a HUD-refresh callback to Arcade.out.
-    // After the reward is granted, verify that the next run actually began.
-    // If the game is still idle, press its normal Start control so every game
-    // honors the promised "Watch ad → Play Again" flow without bypassing its
-    // own consume/countdown/start logic.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (remaining(g) <= 0) return;
-
-      const status = document.getElementById('gameStatus');
-      const text = String(status?.textContent || '').trim().toLowerCase();
-      const active =
-        status?.classList.contains('running') ||
-        text.includes('running') ||
-        text.includes('get ready') ||
-        text.includes('starting') ||
-        text.includes('paused');
-
-      if (active) return;
-
-      const candidates = [
-        document.getElementById('startButton'),
-        document.getElementById('blockDropBoardStart')
-      ].filter(Boolean);
-
-      const start = candidates.find(button => !button.disabled && button.offsetParent !== null) ||
-        candidates.find(button => !button.disabled);
-
-      if (start) start.click();
-    }));
-  }
-
+  // Starting a run never needs a play, so there is no out-of-plays gate. Games still
+  // call this when a start is refused (a double tap), and only need their HUD refreshed.
   function out(g, done) {
-    const playsNow = remaining(g);
-    if (playsNow > 0) {
-      toast('🎟️ ' + playsNow + ' ' + (names[g] || 'game') + ' play' + (playsNow === 1 ? '' : 's') + ' ready');
-      if (typeof done === 'function') done();
-      return;
-    }
-    const status = playAdStatus(g);
-    const gameName = names[g] || 'this game';
-    let buyingPlays=false;
-    const paidOption=window.EarnlyPaidPlays ? [['3 extra plays · 5,000 Arcade Coins',async()=>{
-      if(buyingPlays)return;buyingPlays=true;
-      try{
-        await window.EarnlyPaidPlays.buy(g);
-        panel('3 extra plays ready','Added to '+gameName+'. Your existing plays are preserved.',[
-          ['Return to game',()=>{if(typeof done==='function')done();},'green'],
-          ['Games',()=>location.href='games.html','secondary']
-        ]);
-      }catch(error){toast(error.message);out(g,done);}finally{buyingPlays=false;}
-    },'secondary']] : [];
-
-    if (status.remaining <= 0) {
-      panel(
-        'Free plays refill tomorrow',
-        'You’ve used both optional rewarded-play unlocks for ' + gameName + ' today. Your 3 free plays refill tomorrow.',
-        [
-          ['▶ Neon Slice · Unlimited free play', () => location.href = 'neon-slice.html', 'green'],
-          ...paidOption,
-        ['Choose Another Game', () => location.href = 'games.html', 'secondary']
-        ]
-      );
-      return;
-    }
-
-    const provider = rewardedProvider();
-    const rewardedLabel = provider
-      ? (provider.testMode ? 'Watch test ad' : 'Watch ad')
-      : '';
-
-    queueEvent('one_more_run_shown', {
-      game:g,
-      unlocksLeft:status.remaining,
-      dailyLimit:status.limit
-    });
-
-    panel(
-      'One more run?',
-      provider
-        ? 'You used today’s free plays for ' + gameName + '. Watch one optional rewarded ad to unlock +1 play and jump straight back in. ' +
-          status.remaining + ' of ' + status.limit + ' ad unlock' + (status.remaining === 1 ? '' : 's') + ' left today.'
-        : 'Today’s free plays for ' + gameName + ' are used. Website video ads aren’t available yet. Play Neon Slice free with no daily limit and no Coins needed, or choose another game.',
-      [
-        ...(!provider ? [['▶ Neon Slice · Unlimited free play', () => location.href = 'neon-slice.html', 'green']] : []),
-        ...(provider ? [[rewardedLabel + ' → Play Again', () => playAd(g, () => resumeGameAfterRewardedPlay(g, done)), 'green']] : []),
-        ...paidOption,
-        ['Choose Another Game', () => location.href = 'games.html', 'secondary']
-      ]
-    );
+    if (typeof done === 'function') done();
   }
-
 
   function gameGuide(options = {}) {
     const game = options.game;
@@ -3128,8 +3030,9 @@ const Arcade = (() => {
 
       const syncStartSummary = () => {
         const left = remaining(game);
-        plays.textContent = '🎟️ ' + left + ' play' + (left === 1 ? '' : 's') + ' left';
-        summary.classList.toggle('out-of-plays', left <= 0);
+        plays.textContent = left
+          ? '🪙 ' + left + ' coin run' + (left === 1 ? '' : 's') + ' left'
+          : '▶ Free play · no coins';
       };
 
       summary.append(plays, reward, control);
@@ -3175,17 +3078,6 @@ const Arcade = (() => {
       }
 
       overlay.classList.remove('hidden');
-
-      const playsLeft = remaining(game);
-      if (playsLeft <= 0) {
-        overlayIcon.textContent = '🎟️';
-        overlayTitle.textContent = 'Out of Plays';
-        const adStatus = playAdStatus(game);
-        overlayText.textContent = adStatus.remaining > 0
-          ? 'Tap here to watch a rewarded ad and unlock +' + PLAY_AD_BONUS + ' plays'
-          : 'Today’s rewarded-play limit is reached';
-        return;
-      }
 
       const replay =
         statusText.includes('over') ||
@@ -3267,7 +3159,7 @@ const Arcade = (() => {
       list.className = 'onboarding-list';
 
       [
-        ['🎟️','Plays','Most games have 3 free plays a day. Bubble Pop does not use daily plays.'],
+        ['🎟️','Plays','Play every game as much as you like, free. Your first 3 runs of most games each day earn Arcade Coins.'],
         ['🪙','Coins + XP','Earn coins and XP by playing. Spend coins on avatar items and furniture.'],
         ['🔥','More plays','When offered, an optional ad unlocks +1 play, up to twice per game each day.']
       ].forEach(([itemIcon,itemTitle,itemText]) => {
@@ -4303,7 +4195,7 @@ const Arcade = (() => {
     weeklyStatus,
     claimWeeklyMission,
     activity,
-    gameReward,
+    gameReward:runReward,
     earn,
     recordCoinSpend,
     panel,
