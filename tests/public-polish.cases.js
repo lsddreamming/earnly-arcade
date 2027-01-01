@@ -1,6 +1,6 @@
 const {test, expect} = require('@playwright/test');
 const fs=require('node:fs');
-const pitch='40 free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.';
+const pitch='41 free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.';
 const read=file=>fs.readFileSync(file,'utf8');
 
 test('homepage previews, support trust copy, account metadata and canonical game route',()=>{

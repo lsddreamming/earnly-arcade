@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Golden Acres</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Golden Acres"><meta property="og:description" content="Cut grass for cash and fix up the old farm you call home."><meta property="og:url" content="https://earnlyarcade.com/golden-acres.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-golden-acres.webp"><meta name="twitter:card" content="summary">
 <meta name="description" content="A first-person grass cutting game. Drive your truck to lawns around town, mow, trim and get paid, then fix up the old farm you call home.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
@@ -47,6 +48,7 @@ button{border:0;cursor:pointer;font-family:var(--f)}button:focus-visible,a:focus
 @media(orientation:landscape) and (max-height:520px){#start h1{font-size:84px}#list{font-size:14px;margin-top:4px}#money{font-size:32px}#toast{top:16%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #help{z-index:2}
+#start button.earnly-share.menu{margin:8px 0 0}
 </style></head><body>
 <canvas id="c" aria-label="Your farm, seen in first person"></canvas>
 <div id="scope" hidden></div>
@@ -137,4 +139,5 @@ const keys=new Set(),mk=()=>{const k=(...n)=>n.some(x=>keys.has(x))?1:0;input.x=
 addEventListener('keydown',e=>{if(!game.playing)return;if(['KeyE','Space','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)input.press(true);return}if(e.code==='KeyQ'&&nextTool()){swap();return}if(e.code==='Escape'){$('pause').click();return}if(/^(Key[WASD]|Arrow)/.test(e.code)){e.preventDefault();keys.add(e.code);mk()}});addEventListener('keyup',e=>{if(['KeyE','Space','Enter'].includes(e.code))input.press(false);if(keys.delete(e.code))mk()});addEventListener('blur',()=>{keys.clear();if(game.playing)mk();input.press(false)});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 ui.money(S().money);ui.tool();ui.clock();ui.chores();ui.job();$('load').remove();$('start').hidden=false;
-</script></body></html>
+</script><script src="game-share.js" defer></script>
+</body></html>
