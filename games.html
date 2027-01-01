@@ -302,7 +302,7 @@
     }
 
     // Newest first, then a mix that puts big favorites up front.
-    const browseOrder = ['goldenAcres','earnlyStreetRacing','boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer',
+    const browseOrder = ['earnlyStreetRacing','goldenAcres','boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer',
       'bubblePop','metalMayhem','neonSlice','spudsKitchen','neonBreach','spuddyDefense','neonDrift','blockDrop','bigFishEnergy','crystalCommand',
       'snake','spuddyEvolution','spudsEmpire','brickBreaker','mergeRush','starDefender','spuddyTurf','laneRunner','trafficEscape','jungleHopper'];
     const browseRank = key => (browseOrder.indexOf(key) + 1 || 100) - (isNewGame(key) ? 1000 : 0);
