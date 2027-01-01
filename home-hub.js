@@ -84,7 +84,7 @@
   /* ---------- new games ---------- */
   const fresh = [...Hub.heroes, ...catalog.map(game => game.key)].filter((key, index, all) => all.indexOf(key) === index && byKey.has(key) && isNewGame(key)).slice(0, 8);
   $('homeNewSection').hidden = !fresh.length;
-  for (const key of fresh) {
+  function gameCard(key, line, isNew) {
     const game = byKey.get(key), card = make('a', 'hub-card');
     card.href = game.href;
     card.dataset.game = key;
@@ -92,9 +92,16 @@
     const frame = make('span', 'hub-art');
     frame.setAttribute('aria-hidden', 'true');
     frame.append(Hub.cover(key, art(key)));
-    card.append(frame, make('strong', '', Hub.label(game)), make('small', '', Hub.lines[key]), make('span', 'hub-new', 'New'));
-    $('homeNewGames').append(card);
+    card.append(frame, make('strong', '', Hub.label(game)), make('small', '', line));
+    if (isNew) card.append(make('span', 'hub-new', 'New'));
+    return card;
   }
+  for (const key of fresh) $('homeNewGames').append(gameCard(key, Hub.lines[key], true));
+
+  /* ---------- games you can play with your body ---------- */
+  const moves = {boltBrawl:'Throw real punches.', rainline:'Lean to steer, crouch to drift.', spudSlopes:'Lean, crouch and jump.', taterTide:'Lean to steer, crouch to boost.'};
+  $('homeBodySection').hidden = !Hub.bodyPlay.size;
+  for (const key of Hub.bodyPlay) $('homeBodyGames').append(gameCard(key, moves[key]));
 
   /* ---------- surprise me ---------- */
   const dialog = $('homeSurprise'), stage = $('homeSurpriseGame'), frame = stage.querySelector('.hub-art');

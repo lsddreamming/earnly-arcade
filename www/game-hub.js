@@ -51,6 +51,8 @@
     'laneRunner','safeCracker','neonDrift','mergeRush','perfectDrop','spiralDrop','shapeFit','bounceRun','trafficEscape',
     'starDefender','neonBreach','neonMaze','neonSlice','bubblePop','crystalCommand','bigFishEnergy'
   ]);
+  // Games with an optional "play with your body" mode: the camera follows the player. Website only for now.
+  const bodyPlay = new Set(['boltBrawl','rainline','spudSlopes','taterTide']);
   const clips = {
     boltBrawl:'bolt-brawl', taterTide:'tater-tide', neonGetaway:'neon-getaway', rainline:'rainline', spudLaunch:'spud-launch',
     spudSlopes:'spud-slopes', metalMayhem:'metal-mayhem', bigFishEnergy:'big-fish-energy', neonDrift:'neon-drift',
@@ -61,7 +63,8 @@
   const shortNames = {bigFishEnergy:'Big Fish Energy', spudsKitchen:'Spud’s Kitchen'};
   // Wide covers keep their subject when they are cropped to a square.
   const focus = {taterTide:'60%', snake:'62%', neonSlice:'55%', spudsKitchen:'40%', spuddyEvolution:'50% 46%'};
-  if (typeof module !== 'undefined' && module.exports) { module.exports = {types, typeNames, lines, words, paysCoins, clips, heroes, focus}; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = {types, typeNames, lines, words, paysCoins, bodyPlay, clips, heroes, focus}; return; }
+  if (window.Capacitor?.isNativePlatform?.() || !navigator.mediaDevices?.getUserMedia) bodyPlay.clear();
 
   const calm = () => document.documentElement.classList.contains('reduce-motion') ||
     matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
@@ -152,6 +155,6 @@
     return image;
   }
 
-  window.EarnlyHub = {types, typeNames, lines, words, paysCoins, clips, heroes, focus, calm, video, wake, rest, only, soon, watch, cover,
+  window.EarnlyHub = {types, typeNames, lines, words, paysCoins, bodyPlay, clips, heroes, focus, calm, video, wake, rest, only, soon, watch, cover,
     label: game => shortNames[game.key] || game.name};
 })();

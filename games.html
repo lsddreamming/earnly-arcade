@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="public-info.css">
   <link rel="canonical" href="https://earnlyarcade.com/games.html">
   <link rel="stylesheet" href="arcade-chat.css?v=1">
-  <link rel="stylesheet" href="game-hub.css?v=1">
+  <link rel="stylesheet" href="game-hub.css?v=2">
   <link rel="stylesheet" href="spud-simple.css?v=1">
 </head>
 <body class="games-hub">
@@ -42,6 +42,7 @@
         <button type="button" class="game-filter" data-filter="all" aria-pressed="true">All</button>
         <button type="button" class="game-filter" data-filter="new" aria-pressed="false">New</button>
         <button type="button" class="game-filter" data-filter="coins" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ef9f2d"/><circle cx="12" cy="12" r="8.6" fill="#ffdc73"/><path d="m12 7 5 5-5 5-5-5Z" fill="#ad6918"/></svg>Earn coins</button>
+        <button type="button" class="game-filter" data-filter="body" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5v6.5M4.5 4l4 5 3.5-.8 3.5.8 4-5M12 14l-4 7.5M12 14l4 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="4" r="2.6" fill="currentColor"/></svg>Use your body</button>
         <button type="button" class="game-filter" data-filter="favorites" aria-pressed="false">Favorites</button>
         <button type="button" class="game-filter" data-filter="racing" aria-pressed="false">Racing</button>
         <button type="button" class="game-filter" data-filter="action" aria-pressed="false">Action</button>
@@ -129,7 +130,7 @@
 
   <script src="arcade.js"></script>
   <script src="home-featured.js?v=10"></script>
-  <script src="game-hub.js?v=4"></script>
+  <script src="game-hub.js?v=5"></script>
   <script src="spud-goal.js?v=1"></script>
   <script>
     const gameInfo = [
@@ -308,6 +309,7 @@
       if (activeGameFilter === 'all') return true;
       if (activeGameFilter === 'new') return isNewGame(info.key);
       if (activeGameFilter === 'coins') return Hub.paysCoins.has(info.key);
+      if (activeGameFilter === 'body') return Hub.bodyPlay.has(info.key);
       if (activeGameFilter === 'favorites') return catalogFavorite(info);
       if (activeGameFilter === 'quick') return !deepPlayKeys.has(info.key);
       if (activeGameFilter === 'big') return deepPlayKeys.has(info.key);
@@ -343,6 +345,8 @@
     }
 
     const coinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ef9f2d"/><circle cx="12" cy="12" r="8.6" fill="#ffdc73"/><path d="m12 7 5 5-5 5-5-5Z" fill="#ad6918"/></svg>';
+    const bodyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5v6.5M4.5 4l4 5 3.5-.8 3.5.8 4-5M12 14l-4 7.5M12 14l4 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="4" r="2.6" fill="currentColor"/></svg>';
+    gameFilters.querySelector('[data-filter=body]').hidden = !Hub.bodyPlay.size;
     const starIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.7 7 .7-5.300 4.800 1.600 7.100L12 17.500l-6.300 3.800 1.600-7.100L2 9.400l7-.7Z"/></svg>';
 
     function gameTile(info, position) {
@@ -369,6 +373,12 @@
         coins.className = 'hub-coins';
         coins.innerHTML = coinIcon + 'Coins';
         art.append(coins);
+      }
+      if (Hub.bodyPlay.has(info.key)) {
+        const move = document.createElement('span');
+        move.className = 'hub-body';
+        move.innerHTML = bodyIcon + 'Move';
+        art.append(move);
       }
       const title = document.createElement('h2');
       title.textContent = Hub.label(info);
@@ -430,7 +440,7 @@
       Hub.only([]);
       document.getElementById('games').replaceChildren(...(shown.length ? shown.map(gameTile) : [emptyState()]));
       document.getElementById('gameBrowseCount').textContent = shown.length + ' game' + (shown.length === 1 ? '' : 's') +
-        (gameSearchText ? ' found' : activeGameFilter === 'coins' ? ' that pay Arcade Coins' : '');
+        (gameSearchText ? ' found' : activeGameFilter === 'coins' ? ' that pay Arcade Coins' : activeGameFilter === 'body' ? ' that use your body' : '');
       document.getElementById('surpriseGame').disabled = shown.length === 0;
       Hub.soon();
     }
@@ -447,7 +457,7 @@
     // Home's mood buttons and "See all" links open a category: games.html#racing
     function filterFromAddress() {
       const wanted = location.hash.slice(1);
-      if ([...gameFilters.children].some(button => button.dataset.filter === wanted)) chooseFilter(wanted);
+      if ([...gameFilters.children].some(button => button.dataset.filter === wanted && !button.hidden)) chooseFilter(wanted);
     }
     window.addEventListener('hashchange', filterFromAddress);
 
