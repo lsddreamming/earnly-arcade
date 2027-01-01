@@ -8,7 +8,7 @@ async function open(page,{user=null,calls=[],reply}={}){
   await page.route('**/cloud.js',route=>route.fulfill({contentType:'text/javascript',body:`window.EarnlyCloud={
     client:{auth:{getSession:async()=>({data:{session:${user?`{user:{id:'${user}'}}`:'null'}}})},functions:{invoke:async(name,o)=>({data:await window.fishServer(o.body)})}},
     leaderboard:async game=>({entries:game==='bigFishDaily'?[{rank:1,username:'PlayerOne',score:12000}]:[]})};`}));
-  await page.exposeFunction('fishServer',body=>{calls.push(body);return reply?reply(body):body.action==='start3d'?{id:'11111111-1111-4111-8111-111111111111'}:{ok:true,mode:'story',amount:4,earned:4,score:0,rank:null};});
+  await page.exposeFunction('fishServer',body=>{calls.push(body);return reply?reply(body):body.action==='start3d'?{id:'11111111-1111-4111-8111-111111111111'}:{ok:true,mode:'story',amount:10,earned:10,score:0,rank:null};});
   await page.addInitScript(()=>{window.BFE_TEST=1;});
   await page.goto('/big-fish-energy.html');await page.waitForFunction(()=>window.BFE);
   await page.evaluate(()=>{BFE.hold=1;BFE.quick=true;});
@@ -32,7 +32,7 @@ test('Big Fish Energy pays once per cleared level through the server and saves p
   const calls=[];const errors=await open(page,{user:'u1',calls});
   await page.locator('#play').click();await expect(page.locator('#hud')).toBeVisible();
   await page.evaluate(()=>BFE.win());
-  await expect(page.locator('#coins')).toContainText('+4 Arcade Coins');
+  await expect(page.locator('#coins')).toContainText('+10 Arcade Coins');
   expect(calls.map(c=>c.action)).toEqual(['start3d','finish3d']);
   expect(calls[0]).toMatchObject({mode:'story',level:1});expect(calls[1]).toMatchObject({final:true});
   // The browser never names an amount.
@@ -48,7 +48,7 @@ test('Big Fish Energy invites signed-out players to sign in and never calls the 
 
 test('Big Fish Energy keeps a finished run that lost its connection and sends it next time',async({page})=>{
   let down=true;const calls=[];
-  await open(page,{user:'u1',calls,reply:b=>b.action==='start3d'?{id:'11111111-1111-4111-8111-111111111111'}:{ok:true,mode:'story',amount:4,earned:4}});
+  await open(page,{user:'u1',calls,reply:b=>b.action==='start3d'?{id:'11111111-1111-4111-8111-111111111111'}:{ok:true,mode:'story',amount:10,earned:10}});
   await page.evaluate(()=>{const c=EarnlyCloud.client.functions,real=c.invoke;window.netDown=true;c.invoke=(n,o)=>window.netDown&&o.body.action==='finish3d'?Promise.resolve({error:{}}):real(n,o);});
   await page.locator('#play').click();await page.waitForTimeout(300);await page.evaluate(()=>BFE.win());
   await expect(page.locator('#coins')).toContainText('next time you open the game');
@@ -69,4 +69,12 @@ test('Big Fish Energy pause stops the ocean and resume continues it',async({page
   await page.locator('#pz').click();await expect(page.locator('#pause')).toBeVisible();
   const at=await page.evaluate(()=>BFE.s.time);await page.waitForTimeout(500);expect(await page.evaluate(()=>BFE.s.time)).toBe(at);
   await page.locator('#res').click();await expect.poll(()=>page.evaluate(()=>BFE.s.time)).toBeGreaterThan(at);
+});
+
+test('Big Fish Energy shows the whole game prize and marks levels beaten before signing in',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('arcadeBigFish',JSON.stringify({v:1,open:4,stars:{1:7,2:1,3:1}})));
+  await open(page,{user:'u1',reply:b=>b.action==='progress3d'?{levels:[1]}:{id:'11111111-1111-4111-8111-111111111111'}});
+  await page.locator('#levels').click();await expect(page.locator('.prize')).toContainText('5,000 Arcade Coins');
+  await expect(page.locator('#seas .owe')).toHaveCount(2);await expect(page.locator('#lhint')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth));
 });

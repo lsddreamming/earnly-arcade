@@ -15,5 +15,7 @@ export async function finish({score=0,stars=0,final=true}){const q=run;if(!onlin
  try{return got(await call(body));}catch(e){if(e.message==='OFFLINE'){waiting.set([...waiting.get().filter(w=>w.body.id!==t.id),{uid:q.uid,at:Date.now(),body}]);return{state:'waiting'};}return{state:'failed'};}}
 // a run that finished without internet is sent the next time the game opens
 export async function sendWaiting(){const l=waiting.get().filter(w=>Date.now()-w.at<8e7);if(!l.length||!online())return;const u=await me();if(!u)return;const keep=[];for(const w of l){if(w.uid!==u.id){keep.push(w);continue;}try{got(await call(w.body));}catch(e){if(e.message==='OFFLINE')keep.push(w);}}waiting.set(keep);}
+// levels already paid on this account, or null when signed out or offline
+export async function progress(){if(!online()||!await me())return null;return(await call({action:'progress3d'})).levels||[];}
 export async function board(game){if(demo())return demo().board(game);if(!cloud()?.leaderboard)throw Error('OFFLINE');return(await cloud().leaderboard(game,25)).entries||[];}
 export const myName=()=>String(demo()?.user.username||window.Arcade?.leaderboardUsername?.()||'').toLowerCase();

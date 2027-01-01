@@ -27,12 +27,13 @@ export async function handleBigFish(req:Request,db:any){
    if(!['story','endless','daily'].includes(b.mode)||(b.mode==='story'&&!(Number.isInteger(b.level)&&b.level>=1&&b.level<=100)))return json({error:'INVALID_MODE'},400);
    const {data,error}=await db.rpc('big_fish_3d_start',{p_user_id:uid,p_mode:b.mode,p_level:b.mode==='story'?b.level:0});if(error)throw error;return json(data);
   }
+  if(b.action==='progress3d'){const {data,error}=await db.rpc('big_fish_3d_progress',{p_user_id:uid});if(error)throw error;return json(data);}
   if(b.action==='finish3d'){
    if(typeof b.id!=='string'||!/^[0-9a-f-]{36}$/i.test(b.id)||!Number.isInteger(b.score)||b.score<0||b.score>1000000)return json({error:'INVALID_REQUEST'},400);
    const {data:run,error}=await db.from('big_fish_3d_runs').select('id,mode,level').eq('id',b.id).eq('user_id',uid).maybeSingle();
    if(error)throw error;if(!run)return json({error:'ROUND_NOT_FOUND'},404);
    let least=0,tier=0;
-   if(run.mode==='story'){const goal=level(run.level).goal;least=goal.t==='live'?goal.n-2:goal.t==='boss'?10:4;}
+   if(run.mode==='story'){const goal=level(run.level).goal;least=goal.t==='live'?goal.n-2:goal.t==='boss'?10+run.level*.15:6;}
    else if(run.mode==='endless')least=b.score*8;
    else{least=b.score/1500;tier=daily(run.level).med.filter((v:number)=>b.score>=v).length;}
    const {data,error:payError}=await db.rpc('big_fish_3d_finish',{p_user_id:uid,p_id:run.id,p_score:run.mode==='story'?0:b.score,p_all_stars:run.mode==='story'&&b.stars===7,p_min_seconds:least,p_tier:tier,p_final:b.final!==false});

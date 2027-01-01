@@ -64,10 +64,22 @@ BEGIN
  RETURN jsonb_build_object('id',r.id,'mode',r.mode,'level',r.level);
 END $$;
 
+-- One-time prizes can be bigger than the ledger's 100-per-entry limit, so they go in as a few entries.
+CREATE FUNCTION public.big_fish_3d_prize(p_user_id uuid,p_event text,p_label text,p_level integer,p_amount integer) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE remaining integer:=p_amount; part integer:=0;
+BEGIN
+ WHILE remaining>0 LOOP
+  part:=part+1;
+  PERFORM * FROM public.apply_coin_ledger_event(p_user_id,'big-fish-3d-level:'||p_event||':'||part,'game',p_label,'bigFishEnergy',p_level,part,least(100,remaining));
+  remaining:=remaining-100;
+ END LOOP;
+END $$;
+
 -- p_min_seconds and p_tier come from the server's own copy of the level rules, never the browser.
 CREATE FUNCTION public.big_fish_3d_finish(p_user_id uuid,p_id uuid,p_score integer,p_all_stars boolean,p_min_seconds double precision,p_tier integer,p_final boolean) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE r public.big_fish_3d_runs; w public.coin_wallets; worth integer:=0; already integer:=0; amount integer:=0; spent integer;
+DECLARE r public.big_fish_3d_runs; w public.coin_wallets; worth integer:=0; already integer:=0; amount integer:=0; spent integer; cleared integer; bonus integer:=0;
  board text; best bigint; place integer; named boolean; v_receipt jsonb;
 BEGIN
  IF p_score IS NULL OR p_score NOT BETWEEN 0 AND 1000000 OR p_all_stars IS NULL OR p_min_seconds IS NULL OR NOT(p_min_seconds>=0 AND p_min_seconds<1e9)
@@ -86,8 +98,8 @@ BEGIN
 
  -- What this run is worth in total, and how much of that was already paid.
  IF r.mode='story' THEN
-  -- First clear: 4 coins, or 15 for a boss. Three stars: 2 more. Each level pays once.
-  worth:=CASE WHEN r.level%10=0 THEN 15 ELSE 4 END+CASE WHEN p_all_stars THEN 2 ELSE 0 END;
+  -- First clear: 10 coins. Bosses pay more each ocean: 20, 40, up to 200 for the Kraken. Three stars: 5 more.
+  worth:=CASE WHEN r.level%10=0 THEN r.level*2 ELSE 10 END+CASE WHEN p_all_stars THEN 5 ELSE 0 END;
   INSERT INTO public.big_fish_3d_clears(user_id,level) VALUES(p_user_id,r.level) ON CONFLICT DO NOTHING;
   SELECT paid INTO already FROM public.big_fish_3d_clears WHERE user_id=p_user_id AND level=r.level;
  ELSIF r.mode='daily' THEN
@@ -99,15 +111,27 @@ BEGIN
   -- Endless: 2 coins a wave, up to 60 a run.
   worth:=least(60,p_score*2); already:=r.earned;
  END IF;
- -- The same 100 coin daily cap the first Big Fish Energy used, shared between both versions.
- SELECT coalesce(sum(l.amount),0)::integer INTO spent FROM public.coin_ledger l WHERE l.user_id=p_user_id AND l.game='bigFishEnergy' AND l.source_type='game' AND l.created_at>=(date_trunc('day',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC');
- amount:=greatest(0,least(worth-already,100-spent));
- IF amount>0 THEN
-  PERFORM * FROM public.apply_coin_ledger_event(p_user_id,'big-fish-3d:'||r.id||':'||p_score,'game',
-   CASE r.mode WHEN 'story' THEN 'Big Fish Energy level '||r.level WHEN 'daily' THEN 'Big Fish Energy daily medal' ELSE 'Big Fish Energy Endless' END,
-   'bigFishEnergy',p_score,r.level,amount);
-  IF r.mode='story' THEN UPDATE public.big_fish_3d_clears SET paid=paid+amount WHERE user_id=p_user_id AND level=r.level;
-  ELSIF r.mode='daily' THEN UPDATE public.big_fish_3d_days SET paid=paid+amount WHERE user_id=p_user_id AND day=r.level; END IF;
+ IF r.mode='story' THEN
+  -- Each level pays once ever, so the daily cap does not apply to the 100 levels.
+  amount:=greatest(0,worth-already);
+  IF amount>0 THEN
+   PERFORM public.big_fish_3d_prize(p_user_id,r.level||':'||already,'Big Fish Energy level '||r.level,r.level,amount);
+   UPDATE public.big_fish_3d_clears SET paid=paid+amount WHERE user_id=p_user_id AND level=r.level;
+  END IF;
+  -- The big one: every level beaten on this account. The fixed event name means it can only ever pay once.
+  SELECT count(*)::integer INTO cleared FROM public.big_fish_3d_clears WHERE user_id=p_user_id;
+  IF cleared=100 AND NOT EXISTS(SELECT 1 FROM public.coin_ledger l WHERE l.user_id=p_user_id AND l.client_event_id='big-fish-3d-level:whole-game:1') THEN
+   bonus:=2500;PERFORM public.big_fish_3d_prize(p_user_id,'whole-game','Beat all of Big Fish Energy',100,bonus);amount:=amount+bonus;
+  END IF;
+ ELSE
+  -- Replayable modes keep the 100 coin daily cap the first Big Fish Energy used, shared between both versions.
+  SELECT coalesce(sum(l.amount),0)::integer INTO spent FROM public.coin_ledger l WHERE l.user_id=p_user_id AND l.game='bigFishEnergy' AND l.source_type='game' AND l.client_event_id NOT LIKE 'big-fish-3d-level:%' AND l.created_at>=(date_trunc('day',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC');
+  amount:=greatest(0,least(worth-already,100-spent));
+  IF amount>0 THEN
+   PERFORM * FROM public.apply_coin_ledger_event(p_user_id,'big-fish-3d:'||r.id||':'||p_score,'game',
+    CASE r.mode WHEN 'daily' THEN 'Big Fish Energy daily medal' ELSE 'Big Fish Energy Endless' END,'bigFishEnergy',p_score,r.level,amount);
+   IF r.mode='daily' THEN UPDATE public.big_fish_3d_days SET paid=paid+amount WHERE user_id=p_user_id AND day=r.level; END IF;
+  END IF;
  END IF;
 
  -- World rankings: daily points (today only) and most Endless waves cleared.
@@ -125,10 +149,15 @@ BEGIN
 
  SELECT * INTO w FROM public.coin_wallets WHERE user_id=p_user_id;
  v_receipt:=jsonb_build_object('ok',true,'mode',r.mode,'level',r.level,'score',p_score,'amount',amount,'earned',r.earned+amount,
-  'capped',worth-already>amount,'rank',place,'needsUsername',board IS NOT NULL AND NOT named,
+  'capped',worth-already>amount,'bonus',bonus,'cleared',cleared,'rank',place,'needsUsername',board IS NOT NULL AND NOT named,
   'wallet',jsonb_build_object('balance',w.balance::text,'lifetime_earned',w.lifetime_earned::text));
  UPDATE public.big_fish_3d_runs SET score=p_score,earned=earned+amount,finished=(p_final OR r.mode<>'endless'),receipt=v_receipt WHERE id=r.id;
  RETURN v_receipt;
 END $$;
-REVOKE ALL ON FUNCTION public.big_fish_3d_today(),public.big_fish_3d_start(uuid,text,integer),public.big_fish_3d_finish(uuid,uuid,integer,boolean,double precision,integer,boolean) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.big_fish_3d_start(uuid,text,integer),public.big_fish_3d_finish(uuid,uuid,integer,boolean,double precision,integer,boolean) TO service_role;
+-- Which levels are already on this account, so the map can show where coins are left.
+CREATE FUNCTION public.big_fish_3d_progress(p_user_id uuid) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT jsonb_build_object('levels',coalesce(jsonb_agg(c.level ORDER BY c.level),'[]'::jsonb)) FROM public.big_fish_3d_clears c WHERE c.user_id=p_user_id;
+$$;
+REVOKE ALL ON FUNCTION public.big_fish_3d_today(),public.big_fish_3d_progress(uuid),public.big_fish_3d_prize(uuid,text,text,integer,integer),public.big_fish_3d_start(uuid,text,integer),public.big_fish_3d_finish(uuid,uuid,integer,boolean,double precision,integer,boolean) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.big_fish_3d_progress(uuid),public.big_fish_3d_start(uuid,text,integer),public.big_fish_3d_finish(uuid,uuid,integer,boolean,double precision,integer,boolean) TO service_role;

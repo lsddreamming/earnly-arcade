@@ -25,12 +25,12 @@ const newDay=()=>db.query("update coin_ledger set created_at=created_at-interval
 let r=await start('story',1);
 await assert.rejects(finish(r.id,{min:9}),/ROUND_TOO_FAST/);
 await age(r.id);await assert.rejects(finish(r.id,{who:other}),/ROUND_NOT_FOUND|WALLET/);
-let a=await finish(r.id);assert.equal(a.amount,4);assert.equal(a.wallet.balance,'1254');
+let a=await finish(r.id);assert.equal(a.amount,10);assert.equal(a.wallet.balance,'1260');
 // The same request again pays nothing, and neither does replaying the level.
 assert.equal((await finish(r.id)).amount,0);assert.equal((await play('story',1)).amount,0);
 // Coming back for three stars pays only the difference.
-assert.equal((await play('story',1,{stars:true})).amount,2);assert.equal((await play('story',1,{stars:true})).amount,0);
-assert.equal((await play('story',10,{stars:true})).amount,17);
+assert.equal((await play('story',1,{stars:true})).amount,5);assert.equal((await play('story',1,{stars:true})).amount,0);
+assert.equal((await play('story',10,{stars:true})).amount,25);
 for(const bad of [0,101])await assert.rejects(start('story',bad),/INVALID_RUN/);
 await assert.rejects(start('cheat'),/INVALID_RUN/);
 // A new run closes the old one.
@@ -54,10 +54,10 @@ assert.equal((await finish(r.id,{score:1,final:false})).amount,2);assert.equal((
 assert.equal((await finish(r.id,{score:2,final:false})).amount,0);
 a=await finish(r.id,{score:50,final:false});assert.equal(a.amount,56);assert.equal(a.earned,60);
 a=await finish(r.id,{score:50});assert.equal(a.duplicate,true);assert.equal(a.earned,60);assert.equal(a.rank,1);
-// 100 a day at most, and the rest of a level's coins are still there tomorrow.
+// Endless and daily pay 100 a day at most, but a new level always pays.
 r=await start('endless');await age(r.id);a=await finish(r.id,{score:50});assert.equal(a.amount,40);assert.equal(a.capped,true);
-a=await play('story',20);assert.equal(a.amount,0);assert.equal(a.capped,true);
-await newDay();assert.equal((await play('story',20)).amount,15);
+a=await play('story',20);assert.equal(a.amount,40);assert.equal(a.capped,false);
+assert.equal((await play('endless',0,{score:50})).amount,0);
 r=await start('story',4);await age(r.id,'25 hours');await assert.rejects(finish(r.id),/ROUND_EXPIRED/);
 
 // Rankings need a username and skip banned players.
@@ -67,9 +67,17 @@ await db.query('insert into leaderboard_bans values($1)',[uid]);a=await play('en
 assert.equal((await db.query("select count(*)::int n from leaderboard_scores where game='snake'")).rows[0].n,2,'older boards are untouched');
 await assert.rejects(db.query("insert into leaderboard_scores(user_id,game,score) values($1,'madeUp',1)",[uid]),/check/);
 
+// Beating all 100 levels with three stars pays exactly 5,000, with the 2,500 prize once only.
+const hero='00000000-0000-4000-8000-000000000003';await db.query('insert into auth.users values($1)',[hero]);
+const bank=async()=>Number((await db.query("select coalesce(sum(amount),0)::int n from coin_ledger where user_id=$1",[hero])).rows[0].n);
+for(let L=1;L<=99;L++){const q=await start('story',L,hero);await age(q.id);a=await finish(q.id,{stars:true,who:hero});assert.equal(a.bonus,0);if(L===99)await db.query("update big_fish_3d_runs set created_at=created_at-interval '3 hours' where user_id=$1",[hero]);}
+assert.equal(await bank(),2295);assert.equal((await one('select big_fish_3d_progress($1) r',[hero])).levels.length,99);
+r=await start('story',100,hero);await age(r.id);a=await finish(r.id,{stars:true,who:hero});assert.equal(a.amount,2705);assert.equal(a.bonus,2500);assert.equal(a.cleared,100);assert.equal(await bank(),5000);assert.equal(a.wallet.balance,'5000');
+r=await start('story',100,hero);await age(r.id);a=await finish(r.id,{stars:true,who:hero});assert.equal(a.amount,0);assert.equal(await bank(),5000);
+
 // Players can never call any of it directly.
 for(const role of ['anon','authenticated']){await db.exec('SET ROLE '+role);
- await assert.rejects(start('story',5),/permission denied/);await assert.rejects(finish(r.id),/permission denied/);
+ await assert.rejects(start('story',5),/permission denied/);await assert.rejects(finish(r.id),/permission denied/);await assert.rejects(one("select big_fish_3d_progress($1) r",[uid]),/permission denied/);await assert.rejects(db.query("select big_fish_3d_prize($1,'x','x',1,100)",[uid]),/permission denied/);
  for(const t of ['runs','clears','days'])await assert.rejects(db.query('select * from big_fish_3d_'+t),/permission denied/);
  await db.exec('RESET ROLE');}
-await db.close();console.log('PASS Big Fish 3D: one-time level pay, medal top-ups, Endless pay, daily cap, retries, timing, rankings, bans and denied direct calls');
+await db.close();console.log('PASS Big Fish 3D: one-time level pay, the 5,000 coin whole game, medal top-ups, Endless pay, daily cap, retries, timing, rankings, bans and denied direct calls');
