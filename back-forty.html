@@ -61,8 +61,14 @@ button{border:0;cursor:pointer;font-family:var(--f)}button:focus-visible,a:focus
 <div id="fade"></div><div id="load"><div id="loadT">Growing the grass…</div></div>
 <script type="module">
 const $=i=>document.getElementById(i);await new Promise(r=>setTimeout(r,60));
+// On a claude.ai page the farm is also kept in the page's own storage, private to the person playing. Everywhere else this does nothing.
+let kept=null,keepOK=false;const K='backFortySave',local=()=>{try{return JSON.parse(localStorage.getItem(K))}catch{return null}};
+if(window.claude?.use){$('loadT').textContent='Finding your farm…';const find=(async()=>{const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;const doc=db.doc(`data/users/${id}/farm`),snap=await doc.get();if(snap.metadata?.fromCache&&!snap.exists)return;kept=doc;return snap.exists?JSON.parse(snap.data().save):null})().catch(()=>undefined);
+ const got=await Promise.race([find,new Promise(r=>setTimeout(r,9000,'late'))]);if(got!=='late'&&got!==undefined){keepOK=true;if(got?.v===1&&(got.at||0)>(local()?.at||0))window.backFortyKept=got}else if(got==='late')find.then(s=>{if(s===null||s&&local()?.at>(s.at||0))keepOK=true});$('loadT').textContent='Growing the grass…'}
 let G;try{G=await import('./back-forty-game.js')}catch(e){console.error(e);$('loadT').textContent="This device couldn't start the 3D farm. Update your browser, or try another one.";throw e}
 const {ui,game,input,sound,buy,save,wipe,hadSave,CHORES,FIXES,LAND,RIDE,LABEL,jobs,here,go,grade,finish,leave,canGo}=G;const{sketch}=await import('./back-forty-jobs.js'),{MOWERS}=await import('./back-forty-props.js');const S=()=>game.S();window.BackForty=G;
+let busyK=false,nextK=null,lastK=0;const push=async()=>{if(busyK||!nextK||!kept||!keepOK)return;busyK=true;const s=nextK;nextK=null;lastK=Date.now();try{await kept.set({save:s})}catch{}busyK=false;if(nextK)setTimeout(push,6000)};
+ui.saved=s=>{if(!window.claude?.use)return;nextK=JSON.stringify(s);if(Date.now()-lastK>6000)push();else setTimeout(push,6000)};ui.wiped=async()=>{nextK=null;if(kept)await Promise.race([kept.delete(),new Promise(r=>setTimeout(r,4000))])};
 const usd=n=>'$'+Math.round(n).toLocaleString();let tt;
 const bag=()=>{$('bag').textContent=here()?'':Object.entries(S().inv).filter(([,n])=>n).map(([k,n])=>`${n} ${LABEL[k][n===1?0:1]}`).join('  ·  ')};
 ui.money=n=>{$('money').textContent=usd(n)};ui.toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3200);bag()};

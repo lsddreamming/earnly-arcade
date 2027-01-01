@@ -17,10 +17,10 @@ export const LAND={west:['Orchard field','8 apple trees that fruit every morning
 export const RIDE=[0,180,850,2600];
 const blank=()=>({v:1,money:12,day:1,t:8.1,inv:{egg:0,hay:0,honey:0,apple:0,pumpkin:0},stand:{egg:0,hay:0,honey:0,apple:0,pumpkin:0},mower:0,fix:0,lots:['home'],hens:5,fed:false,eggs:4,hives:[1,.5],moreHives:0,apples:[],pump:0,bales:0,today:{feed:0,eggs:0,hive:0,mow:0,stock:0,paid:0},earned:0,stars:0,clients:{},job:null,pos:[-3.5,23,.20],mow:''});
 export let S=blank();
-const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s?.v===1){const b=blank();S={...b,...s,inv:{...b.inv,...s.inv},stand:{...b.stand,...s.stand},today:{...b.today,...s.today}};return true}}catch{}return false};
+const load=()=>{try{const s=window.backFortyKept||JSON.parse(localStorage.getItem(KEY));if(s?.v===1){const b=blank();S={...b,...s,inv:{...b.inv,...s.inv},stand:{...b.stand,...s.stand},today:{...b.today,...s.today}};return true}}catch{}return false};
 export const hadSave=load();
-export function save(){if(site){S.job.cut=land.saveSite();S.job.pos=[M.x,M.z,M.yaw];S.job.got=lit.map(l=>l.ok?0:l.hit?2:1);S.job.hurt=siteG.plants.list.flatMap((p,i)=>p.ok?[]:[i])}else{S.mow=land.save();S.pos=[M.x,M.z,M.yaw]}try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
-export function wipe(){try{localStorage.removeItem(KEY)}catch{}quiet=true;location.reload()}
+export function save(){if(site){S.job.cut=land.saveSite();S.job.pos=[M.x,M.z,M.yaw];S.job.got=lit.map(l=>l.ok?0:l.hit?2:1);S.job.hurt=siteG.plants.list.flatMap((p,i)=>p.ok?[]:[i])}else{S.mow=land.save();S.pos=[M.x,M.z,M.yaw]}S.at=Date.now();ui.saved?.(S);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+export async function wipe(){quiet=true;try{localStorage.removeItem(KEY)}catch{}try{await ui.wiped?.()}catch{}location.reload()}
 let quiet=false;
 
 // ---------- picture ----------
@@ -230,7 +230,7 @@ function render(){const L=light.sun,c=SR*.55,f=fwd(),ax=cam.position.x+f.x*c,az=
  last.uniforms.s.value=main.texture;last.uniforms.b.value=bA.texture;last.uniforms.t.value=T%1*90;last.uniforms.e.value=lerp(1.5,1.02,ss(-2,16,light.elev));draw(last,null)}
 export const game={playing:false,M,me,S:()=>S,scene,cam,land,light,step,render,sky,hens,cars,renderer,trees,buildHouse,layout,props,goods,SPOTS,sleep,lit:()=>lit,siteG:()=>siteG,blocked,enter};
 {const s=S.job&&SITES.find(q=>q.id===S.job.id);if(s)enter(s,S.job);else S.job=null}
-let lt=0,avg=16,cool=4,re=false;function frame(t){if(!quiet)requestAnimationFrame(frame);const dt=min(.05,(t-lt)/1000||.016),raw=t-lt;lt=t;if(document.hidden)return;if(re){re=false;resize()}land.U.uTime.value+=dt;step(dt,game.playing);sky.update(dt,scene);render();
- if(raw<200){avg+=(raw-avg)*.05;if((cool-=dt)<0){if(avg>24&&level<LV.length-1){level++;cool=5;avg=17;re=true}else cool=1}}}
+let lt=0,avg=16,cool=4,re=false,was=0,cap=false;function frame(t){if(!quiet)requestAnimationFrame(frame);const dt=min(.05,(t-lt)/1000||.016),raw=t-lt;lt=t;if(document.hidden)return;if(re){re=false;resize()}land.U.uTime.value+=dt;step(dt,game.playing);sky.update(dt,scene);render();
+ if(raw<200){avg+=(raw-avg)*.05;if((cool-=dt)<0){if(was&&avg>30&&avg<36&&avg>was-3){cap=true;level--;was=0;cool=5;re=true}else if(avg>(cap?40:24)&&level<LV.length-1){was=avg;level++;cool=5;avg=17;re=true}else{was=0;cool=1}}}}
 if(!Q.has('manual'))requestAnimationFrame(frame);
 addEventListener('visibilitychange',()=>{sound.hide(document.hidden);if(document.hidden&&game.playing&&!quiet)save()});addEventListener('pagehide',()=>{if(game.playing&&!quiet)save()});
