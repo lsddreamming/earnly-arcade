@@ -2524,7 +2524,7 @@ test('Crystal Command belongs to the 41-game catalog as a free searchable strate
   const card=page.locator('#games [data-game=crystalCommand]');
   const strategy = page.locator('#games .catalog-tile');
   await expect.poll(() => strategy.evaluateAll(cards => cards.map(card => card.dataset.game).sort())).toEqual([
-    'crystalCommand', 'spuddyDefense', 'spuddyEvolution', 'spuddyTurf', 'spudsEmpire', 'spudsKitchen'
+    'crystalCommand', 'goldenAcres', 'spuddyDefense', 'spuddyEvolution', 'spuddyTurf', 'spudsEmpire', 'spudsKitchen'
   ]);
   await expect(page.locator('#games [data-game=spuddyTurf] a')).toHaveAttribute('href','spuddy-turf.html');
   await expect(card.locator('.game-play-button')).toHaveAttribute('href','crystal-command.html');
