@@ -1,4 +1,5 @@
 import * as THREE from './arcade-three.module.min.js';
+import {startCamera} from './body-camera.js';
 import {makeTracker} from './spud-slopes-track.js';
 import {buildSound,openSound,closeSound} from './spud-slopes-sound.js';
 // The page around the game (records, missions, leaderboard, gear shop) plugs in here.
@@ -846,12 +847,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true
 function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;tracker?.stop();tracker=null;bodyMode=false;setup=null;$('cam').hidden=$('calib').hidden=true}
 let setup=null;
 const guide=on=>{$('spot').hidden=!on;$('live').hidden=on;$('calGo').hidden=!on};
-$('camGo').onclick=()=>{audio();$('start').hidden=true;$('calib').hidden=false;guide(true);$('calNote').textContent=''};
+$('camGo').onclick=()=>{audio();$('start').hidden=true;$('calib').hidden=false;guide(true);$('calGo').disabled=false;$('calNote').textContent=''};
 $('calX').onclick=()=>{stopCam();toMenu()};
-$('calGo').onclick=async()=>{audio();$('calNote').textContent='Asking for your camera…';
- try{if(!navigator.mediaDevices?.getUserMedia)throw{name:'NotAllowedError'};const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});if($('calib').hidden){s.getTracks().forEach(t=>t.stop());return}stream=s}
- catch(e){$('calNote').textContent=e?.name==='NotFoundError'?'No camera found on this device.':"The camera isn't available here. Open this page in Safari or Chrome and tap Allow.";return}
- $('calNote').textContent='';$('v').srcObject=stream;await $('v').play().catch(()=>{});
+$('calGo').onclick=async()=>{audio();const s=await startCamera({video:$('v'),go:$('calGo'),note:$('calNote'),live:()=>!$('calib').hidden&&!$('spot').hidden});if(!s)return;stream=s;
  try{tracker=makeTracker($('v'))}catch{stopCam();toMenu();$('note').textContent="Body control isn't supported on this browser. Touch works great.";return}
  begin(false)};
 $('recal').onclick=()=>{$('menuPanel').hidden=true;begin(true)};
