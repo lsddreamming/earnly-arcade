@@ -683,12 +683,12 @@ test('Bolt Brawl body control is optional, private and shipped in both packages'
   const page = read('bolt-brawl.html');
   expect(page).toContain('id="bodyGo"');
   expect(page).toContain('Capacitor?.isNativePlatform?.()');
-  for (const file of ['bolt-brawl-body.js', 'bolt-brawl-hands.js', 'bolt-brawl-worker.js']) {
+  for (const file of ['bolt-brawl-body.js', 'bolt-brawl-hands.js', 'bolt-brawl-worker.js', 'lean-control.js']) {
     expect(read(file), file).not.toMatch(/MediaRecorder|toBlob|toDataURL|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage/);
     expect(read('www/' + file), file).toBe(read(file));
   }
   expect(read('www/bolt-brawl.html')).toBe(page);
-  expect(read('privacy.html')).toContain('Spud Slopes and Bolt Brawl can be played with your body');
+  expect(read('privacy.html')).toContain('Spud Slopes, Bolt Brawl, Rainline Downhill and Tater Tide can be played with your body');
 });
 
 test('Home and Games share one complete, honest list of games', () => {
