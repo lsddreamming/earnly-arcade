@@ -22,13 +22,18 @@ export const noise3=(()=>{
   d[o++]=255*P(x*5,y*5,z*5,5,6)}
  const t=new THREE.Data3DTexture(d,N,N,N);t.format=THREE.RGBAFormat;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.generateMipmaps=true;t.unpackAlignment=1;t.needsUpdate=true;return t})();
 
+// Warm lamps that brighten whatever is near them after dark. Shared by the grass, the ground, trees and buildings.
+export const LAMP={uLamp:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLampC:{value:Array.from({length:10},()=>V(1,1,1))},uNight:{value:0}};
+export const LAMPK=`uniform vec4 uLamp[10];uniform vec3 uLampC[10];uniform float uNight;
+vec3 lampK(vec3 w){vec3 o=vec3(1.);if(uNight<.01)return o;for(int i=0;i<10;i++){if(uLamp[i].w<=0.)continue;vec3 d=w-uLamp[i].xyz;float q=dot(d,d);o+=uLampC[i]*(uLamp[i].w*uNight/(1.+q*.13)*smoothstep(190.,10.,q));}return o;}
+`;
 // Solid material: colour, wear and bumps come from 3D noise at each vertex's `nc` coordinate, so nothing needs unwrapping.
 export function mat({color=0xffffff,rough=.8,metal=0,vary=.35,wear=0,wearColor=0x6b6258,bump=.4,wearRough=.9,emissive=0,side,ei=1}={}){
  const m=new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,vertexColors:true,emissive,emissiveIntensity:ei,side:side??THREE.FrontSide});
  m.u={uWear:{value:wear}};const wc=new THREE.Color(wearColor);
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,m.u,{tN:{value:noise3},uWC:{value:wc}});
-  s.vertexShader='attribute vec3 nc;varying vec3 vNc;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvNc=nc;');
-  s.fragmentShader='precision highp sampler3D;uniform sampler3D tN;uniform float uWear;uniform vec3 uWC;varying vec3 vNc;float gW;vec4 gN;\n'+s.fragmentShader
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,LAMP,m.u,{tN:{value:noise3},uWC:{value:wc}});
+  s.vertexShader='attribute vec3 nc;varying vec3 vNc;varying vec3 vLw;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvNc=nc;vLw=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='precision highp sampler3D;uniform sampler3D tN;uniform float uWear;uniform vec3 uWC;varying vec3 vNc;varying vec3 vLw;float gW;vec4 gN;\n'+LAMPK+s.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
 gN=texture(tN,vNc);vec4 g2=texture(tN,vNc*.31+.37);
 gW=smoothstep(1.-uWear,1.12-uWear,g2.r*.55+gN.b*.3+g2.a*.25);
@@ -39,7 +44,8 @@ roughnessFactor=mix(clamp(roughnessFactor+(gN.r-.5)*.25,.04,1.),${wearRough.toFi
    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-gW;')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float hB=(gN.b*.6+gN.r-gW*.7)*${(bump*.004).toFixed(5)};vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);
-vec2 dh=clamp(vec2(dFdx(hB),dFdy(hB)),-.004,.004);normal=normalize(abs(dt)*normal+sign(dt)*(dh.x*r1+dh.y*r2));}`)};
+vec2 dh=clamp(vec2(dFdx(hB),dFdy(hB)),-.004,.004);normal=normalize(abs(dt)*normal+sign(dt)*(dh.x*r1+dh.y*r2));}`)
+   .replace('#include <opaque_fragment>','outgoingLight*=lampK(vLw);\n#include <opaque_fragment>')};
  m.customProgramCacheKey=()=>['kit',vary,bump,wearRough].join();return m}
 
 // Every geometry gets the same attributes: position, normal, color, nc.

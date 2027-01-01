@@ -2,15 +2,18 @@
 // then two pictures are blended, so detailed clouds that drift and change light cost almost nothing per frame.
 import {THREE,V,noise3,lerp,clamp,sin,cos,PI} from './back-forty-kit.js';
 const KEY=[ // sun height in degrees: zenith, horizon, sunlight
- [-6,[.030,.060,.16],[.24,.17,.22],[.25,.10,.08]],
- [1,[.085,.17,.38],[.92,.50,.28],[2.3,.95,.36]],
- [9,[.11,.25,.56],[.98,.74,.48],[4.6,2.65,1.22]],
+ [-12,[.014,.030,.085],[.050,.075,.135],[.34,.46,.70]],
+ [-5,[.018,.036,.105],[.10,.095,.165],[.10,.14,.22]],
+ [-3,[.032,.056,.155],[.36,.21,.22],[0,0,0]],
+ [1,[.075,.14,.34],[1.02,.44,.20],[1.9,.74,.27]],
+ [8,[.10,.22,.50],[1.08,.68,.38],[4.3,2.4,1.0]],
+ [15,[.095,.25,.58],[.88,.76,.64],[5.0,3.3,1.75]],
  [22,[.085,.25,.62],[.70,.76,.80],[5.5,4.3,2.9]],
  [60,[.065,.22,.62],[.50,.70,.92],[5.9,5.2,4.3]]];
 export const light={sun:V(0,1,0),sunC:V(),zen:V(),hor:V(),amb:V(),fog:new THREE.Color(),day:1,rain:0};
 const _r=V();
 export function setTime(h){
- const a=PI*(h-6)/14.6,e=clamp(56*sin(a),-6,60),er=e*PI/180;light.sun.set(cos(a)*cos(er)*.94,sin(er),(.34+.5*sin(a))*cos(er)).normalize();light.elev=e;
+ const a=PI*(h-6)/14.6,e=clamp(56*sin(a),-12,60),er=e*PI/180;light.sun.set(cos(a)*cos(er)*.94,sin(er),(.34+.5*sin(a))*cos(er)).normalize(); light.elev=e;if(e<-3)light.sun.set(-.42,.50,.66).normalize();else light.sun.y=Math.max(light.sun.y,.025);
  let i=0;while(i<KEY.length-2&&e>KEY[i+1][0])i++;const A=KEY[i],B=KEY[i+1],t=clamp((e-A[0])/(B[0]-A[0]));
  ['zen','hor','sunC'].forEach((k,j)=>light[k].set(...A[j+1].map((v,c)=>lerp(v,B[j+1][c],t))));
  if(light.rain>0){const k=light.rain,d=clamp((e+3)/12);light.sunC.multiplyScalar(1-.80*k);light.zen.lerp(_r.set(.26,.31,.37).multiplyScalar(.12+.88*d),.85*k);light.hor.lerp(_r.set(.42,.47,.50).multiplyScalar(.12+.88*d),.85*k)}
@@ -58,18 +61,19 @@ void main(){float az=vUv.x*6.2831853,el=pow(vUv.y,1.6)*1.5707963;vec3 d=vec3(cos
  const qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),bake);quad.frustumCulled=false;qs.add(quad);
  const snap=()=>{U.uWet.value=light.rain;U.uSun.value.copy(light.sun);U.uSunC.value.copy(light.sunC);U.uZen.value.copy(light.zen);U.uHor.value.copy(light.hor)};
  const step=()=>{const x=tile%TX,y=tile/TX|0;B.scissorTest=true;B.scissor.set(x*W/TX,y*H/TY,W/TX,H/TY);const old=renderer.getRenderTarget(),au=renderer.shadowMap.autoUpdate,ac=renderer.autoClear;renderer.shadowMap.autoUpdate=false;renderer.autoClear=false;renderer.setRenderTarget(B);renderer.render(qs,qc);renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=au;renderer.autoClear=ac;if(++tile>=TX*TY){tile=-1;[A,B]=[B,A];D.tA.value=A.texture;D.tB.value=B.texture;mixT=0;return true}return false};
- const D={tA:{value:null},tB:{value:null},uMix:{value:1},uSun:{value:light.sun},uSunC:{value:light.sunC},uZen:{value:light.zen},uHor:{value:light.hor},uGround:{value:V(.10,.12,.05)}};
+ const D={tA:{value:null},tB:{value:null},uMix:{value:1},uSun:{value:light.sun},uSunC:{value:light.sunC},uZen:{value:light.zen},uHor:{value:light.hor},uGround:{value:V(.10,.12,.05)},uStar:{value:0}};
  const dome=new THREE.Mesh(new THREE.SphereGeometry(900,48,32),new THREE.ShaderMaterial({uniforms:D,side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-  fragmentShader:`uniform sampler2D tA,tB;uniform float uMix;uniform vec3 uGround;varying vec3 vD;${SKY}
+  fragmentShader:`uniform sampler2D tA,tB;uniform float uMix,uStar;uniform vec3 uGround;varying vec3 vD;${SKY}
 void main(){vec3 d=normalize(vD);vec2 u=vec2(atan(d.z,d.x)/6.2831853,pow(asin(clamp(d.y,.0001,1.))/1.5707963,.625));
  vec4 a=textureLod(tA,u,0.),b=textureLod(tB,u,0.);vec4 c=mix(b,a,uMix);vec3 o=c.rgb*c.rgb*8.;float m=dot(d,uSun);
  o+=uSunC*c.a*c.a*smoothstep(.99965,.9998,m)*14.;
+ if(uStar>0.&&d.y>0.){vec3 q=d*130.,i=floor(q),h=fract(sin(vec3(dot(i,vec3(12.99,78.23,37.72)),dot(i,vec3(39.35,11.14,83.15)),dot(i,vec3(73.16,52.24,9.15))))*43758.55);float z=fract(h.x*17.3+h.y*9.1);o+=mix(vec3(.75,.85,1.1),vec3(1.1,.95,.75),h.z)*smoothstep(.22,.03,length(fract(q)-.25-h*.5))*step(.955,z)*(.25+6.*pow((z-.955)/.045,5.))*uStar*c.a*c.a*smoothstep(0.,.25,d.y)*1.9;}
  if(d.y<0.)o=mix(o,uGround*(uZen*.8+uSunC*.35*max(uSun.y,0.)),smoothstep(0.,-.12,d.y));gl_FragColor=vec4(o,1.);}`}));
  dome.frustumCulled=false;dome.renderOrder=5;
  const envS=new THREE.Scene(),pm=new THREE.PMREMGenerator(renderer);let env=null;
  const sky={dome,off:0,
-  all(){snap();U.uOff.value=sky.off;tile=0;while(!step());mixT=1;D.uMix.value=1;D.tB.value=A.texture},
+  all(){D.uStar.value=clamp((-1-light.elev)/5);snap();U.uOff.value=sky.off;tile=0;while(!step());mixT=1;D.uMix.value=1;D.tB.value=A.texture},
   env(scene){const old=dome.parent;envS.add(dome);const e=pm.fromScene(envS,0,1,1000);old?.add(dome);scene.environment=e.texture;env?.dispose();env=e},
-  update(dt,scene){sky.off+=dt*9;mixT=Math.min(1,mixT+dt/5);D.uMix.value=mixT*mixT*(3-2*mixT);
+  update(dt,scene){sky.off+=dt*9;mixT=Math.min(1,mixT+dt/5);D.uMix.value=mixT*mixT*(3-2*mixT);D.uStar.value=clamp((-1-light.elev)/5);
    if(tile>=0){if(step())sky.env(scene)}else if(mixT>=1&&(wait-=dt)<0){wait=3;snap();U.uOff.value=sky.off;tile=0}}};
  return sky}

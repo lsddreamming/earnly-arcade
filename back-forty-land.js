@@ -1,5 +1,5 @@
 // Back Forty: the ground, every blade of grass, wildflowers and trees.
-import {THREE,V,noise3,rng,fbm,vn,clamp,lerp,ss,sin,cos,abs,min,max,floor,sqrt,PI,hypot,pow,random,round} from './back-forty-kit.js';
+import {THREE,V,LAMP,LAMPK,noise3,rng,fbm,vn,clamp,lerp,ss,sin,cos,abs,min,max,floor,sqrt,PI,hypot,pow,random,round} from './back-forty-kit.js';
 import {light} from './back-forty-sky.js';
 export const WORLD=256,ROAD=43; // metres covered by the maps; z of the road's centre line
 // land you can own. Home is yours from the start.
@@ -40,7 +40,7 @@ vec3 far(vec2 p,vec3 g){ // distant farmland: big fields, each its own crop
  vec3 f=r<.34?vec3(.095,.150,.025):r<.56?vec3(.215,.190,.055):r<.8?vec3(.060,.125,.022):vec3(.145,.170,.040);
  float rows=.93+.07*sin(q.x*(r>.5?1.6:.0)+q.y*(r>.5?0.:1.6));
  return mix(g,f*rows*(.8+.4*textureLod(tN,vec3(p*.013,.3),0.).r),smoothstep(120.,190.,length(p)));}
-vec3 fogIt(vec3 c,vec3 w){vec3 v=w-uCam;float d=length(v),f=1.-exp(-d*uFogD);float s=pow(max(dot(v/d,uSun),0.),6.);return mix(c,uFogC+uSunC*s*.10,f);}
+${LAMPK}vec3 fogIt(vec3 c,vec3 w){c*=lampK(w);vec3 v=w-uCam;float d=length(v),f=1.-exp(-d*uFogD);float s=pow(max(dot(v/d,uSun),0.),6.);return mix(c,uFogC+uSunC*s*.10,f);}
 `;
 export function makeLand(scene,q){
  const R=512,ht=new Float32Array(R*R),half=new Uint16Array(R*R);
@@ -59,7 +59,7 @@ export function makeLand(scene,q){
   aux[k+3]=255*clamp(ss(.52,.72,fbm(x*.045+7,z*.045+3,3))*(site?.35:.9)+(!site&&z<-31&&abs(x)<31?.55:0)+.06)}};fill();
  const tex=(d,n)=>{const t=new THREE.DataTexture(d,n,n);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t};
  const mT=tex(mow,MW),aT=tex(aux,R);
- const U={uMap:{value:mT},uAux:{value:aT},uHt:{value:hT},tN:{value:noise3},uSun:{value:light.sun},uSunC:{value:light.sunC},uZen:{value:light.zen},uHor:{value:light.hor},uCam:{value:V()},uFogC:{value:light.fog},uFogD:{value:.00135},uTime:{value:0},uSh:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uDen:{value:1},uMow:{value:new THREE.Vector4(0,999,1,0)},uArea:{value:new THREE.Vector4(1,0,1,0)},uHint:{value:0},uDeck:{value:new THREE.Vector4(0,999,1,0)},uP1:{value:new THREE.Color().setRGB(.170,.122,.076)},uP2:{value:new THREE.Color().setRGB(.262,.200,.132)},uPeb:{value:1}};
+ const U={...LAMP,uMap:{value:mT},uAux:{value:aT},uHt:{value:hT},tN:{value:noise3},uSun:{value:light.sun},uSunC:{value:light.sunC},uZen:{value:light.zen},uHor:{value:light.hor},uCam:{value:V()},uFogC:{value:light.fog},uFogD:{value:.00135},uTime:{value:0},uSh:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uDen:{value:1},uMow:{value:new THREE.Vector4(0,999,1,0)},uArea:{value:new THREE.Vector4(1,0,1,0)},uHint:{value:0},uDeck:{value:new THREE.Vector4(0,999,1,0)},uP1:{value:new THREE.Color().setRGB(.170,.122,.076)},uP2:{value:new THREE.Color().setRGB(.262,.200,.132)},uPeb:{value:1}};
  // ---------- ground ----------
  const gm=new THREE.ShaderMaterial({uniforms:U,vertexShader:GLSL+'varying vec3 vW;void main(){vec3 p=position;vec2 a=abs(p.xz);p.y=max(a.x,a.y)<127.?hgt(p.xz):0.;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
   fragmentShader:GLSL+`varying vec3 vW;uniform vec3 uP1,uP2;uniform float uPeb;void main(){vec2 p=vW.xz;float d=distance(vW,uCam);vec4 m=mapAt(p),a=auxAt(p);float dry;vec3 g=grassCol(p,dry);
