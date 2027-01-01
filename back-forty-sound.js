@@ -32,6 +32,8 @@ export function makeSound(){let ac,out,nz,eng,wind,buzz,car,muted=false;const no
   note(i,v=1){if(ac){const s=[0,2,4,7,9],f=392*2**((s[i%5]+12*(i/5|0))/12),t=now();tone(f,f,t,.55,.060*v);tone(f*2,f*2,t,.30,.022*v);tone(f*4,f*4,t,.07,.012*v,'triangle')}},
   flourish(){if(ac)for(let i=0;i<12;i++){const s=[0,2,4,7,9],f=392*2**((s[i%5]+12*(i/5|0))/12),t=now()+i*.075;tone(f,f,t,.9,.055);tone(f*2,f*2,t,.5,.018)}},
   crunch(){if(ac)for(let i=0;i<5;i++)puff(now()+i*.028,.05,700+random()*1600,2.2,.26)},
+  air(k){if(!ac||!eng)return;if(!eng.ag){eng.ag=g(0);loop(flt('bandpass',1150,.45,eng.ag))}eng.ag.gain.setTargetAtTime(k*.75,now(),.07)},
+  coin(){if(ac){const t=now();tone(1568,1568,t,.09,.035);tone(2093,2093,t+.055,.22,.04)}},
   clank(){if(ac){const t=now();puff(t,.09,2600,3,.5);tone(880,310,t,.16,.16,'square');puff(t+.07,.12,1200,2,.3)}},
   hammer(){if(ac)for(let i=0;i<5;i++){const t=now()+i*.24;puff(t,.05,1900,2.5,.35);tone(210,120,t,.08,.3,'triangle')}},
   done(){if(ac)[523,659,784,1047].forEach((f,i)=>tone(f,f,now()+i*.09,.5,.07,'triangle'))},
