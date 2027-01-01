@@ -681,7 +681,7 @@ test('Bolt Brawl body control is optional, private and shipped in both packages'
   const page = read('bolt-brawl.html');
   expect(page).toContain('id="bodyGo"');
   expect(page).toContain('Capacitor?.isNativePlatform?.()');
-  for (const file of ['bolt-brawl-body.js', 'bolt-brawl-hands.js', 'bolt-brawl-worker.js', 'lean-control.js']) {
+  for (const file of ['bolt-brawl-body.js', 'bolt-brawl-hands.js', 'bolt-brawl-worker.js', 'lean-control.js', 'body-camera.js', 'spud-slopes-game.js']) {
     expect(read(file), file).not.toMatch(/MediaRecorder|toBlob|toDataURL|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage/);
     expect(read('www/' + file), file).toBe(read(file));
   }
