@@ -16,7 +16,7 @@ export function makeSound(){let ac,out,nz,eng,wind,buzz,car,muted=false;const no
    const zg=g(0);buzz={g:zg,o:[118,121,239].map(f=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(flt('bandpass',420,1.1,zg));o.start();return o})};const cg=g(0);car={g:cg,f:flt('lowpass',500,.3,cg)};loop(car.f)},
   set muted(m){muted=m;if(ac)out.gain.setTargetAtTime(m?0:.8,now(),.05)},get muted(){return muted},
   hide(h){if(ac)h?ac.suspend():ac.resume()},
-  engine(on,v,cut){if(!eng)return;const t=now();eng.g.gain.setTargetAtTime(on?.34:0,t,.12);const hz=on?17+v*13:9;eng.s.playbackRate.setTargetAtTime(hz/eng.base,t,.18);eng.lp.frequency.setTargetAtTime(620+v*900,t,.2);eng.bg.gain.setTargetAtTime(on?.012+cut*.085:0,t,.08)},
+  engine(on,v,cut){if(!eng)return;const t=now();eng.g.gain.setTargetAtTime(on?.34:0,t,.12);const hz=on?17+v*13-cut*1.6:9;eng.s.playbackRate.setTargetAtTime(hz/eng.base,t,.18);eng.lp.frequency.setTargetAtTime(620+v*900,t,.2);eng.bg.gain.setTargetAtTime(on?.012+cut*.15:0,t,.05)},
   world(dt,o){if(!ac)return;const t=now();wind.gain.setTargetAtTime(.05+.05*sin(t*.23)+.03*sin(t*.71),t,.4);buzz.g.gain.setTargetAtTime(.05*max(0,1-o.hive/5),t,.2);car.g.gain.setTargetAtTime(.22*max(0,1-o.car/38)**2*o.carV,t,.1);
    const q=o.riding?.35:1;
    if((nb-=dt)<0&&o.day>.25){nb=.6+random()*3.2;const v=(.010+random()*.03)*q,k=random(),f=2300+random()*2300;let u=t+.02;if(k<.35)for(let i=0;i<3+random()*5;i++){tone(f,f*1.3,u,.07,v);u+=.10}else if(k<.65){tone(f,f*.72,u,.28,v);tone(f*.8,f*.86,u+.36,.32,v)}else if(k<.85)for(let i=0;i<9;i++){tone(f*1.1,f*.92,u,.035,v*.7);u+=.048}else{tone(620,560,u,.32,v*1.3);tone(590,520,u+.5,.5,v*1.3)}}
@@ -27,6 +27,11 @@ export function makeSound(){let ac,out,nz,eng,wind,buzz,car,muted=false;const no
   pop(k=1){if(ac)tone(420*k,760*k,now(),.09,.12)},
   grain(){if(ac)for(let i=0;i<9;i++)puff(now()+i*.045+random()*.02,.03,3600+random()*1500,2,.05)},
   smoke(){if(ac)puff(now(),.34,1100,.5,.12)},
+  // crisp snips that thicken with the grass
+  snip(k){if(ac){const t=now();puff(t+random()*.03,.035+random()*.03,3400+random()*3800,1.6,.05+.09*k);if(random()<.5)puff(t+random()*.05,.06,1500+random()*900,1.2,.07*k)}},
+  note(i,v=1){if(ac){const s=[0,2,4,7,9],f=392*2**((s[i%5]+12*(i/5|0))/12),t=now();tone(f,f,t,.55,.060*v);tone(f*2,f*2,t,.30,.022*v);tone(f*4,f*4,t,.07,.012*v,'triangle')}},
+  flourish(){if(ac)for(let i=0;i<12;i++){const s=[0,2,4,7,9],f=392*2**((s[i%5]+12*(i/5|0))/12),t=now()+i*.075;tone(f,f,t,.9,.055);tone(f*2,f*2,t,.5,.018)}},
+  crunch(){if(ac)for(let i=0;i<5;i++)puff(now()+i*.028,.05,700+random()*1600,2.2,.26)},
   clank(){if(ac){const t=now();puff(t,.09,2600,3,.5);tone(880,310,t,.16,.16,'square');puff(t+.07,.12,1200,2,.3)}},
   hammer(){if(ac)for(let i=0;i<5;i++){const t=now()+i*.24;puff(t,.05,1900,2.5,.35);tone(210,120,t,.08,.3,'triangle')}},
   done(){if(ac)[523,659,784,1047].forEach((f,i)=>tone(f,f,now()+i*.09,.5,.07,'triangle'))},

@@ -53,13 +53,13 @@ export function makeLand(scene,q){
   aux[k+3]=255*clamp(ss(.52,.72,fbm(x*.045+7,z*.045+3,3))*(site?.35:.9)+(!site&&z<-31&&abs(x)<31?.55:0)+.06)}};fill();
  const tex=(d,n)=>{const t=new THREE.DataTexture(d,n,n);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t};
  const mT=tex(mow,MW),aT=tex(aux,R);
- const U={uMap:{value:mT},uAux:{value:aT},uHt:{value:hT},tN:{value:noise3},uSun:{value:light.sun},uSunC:{value:light.sunC},uZen:{value:light.zen},uHor:{value:light.hor},uCam:{value:V()},uFogC:{value:light.fog},uFogD:{value:.00135},uTime:{value:0},uSh:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uDen:{value:1},uMow:{value:new THREE.Vector4(0,999,1,0)},uArea:{value:new THREE.Vector4(1,0,1,0)},uHint:{value:0},uP1:{value:new THREE.Color().setRGB(.170,.122,.076)},uP2:{value:new THREE.Color().setRGB(.262,.200,.132)},uPeb:{value:1}};
+ const U={uMap:{value:mT},uAux:{value:aT},uHt:{value:hT},tN:{value:noise3},uSun:{value:light.sun},uSunC:{value:light.sunC},uZen:{value:light.zen},uHor:{value:light.hor},uCam:{value:V()},uFogC:{value:light.fog},uFogD:{value:.00135},uTime:{value:0},uSh:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uDen:{value:1},uMow:{value:new THREE.Vector4(0,999,1,0)},uArea:{value:new THREE.Vector4(1,0,1,0)},uHint:{value:0},uDeck:{value:new THREE.Vector4(0,999,1,0)},uP1:{value:new THREE.Color().setRGB(.170,.122,.076)},uP2:{value:new THREE.Color().setRGB(.262,.200,.132)},uPeb:{value:1}};
  // ---------- ground ----------
  const gm=new THREE.ShaderMaterial({uniforms:U,vertexShader:GLSL+'varying vec3 vW;void main(){vec3 p=position;vec2 a=abs(p.xz);p.y=max(a.x,a.y)<127.?hgt(p.xz):0.;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
   fragmentShader:GLSL+`varying vec3 vW;uniform vec3 uP1,uP2;uniform float uPeb;void main(){vec2 p=vW.xz;float d=distance(vW,uCam);vec4 m=mapAt(p),a=auxAt(p);float dry;vec3 g=grassCol(p,dry);
  vec3 v=normalize(vW-uCam);float cut=1.-m.r;vec2 s=(m.gb-.5)*2.;float str=dot(normalize(v.xz+1e-5),s)*smoothstep(.35,.75,cut);
  vec4 n1=texture(tN,vec3(p*.35,.2)),n2=texture(tN,vec3(p*1.7,.6)),n3=texture(tN,vec3(p*.09,.9));
- g=mix(g*1.22,g*1.05+vec3(.006,.022,.002),cut)*(1.+.30*str);
+ g=mix(g*vec3(1.22,1.14,1.1),g*1.05+vec3(.004,.030,.003),cut)*(1.+.50*str);
  float bl=smoothstep(q0,q1,d);vec3 soil=mix(vec3(.034,.030,.014),g*.62,.35+.55*cut);
  float st1=texture(tN,vec3(p.x*7.+p.y*2.,p.y*1.3,.1)).b,st2=texture(tN,vec3(p.x*1.5,p.y*8.-p.x*3.,.6)).b;soil=mix(soil*(.25+1.5*max(st1,st2)*max(st1,st2)),soil,smoothstep(6.,25.,d));soil=mix(soil,g*.85,smoothstep(.60,.72,max(st1,st2))*.55*(1.-smoothstep(6.,25.,d)));
  vec3 mt=mix(soil,g*(.55+.75*n2.b)*mix(.62+.5*n1.b,1.,smoothstep(20.,90.,d)),bl);
@@ -82,7 +82,7 @@ export function makeLand(scene,q){
  const shapes=[blade(4),blade(2),blade(1)],B=22,geos=shapes.map(([p,ix])=>Array.from({length:B},(_,b)=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',p);g.setIndex(ix);g.setAttribute('aP',bP);g.setAttribute('aR',bR);g.instanceCount=Math.ceil(N*pow((b+1)/B,2));return g}));
  const DENS='float dens(float d){float k=3.6*uDen;return clamp(pow(k/max(d,k),1.55),.004,1.);}';
  const dens=d=>{const k=3.6*U.uDen.value;return clamp(pow(k/max(d,k),1.55),.004,1)};
- const grassM=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,vertexShader:GLSL+`uniform float uDen,uHint;uniform vec4 uMow,uArea;attribute vec4 aP,aR;varying vec3 vC;varying vec2 vS;varying vec3 vW;${DENS}
+ const grassM=new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,vertexShader:GLSL+`uniform float uDen,uHint;uniform vec4 uMow,uArea,uDeck;attribute vec4 aP,aR;varying vec3 vC;varying vec2 vS;varying vec3 vW;${DENS}
 void main(){vec3 w=(modelMatrix*vec4(aP.x,0.,aP.y,1.)).xyz;vec3 tc=w-uCam;float d=length(tc.xz);vec4 m=mapAt(w.xz),a=auxAt(w.xz);
  float dn=dens(d),keep=smoothstep(dn,dn*.82,aP.w)*(1.-smoothstep(${q.reach-14}.,${q.reach}.,d));
  float bare=smoothstep(.30,.62,m.a+(aP.z-.5)*.35);keep*=1.-bare;
@@ -90,11 +90,12 @@ void main(){vec3 w=(modelMatrix*vec4(aP.x,0.,aP.y,1.)).xyz;vec3 tc=w-uCam;float 
  if(keep<.02){gl_Position=vec4(0.,0.,2.,1.);return;}
  float cut=1.-m.r,dry;vec3 col=grassCol(w.xz,dry);float clump=textureLod(tN,vec3(w.xz*.31,.35),0.).g,big=textureLod(tN,vec3(w.xz*.037,.55),0.).r;
  float tall=(.20+.42*big+.22*clump)*(.30+1.0*aR.y);float seed=step(.90,aR.w)*smoothstep(.5,.9,m.r);tall*=1.+seed*.55;
- float h=mix(.055+.03*aR.y,tall,smoothstep(0.,1.,m.r))*keep*(1.-.6*m.a);
+ float h=mix(.050+.016*aR.y,tall*mix(1.12,1.3,step(uArea.x,uArea.y)),max(m.r*.5,smoothstep(.30,.58,m.r)*max(m.r,.85)))*keep*(1.-.6*m.a);
  float t=position.y,wd=(.0036+.0040*aR.z)*mix(1.,1.25,cut)/pow(min(1.,dn*2.8),.93);wd*=mix(1.,.55,seed);
  vec2 st=(m.gb-.5)*2.;float yaw=aR.x;vec2 dir=vec2(cos(yaw),sin(yaw));dir=normalize(dir+st*cut*1.1+1e-4);
  vec2 wp=w.xz*.055-uTime*vec2(.20,.07);float gust=textureLod(tN,vec3(wp,.2),0.).r,fl=textureLod(tN,vec3(w.xz*.33-uTime*.42,.7),0.).r-.5;
  float lean=.22+.62*aR.z*aR.z+seed*.05;vec2 bend=dir*lean+vec2(.94,.33)*((gust-.38)*1.35+fl*.55)*mix(1.,.25,cut);
+ {vec2 q=w.xz-uDeck.xy;q=vec2(q.x*uMow.z-q.y*uMow.w,-q.x*uMow.w-q.y*uMow.z);float e=length(vec2(max(abs(q.x)-uDeck.z,0.)*1.6,max(q.y,0.))),k=(1.-smoothstep(.1,.75,e))*step(-.3,q.y)*uDeck.w*(1.-cut);bend+=vec2(-uMow.w,-uMow.z)*k*(1.1+.6*sin(uTime*71.+aR.x*9.));}
  float bl=length(bend);bend*=min(1.,1.05/max(bl,1e-3));bl=min(bl,1.05);
  vec3 p=w;p.y=hgt(w.xz);p.xz+=bend*h*t*t;p.y+=h*(t-.42*bl*bl*t*t);
  vec3 side=vec3(-dir.y,0.,dir.x);vec3 cr=normalize(vec3(-tc.z,0.,tc.x)+1e-4);if(dot(side,cr)<0.)side=-side;side=normalize(mix(side,cr,smoothstep(3.,22.,d)*.85));
@@ -102,9 +103,9 @@ void main(){vec3 w=(modelMatrix*vec4(aP.x,0.,aP.y,1.)).xyz;vec3 tc=w-uCam;float 
  vec3 up=normalize(vec3(bend.x*2.*t,1.,bend.y*2.*t));vec3 fn=normalize(cross(side,up));vec3 V0=normalize(uCam-p);if(dot(fn,V0)<0.)fn=-fn;
  vec3 n=normalize(mix(fn+side*position.x*.55,vec3(0.,1.,0.),mix(.55,.8,smoothstep(8.,40.,d))));
  float sh=shAt(vec3(w.x,p.y+.05,w.z))*cloudSh(w.xz);
- col*=.78+.5*aR.w;col=mix(col,vec3(.19,.165,.055),(dry*.35+.12)*t*t*step(.45,aR.z)*(1.-cut*.6));col=mix(col,col*1.05+vec3(.006,.024,.002),cut);
+ col*=.78+.5*aR.w;col=mix(col,vec3(.19,.165,.055),(dry*.35+.12)*t*t*step(.45,aR.z)*(1.-cut*.6));col=mix(col*vec3(1.06,.97,.9),col*1.08+vec3(.004,.034,.003),cut);
  col=mix(col,vec3(.30,.235,.10),seed*smoothstep(.55,.75,t));
- float str=dot(normalize(tc.xz+1e-4),st)*smoothstep(.35,.75,cut);col*=1.+.30*str;
+ float str=dot(normalize(tc.xz+1e-4),st)*smoothstep(.35,.75,cut);col*=1.+.50*str;
  float ao=mix(mix(.16,1.,pow(t,.8)),mix(.55,1.05,t),max(cut,smoothstep(18.,60.,d)*.7));
  float nl=max(dot(n,uSun),0.);float tr=pow(max(dot(-V0,uSun),0.),3.);
  vec3 hv=normalize(V0+uSun);float sp=pow(max(dot(n,hv),0.),28.)*.10*t;
@@ -141,12 +142,14 @@ void main(){vec3 w=(modelMatrix*vec4(aP.x,0.,aP.y,1.)).xyz;vec3 tc=w-uCam;float 
   progress(){const[a,b,c,e]=site.area,s=WORLD/MW,i0=floor((a+WORLD/2)/s),i1=floor((b+WORLD/2)/s),j0=floor((c+WORLD/2)/s),j1=floor((e+WORLD/2)/s);let all=0,cut=0,x=0,y=0;for(let j=j0;j<j1;j+=2)for(let i=i0+(j>>1&1);i<i1;i+=2){const k=(j*MW+i)*4;if(mow[k+3]>100||mow[k]<70&&mow[k+1]===128&&mow[k+2]===128)continue;all++;if(mow[k]<70){cut++;const p=(mow[k+1]-128)/127,q=(mow[k+2]-128)/127;x+=p*p-q*q;y+=2*p*q}}return{done:cut/max(1,all),line:hypot(x,y)/max(1,cut),m2:all*s*s*4}},mT,MW,at,update,grp,aux,aT,grassM,
   bare(x,z){const k=at(x,z);return k<0?0:mow[k+3]/255},tall(x,z){const k=at(x,z);return k<0?1:mow[k]/255},
   // cut a disc of grass, returns the square metres of tall grass removed
-  cut(gl,props,x,z,r,hx,hz){const s=WORLD/MW,i0=floor((x-r+WORLD/2)/s),i1=floor((x+r+WORLD/2)/s),j0=floor((z-r+WORLD/2)/s),j1=floor((z+r+WORLD/2)/s);let got=0,ch=false;
-   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(i<0||j<0||i>=MW||j>=MW)continue;const X=(i+.5)*s-WORLD/2,Z=(j+.5)*s-WORLD/2;if(hypot(X-x,Z-z)>r)continue;const k=(j*MW+i)*4;if(mow[k+3]<120&&mow[k]>40)got+=mow[k]/255*s*s;if(mow[k]>0||abs(mow[k+1]-128-hx*127)>9||abs(mow[k+2]-128-hz*127)>9){mow[k]=0;mow[k+1]=128+hx*127;mow[k+2]=128+hz*127;ch=true}}
+  cut(gl,props,x,z,r,hx,hz,bar){const s=WORLD/MW,i0=floor((x-r-.13+WORLD/2)/s),i1=floor((x+r+.13+WORLD/2)/s),j0=floor((z-r-.13+WORLD/2)/s),j1=floor((z+r+.13+WORLD/2)/s);let got=0,ch=false;
+   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(i<0||j<0||i>=MW||j>=MW)continue;const X=(i+.5)*s-WORLD/2,Z=(j+.5)*s-WORLD/2;const u=X-x,v0=Z-z,e=(bar?max(abs(u*hz-v0*hx)-r,abs(u*hx+v0*hz)-bar):hypot(u,v0)-r)/s+.5;if(e>=1)continue;const k=(j*MW+i)*4,o=mow[k],v=min(o,e<=0?0:floor(e*255));if(mow[k+3]<120&&o>40)got+=(o-v)/255*s*s;if(e>0){if(v===o)continue;mow[k]=v;ch=true;if(v<70){mow[k+1]=128+hx*127;mow[k+2]=128+hz*127}continue}if(o>0||abs(mow[k+1]-128-hx*127)>9||abs(mow[k+2]-128-hz*127)>9){mow[k]=0;mow[k+1]=128+hx*127;mow[k+2]=128+hz*127;ch=true}}
    if(ch){const w=min(MW-1,i1)-max(0,i0)+1,h=min(MW-1,j1)-max(0,j0)+1,buf=new Uint8Array(w*h*4);for(let j=0;j<h;j++)buf.set(mow.subarray(((j+max(0,j0))*MW+max(0,i0))*4,((j+max(0,j0))*MW+max(0,i0)+w)*4),j*w*4);const t=props.get(mT).__webglTexture;if(t)return{got,put(st){st.activeTexture(gl.TEXTURE0);st.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texSubImage2D(gl.TEXTURE_2D,0,max(0,i0),max(0,j0),w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf)}}}return{got}},
   till(x0,x1,z0,z1){for(let j=0;j<MW;j++)for(let i=0;i<MW;i++){const x=(i+.5)/MW*WORLD-WORLD/2,z=(j+.5)/MW*WORLD-WORLD/2;if(x>x0&&x<x1&&z>z0&&z<z1){const k=(j*MW+i)*4;mow[k+3]=255*(.5+.5*Math.min(1,Math.max(0,.5+.9*sin(z*PI*2/2.2))))}}mT.needsUpdate=true},
   grow(f){for(let k=0;k<mow.length;k+=4)mow[k]=min(255,mow[k]+255*f);mT.needsUpdate=true},
   share(lot){const l=LOTS[lot];let a=0,b=0;for(let z=l.z0+.5;z<l.z1;z+=1)for(let x=l.x0+.5;x<l.x1;x+=1){const k=at(x,z);if(mow[k+3]>90)continue;a++;if(mow[k]<110)b++}return b/max(1,a)},
+  // the last scraps cut themselves, spreading out from where you are
+  sweep(x,z,r0,r1,w,hit){const s=WORLD/MW,[i0,i1,j0,j1]=this.box();let n=0;for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=(j*MW+i)*4;if(mow[k]<1||mow[k+3]>120)continue;const X=(i+.5)*s-WORLD/2,Z=(j+.5)*s-WORLD/2,d=hypot(X-x,Z-z);if(d>=r1)continue;if(mow[k]>69&&n++%3===0)hit(X,Z);if(mow[k]>69||mow[k+1]===128&&mow[k+2]===128){mow[k+1]=128;mow[k+2]=floor(X/w)&1?255:1}mow[k]=0}mT.needsUpdate=true;return n},
   box(){const[a,b,c,e]=site.area,s=WORLD/MW,f=v=>floor((v+WORLD/2)/s);return[f(a),f(b),f(c),f(e)]},
   saveSite(){const[i0,i1,j0,j1]=this.box();let o='',p=-1,n=0;const f=()=>{if(p>=0)o+=String.fromCharCode(65+p)+(n>1?n.toString(36)+'.':'')};for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=(j*MW+i)*4,c=mow[k]<70&&(mow[k+1]!==128||mow[k+2]!==128),v=c?1+round(((Math.atan2(mow[k+2]-128,mow[k+1]-128)/PI/2+1)%1)*16)%16:0;if(v===p)n++;else{f();p=v;n=1}}f();return o},
   loadSite(s){const[i0,i1,j0,j1]=this.box(),w=i1-i0+1;let q=0;for(const m of s.matchAll(/([A-Q])(?:([0-9a-z]+)\.)?/g)){let n=m[2]?parseInt(m[2],36):1;const c=m[1].charCodeAt(0)-66,a=c/16*PI*2;for(;n--;q++)if(c>=0&&q<w*(j1-j0+1)){const k=((j0+floor(q/w))*MW+i0+q%w)*4;mow[k]=0;mow[k+1]=128+cos(a)*127;mow[k+2]=128+sin(a)*127}}mT.needsUpdate=true},
