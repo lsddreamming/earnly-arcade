@@ -158,6 +158,7 @@ export function makeWild(G){const{farm,land,gy,bit,chaff,sound,ui,me,cam,has,bui
   sky(dt){const r=rainAt(S().day,S().t);rk=r;light.rain=r;land.U.uTime.value;wu.uWet.value=r;rm.uniforms.k.value=r;rain.visible=r>.02&&!LAMP.uRoom.value;sound.rain(LAMP.uRoom.value?r*.5:r)},get rain(){return rk},
   step(dt,play,pressing){T+=dt;if(!play)aim=0;const A=aim&&pressing?1:0;if(aim&&!pressing){if(zoom>.5)shoot();aim=0}zoom=lerp(zoom,A,1-exp(-dt*10));if(zoom<.01)zoom=0;kick=max(0,kick-dt*3.2);const fv=lerp(baseF(),has('scope')?13:26,zoom);if(abs(cam.fov-fv)>.01){cam.fov=fv;cam.updateProjectionMatrix()}ui.scope(zoom,has('scope'));
    const z=me.z<-62&&!me.riding?'woods':pondD(me.x,me.z)<9&&!me.riding?'pond':'';if(z!==zone){zone=z;ui.tool();ui.chores();if(z==='woods'&&play&&!S().today.wood){S().today.wood=1;ui.toast('Deer woods ahead. Tap Use deer rifle, and walk slowly.')}}
-   duckStep(dt);fishStep(dt,play);deerStep(dt);heartStep(dt);dogStep(dt);fallStep(dt);for(const n of nests)if(n.on&&random()<dt*.8&&near(n.x,n.z)<16)bit(n.x+(random()-.5)*.4,gy(n.x,n.z)+.25,n.z+(random()-.5)*.4,0,.45,0,1.1,.03,[1.6,1.4,.6],.9,-.1)},
+   duckStep(dt);fishStep(dt,play);deerStep(dt);heartStep(dt);dogStep(dt);fallStep(dt);for(const n of nests)if(n.on&&play&&me.riding&&n.told!==S().day&&near(n.x,n.z)<3.2){n.told=S().day;sound.pop(1.3);ui.toast('You found a hidden nest! Stop and hop off to gather the eggs.')}
+   for(const n of nests)if(n.on&&random()<dt*(n.told===S().day?4:.8)&&near(n.x,n.z)<(n.told===S().day?40:16))bit(n.x+(random()-.5)*.4,gy(n.x,n.z)+.25,n.z+(random()-.5)*.4,0,.45,0,1.1,.03,[1.6,1.4,.6],.9,-.1)},
   sway:()=>zoom?[sin(T*1.1)*.0016*zoom+kick*.05,sin(T*.8+1)*.0016*zoom]:[kick*.05,0]};
  return api}
