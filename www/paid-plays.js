@@ -36,11 +36,11 @@
     if(preparing.has(game))return false;
     preparing.add(game);const current=epoch,storageKey=keyFor(game),key=record?.key||crypto.randomUUID();
     localStorage.setItem(storageKey,JSON.stringify({key,ready:false}));
-    arcade.toast('Preparing your extra play…');
+    arcade.toast('Preparing your extra coin run…');
     request('/plays/consume',{game},key).then(data=>{
       if(current!==epoch)return;
       credits[game]=data.remaining;localStorage.setItem(storageKey,JSON.stringify({key,ready:true}));
-      arcade.toast('Extra play ready! Tap Play again to start.');window.dispatchEvent(new CustomEvent('earnly-paid-plays-change'));
+      arcade.toast('Extra coin run ready for your next game!');window.dispatchEvent(new CustomEvent('earnly-paid-plays-change'));
     }).catch(error=>{if(current===epoch)arcade.toast(error.message);}).finally(()=>preparing.delete(game));
     return false;
   }

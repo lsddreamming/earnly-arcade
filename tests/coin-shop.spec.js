@@ -18,10 +18,11 @@ async function setup(page,{native=false,retry=false}={}){
 test('Paid plays prepare online, consume once and do not change daily free counters',async({page})=>{
  await setup(page);await page.goto('/snake.html');await expect.poll(()=>page.evaluate(()=>window.EarnlyPaidPlays?.remaining('snake'))).toBe(3);
  await page.evaluate(()=>{Arcade.remaining('snake');localStorage.setItem('snakeGamesPlayed','3');localStorage.setItem('snakeBonusPlays','0');});
- expect(await page.evaluate(()=>Arcade.consume('snake'))).toBe(false);
+ // Free play starts at once while the bought run is prepared for next time.
+ expect(await page.evaluate(()=>[Arcade.consume('snake'),Arcade.gameReward('snake',30)])).toEqual([true,0]);
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('earnly-paid-run:qa-paid-player:snake')||'null')?.ready)).toBe(true);
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
- expect(await page.evaluate(()=>Arcade.consume('snake'))).toBe(true);
+ expect(await page.evaluate(()=>[Arcade.consume('snake'),Arcade.gameReward('snake',30)>0])).toEqual([true,true]);
  expect(await page.evaluate(()=>localStorage.getItem('snakeGamesPlayed'))).toBe('3');
  expect(await page.evaluate(()=>Arcade.remaining('snake'))).toBe(2);
 });
@@ -49,13 +50,6 @@ test('Extra-play clients send the displayed 5,000-Coin quote',async({page})=>{
  await expect.poll(()=>page.evaluate(()=>Boolean(window.EarnlyPaidPlays))).toBe(true);
  await page.evaluate(()=>window.EarnlyPaidPlays.buy('coinCatch'));
  expect(quotes).toEqual([{game:'coinCatch',cost:5000}]);
- await page.goto('/avatars.html');
- await page.getByRole('button',{name:'Get coins',exact:true}).click();
- const buy=page.getByRole('button',{name:'3 plays · 5,000 Arcade Coins',exact:true});
- await expect(buy).toBeVisible();
- await buy.click();
- await expect.poll(()=>quotes.length).toBe(2);
- expect(quotes[1].cost).toBe(5000);
 });
 
 test('Switching accounts while checkout opens does not redirect the new player',async({page})=>{

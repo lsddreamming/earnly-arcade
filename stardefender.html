@@ -117,7 +117,7 @@
     starStartOverlay.setAttribute('aria-label','Start Star Defender');
     starStartOverlay.innerHTML='<strong>👾 Star Defender</strong><span>Drag anywhere to steer · auto-fire enabled</span><b>▶ TAP TO START</b>';
     starGuide?.wrapper?.insertAdjacentElement('beforebegin',starStartOverlay);
-    function chrome(){const remaining=Arcade.remaining('starDefender');const values={score,lives,coins:Arcade.gameReward('starDefender',score),plays:running&&!remaining?'Last':remaining,balance:Arcade.number('points').toLocaleString()};for(const [key,value]of Object.entries(values))if(els[key].textContent!==String(value))els[key].textContent=String(value);}
+    function chrome(){const remaining=Arcade.remaining('starDefender');const values={score,lives,coins:Arcade.gameReward('starDefender',score),plays:remaining,balance:Arcade.number('points').toLocaleString()};for(const [key,value]of Object.entries(values))if(els[key].textContent!==String(value))els[key].textContent=String(value);}
     function status(text,active=false){els.gameStatus.textContent=text;els.gameStatus.className='game-status title-status'+(active?' running':'');document.body.classList.toggle('game-active',active);resizeScene();if(starStartOverlay)starStartOverlay.hidden=active}
     const mission=document.getElementById('starMission'),controls=document.getElementById('starControls');
     const hud=Object.fromEntries(['starWave','starTime','starTimeProgress','starPower','starSteerHint','starNotice'].map(id=>[id,document.getElementById(id)]));
