@@ -21,8 +21,8 @@ for(const prefix of ['/','/www/']){
   const all=page.locator('[data-filter=all]');
   await expect(all).toHaveAttribute('aria-pressed','true');
   await expect(all).toBeFocused();
-  await expect(page.locator('#gameBrowseCount')).toHaveText('40 games');
-  await expect(page.locator('#games > .catalog-tile')).toHaveCount(40);
+  await expect(page.locator('#gameBrowseCount')).toHaveText('41 games');
+  await expect(page.locator('#games > .catalog-tile')).toHaveCount(41);
   await expect(page.locator('#surpriseGame')).toBeEnabled();
   await expect(page.locator('.game-browser-empty')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

@@ -183,6 +183,7 @@
     "icon": "🗺️",
     "description": "Claim land and cut rival trails"
   },
+  {"key":"goldenAcres","name":"Golden Acres","href":"golden-acres.html","icon":"🚜","description":"Cut grass for cash, care for your animals and fix up an old farmhouse."},
   {"key":"boltBrawl","name":"Bolt Brawl","href":"bolt-brawl.html","icon":"🥊","description":"Box giant robots, land wild combos and send bolts flying in a packed stadium."},
   {"key":"taterTide","name":"Tater Tide","href":"tater-tide.html","icon":"🌊","description":"Race jet skis around a tropical island, flip off ramps and ride inside a giant wave."},
   {"key":"neonGetaway","name":"Neon Getaway","href":"neon-getaway.html","icon":"🏍️","description":"Outrun the cops on a neon superbike, flip off ramps and smash through roadblocks."},
@@ -244,10 +245,11 @@
   // Match the existing Games tab classification. A contract checks parity.
   const deepPlayKeys = new Set([
     'bubblePop','crystalCommand','neonBreach','spuddyTurf',
-    'boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
+    'goldenAcres','boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
   ]);
   // UTC dates when the titles joined the public Games catalog.
   const firstPublished = {
+    goldenAcres: '2027-01-01',
     boltBrawl: '2026-12-29',
     taterTide: '2026-12-29',
     neonGetaway: '2026-12-29',
@@ -274,6 +276,7 @@
     return nextPair(items, saved, random, 3, key => (played.has(key) ? 0 : 1) + (isNewGame(key, now) ? 2 : 0));
   }
   const previewImages = {
+    "goldenAcres": "golden-acres.webp",
     "boltBrawl": "bolt-brawl.webp",
     "taterTide": "tater-tide.webp",
     "neonGetaway": "neon-getaway.webp",

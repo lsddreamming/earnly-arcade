@@ -9,6 +9,7 @@
   'crystal-command':['bar tight','#sound','before'],
   'spuddy-turf':['bar tight','#sound','before'],
   'spuds-arcade-empire':['bar','#sound','before'],
+  'golden-acres':['menu','#how','after-row'],
   'bolt-brawl':['menu','#bdA','after-row'],
   'tater-tide':['menu','#bdA','after-row'],
   'neon-getaway':['menu','#bdA','after-row'],
