@@ -27,6 +27,7 @@ export function makeSound(){let ac,out,nz,eng,wind,buzz,car,muted=false;const no
   pop(k=1){if(ac)tone(420*k,760*k,now(),.09,.12)},
   grain(){if(ac)for(let i=0;i<9;i++)puff(now()+i*.045+random()*.02,.03,3600+random()*1500,2,.05)},
   smoke(){if(ac)puff(now(),.34,1100,.5,.12)},
+  clank(){if(ac){const t=now();puff(t,.09,2600,3,.5);tone(880,310,t,.16,.16,'square');puff(t+.07,.12,1200,2,.3)}},
   hammer(){if(ac)for(let i=0;i<5;i++){const t=now()+i*.24;puff(t,.05,1900,2.5,.35);tone(210,120,t,.08,.3,'triangle')}},
   done(){if(ac)[523,659,784,1047].forEach((f,i)=>tone(f,f,now()+i*.09,.5,.07,'triangle'))},
   horn(){if(ac)for(const f of[392,494]){tone(f,f,now(),.13,.05,'square');tone(f,f,now()+.19,.2,.05,'square')}},
