@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="home-compact.css?v=10">
   <link rel="stylesheet" href="home-daily-gift.css?v=1">
   <link rel="stylesheet" href="home-phase-6.css?v=1">
-  <link rel="stylesheet" href="game-hub.css?v=1">
+  <link rel="stylesheet" href="game-hub.css?v=2">
   <link rel="stylesheet" href="spud-simple.css?v=1">
   <style>
     .home-game-art img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
@@ -102,6 +102,12 @@
     <section id="homeNewSection" aria-labelledby="homeNewHeading">
       <div class="hub-bar"><h2 class="hub-heading" id="homeNewHeading">New games</h2><a href="games.html#new" aria-label="See all new games">See all</a></div>
       <div class="hub-row hub-wide" id="homeNewGames" role="group" aria-labelledby="homeNewHeading"></div>
+    </section>
+
+    <section id="homeBodySection" aria-labelledby="homeBodyHeading" hidden>
+      <div class="hub-bar"><h2 class="hub-heading" id="homeBodyHeading">Play with your body</h2><a href="games.html#body" aria-label="See all games you can play with your body">See all</a></div>
+      <p class="hub-note">Stand up your phone and move. Your camera follows you, and the picture never leaves your device.</p>
+      <div class="hub-row hub-wide" id="homeBodyGames" role="group" aria-labelledby="homeBodyHeading"></div>
     </section>
 
     <section class="home-game-picker" id="homeFeaturedGames" aria-label="More games">
@@ -195,9 +201,9 @@
 
   <script src="arcade.js"></script>
   <script src="home-featured.js?v=10"></script>
-  <script src="game-hub.js?v=4"></script>
+  <script src="game-hub.js?v=5"></script>
   <script src="home-continue.js?v=3"></script>
-  <script src="home-hub.js?v=1"></script>
+  <script src="home-hub.js?v=2"></script>
   <script src="spud-goal.js?v=1"></script>
   <script>
     const installCard = document.getElementById('installCard');

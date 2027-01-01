@@ -91,6 +91,8 @@ jobs:
           cp -- ./*.webp _pages/
           # Short gameplay clips for Home and Games covers.
           cp -- ./clip-*.mp4 _pages/
+          # The picture that shows when someone shares Home or Games.
+          install -Dm644 assets/og-preview.png _pages/assets/og-preview.png
           cp -- ./*.woff2 _pages/
           cp -- ./metal-mayhem-*-LICENSE.txt _pages/
           cp -- ./sitemap.xml ./robots.txt ./ads.txt ./app-ads.txt _pages/

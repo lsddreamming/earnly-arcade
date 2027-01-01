@@ -1379,7 +1379,7 @@ test('game start screen explains plays reward and controls before play', async (
   const summary = page.locator('.game-start-summary');
   if (await page.evaluate(() => matchMedia('(max-width:699px)').matches)) {
     await expect(summary).toBeHidden();
-    await expect(page.locator('.snake-stats')).toContainText('Plays');
+    await expect(page.locator('.snake-stats')).toContainText('Coin runs');
     await expect(page.locator('.snake-quick-tip')).toContainText('Swipe anywhere');
     await page.locator('.game-guide-more summary').click();
     await expect(page.locator('.game-guide-more')).toContainText('Up to 100 Coins per run');
