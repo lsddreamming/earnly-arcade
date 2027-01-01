@@ -77,6 +77,7 @@ button{border:0;cursor:pointer;font-family:var(--f)}button:focus-visible,a:focus
 <h3>Growing the farm</h3><p>Open the Shop for better mowers, house repairs, more hens and hives. Walk to a For Sale sign to buy the field next door. Your farm saves by itself on this device. Farm dollars stay in this game and are not Arcade Coins.</p></div>
 <div id="paused" class="sheet" hidden><div class="top"><h2>Paused</h2><button class="close" data-close>Resume</button></div><p id="stat"></p><button class="go alt" id="how2">How to play</button><button class="go alt" id="reset">Start a new farm</button><p id="exitRow"><a href="games.html" style="color:inherit;font-weight:800">Save and exit to games</a></p></div>
 <div id="fade"></div><div id="load"><div id="loadT">Growing the grass…</div></div>
+<script src="home-play-history.js"></script>
 <script type="module">
 const $=i=>document.getElementById(i);await new Promise(r=>setTimeout(r,60));
 // On a claude.ai page the farm is also kept in the page's own storage, private to the person playing. Everywhere else this does nothing.
@@ -128,7 +129,7 @@ $('mute').onclick=()=>{sound.muted=!sound.muted;$('waves').style.display=sound.m
 if(!/earnlyarcade\.com$|^localhost$|^127\./.test(location.hostname)&&!window.Capacitor){$('exit').hidden=true;$('exitRow').hidden=true}
 if(hadSave&&S().earned+S().day>1){$('go').textContent='Keep going';$('intro').textContent=`${here()?`You are at ${here().name}. `:''}Day ${S().day}. ${usd(S().money)} saved up.`}
 const touch=matchMedia('(pointer:coarse)').matches;
-$('go').onclick=()=>{sound.start();$('start').hidden=true;$('hud').hidden=false;game.playing=true;window.EarnlyPlayHistory?.mark('backForty');$('tip').textContent=touch?'Drag here to drive. Drag on the right to look.':'W to drive, A and D to steer. Drag to look.'};
+$('go').onclick=()=>{sound.start();$('start').hidden=true;$('hud').hidden=false;game.playing=true;window.EarnlyPlayHistory?.mark('goldenAcres');$('tip').textContent=touch?'Drag here to drive. Drag on the right to look.':'W to drive, A and D to steer. Drag to look.'};
 // thumbs: left side moves, right side looks
 let mv=null,lk=null;const c=$('c'),st=$('stick'),knob=st.firstChild;
 c.addEventListener('pointerdown',e=>{if(!game.playing)return;c.setPointerCapture(e.pointerId);if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.5&&!mv){mv={id:e.pointerId,x:e.clientX,y:e.clientY};st.hidden=false;st.style.left=e.clientX+'px';st.style.top=e.clientY+'px';knob.style.transform='';$('tip').style.opacity=0}else if(!lk)lk={id:e.pointerId,x:e.clientX,y:e.clientY}});

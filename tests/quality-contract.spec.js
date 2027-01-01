@@ -748,6 +748,8 @@ test('Golden Acres keeps its way out, its saved farms and its app copy', () => {
   const page = read('golden-acres.html');
   expect(page.match(/href="games\.html"/g).length).toBeGreaterThanOrEqual(2);
   expect(read('back-forty-game.js')).toContain('backFortySave');
+  expect(page).toContain('<script src="home-play-history.js"></script>');
+  expect(page).toContain("mark('goldenAcres')");
   const files = fs.readdirSync(ROOT).filter(file => /^back-forty-[a-z]+\.js$/.test(file));
   expect(files.length).toBeGreaterThanOrEqual(13);
   for (const file of ['golden-acres.html', ...files]) expect(read('www/' + file), file).toBe(read(file));
