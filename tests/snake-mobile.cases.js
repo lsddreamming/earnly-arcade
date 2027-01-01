@@ -337,17 +337,15 @@ test('Unlimited account keeps plays available across every game without a tester
   await expect(snake.locator('.game-play-button')).toHaveAttribute('href','snake.html');
 });
 
-test('Normal account still runs out of plays normally', async ({page}) => {
+test('Normal account can always open Snake from the catalog', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await unlimitedAccountFixture(page, false);
   await page.goto('/games.html');
-  // Exhausted plays must remain visible even when Snake is not featured.
   await page.locator('[data-filter=all]').click();
   await expect(page.locator('#games .catalog-tile')).toHaveCount(40);
   const snake = page.locator('[data-game="snake"]');
   await expect(snake.locator('.play-pill')).toHaveCount(0);
-  await expect(snake).toContainText('More plays tomorrow');
-  await expect(snake.locator('.game-play-button')).toBeDisabled();
+  await expect(snake.locator('.game-play-button')).toHaveAttribute('href','snake.html');
   expect(await page.evaluate(() => Arcade.hasUnlimitedPlays())).toBe(false);
 });
 

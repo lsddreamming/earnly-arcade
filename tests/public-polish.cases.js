@@ -15,7 +15,7 @@ test('homepage previews, support trust copy, account metadata and canonical game
  expect(support).not.toMatch(/Jusfreed92@yahoo\.com/i);
  expect(support).toContain('Age rating: 18+');
  for(const html of [support,about]){
-  expect(html).toContain('Most games include three free plays with a daily refill. Bubble Pop has unlimited plays (no daily limit).');
+  expect(html).toContain('Every game is free to play as many times as you like.');
   expect(html).toContain('furniture and avatar items');
   expect(html).toContain('eligible Continue');
   expect(html).toContain('no cash value or real-world redemption');

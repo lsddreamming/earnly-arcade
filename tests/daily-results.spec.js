@@ -132,42 +132,12 @@ for (const game of ['snake', 'memory', 'tapRush', 'neonBreach', 'neonDrift', 'br
     await expect(dialog.locator('.result-level-progress')).toBeVisible();
     await dialog.getByText('Use your coins',{exact:true}).click();
     await expect(dialog.locator('.result-room-link')).toBeVisible();
-    await dialog.getByRole('button',{name:'3 extra plays · 5,000 Arcade Coins'}).click();
-    await expect.poll(()=>page.evaluate(()=>window.boughtPlays)).toBe(true);
     await play.click();
     await expect.poll(()=>page.evaluate(()=>window.compactReplayed)).toBe(true);
   });
 }
 
-for (const surface of ['result', 'gate', 'used-demo-unlocks']) {
-  test('website empty-play ' + surface + ' offers unlimited free play without changing rewards', async ({page}) => {
-    await page.setViewportSize({width:390,height:844});
-    await page.goto('/snake.html');
-    const before = await page.evaluate(surface => {
-      window.EarnlyNativeAds = {isNative:false};
-      window.EarnlyWebAds = {enabled:false};
-      Arcade.remaining('snake');
-      localStorage.setItem('snakeGamesPlayed','3');
-      localStorage.setItem('snakeBonusPlays','0');
-      localStorage.setItem('snakePlayAdUnlocks',surface==='used-demo-unlocks'?'2':'0');
-      const snapshot = {coins:Arcade.number('points'),plays:Arcade.remaining('snake'),unlocks:Arcade.playAdStatus('snake').used};
-      if(surface==='result') Arcade.gameResult({game:'snake',score:0,coins:0,onReplay:()=>{window.unexpectedReplay=true;}});
-      else Arcade.out('snake');
-      return snapshot;
-    },surface);
-    const button=page.getByRole('button',{name:'▶ Neon Slice · Unlimited free play',exact:true});
-    await expect(button).toBeVisible();
-    const box=await button.boundingBox();
-    expect(box.y+box.height).toBeLessThanOrEqual(844);
-    if(surface!=='used-demo-unlocks') await expect(page.locator('dialog')).toContainText('Website video ads aren’t available yet');
-    expect(await page.evaluate(()=>({coins:Arcade.number('points'),plays:Arcade.remaining('snake'),unlocks:Arcade.playAdStatus('snake').used}))).toEqual(before);
-    await button.click();
-    await expect(page).toHaveURL(/neon-slice\.html$/);
-    expect(await page.evaluate(()=>({coins:Arcade.number('points'),plays:Arcade.remaining('snake'),unlocks:Arcade.playAdStatus('snake').used}))).toEqual(before);
-  });
-}
-
-test('native empty-play result keeps the real rewarded replay first', async ({page}) => {
+test('native result offers an optional coin-run ad under a free replay', async ({page}) => {
   await page.goto('/snake.html');
   await page.evaluate(()=>{
     Arcade.remaining('snake');
@@ -175,30 +145,9 @@ test('native empty-play result keeps the real rewarded replay first', async ({pa
     window.EarnlyNativeAds={isNative:true,showRewarded:async()=>({earned:true})};
     Arcade.gameResult({game:'snake',score:0,coins:0,onReplay:()=>{}});
   });
-  await expect(page.locator('.result-actions button').first()).toHaveText('📺 Watch Ad · +1 Play & Replay');
-  await expect(page.locator('.result-free-game')).toHaveCount(0);
+  await expect(page.locator('.result-actions button').first()).toHaveText('▶ Play Again');
+  await expect(page.locator('.result-ad-run')).toHaveText('📺 Watch Ad · Next run earns coins');
 });
-
-for(const surface of ['gate','result']){
- test('native empty-play '+surface+' offers one priced pack beside the ad',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
-  await page.goto('/coincatch.html');
-  await page.evaluate(surface=>{
-   Arcade.remaining('coinCatch');localStorage.setItem('coinCatchGamesPlayed','3');localStorage.setItem('coinCatchBonusPlays','0');
-   window.EarnlyNativeAds={isNative:true,showRewarded:async()=>({earned:true})};
-   window.EarnlyPaidPlays={remaining:()=>0,buy:async game=>{window.packPurchases=(window.packPurchases||0)+1;window.packGame=game;}};
-   if(surface==='gate')Arcade.out('coinCatch');else Arcade.gameResult({game:'coinCatch',score:165,coins:64,onReplay:()=>{}});
-  },surface);
-  const dialog=page.locator('dialog[open]');
-  const buy=dialog.getByRole('button',{name:'3 extra plays · 5,000 Arcade Coins',exact:true});
-  await expect(buy).toHaveCount(1);await expect(buy).toBeVisible();
-  await expect(dialog.getByRole('button',{name:/Watch.*[Aa]d/})).toBeVisible();
-  await buy.click();
-  await expect.poll(()=>page.evaluate(()=>window.packPurchases)).toBe(1);
-  expect(await page.evaluate(()=>window.packGame)).toBe('coinCatch');
-  expect(await page.evaluate(()=>localStorage.getItem('coinCatchGamesPlayed'))).toBe('3');
- });
-}
 
 for (const reason of ['🧱 Hit the wall','🐍 Hit your tail']) {
   test('Snake result explains '+reason+' before rewards',async({page})=>{

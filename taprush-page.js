@@ -163,7 +163,7 @@ const TapRushPage = (() => {
       resultCard('Accuracy', precision),
       resultCard('Longest streak', String(longestStreak)),
       resultCard('Avg. reaction', reaction === null ? '—' : reaction + ' ms'),
-      best, rank, resultCard('Plays left', String(Arcade.remaining(game)))
+      best, rank, resultCard('Coin runs left', String(Arcade.remaining(game)))
     );
     const comparison = resultCard('Vs. previous run', '—');
     comparison.classList.add('rush-compare');

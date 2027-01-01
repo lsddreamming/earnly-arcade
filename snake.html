@@ -180,9 +180,9 @@
       balanceEl.textContent = Arcade.number('points').toLocaleString();
       rewardPreviewEl.textContent = snakeTestRun ? 'TEST' : snakeReward(score);
       if (game === null && !starting) {
-        startButton.textContent = plays > 0
-          ? '▶ Start Snake'
-          : (tester ? '🧪 Start Private Test Run' : '🎟 Get More Plays');
+        startButton.textContent = plays <= 0 && tester
+          ? '🧪 Start Private Test Run'
+          : '▶ Start Snake';
       }
     }
 
@@ -733,7 +733,7 @@
 
       starting = false;
       startButton.disabled = false;
-      startButton.textContent = Arcade.remaining('snake') > 0 ? '▶ Play Again' : '🎟 Get More Plays';
+      startButton.textContent = '▶ Play Again';
       setStatus('Game Over', 'over');
 
       Arcade.gameResult({
@@ -904,17 +904,7 @@
     fitSnakeBoard();
 
     async function startFromPrimaryAction() {
-      if (Arcade.remaining('snake') > 0) {
-        startGame();
-        return;
-      }
-      if (currentTesterState()) {
-        startGame({ testRun:true });
-        return;
-      }
-      const tester = await refreshTesterState();
-      if (tester) startGame({ testRun:true });
-      else startGame();
+      startGame({ testRun:Arcade.remaining('snake') <= 0 && Boolean(currentTesterState()) });
     }
 
     startButton.addEventListener('click', startFromPrimaryAction);

@@ -248,16 +248,15 @@ test('rewarded play unlocks stay play-only and guarded against duplicate grants'
   expect(rewardedFlow).not.toMatch(/setNumber\(\s*['"]points['"]/);
 });
 
-test('result replay checks the live play balance before acting', () => {
+test('result replay never depends on a play balance', () => {
   const arcade = read('arcade.js');
   const start = arcade.indexOf('function gameResult(');
   const end = arcade.indexOf('function toast(', start);
   const resultFlow = arcade.slice(start, end);
 
-  expect(resultFlow).toContain('const livePlays = game ? remaining(game) : resultPlaysLeft;');
-  expect(resultFlow).toContain("if (livePlays > 0)");
+  expect(resultFlow).toContain("primary.textContent = '▶ Play Again';");
   expect(resultFlow).toContain("playAd(game, onReplay)");
-  expect(resultFlow).toContain("else if (typeof onMorePlays === 'function')");
+  expect(arcade).not.toContain('Plays Refill Tomorrow');
 });
 
 test('result screen shows level progress and a single-play rewarded replay', () => {
@@ -265,12 +264,11 @@ test('result screen shows level progress and a single-play rewarded replay', () 
   const games = read('games.html');
   const rewards = read('rewards.html');
   expect(arcade).toContain("levelProgress.className = 'result-level-progress'");
-  expect(arcade).toContain("'📺 Watch Ad · +1 Play & Replay'");
+  expect(arcade).toContain("'📺 Watch Ad · Next run earns coins'");
   expect(arcade).toContain('const PLAY_AD_BONUS = 1;');
   expect(games).toContain("'Play ' + info.name");
-  expect(games).toContain("else if (adStatus.remaining > 0) Arcade.out(info.key, render)");
   expect(games).not.toContain('+3 Plays');
-  expect(rewards).toContain('voluntary +1-play unlocks');
+  expect(rewards).toContain('voluntary +1 coin-run unlocks');
 });
 
 
