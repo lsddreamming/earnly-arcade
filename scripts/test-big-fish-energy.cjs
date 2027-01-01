@@ -1,4 +1,4 @@
-const test=require('node:test');const assert=require('node:assert/strict');const B=require('../big-fish-energy-engine.js');
+const test=require('node:test');const assert=require('node:assert/strict');const B=require('../supabase/functions/big-fish-energy/engine.js');
 function empty(g){g.state.fish=[];}
 function prey(g,size){const p=g.state.player;g.state.fish.push({id:999,x:p.x,y:p.y,size,angle:0,vx:0,vy:0,kind:'tropical',hue:20,school:0,phase:0,boss:false});}
 test('strict size comparison and near-sized growth reward',()=>{assert.equal(B.edible(1,1),false);assert.equal(B.edible(1,.999),true);assert.equal(B.growthFor(1,2),0);assert.ok(B.growthFor(1,.9)>B.growthFor(1,.1)*1000);});

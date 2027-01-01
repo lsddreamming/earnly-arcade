@@ -15,16 +15,16 @@ for(const prefix of ['/', '/www/']){
   await expect(cover).toHaveAttribute('src','game-preview-big-fish-energy.webp');
   await expect.poll(()=>cover.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   await featured.locator('.game-play-button').click();
-  await expect(page).toHaveTitle('BIG FISH ENERGY · Earnly Arcade');
-  await expect(page.locator('#start')).toBeInViewport();
-  await page.locator('#start').click();
+  await expect(page).toHaveTitle('Big Fish Energy');
+  await expect(page.locator('#play')).toBeInViewport();
+  await page.locator('#play').click();
   await expect(page.locator('#hud')).toBeVisible();
-  await expect(page.locator('#pause')).toBeInViewport();
-  await expect(page.locator('#boost')).toBeInViewport();
-  await page.locator('#pause').click();
-  await expect(page.locator('#pauseSheet')).toBeVisible();
-  await page.locator('#resume').click();
-  await expect(page.locator('#pauseSheet')).toBeHidden();
+  await expect(page.locator('#pz')).toBeInViewport();
+  await expect(page.locator('#dash')).toBeInViewport();
+  await page.locator('#pz').click();
+  await expect(page.locator('#pause')).toBeVisible();
+  await page.locator('#res').click();
+  await expect(page.locator('#pause')).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
  });
 }

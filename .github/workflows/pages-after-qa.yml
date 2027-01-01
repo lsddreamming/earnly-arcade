@@ -197,7 +197,7 @@ jobs:
           # so blank images fail publication before browser QA can start.
           files += [prefix + name for prefix in ['', 'www/'] for name in ['game-preview-neon-slice.webp', 'game-preview-snake.webp', 'game-preview-bubble-pop.webp']]
           # BIG FISH ENERGY must match this exact tested release on both hosts.
-          files += [prefix + name for prefix in ['', 'www/'] for name in ['big-fish-energy.html', 'big-fish-energy.css', 'big-fish-energy-engine.js', 'big-fish-energy-renderer.js', 'big-fish-energy-rewards.js', 'big-fish-energy.js', 'game-preview-big-fish-energy.webp']]
+          files += [prefix + name for prefix in ['', 'www/'] for name in ['big-fish-energy.html', 'big-fish-energy.js', 'big-fish-energy-models.js', 'big-fish-energy-levels.js', 'big-fish-energy-coins.js', 'game-preview-big-fish-energy.webp']]
           files += [prefix + name for prefix in ['', 'www/'] for name in ['spuddy-evolution.html', 'spuddy-evolution.css', 'spuddy-evolution-engine.js', 'spuddy-evolution-3d.js', 'spuddy-evolution.js']]
           files += [prefix + name for prefix in ['', 'www/'] for name in
                     ['index.html', 'home-compact.css', 'home-header.js', 'home-featured.js', 'home-continue.js', 'home-play-history.js']]

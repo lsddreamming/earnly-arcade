@@ -2,8 +2,8 @@ import {PGlite} from '@electric-sql/pglite';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
-const require=createRequire(import.meta.url),E=require('../big-fish-energy-engine.js'),verify=require('../supabase/functions/big-fish-energy/verify.js');
-assert.equal(await readFile('big-fish-energy-engine.js','utf8'),await readFile('supabase/functions/big-fish-energy/engine.js','utf8'),'server engine mirror');
+const require=createRequire(import.meta.url),E=require('../supabase/functions/big-fish-energy/engine.js'),verify=require('../supabase/functions/big-fish-energy/verify.js');
+// The first Big Fish Energy still runs in installed apps, so its server checks stay.
 const steps=Array.from({length:90},()=>[1000,0,0]),a=verify({seed:17,mode:'endless'},steps),b=verify({snapshot:a.snapshot},steps),g=E.create({seed:17});for(const v of [...steps,...steps])g.step(1/30,{x:v[0]/1000,y:0,boost:false});assert.deepEqual(b.snapshot,g.exportState());
 for(const bad of [[],[[1.5,0,0]],[[1001,0,0]],[[0,0,2]],Array(1801).fill([0,0,0])])assert.throws(()=>verify({seed:1,mode:'endless'},bad),/INVALID_STEPS/);
 const db=new PGlite();await db.exec(await readFile('tests/commerce-fixture.sql','utf8'));

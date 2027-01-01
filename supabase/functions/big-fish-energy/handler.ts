@@ -1,5 +1,6 @@
 import './engine.js';
 import './verify.js';
+import {level,daily} from './levels.js';
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json'};
 export async function handleBigFish(req:Request,db:any){
  const json=(body:any,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -19,6 +20,23 @@ export async function handleBigFish(req:Request,db:any){
    if(!['endless','timed','predator'].includes(b.mode))return json({error:'INVALID_MODE'},400);
    const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
    const {data,error}=await db.rpc('big_fish_start',{p_user_id:uid,p_seed:seed,p_mode:b.mode});if(error)throw error;return json(data);
+  }
+  // Big Fish Energy 3D. The level rules below are the server's own copy, so the browser
+  // cannot claim a medal it did not reach or a level faster than it can be played.
+  if(b.action==='start3d'){
+   if(!['story','endless','daily'].includes(b.mode)||(b.mode==='story'&&!(Number.isInteger(b.level)&&b.level>=1&&b.level<=100)))return json({error:'INVALID_MODE'},400);
+   const {data,error}=await db.rpc('big_fish_3d_start',{p_user_id:uid,p_mode:b.mode,p_level:b.mode==='story'?b.level:0});if(error)throw error;return json(data);
+  }
+  if(b.action==='finish3d'){
+   if(typeof b.id!=='string'||!/^[0-9a-f-]{36}$/i.test(b.id)||!Number.isInteger(b.score)||b.score<0||b.score>1000000)return json({error:'INVALID_REQUEST'},400);
+   const {data:run,error}=await db.from('big_fish_3d_runs').select('id,mode,level').eq('id',b.id).eq('user_id',uid).maybeSingle();
+   if(error)throw error;if(!run)return json({error:'ROUND_NOT_FOUND'},404);
+   let least=0,tier=0;
+   if(run.mode==='story'){const goal=level(run.level).goal;least=goal.t==='live'?goal.n-2:goal.t==='boss'?10:4;}
+   else if(run.mode==='endless')least=b.score*8;
+   else{least=b.score/1500;tier=daily(run.level).med.filter((v:number)=>b.score>=v).length;}
+   const {data,error:payError}=await db.rpc('big_fish_3d_finish',{p_user_id:uid,p_id:run.id,p_score:run.mode==='story'?0:b.score,p_all_stars:run.mode==='story'&&b.stars===7,p_min_seconds:least,p_tier:tier,p_final:b.final!==false});
+   if(payError)throw payError;return json(data);
   }
   if(b.action!=='checkpoint'||typeof b.id!=='string'||!/^[0-9a-f-]{36}$/i.test(b.id)||!Number.isInteger(b.sequence)||b.sequence<0)return json({error:'INVALID_REQUEST'},400);
   const {data:round,error}=await db.from('big_fish_runs').select('id,user_id,seed,mode,snapshot,sequence,last_receipt,finished').eq('id',b.id).eq('user_id',uid).maybeSingle();
