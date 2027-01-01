@@ -70,7 +70,7 @@ export function makeRider(){
    if(ok&&cool<=0&&sm.v<-1.7&&(sm.y<-.3||(low>.75&&sm.y<low*.45))){jump=true;cool=.7;low=0}
    if(ok&&Math.abs(sm.x)<.3&&Math.abs(sm.y)<.25){home.x+=(f.x-home.x)*dt*.12;home.y+=(f.y-home.y)*dt*.12}
    const dead=.18,a=Math.abs(sm.x),steer=Math.sign(sm.x)*clamp((a-dead)/(full-dead),0,1);
-   return{ok,steer,crouch:clamp((sm.y-.42)/.9,0,1),jump}}}}
+   return{ok,y:sm.y,steer,crouch:clamp((sm.y-.42)/.9,0,1),jump}}}}
 export function makeTracker(video,make=()=>new Worker(new URL('./spud-slopes-body.js',import.meta.url),{type:'module'})){
  const H=384,c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),rider=makeRider(),worker=make();
  let W=0,busy=false,lastFrame=-1,lastT=performance.now(),fresh=null,reset=false,sent=0,lost=0,failed=false,seenAny=false;
