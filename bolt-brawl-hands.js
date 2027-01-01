@@ -52,11 +52,11 @@ export function makeBoxer(){
     let sp=0,away=0,lift=0;if(q&&q.seen){const x=(q.x-f.x)/f.s,y=(q.y-f.y)/f.s;if(a.on){const vx=(x-a.x)/dt,vy=(y-a.y)/dt;sp=Math.min(30,Math.hypot(vx,vy));lift=-vy}
       if(!a.rest)a.rest={x,y};away=Math.hypot(x-a.rest.x,y-a.rest.y);if(sp<2.2){a.slow+=dt;if(a.slow>.12){const k=1-Math.exp(-dt*5);a.rest.x+=(x-a.rest.x)*k;a.rest.y+=(y-a.rest.y)*k}}else a.slow=0;
       a.x=x;a.y=y;a.on=true;if(y<-.55&&Math.abs(x)<3)upT[i]=T}else{a.on=false}
-    const burst=E[i]-.7*E[1-i],headMoves=fv>2.6;a.hot=Math.max((a.hot||0)*Math.exp(-dt*14),burst);
+    const burst=E[i]-.7*E[1-i],headMoves=fv>2.6;a.hot=Math.max((a.hot||0)*Math.exp(-dt*14),burst);a.mv=Math.max((a.mv||0)*Math.exp(-dt*9),E[i]); // a marker sliding across a still picture is not a punch
     // a punch goes away from where the fist rests; pulling it back is not another punch
     const out_=away>(a.was||0)+.02;a.was=away;
     if(a.home===false&&((a.on&&away<.45)||a.slow>.07||a.wait<-.35)&&a.hot<.75)a.home=true;
-    const byHand=a.on&&out_&&away>.34&&sp>4*sense&&fv<sp*.6,byBurst=burst>1.25*sense&&!headMoves;
+    const byHand=a.mv>.3&&a.on&&out_&&away>.34&&sp>4*sense&&fv<sp*.6,byBurst=burst>1.25*sense&&!headMoves;
     a.go=a.go*Math.exp(-dt*12)+(byHand?.2+dt*4:0)+(byBurst?.12+dt*3:0);
     if(a.wait<=0&&a.home!==false&&a.go>.3&&!a.fire){a.fire=.07;a.fireUp=false}
     if(a.fire){a.fire-=dt;if(T-upT[i]<.12||(i?h.upR:h.upL)>.55)a.fireUp=true;if(a.fire<=0){a.fire=0;hot=hot<0||a.go>H[hot].go?i:hot}}}

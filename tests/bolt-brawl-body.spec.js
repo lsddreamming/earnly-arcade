@@ -5,18 +5,19 @@ test('Bolt Brawl reads each fist: left jab, right hook, high uppercut, both up, 
   const got = await page.evaluate(async () => {
     const {makeBoxer} = await import('/bolt-brawl-hands.js'), S = 40, FX = 144, FY = 126;
     // moves: [start, side, how far across, how far down] in face widths; each punch lasts a third of a second
-    const run = (moves, guard) => {
+    const run = (moves, guard, frozen) => {
       const box = makeBoxer(), seen = [];
       for (let i = 0; i < 90; i++) {
         const t = i / 30, hand = side => { let x = side ? .9 : -.9, y = 1.2; if (guard && t > 1) { x = side ? .3 : -.3; y = .3; } for (const [at, s, dx, dy] of moves) { const u = (t - at) / .33; if (s === side && u > 0 && u < 1) { x += dx * Math.sin(u * Math.PI); y += dy * Math.sin(u * Math.PI); } } return {x: FX + x * S, y: FY + y * S, seen: true}; };
-        const o = box.step({face: {x: FX, y: FY, s: S}, h: {hands: [hand(0), hand(1)], left: 0, right: 0, upL: 0, upR: 0}, lost: 0, lean: 0, crouch: 0, steer: 0}, 1 / 30);
+        const busy = side => !frozen && moves.some(([at, s]) => s === side && t > at && t < at + .33) ? .6 : 0;
+        const o = box.step({face: {x: FX, y: FY, s: S}, h: {hands: [hand(0), hand(1)], left: busy(0), right: busy(1), upL: 0, upR: 0}, lost: 0, lean: 0, crouch: 0, steer: 0}, 1 / 30);
         if (o.punch) seen.push(o.punch); if (o.over) seen.push('both'); if (o.block && seen.at(-1) !== 'guard') seen.push('guard');
       }
       return seen;
     };
-    return {still: run([]), left: run([[1, 0, .8, .5]]), right: run([[1, 1, -.8, .5]]), up: run([[1, 1, 0, -2.6]]), both: run([[1, 0, 0, -2.6], [1, 1, 0, -2.6]]), combo: run([[1, 0, .8, .5], [1.5, 0, .8, .5], [2, 1, -.8, .5]]), guard: run([], true)};
+    return {still: run([]), left: run([[1, 0, .8, .5]]), right: run([[1, 1, -.8, .5]]), up: run([[1, 1, 0, -2.6]]), both: run([[1, 0, 0, -2.6], [1, 1, 0, -2.6]]), combo: run([[1, 0, .8, .5], [1.5, 0, .8, .5], [2, 1, -.8, .5]]), guard: run([], true), drift: run([[1, 1, 0, -2.6], [2, 0, .8, .5]], false, true)};
   });
-  expect(got).toMatchObject({still: [], left: ['j'], right: ['h'], up: ['u'], combo: ['j', 'j', 'h']});
+  expect(got).toMatchObject({still: [], drift: [], left: ['j'], right: ['h'], up: ['u'], combo: ['j', 'j', 'h']});
   expect(got.both).toContain('both'); expect(got.guard.at(-1)).toBe('guard'); expect(got.guard.length).toBeLessThanOrEqual(2);
 });
 
