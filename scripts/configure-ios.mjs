@@ -111,44 +111,12 @@ plist = plist.replace(
   '\n' + skAdNetworkBlock + '\n</dict>\n</plist>\n'
 );
 
-const realmsPreview = process.env.EARNLY_REALMS_PREVIEW === '1';
-if (realmsPreview && (internalStudio || process.env.EARNLY_STUDIO_PREVIEW === '1' ||
-    process.env.EARNLY_ALIEN_AR_PREVIEW === '1')) {
-  throw new Error('Build the Realms preview separately from Studio and Alien AR.');
-}
-// Never carry preview-only permissions into a different build.
-if (!realmsPreview && plist.includes('<key>EarnlyRealmsPreview</key>')) {
-  throw new Error('Generate a clean iOS project before switching from the private Realms preview.');
-}
-
-plist = plist.replace(/\s*<key>EarnlyRealmsPreview<\/key>\s*<true\s*\/>/g, '');
-if (realmsPreview) {
-  const home = await readFile('ios/App/App/public/index.html','utf8');
-  const apps = await readFile('ios/App/App/public/apps.html','utf8');
-  const launch = await readFile('ios/App/App/public/realms-preview.js','utf8');
-  // A stale Apps page would silently open the browser demo instead of native AR.
-  const hasLauncher = page => page.split('src="realms-preview.js"').length === 2 &&
-    page.split('id="meetMira"').length === 2;
-  if (!hasLauncher(home) || !hasLauncher(apps) || apps.includes('href="mira.html"') ||
-      !launch.includes('EarnlyRealms.companion()')) {
-    throw new Error('Realms launch files missing. Enable EARNLY_REALMS_PREVIEW=1 for the entire native sync.');
-  }
-  for (const [key, purpose] of Object.entries({
-    NSCameraUsageDescription: 'Place Mira in your room, find seating and optionally discuss what the camera sees.',
-    NSMicrophoneUsageDescription: 'Talk to Mira by tapping Talk or enabling hands-free conversation.',
-    NSSpeechRecognitionUsageDescription: 'Recognize spoken requests on this iPhone in Realms.'
-  })) {
-    const old = new RegExp('<key>'+key+'</key>\\s*<string>[^<]*</string>','g');
-    plist = plist.replace(old,'').replace(/<\/dict>\s*<\/plist>\s*$/, '<key>'+key+'</key><string>'+purpose+'</string></dict></plist>');
-    if (!plist.includes('<key>'+key+'</key><string>'+purpose+'</string>')) throw Error('Missing Realms usage description');
-  }
-  plist = plist.replace(/<\/dict>\s*<\/plist>\s*$/, '<key>EarnlyRealmsPreview</key><true/>\n</dict>\n</plist>\n');
-} else if (!plist.includes('<key>NSCameraUsageDescription</key>')) {
-  plist = plist.replace('</dict>\n</plist>', '<key>NSCameraUsageDescription</key>\n<string>Place realm surfaces and aquariums in your room.</string>\n</dict>\n</plist>');
+if (!plist.includes('<key>NSCameraUsageDescription</key>')) {
+  plist = plist.replace('</dict>\n</plist>', '<key>NSCameraUsageDescription</key>\n<string>Take a photo of your room to put Earnly Buddy in the picture.</string>\n</dict>\n</plist>');
 }
 // Only the regular Arcade app uses this permission for Sky Town Flyer's map.
 // Keep the choice optional and foreground-only, including after a fresh cap sync.
-if (!internalStudio && !realmsPreview && process.env.EARNLY_STUDIO_PREVIEW !== '1' &&
+if (!internalStudio && process.env.EARNLY_STUDIO_PREVIEW !== '1' &&
     process.env.EARNLY_ALIEN_AR_PREVIEW !== '1') {
   const key = '<key>NSLocationWhenInUseUsageDescription</key>';
   const purpose = 'Sky Town Flyer can use your location to start a flight over your area. You can also search for a town without sharing your location.';
@@ -156,13 +124,11 @@ if (!internalStudio && !realmsPreview && process.env.EARNLY_STUDIO_PREVIEW !== '
     plist = plist.replace(/<\/dict>\s*<\/plist>\s*$/, key + '\n<string>' + purpose + '</string>\n</dict>\n</plist>\n');
   }
   if (!plist.includes(key)) throw new Error('Missing Sky Town location purpose in iOS Info.plist');
-  // The ordinary Arcade binary also links EarnlyRealms.swift, including its
-  // optional voice conversation APIs, even without the private Realms launcher.
-  // Apple validates linked API usage during processing (ITMS-90683). These
-  // strings describe the existing opt-in features; they do not request access.
+  // Earnly Buddy's talk button and Earnly Sleep's recorder use these. Apple also
+  // rejects a binary during processing (ITMS-90683) if a used API has no purpose.
   for (const [name, description] of Object.entries({
-    NSMicrophoneUsageDescription: 'When you use Realms voice features, microphone access lets you talk to Mira by tapping Talk or enabling hands-free conversation.',
-    NSSpeechRecognitionUsageDescription: 'When you use Realms voice features, speech recognition converts your spoken requests to text on this iPhone.'
+    NSMicrophoneUsageDescription: 'The microphone lets you talk to Earnly Buddy and record your night in Earnly Sleep, only when you start it.',
+    NSSpeechRecognitionUsageDescription: 'Speech recognition turns what you say to Earnly Buddy into text when you tap the microphone.'
   })) {
     const tag = '<key>' + name + '</key>';
     const existing = new RegExp('\\s*' + tag + '\\s*<string>[^<]*</string>', 'g');
@@ -201,7 +167,7 @@ if (internalStudio) {
   await writeFile(delegatePath, delegate + '\n\n// EARNLY STOREKIT BRIDGE\n' + internalBridge);
   await writeFile(scenePath, scene.replace('= CAPBridgeViewController()', '= EarnlyStudioInternalViewController()'));
 } else {
-  await writeFile(delegatePath, delegate + '\n\n// EARNLY STOREKIT BRIDGE\n' + (await readFile('native/ArcadePurchases.swift', 'utf8')).replace('bridge?.registerPluginInstance(ArcadePurchasesPlugin())', 'bridge?.registerPluginInstance(ArcadePurchasesPlugin()); bridge?.registerPluginInstance(EarnlyRealmsPlugin())') + '\n' + await readFile('native/EarnlyRealms.swift', 'utf8'));
+  await writeFile(delegatePath, delegate + '\n\n// EARNLY STOREKIT BRIDGE\n' + await readFile('native/ArcadePurchases.swift', 'utf8'));
   await writeFile(scenePath, scene.replace('= CAPBridgeViewController()', '= EarnlyBridgeViewController()'));
 }
 

@@ -20,7 +20,6 @@ ${declaration}
     'ios/App/App.xcodeproj/project.pbxproj': 'MARKETING_VERSION = 1.0;\nCURRENT_PROJECT_VERSION = 1;\n',
     'ios/App/App/AppDelegate.swift': 'import UIKit\n',
     'ios/App/App/SceneDelegate.swift': 'let bridge = CAPBridgeViewController()\n',
-    'native/EarnlyRealms.swift': '// Fixture Realms bridge',
     'native/ArcadePurchases.swift': '// Fixture StoreKit bridge\n',
     'ios-icon-1024.png': 'fixture icon bytes'
   };
@@ -31,6 +30,7 @@ ${declaration}
   mkdirSync(path.join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset'), { recursive: true });
   return {
     plist: path.join(root, 'ios/App/App/Info.plist'),
+    delegate: path.join(root, 'ios/App/App/AppDelegate.swift'),
     run: () => spawnSync(process.execPath, [configure], {
       cwd: root, encoding: 'utf8',
       env: { ...process.env, EARNLY_IOS_MARKETING_VERSION: '1.7', EARNLY_IOS_BUILD_NUMBER: '700', EARNLY_ADMOB_TEST_MODE: '1' }
@@ -51,12 +51,14 @@ test('regenerated iOS project carries one top-level exempt declaration after rep
     assert.equal(plist.CFBundleDisplayName, 'Earnly fixture');
     assert.ok(plist.NSUserTrackingUsageDescription);
     assert.ok(plist.NSCameraUsageDescription);
-    assert.match(plist.NSMicrophoneUsageDescription, /Realms voice features.*Talk.*hands-free/);
-    assert.match(plist.NSSpeechRecognitionUsageDescription, /Realms voice features.*spoken requests.*this iPhone/);
+    assert.match(plist.NSMicrophoneUsageDescription, /talk to Earnly Buddy.*record your night in Earnly Sleep/);
+    assert.match(plist.NSSpeechRecognitionUsageDescription, /what you say to Earnly Buddy into text/);
     for (const key of ['NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription']) {
       assert.equal(readFileSync(f.plist, 'utf8').split('<key>' + key + '</key>').length, 2);
     }
-    assert.equal(plist.EarnlyRealmsPreview, undefined);
+    assert.doesNotMatch(readFileSync(f.plist, 'utf8'), /Mira|Realms/i);
+    assert.doesNotMatch(readFileSync(f.delegate, 'utf8'), /Mira|Realms/i);
+    assert.match(readFileSync(f.delegate, 'utf8'), /Fixture StoreKit bridge/);
     assert.match(plist.NSLocationWhenInUseUsageDescription, /Sky Town Flyer.*search for a town/);
     assert.equal(readFileSync(f.plist, 'utf8').split('<key>NSLocationWhenInUseUsageDescription</key>').length, 2);
     assert.equal(plist.NSLocationAlwaysUsageDescription, undefined);
@@ -85,7 +87,7 @@ for (const key of ['NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDesc
     assert.equal(run.status, 0, run.stderr);
     const result = readFileSync(f.plist, 'utf8');
     assert.equal(result.split(`<key>${key}</key>`).length, 2);
-    assert.match(result, new RegExp(`<key>${key}</key>\\s*<string>When you use Realms voice features`));
+    assert.match(result, new RegExp(`<key>${key}</key>\\s*<string>(The microphone|Speech recognition)`));
   });
   test('ordinary build rejects a non-string ' + key, t => {
     const f = fixture(t, `<key>${key}</key><true/>`);
