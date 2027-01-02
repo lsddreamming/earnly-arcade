@@ -1,9 +1,10 @@
 // Earnly Buddy, the robot himself: an original character drawn in code. No picture files, no outside services.
 import * as T from './arcade-three.module.min.js?v=buddy-1';
 export const COLORS=[['Apricot','#ff7a2e','#fff0d8'],['Sky','#1f86dc','#eef8ff'],['Berry','#dc2f6d','#ffe9ef'],['Mint','#159a70','#eafff5'],['Lilac','#7a4fd0','#f5eeff']];
+const PHOTO_GAP=110;
 export function createRobot(host,{onTap=()=>{},topGap=150}={}){
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('reduce-motion');
-let clock=0,last=performance.now(),pending=0,act='',rest='happy',held=false,talk=0,photoOn=false,scale=.8;
+let clock=0,last=performance.now(),pending=0,act='',rest='happy',held=false,talk=0,photoOn=false,scale=.8,pin=null;
 // Older graphics chips sometimes refuse the smooth-edged mode, so fall back to the plain one before giving up.
 let r;try{r=new T.WebGLRenderer({antialias:true,alpha:true})}catch{r=new T.WebGLRenderer({alpha:true,powerPreference:'low-power'})}
 r.setPixelRatio(Math.min(devicePixelRatio,2));r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;host.append(r.domElement);
@@ -61,12 +62,22 @@ function draw(t){c.clearRect(0,0,768,512);c.fillStyle='#fff3cf';c.strokeStyle='#
 // ---- touch ----
 let spot={x:0,y:0},turn=0,turnTo=0,down=null;const ray=new T.Raycaster(),el=r.domElement,at2=e=>{const b=el.getBoundingClientRect();return new T.Vector2((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1))};
 el.onpointerdown=e=>{down={x:e.clientX,y:e.clientY,t:turnTo,s:{...spot},moved:0};el.setPointerCapture(e.pointerId)};
-el.onpointermove=e=>{const p=at2(e);want.x=p.x;want.y=p.y+.2;if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.moved=Math.max(down.moved,Math.hypot(dx,dy));if(photoOn){spot.x=down.s.x+dx/host.clientHeight;spot.y=down.s.y-dy/host.clientHeight}else turnTo=down.t+dx*.012};
+el.onpointermove=e=>{const p=at2(e);want.x=p.x;want.y=p.y+.2;if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.moved=Math.max(down.moved,Math.hypot(dx,dy));if(photoOn){const unit=cam.span/host.clientHeight;spot.x=down.s.x+dx*unit;spot.y=down.s.y-dy*unit;keep()}else turnTo=down.t+dx*.012};
 el.onpointerup=e=>{if(down&&down.moved<9){ray.setFromCamera(at2(e),cam);if(ray.intersectObject(bot,true).length)onTap()}else if(!photoOn)turnTo=Math.round(turnTo/(Math.PI*2))*Math.PI*2;down=null};
+// iPhones cancel a touch for a system swipe or an alert. Forget the drag, or the next move would pull him along.
+el.onpointercancel=()=>{down=null};
 function size(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;
  // Room above the head for the speech bubble, and none wasted when the keyboard is open.
- const above=Math.min(topGap,h*.56),below=photoOn?70:12,need=Math.max(2.72/(1-(above+below)/h),2.05/cam.aspect),mid=(above+h-below)/2;
- cam.position.set(0,1.5,need/2/Math.tan(Math.PI/12));cam.setViewOffset(w,h,0,h/2-mid,w,h);cam.updateProjectionMatrix();cam.span=need}
+ // In a room picture he keeps one size and spot on screen, whatever the bubble and chat box do.
+ // Only a much shorter stage (keyboard up) refits him for a while; a new width (phone turned) places him afresh.
+ const above=Math.min(photoOn?PHOTO_GAP:topGap,h*.56),below=photoOn?70:12;
+ let need=Math.max(2.72/(1-(above+below)/h),2.05/cam.aspect),mid=(above+h-below)/2;
+ if(photoOn){if(!pin||pin.w!==w)pin={w,h,unit:need/h,mid};if(h>=pin.h*.7){need=h*pin.unit;mid=pin.mid}}
+ cam.position.set(0,cam.position.y,need/2/Math.tan(Math.PI/12));cam.setViewOffset(w,h,0,h/2-mid,w,h);cam.updateProjectionMatrix();cam.span=need;cam.mid=mid;aim()}
+// Never let a drag, or a turned phone, leave him somewhere he cannot be grabbed again.
+function keep(){const h=host.clientHeight,unit=cam.span/h,side=cam.aspect*cam.span*.42,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ spot.x=clamp(spot.x,-side,side);spot.y=clamp(spot.y,(cam.mid-h*.85)*unit,(cam.mid-h*.25)*unit)}
+function aim(){bot.position.x=spot.x;cam.position.y=1.5-spot.y;cam.lookAt(0,1.2-spot.y,0)}
 new ResizeObserver(size).observe(host);
 
 
@@ -100,7 +111,7 @@ function frame(now){pending=0;const dt=Math.max(0,Math.min(.05,(now-last)/1000))
  ant.rotation.z=ease(ant.rotation.z,-head.rotation.z*1.4+S(t*3)*.05+(y?S(t*18)*.2:0),per(.2));
  glow.emissiveIntensity=act==='sleepy'?.35+S(t*1.3)*.25:1.3+mouth*1.2;
  const z=photoOn?scale:1;bot.scale.setScalar(z);
- bot.position.x=spot.x*cam.span;cam.position.y=1.5-spot.y*cam.span;cam.lookAt(0,1.2-spot.y*cam.span,0);sun.position.set(bot.position.x-3,6,4);sun.target.position.set(bot.position.x,.6,0);sun.target.updateMatrixWorld();
+ aim();sun.position.set(bot.position.x-3,6,4);sun.target.position.set(bot.position.x,.6,0);sun.target.updateMatrixWorld();
  draw(t);r.render(scene,cam);go()}
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(pending);pending=0}else{last=performance.now();go()}});
@@ -114,7 +125,9 @@ return {
  /** Everything the AR packer needs. The face is drawn smiling, on black, so only the light parts glow. */
  parts:{root:bot,moving:{hips,body,head,armL:arms[0],armR:arms[1],ant},materials:{Paint:paint,Cream:cream,Dark:dark,Metal:metal,Glow:glow},
   face(){const was=[look,mood,mouth,blink];look={x:0,y:0};mood='happy';mouth=0;blink=0;draw(0);[look,mood,mouth,blink]=was;const o=document.createElement('canvas');o.width=768;o.height=512;const x=o.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,768,512);x.drawImage(cv,0,0);return o}},
- photo(on){photoOn=on;spot=on?{x:0,y:.04}:{x:0,y:0};size()},
+ photo(on){photoOn=on;pin=null;spot={x:0,y:0};size();if(on){spot.y=.04*cam.span;aim()}},
  size(v){scale=v},
- gap(v){topGap=v;size()}
+ gap(v){topGap=v;size()},
+ /** Where his feet and antenna are on the screen, in page pixels. */
+ where(){cam.updateMatrixWorld();bot.updateMatrixWorld();const b=el.getBoundingClientRect(),to=y=>{const p=bot.localToWorld(new T.Vector3(0,y,0)).project(cam);return{x:b.left+(p.x+1)/2*b.width,y:b.top+(1-p.y)/2*b.height}};return{feet:to(0),head:to(2)}}
 };}

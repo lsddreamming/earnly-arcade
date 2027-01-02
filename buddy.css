@@ -19,6 +19,7 @@ h1 small{display:block;font-size:13px;font-weight:700;letter-spacing:0;margin-to
 #robot canvas{cursor:grab}
 #say{position:absolute;z-index:1;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:min(calc(100% - 28px),430px);max-height:48%;overflow-y:auto;margin:0;padding:12px 18px;border-radius:22px;background:var(--paper);font-weight:700;font-size:18px;text-align:center;text-wrap:pretty}
 #say.long{font-size:16px;font-weight:600;text-align:left;text-wrap:wrap}
+.room #say{max-height:26%}
 #say:empty{display:none}
 #say.dots::after{content:"…";display:inline-block;animation:dots 1s steps(3) infinite}
 @keyframes dots{from{opacity:.2}to{opacity:1}}

@@ -1,5 +1,5 @@
 // Earnly Buddy: naming, chat, memory and settings. Everything personal stays on this device.
-import {createRobot, COLORS} from './buddy-robot.js?v=4';
+import {createRobot, COLORS} from './buddy-robot.js?v=5';
 import {canPlace, placeInRoom} from './buddy-ar.js?v=1';
 
 const $ = id => document.getElementById(id);
