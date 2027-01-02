@@ -1,6 +1,8 @@
 const {test,expect}=require('@playwright/test');
 for(const prefix of ['/', '/www/']){
  test(prefix+'BIG FISH ENERGY has original cover, catalog link and playable phone route',async({page,baseURL})=>{
+  test.setTimeout(120000);
+  await page.addInitScript(()=>{window.BFE_DPR=.25;});
   await page.setViewportSize({width:390,height:844});
   // Live publication checks never authenticate, write wallets or submit scores.
   await page.route('**/functions/v1/**',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":"QA_OFFLINE"}'}));
@@ -16,6 +18,10 @@ for(const prefix of ['/', '/www/']){
   await expect.poll(()=>cover.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   await featured.locator('.game-play-button').click();
   await expect(page).toHaveTitle('Big Fish Energy');
+  // Test Macs without 3D get the game's own message and a way back instead.
+  if(!await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'))){
+   await expect(page.locator('#err')).toBeVisible();await expect(page.locator('#err a[href="games.html"]')).toBeVisible();return;
+  }
   await expect(page.locator('#play')).toBeInViewport();
   await page.locator('#play').click();
   await expect(page.locator('#hud')).toBeVisible();

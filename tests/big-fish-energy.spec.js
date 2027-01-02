@@ -1,6 +1,15 @@
 const {test,expect}=require('@playwright/test');
 
 // The game exposes its controls only when a test asks for them before it loads.
+// Some test Macs have no 3D at all. There the game must say so and offer a way back, and that is
+// all that can be checked; the full game is checked on the machines that can draw it.
+async function no3D(page){
+  if(await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2')))return false;
+  await expect(page.locator('#err')).toBeVisible();
+  await expect(page.locator('#err a[href="games.html"]')).toBeVisible();
+  return true;
+}
+test.beforeEach(()=>test.setTimeout(120000));
 // A pretend account stands in for sign-in; nothing here reaches the real server.
 async function open(page,{user=null,calls=[],reply}={}){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -9,8 +18,9 @@ async function open(page,{user=null,calls=[],reply}={}){
     client:{auth:{getSession:async()=>({data:{session:${user?`{user:{id:'${user}'}}`:'null'}}})},functions:{invoke:async(name,o)=>({data:await window.fishServer(o.body)})}},
     leaderboard:async game=>({entries:game==='bigFishDaily'?[{rank:1,username:'PlayerOne',score:12000}]:[]})};`}));
   await page.exposeFunction('fishServer',body=>{calls.push(body);return reply?reply(body):body.action==='start3d'?{id:'11111111-1111-4111-8111-111111111111'}:{ok:true,mode:'story',amount:10,earned:10,score:0,rank:null};});
-  await page.addInitScript(()=>{window.BFE_TEST=1;});
-  await page.goto('/big-fish-energy.html');await page.waitForFunction(()=>window.BFE);
+  await page.addInitScript(()=>{window.BFE_TEST=1;window.BFE_DPR=.25;});
+  await page.goto('/big-fish-energy.html');test.skip(await no3D(page),'this machine has no 3D; the no-3D message was checked');
+  await page.waitForFunction(()=>window.BFE);
   await page.evaluate(()=>{BFE.hold=1;BFE.quick=true;});
   return errors;
 }
@@ -20,11 +30,13 @@ test('Big Fish Energy menus fit narrow iPhones and have a way back to the arcade
   for(const [width,height] of [[320,568],[390,844],[440,956]]){
     await page.setViewportSize({width,height});
     await expect(page.locator('#play')).toBeInViewport();
-    await expect(page.locator('#menu a[href="games.html"]')).toBeVisible();
+    await expect(page.locator('#menu a.ext')).toBeVisible();
     for(const id of ['#play','#dly','#levels','#ups0','#ranks0'])expect((await page.locator(id).boundingBox()).height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
   await expect(page.locator('body')).not.toContainText('Tester');
+  // the site's own tab bar stays out of the game
+  await expect(page.locator('#arcadeBottomNav')).toBeHidden();
   expect(errors).toEqual([]);
 });
 

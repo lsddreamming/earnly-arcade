@@ -127,7 +127,7 @@ const mOut=fx(`uniform sampler2D t,b,b2;uniform float uT,uZ,uW,uD;vec3 aces(vec3
 void main(){vec2 v=u-.5,q=u;q+=vec2(sin(u.y*15.+uT*1.6),cos(u.x*13.+uT*1.4))*.0013*uW;float e=dot(v,v);vec2 o=v*e*(.016+uZ*.06);vec3 c=vec3(texture2D(t,q-o).r,texture2D(t,q).g,texture2D(t,q+o).b);if(uZ>.02){for(int i=1;i<5;i++)c+=texture2D(t,q-v*e*float(i)*.07*uZ).rgb;c/=5.;}
 c+=texture2D(b,q).rgb*.55+texture2D(b2,q).rgb*.5;c=aces(c*.8);c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.16-uD*.7);c=mix(c,c*c*(3.-2.*c),.28);c*=1.-e*.62;c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)-.5)/255.;gl_FragColor=vec4(c,1.);}`,{t:{value:rtA.texture},b:{value:rtC.texture},b2:{value:rtE.texture},uT:U.uT,uZ:{value:0},uW:{value:1},uD:{value:0}});
 function pass(m,to){fsq.material=m;R.setRenderTarget(to);R.render(fsq,fcam);}
-let W=1,H=1,dpr=Math.min(devicePixelRatio||1,1.9);
+let W=1,H=1,dpr=window.BFE_DPR||Math.min(devicePixelRatio||1,1.9); // automated checks have no graphics chip and ask for a small picture
 function size(){W=innerWidth;H=innerHeight;R.setPixelRatio(dpr);R.setSize(W,H,false);const w=Math.max(2,W*dpr|0),h=Math.max(2,H*dpr|0);rtA.setSize(w,h);rtB.setSize(w>>2,h>>2);rtC.setSize(w>>2,h>>2);rtD.setSize(w>>4,h>>4);rtE.setSize(w>>4,h>>4);cam.aspect=W/H;const base=cl(2*Math.atan(Math.tan(.43)/cam.aspect)*57.3,52,80);cam.userData.f=base;cam.updateProjectionMatrix();pts.material.uniforms.uH.value=dust.material.uniforms.uH.value=h*.9;}
 addEventListener('resize',size);size();
 function draw(){R.info.reset();R.setRenderTarget(rtA);R.clear();R.render(S,cam);mBr.uniforms.t.value=rtA.texture;mBr.uniforms.p.value.set(1/rtA.width,1/rtA.height);pass(mBr,rtB);const bl=(a,b,x,y)=>{mBl.uniforms.t.value=a.texture;mBl.uniforms.p.value.set(x/a.width,y/a.height);pass(mBl,b);};bl(rtB,rtC,1,0);bl(rtC,rtB,0,1);bl(rtB,rtC,1.6,0);bl(rtC,rtD,0,1.6);bl(rtB,rtC,0,0);bl(rtD,rtE,1,0);bl(rtE,rtD,0,1);bl(rtD,rtE,1.5,1);pass(mOut,null);}
@@ -408,7 +408,7 @@ function warns(){let n=0;for(const t of things){if(n>=5)break;if(!(t.hunt>0||t==
 
 /* ---------- loop ---------- */
 let last=performance.now(),slowN=0;
-function frame(now){requestAnimationFrame(frame);const raw=Math.min(.1,(now-last)/1000);last=now;let dt=Math.min(.05,raw);if(hit>0){hit-=dt;dt*=.06;}
+function frame(now){requestAnimationFrame(frame);const raw=Math.max(0,Math.min(.1,(now-last)/1000));last=now;let dt=Math.min(.05,raw);if(hit>0){hit-=dt;dt*=.06;}
  const fz=paused===1;dt*=over?slow:1;if(!fz)U.uT.value+=dt;if(playing&&!paused){const n=Math.ceil(dt/.0167);for(let i=0;i<n&&playing&&!paused;i++)sim(dt/n);}else if(!playing&&!over&&!fz){pl.x+=Math.sin(pl.h)*2.4*dt;pl.z+=Math.cos(pl.h)*2.4*dt;pl.ph+=dt*6;pl.jaw=.25+.25*Math.sin(U.uT.value*1.3);for(const t of things){t.age+=dt;t.x+=Math.sin(pl.h)*2.4*dt;t.z+=Math.cos(pl.h)*2.4*dt;t.y=sea_h(t.x,t.z,U.uT.value);}}
  show(fz?0:dt);music();if(!fz||slowN%6===0)draw();slowN++;
  // phones that struggle get a lighter picture instead of a slower one
