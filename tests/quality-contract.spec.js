@@ -763,6 +763,18 @@ test('every share picture named on a page exists and gets published', () => {
   }
 });
 
+test('Big Fish Energy rankings exist in every leaderboard layer and only the server can write them', () => {
+  const fn = read('supabase/functions/leaderboard/index.ts');
+  const sql = read('supabase/migrations/20270102000000_big_fish_3d_runs.sql');
+  for (const board of ['bigFishDaily', 'bigFishEndless']) {
+    expect(fn).toContain('  ' + board + ':{');
+    expect(fn).toContain('game === "' + board + '"');
+    expect(sql).toContain("'" + board + "'");
+    for (const prefix of ['', 'www/']) expect(read(prefix + 'leaderboards.html')).toContain("['" + board + "'");
+  }
+  expect(read('big-fish-energy-levels.js')).toBe(read('supabase/functions/big-fish-energy/levels.js'));
+});
+
 test('a package.json version bump on main starts every check the Studio release gate needs', () => {
   const fs = require('node:fs'), gate = fs.readFileSync('scripts/studio-ios-archive-gate.mjs', 'utf8');
   const needed = [...gate.match(/qaNames = \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(match => match[1]);

@@ -23,6 +23,9 @@
       return Number.isInteger(venue) && venue >= 0 && venue < 12 ? 'Venue ' + (venue + 1) : '';
     }
     if (key === 'bigFishEnergy') {
+      const save = saved('arcadeBigFish');
+      if (save?.done) return 'Ocean legend';
+      if (Number.isInteger(save?.open) && save.open > 1 && save.open <= 100) return 'Level ' + save.open;
       const size = saved('earnly-big-fish-energy-best-v1')?.size;
       if (!Number.isFinite(size) || size <= 0) return '';
       const format = (value, digits) => value.toLocaleString('en-US', {maximumFractionDigits:digits});

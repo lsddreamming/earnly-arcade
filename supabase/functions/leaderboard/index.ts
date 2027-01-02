@@ -57,6 +57,9 @@ const GAMES: Record<string, { label:string; lower?:boolean; min?:number; max:num
   taterTide:{label:"time",lower:true,min:11000,max:60000},
   // Best single fight. A strong win is several thousand points.
   boltBrawl:{label:"points",max:1000000},
+  // Written only by the big-fish-energy function when it settles a timed run.
+  bigFishDaily:{label:"points",max:1000000},
+  bigFishEndless:{label:"waves",max:100000},
 };
 
 const SERVER_REWARD_GAMES = new Set([
@@ -64,7 +67,7 @@ const SERVER_REWARD_GAMES = new Set([
 ]);
 
 // Daily boards only count scores set today (US Central, matching each game's daily course).
-const DAILY_GAMES = new Set(["spudSlopesDaily","spudLaunchDaily"]);
+const DAILY_GAMES = new Set(["spudSlopesDaily","spudLaunchDaily","bigFishDaily"]);
 const chicagoDay = (value: string | Date) => new Date(value).toLocaleDateString("en-CA", { timeZone:"America/Chicago" });
 const isToday = (value: string) => chicagoDay(value) === chicagoDay(new Date());
 const dayCutoff = () => new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString();
@@ -218,6 +221,7 @@ Deno.serve(async (req: Request) => {
     const game = cleanGame(body.game);
     // Neon Slice scores arrive atomically from replay settlement, never clients.
     if (game === "neonSlice") return json({ error:"Neon Slice rankings are saved automatically from verified runs.", code:"VERIFIED_RUN_REQUIRED" }, 409);
+    if (game === "bigFishDaily" || game === "bigFishEndless") return json({ error:"Big Fish Energy rankings are saved automatically when a run ends.", code:"VERIFIED_RUN_REQUIRED" }, 409);
     const score = cleanScore(game, body.score);
     if (!game || !score) return json({ error:"Invalid score" }, 400);
 

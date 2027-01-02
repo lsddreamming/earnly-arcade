@@ -21,7 +21,7 @@
   'spuddy-evolution':['menu','#start','after'],
   'metal-mayhem':['menu','#start','after'],
   'spuddy-defense':['menu','.mini','after'],
-  'big-fish-energy':['menu','#start','after']
+  'big-fish-energy':['menu','.r2','after']
  };
  const MINI={mergeRush:'Merge Rush',perfectDrop:'Perfect Drop',spiralDrop:'Spiral Drop',shapeFit:'Shape Fit 3D',bounceRun:'Bounce Run',trafficEscape:'Traffic Escape'};
  const page=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');
