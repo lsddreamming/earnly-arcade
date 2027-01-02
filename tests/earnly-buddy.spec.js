@@ -151,7 +151,7 @@ test('In my room packs a robot file iPhones can open, and other phones use a pho
   const button = page.getByRole('button', {name:'In my room'});
   await expect(button).toBeVisible();
   const file = await page.evaluate(async () => {
-    const {createRobot} = await import('./buddy-robot.js?v=4'), {pack} = await import('./buddy-ar.js?v=1');
+    const {createRobot} = await import('./buddy-robot.js?v=5'), {pack} = await import('./buddy-ar.js?v=1');
     const box = document.createElement('div'); box.style.cssText = 'width:200px;height:200px'; document.body.append(box);
     const blob = pack(createRobot(box).parts), bytes = new Uint8Array(await blob.arrayBuffer()), view = new DataView(bytes.buffer), files = [];
     for (let at = 0; view.getUint32(at, true) === 0x04034b50;) {
@@ -201,4 +201,34 @@ test('He keeps one steady animation loop after the phone leaves and comes back',
     }
   });
   expect(await most()).toBe(1);
+});
+
+test('In a room picture he stays where you put him, and cannot be dragged out of reach', async ({page}) => {
+  await server(page, []);
+  await meet(page);
+  test.skip(!await draws3d(page), 'This machine cannot draw 3D, so there is no robot to place.');
+  const at = await page.evaluate(async () => {
+    const {createRobot} = await import('./buddy-robot.js?v=5');
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:600px;z-index:99'; document.body.append(box);
+    const robot = createRobot(box), canvas = box.firstChild; canvas.style.cssText = 'width:100%;height:100%';
+    const settle = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const look = async () => { await settle(); return robot.where(); };
+    canvas.setPointerCapture = () => {};
+    const drag = (x, y) => { for (const [type, px, py] of [['pointerdown', 180, 300], ['pointermove', 180 + x, 300 + y], ['pointerup', 180 + x, 300 + y]]) canvas.dispatchEvent(new PointerEvent(type, {clientX:px, clientY:py, pointerId:1})); };
+    await settle(); robot.photo(true); drag(40, -30);
+    const placed = await look();
+    robot.gap(320); const talking = await look();
+    box.style.height = '500px'; const typed = await look();
+    box.style.height = '260px'; const keyboard = await look();
+    box.style.height = '600px'; const back = await look();
+    drag(4000, 4000); const far = await look();
+    box.remove();
+    return {placed, talking, typed, keyboard, back, far};
+  });
+  // Breathing and blinking never move his feet, so the same spot means the same pixels.
+  for (const now of [at.talking, at.typed, at.back]) for (const part of ['feet', 'head']) for (const axis of ['x', 'y'])
+    expect(Math.abs(now[part][axis] - at.placed[part][axis])).toBeLessThan(3);
+  expect(at.keyboard.feet.y).toBeLessThan(260);
+  expect(at.far.feet.x).toBeLessThan(360);
+  expect(at.far.head.y).toBeLessThan(600);
 });
