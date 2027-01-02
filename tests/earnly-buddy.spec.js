@@ -151,7 +151,7 @@ test('In my room packs a robot file iPhones can open, and other phones use a pho
   const button = page.getByRole('button', {name:'In my room'});
   await expect(button).toBeVisible();
   const file = await page.evaluate(async () => {
-    const {createRobot} = await import('./buddy-robot.js?v=3'), {pack} = await import('./buddy-ar.js?v=1');
+    const {createRobot} = await import('./buddy-robot.js?v=4'), {pack} = await import('./buddy-ar.js?v=1');
     const box = document.createElement('div'); box.style.cssText = 'width:200px;height:200px'; document.body.append(box);
     const blob = pack(createRobot(box).parts), bytes = new Uint8Array(await blob.arrayBuffer()), view = new DataView(bytes.buffer), files = [];
     for (let at = 0; view.getUint32(at, true) === 0x04034b50;) {
@@ -175,4 +175,30 @@ test('In my room packs a robot file iPhones can open, and other phones use a pho
   const picker = page.waitForEvent('filechooser');
   await button.click();
   await picker;
+});
+
+test('He keeps one steady animation loop after the phone leaves and comes back', async ({page}) => {
+  // Counts how many times the robot is drawn in each screen refresh.
+  await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame.bind(window);
+    window.draws = new Map();
+    window.requestAnimationFrame = run => ask(now => { if (run.name === 'frame') window.draws.set(now, (window.draws.get(now) || 0) + 1); run(now); });
+  });
+  await server(page, []);
+  await meet(page);
+  test.skip(!await draws3d(page), 'This machine cannot draw 3D, so there is no animation loop.');
+  const most = () => page.evaluate(async () => {
+    window.draws.clear();
+    while (window.draws.size < 5) await new Promise(done => setTimeout(done, 100));
+    return Math.max(...window.draws.values());
+  });
+  expect(await most()).toBe(1);
+  // Browsers hold the next frame while a page is hidden, so leaving and returning happens with one still waiting.
+  await page.evaluate(() => {
+    for (let i = 0; i < 3; i++) for (const hidden of [true, false]) {
+      Object.defineProperty(document, 'hidden', {value:hidden, configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
+  expect(await most()).toBe(1);
 });

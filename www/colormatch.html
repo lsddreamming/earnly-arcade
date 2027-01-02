@@ -13,6 +13,7 @@
   <link rel="icon" href="earnly-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="earnly-icon.svg">
   <title>Color Match - Color Reaction Game | Earnly Arcade</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Color Match"><meta property="og:description" content="Tap the color you see, not the word you read."><meta property="og:url" content="https://earnlyarcade.com/colormatch.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-color-match.webp">
   <meta name="description" content="A quick decision game where the written word tries to distract you from its ink color.">
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="premium.css?v=32">
@@ -33,7 +34,7 @@
       <div class="game-meta"><span class="meta-pill">Matches: <span id="score">0</span></span>
         <span class="meta-pill">Streak: <span id="streak">0</span></span>
         <span class="meta-pill">Time: <span id="time">25</span>s</span>
-        <span class="meta-pill"><span id="plays">0</span> plays left</span></div>
+        <span class="meta-pill"><span id="plays">0</span> coin runs</span></div>
       <span class="game-status" id="gameStatus">Ready</span>
     </header>
     <button class="green wide" id="startButton" type="button">👆 Tap the Game to Start</button>
@@ -164,5 +165,5 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud.js"></script>
-</body>
+<script src="game-share.js" defer></script></body>
 </html>

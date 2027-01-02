@@ -153,7 +153,7 @@
         <span class="meta-pill">Time: <span id="time">0</span>s</span>
         <span class="meta-pill">Score: <span id="dodged">0</span></span>
         <span class="meta-pill">Run: <span id="rewardPreview">0</span> 🪙 · <span id="xpPreview">+10</span> XP</span>
-        <span class="meta-pill"><span id="plays">0</span> <span id="playsLabel">plays left</span></span>
+        <span class="meta-pill"><span id="plays">0</span> <span id="playsLabel">coin runs</span></span>
       </div>
     </header>
 
@@ -264,13 +264,8 @@
 
     function refreshChrome(){
       const remaining=Arcade.remaining('dodger');
-      if(running && remaining===0){
-        playsEl.textContent='Last';
-        playsLabelEl.textContent='play';
-      }else{
-        playsEl.textContent=remaining;
-        playsLabelEl.textContent=remaining===1?'play left':'plays left';
-      }
+      playsEl.textContent=remaining;
+      playsLabelEl.textContent=remaining===1?'coin run':'coin runs';
       balanceEl.textContent=Arcade.number('points').toLocaleString();
     }
 

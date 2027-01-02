@@ -13,6 +13,7 @@
   <link rel="icon" href="earnly-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="earnly-icon.svg">
   <title>Tower Stack - Tower Building Game | Earnly Arcade</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Tower Stack"><meta property="og:description" content="Tap to drop each floor and build the tallest tower."><meta property="og:url" content="https://earnlyarcade.com/towerstack.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-tower-stack.webp">
   <meta name="description" content="Build a tower by dropping each moving floor onto the stack below it.">
   <link rel="stylesheet" href="arcade.css">
   <link rel="stylesheet" href="premium.css?v=32">
@@ -35,7 +36,7 @@
         <span class="meta-pill">Floors: <span id="floors">0</span></span>
         <span class="meta-pill">Perfects: <span id="perfects">0</span></span>
         <span class="meta-pill">Reward: <span id="rewardPreview">0</span> 🪙</span>
-        <span class="meta-pill"><span id="plays">0</span> plays left</span>
+        <span class="meta-pill"><span id="plays">0</span> coin runs</span>
       </div>
       <span class="game-status" id="gameStatus">Ready</span>
     </header>
@@ -179,5 +180,5 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud.js"></script>
-</body>
+<script src="game-share.js" defer></script></body>
 </html>

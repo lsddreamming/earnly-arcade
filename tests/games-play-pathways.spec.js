@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const deep=['boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','bubblePop','crystalCommand','neonBreach','spuddyTurf','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'];
+const deep=['goldenAcres','boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','bubblePop','crystalCommand','neonBreach','spuddyTurf','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'];
 for(const prefix of ['/','/www/']){
  for(const [width,height] of [[320,568],[390,844],[1024,844]]){
   test(`games paths and search ${prefix} ${width}px`,async({page,baseURL})=>{
@@ -7,6 +7,8 @@ for(const prefix of ['/','/www/']){
    await page.route('**/functions/v1/**',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":"QA_OFFLINE"}'}));
    await page.route('**/rest/v1/**',route=>route.abort());
    await page.route('**/auth/v1/**',route=>route.abort());
+   // A test machine that cannot reach this site would otherwise wait for it forever.
+   await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
    await page.goto(new URL(prefix+'games.html',baseURL).href);
    // Every game is one tap away as soon as the page opens.
    await expect(page.locator('#games .catalog-tile')).toHaveCount(await page.evaluate(()=>gameInfo.length));

@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read
+
 concurrency:
   group: earnly-playwright-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -16,23 +20,41 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Choose tests for what changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Manual runs have no base commit, so they test everything.
+          base=''
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base='HEAD^1'
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            # Compare with the last commit that passed, so a failed or cancelled run is not skipped.
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/playwright.yml/runs?branch=$GITHUB_REF_NAME&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || base=''
+            [ -z "$base" ] || git fetch --no-tags --depth=1 origin "$base" || base=''
+          fi
+          node scripts/select-tests.cjs $base >> "$GITHUB_ENV"
       - run: npm install
       - run: npx playwright install --with-deps chromium
       - name: Verify Apple certificates on the deployed Deno generation
         run: npm exec --yes --package=deno@2.1.4 -- deno test --no-check --allow-read --allow-env scripts/test-apple-x509.ts
       - name: Validate payment ledger and API boundaries
         run: node scripts/test-neon-slice-client.mjs && node scripts/test-neon-slice-rewards.mjs && node --experimental-strip-types --test scripts/test-neon-slice-handler.ts && node scripts/test-bubble-pop-rewards.mjs && node --experimental-strip-types --test scripts/test-bubble-pop-handler.ts && node scripts/test-activity.mjs && node --experimental-strip-types --test scripts/test-activity-handler.ts && node --test scripts/test-native-ads.mjs && node --experimental-strip-types --test scripts/test-ad-bonus.ts && node scripts/test-ad-bonus-ledger.mjs && node scripts/test-progressive-ad-rewards.mjs && node scripts/test-balanced-economy.mjs && node scripts/test-arcade-chat.mjs && node scripts/test-jungle-rewards.mjs && node scripts/test-kart-rewards.mjs && node scripts/test-game-shop-loop.mjs && npm run test:commerce && node scripts/test-coin-staging.mjs && node scripts/test-avatar-staging.mjs && node --test scripts/test-native-environment.mjs && node --test scripts/test-ios-release-gates.mjs && node --test scripts/test-ios-export-compliance.mjs
+      - name: Verify test selection
+        run: node --test scripts/test-select-tests.cjs
       - name: Verify reachable Bounce Run waves
         run: node --test scripts/test-gameplay-depth.cjs scripts/test-cloud-conflicts.cjs scripts/test-bounce-run.cjs scripts/test-star-defender-flight.cjs scripts/test-coin-catch-rules.cjs scripts/test-safe-cracker-engine.cjs scripts/test-spiral-drop-engine.cjs scripts/test-perfect-drop-engine.cjs scripts/test-traffic-escape-engine.cjs
       - name: Verify Harbor jump and touch controls
         run: node --test tests/spuddy-turf-engine.cjs && node tests/harbor-jump.cjs && node tests/harbor-move-fire.cjs && node tests/harbor-audio.cjs
       - name: Verify owner-only Studio web preview isolation
-        run: node scripts/test-studio-owner-preview.mjs && npx playwright test tests/studio-owner-preview.spec.js --project=desktop-chromium
+        run: node scripts/test-studio-owner-preview.mjs && npx playwright test --pass-with-no-tests tests/studio-owner-preview.spec.js --project=desktop-chromium
       - name: Run simulations and source contracts once
-        run: npx playwright test tests/game-stress.spec.js tests/bubble-pop-campaign.spec.js tests/quality-contract.spec.js --project=desktop-chromium
+        run: npx playwright test --pass-with-no-tests tests/game-stress.spec.js tests/bubble-pop-campaign.spec.js tests/quality-contract.spec.js --project=desktop-chromium
       - name: Upload simulation failure report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -44,47 +66,77 @@ jobs:
           retention-days: 7
 
   smoke:
-    name: smoke (${{ matrix.project }}, shard ${{ matrix.shard }})
-    # Keep shards 1 and 2 on Intel for capacity. Shard 3 needs working WebGL
-    # so the 3D checks really draw on mobile WebKit.
-    # WebKit and all three mobile shards remain required.
+    name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    # Include browser installation and the growing regression suite, including
-    # the dedicated game checks on slower WebKit hosts. The 50-minute cap
-    # cancelled a clean PR run at smoke test 201/220 on shard 3/3.
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - project: desktop-chromium
+          - name: desktop (part 1 of 3)
+            project: desktop-chromium
             browser: chromium
             os: ubuntu-latest
-            shard: 1/1
-          - project: mobile-webkit
-            browser: webkit
-            os: macos-15-intel
             shard: 1/3
             artifact_suffix: -1
-          - project: mobile-webkit
-            browser: webkit
-            os: macos-15-intel
+          - name: desktop (part 2 of 3)
+            project: desktop-chromium
+            browser: chromium
+            os: ubuntu-latest
             shard: 2/3
             artifact_suffix: -2
-          - project: mobile-webkit
-            browser: webkit
-            # GitHub often has no free macos-15 ARM machine and gives up. macos-26 is ARM too.
-            os: macos-26
+          - name: desktop (part 3 of 3)
+            project: desktop-chromium
+            browser: chromium
+            os: ubuntu-latest
             shard: 3/3
             artifact_suffix: -3
-            # Avoid competing browser workers during timing-sensitive input checks
-            # on ARM. Keep every test and its original deadlines.
-            smoke_workers: --workers=1
+          # Phone tests run on Intel Macs, which GitHub usually has free.
+          - name: phones (part 1 of 4)
+            project: mobile-webkit
+            browser: webkit
+            os: macos-15-intel
+            shard: 1/4
+            artifact_suffix: -1
+          - name: phones (part 2 of 4)
+            project: mobile-webkit
+            browser: webkit
+            os: macos-15-intel
+            shard: 2/4
+            artifact_suffix: -2
+          - name: phones (part 3 of 4)
+            project: mobile-webkit
+            browser: webkit
+            os: macos-15-intel
+            shard: 3/4
+            artifact_suffix: -3
+          - name: phones (part 4 of 4)
+            project: mobile-webkit
+            browser: webkit
+            os: macos-15-intel
+            shard: 4/4
+            artifact_suffix: -4
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Choose tests for what changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Manual runs have no base commit, so they test everything.
+          base=''
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base='HEAD^1'
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            # Compare with the last commit that passed, so a failed or cancelled run is not skipped.
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/playwright.yml/runs?branch=$GITHUB_REF_NAME&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || base=''
+            [ -z "$base" ] || git fetch --no-tags --depth=1 origin "$base" || base=''
+          fi
+          node scripts/select-tests.cjs $base >> "$GITHUB_ENV"
       - run: npm install
       - name: Install Chromium + Linux deps
         if: matrix.project == 'desktop-chromium'
@@ -93,21 +145,18 @@ jobs:
         if: matrix.project == 'mobile-webkit'
         run: npx playwright install webkit
       - name: Verify owner-only Studio web preview on iPhone WebKit
-        if: matrix.project == 'mobile-webkit' && matrix.shard == '1/3'
-        run: npx playwright test tests/studio-owner-preview.spec.js --project=mobile-webkit
-      - name: Verify exact room pixels after camera rotation
-        if: matrix.project == 'mobile-webkit' && matrix.shard == '3/3'
-        run: npx playwright test tests/world.spec.js --project=mobile-webkit --grep 'An empty room rotates'
+        if: matrix.project == 'mobile-webkit' && matrix.shard == '1/4'
+        run: npx playwright test --pass-with-no-tests tests/studio-owner-preview.spec.js --project=mobile-webkit
       - name: Verify the 3D games and Spud's Kitchen really work
-        if: matrix.project == 'desktop-chromium' || matrix.shard == '3/3'
+        if: matrix.project == 'desktop-chromium' && matrix.shard == '1/3'
         env:
           REQUIRE_3D: '1'
-        run: node --test tests/spuds-kitchen.test.mjs && npx playwright test tests/earnly-buddy.spec.js tests/street-racing.spec.js tests/spuddy-defense.spec.js tests/spuds-kitchen.spec.js --project=${{ matrix.project }} --workers=1
+        run: node --test tests/spuds-kitchen.test.mjs && npx playwright test --pass-with-no-tests tests/earnly-buddy.spec.js tests/street-racing.spec.js tests/spuddy-defense.spec.js tests/spuds-kitchen.spec.js --project=desktop-chromium --workers=1
       - name: Verify furniture touch gesture timing
-        if: matrix.project == 'mobile-webkit' && matrix.shard == '2/3'
-        run: npx playwright test tests/world.spec.js --project=mobile-webkit --grep 'Owned furniture double-taps'
+        if: matrix.project == 'mobile-webkit' && matrix.shard == '2/4'
+        run: npx playwright test --pass-with-no-tests tests/world.spec.js --project=mobile-webkit --grep 'Owned furniture double-taps'
       - name: Verify Lane Runner and Shape Fit depth, controls and pause
-        run: npx playwright test tests/gameplay-depth.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/gameplay-depth.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload Lane Runner and Shape Fit previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -117,7 +166,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify Color Match Prism feedback and phone controls
-        run: node --test scripts/test-color-match-engine.cjs && npx playwright test tests/color-match-polish.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: node --test scripts/test-color-match-engine.cjs && npx playwright test --pass-with-no-tests tests/color-match-polish.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload Color Match previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -127,7 +176,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify first-screen catalog, retries and controls
-        run: npx playwright test tests/mobile-density.spec.js tests/games-play-pathways.spec.js tests/daily-results.spec.js tests/neonbreach.spec.js tests/smoke.spec.js --project=${{ matrix.project }} --grep 'mobile catalog shows Crystal Command|catalog badges|catalog puts|games paths|games catalog keeps Play readable|website empty-play|native empty-play|Snake result explains|Neon Breach shows|Help pauses|First movement hints'
+        run: npx playwright test --pass-with-no-tests tests/mobile-density.spec.js tests/game-share.spec.js tests/spud-slopes-body.spec.js tests/bolt-brawl-body.spec.js tests/lean-control.spec.js tests/body-camera.spec.js tests/games-play-pathways.spec.js tests/daily-results.spec.js tests/neonbreach.spec.js tests/smoke.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }} --grep 'mobile catalog shows Crystal Command|catalog badges|catalog puts|games paths|games catalog keeps Play readable|website empty-play|native empty-play|Snake result explains|Neon Breach shows|Help pauses|First movement hints'
       - name: Upload game discovery previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -137,13 +186,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify Bubble Pop public release
-        run: npx playwright test tests/bubble-pop.spec.js tests/bubble-pop-rewards.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/bubble-pop.spec.js tests/bubble-pop-rewards.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Verify rewarded continues
-        run: npx playwright test tests/rewarded-continue.spec.js tests/daily-ad-bonus.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/rewarded-continue.spec.js tests/daily-ad-bonus.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       # Turbo Kart is retired from the catalog. Its archived browser suite
       # remains in tests/turbo-kart.spec.js for explicit maintenance runs.
       - name: Verify Tower Stack skyline, timing and landing controls
-        run: node --test scripts/test-tower-stack-engine.cjs && npx playwright test tests/tower-stack-polish.spec.js tests/tower-lifetime.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: node --test scripts/test-tower-stack-engine.cjs && npx playwright test --pass-with-no-tests tests/tower-stack-polish.spec.js tests/tower-lifetime.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload Tower Stack skyline previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -153,9 +202,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify Bounce Run physics and phone controls
-        run: npx playwright test tests/bounce-run.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/bounce-run.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Verify Star Defender combat and flight goals
-        run: npx playwright test tests/star-defender.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/star-defender.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload Star Defender previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -173,7 +222,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify Coin Catch feedback and controls
-        run: npx playwright test tests/smoke.spec.js tests/coin-catch-polish.spec.js --grep 'Coin Catch' --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/smoke.spec.js tests/coin-catch-polish.spec.js --grep 'Coin Catch' --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload Coin Catch phone previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -183,7 +232,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify Safe Cracker vaults, timing and reward discovery
-        run: npx playwright test tests/safe-cracker.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/safe-cracker.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload Safe Cracker previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -193,7 +242,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify Spiral Drop descent, steering and rewards
-        run: npx playwright test tests/spiral-drop.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/spiral-drop.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload Spiral Drop previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -203,7 +252,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify Perfect Drop timing, input and rewards
-        run: npx playwright test tests/perfect-drop.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/perfect-drop.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload Perfect Drop previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -213,7 +262,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify Traffic Escape roads, timing and controls
-        run: npx playwright test tests/traffic-escape.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/traffic-escape.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload Traffic Escape previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -223,7 +272,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify Brick Breaker arena, collisions and paddle controls
-        run: npx playwright test tests/brickbreaker-polish.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/brickbreaker-polish.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload Brick Breaker arena previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -233,7 +282,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify World controls
-        run: npx playwright test tests/world.spec.js tests/world-social.spec.js tests/world-onboarding.spec.js tests/world-animals.spec.js tests/world-ai-residents.spec.js tests/world-pets.spec.js tests/world-bathroom.spec.js tests/world-playroom.spec.js tests/world-halloween.spec.js tests/world-decor-polish.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/world.spec.js tests/world-social.spec.js tests/world-onboarding.spec.js tests/world-animals.spec.js tests/world-ai-residents.spec.js tests/world-pets.spec.js tests/world-bathroom.spec.js tests/world-playroom.spec.js tests/world-halloween.spec.js tests/world-decor-polish.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload World collection previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -243,7 +292,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify shop previews and purchases
-        run: npx playwright test tests/shop-two.spec.js tests/shopfront.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: npx playwright test --pass-with-no-tests tests/shop-two.spec.js tests/shopfront.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload VIP showcase previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -253,7 +302,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Run smoke suite
-        run: npx playwright test tests/earnly-buddy.spec.js tests/spuddy-turf.spec.js tests/tower-lifetime.spec.js tests/neon-slice.spec.js tests/owner.spec.js tests/apple-coins.spec.js tests/coin-shop.spec.js tests/arcade-chat.spec.js tests/account-surfaces.spec.js tests/coin-sandbox.spec.js tests/avatar-studio.spec.js tests/avatar-shop-finish.spec.js tests/smoke.spec.js tests/daily-results.spec.js tests/page-polish.spec.js tests/mobile-density.spec.js tests/home-continue.spec.js tests/home-discovery.spec.js tests/neonbreach.spec.js tests/neondrift.spec.js tests/dodger-style.spec.js tests/merge-rush.spec.js tests/taprush-polish.spec.js tests/junglehopper-polish.spec.js tests/crystal-command.spec.js tests/crystal-relay.spec.js tests/crystal-factions.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }} ${{ matrix.smoke_workers }}
+        run: npx playwright test --pass-with-no-tests tests/earnly-buddy.spec.js tests/spuddy-turf.spec.js tests/tower-lifetime.spec.js tests/neon-slice.spec.js tests/owner.spec.js tests/apple-coins.spec.js tests/coin-shop.spec.js tests/arcade-chat.spec.js tests/account-surfaces.spec.js tests/coin-sandbox.spec.js tests/avatar-studio.spec.js tests/avatar-shop-finish.spec.js tests/smoke.spec.js tests/daily-results.spec.js tests/page-polish.spec.js tests/mobile-density.spec.js tests/home-continue.spec.js tests/home-discovery.spec.js tests/neonbreach.spec.js tests/neondrift.spec.js tests/dodger-style.spec.js tests/merge-rush.spec.js tests/taprush-polish.spec.js tests/junglehopper-polish.spec.js tests/crystal-command.spec.js tests/crystal-relay.spec.js tests/crystal-factions.spec.js --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - name: Upload smoke failure report
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4
@@ -272,3 +321,65 @@ jobs:
           path: test-results/neonbreach-*.png
           if-no-files-found: ignore
           retention-days: 7
+
+  phones-3d:
+    name: phones (3D)
+    # Only these checks need an Apple chip, where phone WebKit really draws 3D.
+    # GitHub often has no free macos-15 ARM machine and gives up. macos-26 is ARM too.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Choose tests for what changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Manual runs have no base commit, so they test everything.
+          base=''
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base='HEAD^1'
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            # Compare with the last commit that passed, so a failed or cancelled run is not skipped.
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/playwright.yml/runs?branch=$GITHUB_REF_NAME&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || base=''
+            [ -z "$base" ] || git fetch --no-tags --depth=1 origin "$base" || base=''
+          fi
+          node scripts/select-tests.cjs $base >> "$GITHUB_ENV"
+      - run: npm install
+      - name: Install WebKit on macOS
+        run: npx playwright install webkit
+      - name: Verify exact room pixels after camera rotation
+        run: npx playwright test --pass-with-no-tests tests/world.spec.js --project=mobile-webkit --grep 'An empty room rotates'
+      - name: Verify the 3D games and Spud's Kitchen really work
+        env:
+          REQUIRE_3D: '1'
+        run: node --test tests/spuds-kitchen.test.mjs && npx playwright test --pass-with-no-tests tests/earnly-buddy.spec.js tests/street-racing.spec.js tests/spuddy-defense.spec.js tests/spuds-kitchen.spec.js --project=mobile-webkit --workers=1
+      - name: Upload failure report
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-mobile-webkit-3d
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  # The main branch's rule asks for these four names. Each one passes only when
+  # every browser test above passed, so no group can be missed or left out.
+  results:
+    name: smoke (${{ matrix.group }})
+    needs: [smoke, phones-3d]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ['desktop-chromium, shard 1/1', 'mobile-webkit, shard 1/3', 'mobile-webkit, shard 2/3', 'mobile-webkit, shard 3/3']
+    steps:
+      - name: Every test group passed
+        run: test '${{ needs.smoke.result }}' = success && test '${{ needs.phones-3d.result }}' = success

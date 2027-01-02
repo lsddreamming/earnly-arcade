@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Star Defender - Alien Wave Shooter | Earnly Arcade</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Star Defender"><meta property="og:description" content="Fly, dodge and blast the alien waves."><meta property="og:url" content="https://earnlyarcade.com/stardefender.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-star-defender.webp">
   <meta name="description" content="An alien-wave shooter where your ship fires automatically and your attention goes to dodging.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="earnly-icon.svg" type="image/svg+xml">
@@ -26,7 +27,7 @@
         <span class="meta-pill">Score: <span id="score">0</span></span>
         <span class="meta-pill">Hull: <span id="lives">3</span></span>
         <span class="meta-pill">Coins: <span id="coins">0</span></span>
-        <span class="meta-pill star-plays">Plays: <span id="plays">0</span></span>
+        <span class="meta-pill star-plays"><span id="plays">0</span> coin runs</span>
       </div>
     </header>
     <button class="green wide" id="startButton" type="button" aria-label="Tap to start Star Defender">▶ TAP TO START</button>
@@ -116,7 +117,7 @@
     starStartOverlay.setAttribute('aria-label','Start Star Defender');
     starStartOverlay.innerHTML='<strong>👾 Star Defender</strong><span>Drag anywhere to steer · auto-fire enabled</span><b>▶ TAP TO START</b>';
     starGuide?.wrapper?.insertAdjacentElement('beforebegin',starStartOverlay);
-    function chrome(){const remaining=Arcade.remaining('starDefender');const values={score,lives,coins:Arcade.gameReward('starDefender',score),plays:running&&!remaining?'Last':remaining,balance:Arcade.number('points').toLocaleString()};for(const [key,value]of Object.entries(values))if(els[key].textContent!==String(value))els[key].textContent=String(value);}
+    function chrome(){const remaining=Arcade.remaining('starDefender');const values={score,lives,coins:Arcade.gameReward('starDefender',score),plays:remaining,balance:Arcade.number('points').toLocaleString()};for(const [key,value]of Object.entries(values))if(els[key].textContent!==String(value))els[key].textContent=String(value);}
     function status(text,active=false){els.gameStatus.textContent=text;els.gameStatus.className='game-status title-status'+(active?' running':'');document.body.classList.toggle('game-active',active);resizeScene();if(starStartOverlay)starStartOverlay.hidden=active}
     const mission=document.getElementById('starMission'),controls=document.getElementById('starControls');
     const hud=Object.fromEntries(['starWave','starTime','starTimeProgress','starPower','starSteerHint','starNotice'].map(id=>[id,document.getElementById(id)]));
@@ -248,5 +249,5 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud.js"></script>
-</body>
+<script src="game-share.js" defer></script></body>
 </html>

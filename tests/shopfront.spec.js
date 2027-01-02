@@ -126,9 +126,9 @@ test('Lookbook stays contained at seven phone, tablet and desktop widths with mo
  await page.getByRole('button',{name:'Get coins',exact:true}).click();
  await expect(page.locator('#coin-packs button')).toHaveCount(3);for(const button of await page.locator('#coin-packs button').all())await expect(button).toBeDisabled();
 });
-test('Shop styling preserves hidden extra-play controls for guests and after sign-out',async({page})=>{
+test('Extra plays are not sold, signed in or out',async({page})=>{
  const f=await setup(page);
- await page.getByRole('button',{name:'Get coins',exact:true}).click();await expect(page.locator('#extra-plays')).toBeVisible();
+ await page.getByRole('button',{name:'Get coins',exact:true}).click();await expect(page.locator('#extra-plays')).toBeHidden();
  await page.locator('#auth-button').evaluate(button=>button.click());
  await expect(page.locator('#nav-name')).toHaveText('Guest');
  await expect(page.locator('#extra-plays')).toBeHidden();

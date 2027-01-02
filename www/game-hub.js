@@ -2,7 +2,7 @@
 (() => {
   // racing, action, puzzle or strategy ("Build & Battle"). Games tags must match; a contract test checks it.
   const types = {
-    boltBrawl:'action', taterTide:'racing', neonGetaway:'racing', rainline:'racing', spudLaunch:'action',
+    goldenAcres:'strategy', boltBrawl:'action', taterTide:'racing', neonGetaway:'racing', rainline:'racing', spudLaunch:'action',
     spudSlopes:'racing', skyTownFlyer:'racing', earnlyStreetRacing:'racing', bubblePop:'puzzle', metalMayhem:'action',
     spudsKitchen:'strategy', neonBreach:'action', spuddyDefense:'strategy', neonDrift:'racing', blockDrop:'puzzle',
     bigFishEnergy:'action', crystalCommand:'strategy', snake:'action', neonSlice:'action', spuddyEvolution:'strategy',
@@ -13,6 +13,7 @@
   };
   const typeNames = {racing:'Racing', action:'Action', puzzle:'Puzzle', strategy:'Build & Battle'};
   const lines = {
+    goldenAcres:'Mow lawns and fix up your farm.',
     boltBrawl:'Giant robots. Big punches. Flying bolts.', taterTide:'Ride a jet ski through a giant wave.',
     neonGetaway:'Outrun the whole police force at night.', rainline:'Fly downhill on a skateboard.',
     spudLaunch:'Fire a potato out of a cannon.', spudSlopes:'Snowboard past an avalanche.',
@@ -33,6 +34,7 @@
   };
   // Extra search words, so "car", "robot" or "food" finds the right games.
   const words = {
+    goldenAcres:'farm grass mower lawn tractor cow chicken fishing house decorate',
     boltBrawl:'robot boxing fight', taterTide:'jet ski water boat potato', neonGetaway:'motorcycle bike police chase',
     rainline:'skateboard skating', spudLaunch:'cannon daily potato', spudSlopes:'snowboard snow daily potato',
     skyTownFlyer:'plane jet flying', earnlyStreetRacing:'car driving drift police jump boss', bubblePop:'match 3 levels',
@@ -51,8 +53,10 @@
     'laneRunner','safeCracker','neonDrift','mergeRush','perfectDrop','spiralDrop','shapeFit','bounceRun','trafficEscape',
     'starDefender','neonBreach','neonMaze','neonSlice','bubblePop','crystalCommand','bigFishEnergy'
   ]);
+  // Games with an optional "play with your body" mode: the camera follows the player. Website only for now.
+  const bodyPlay = new Set(['boltBrawl','rainline','spudSlopes','taterTide']);
   const clips = {
-    boltBrawl:'bolt-brawl', taterTide:'tater-tide', neonGetaway:'neon-getaway', rainline:'rainline', spudLaunch:'spud-launch',
+    goldenAcres:'golden-acres', boltBrawl:'bolt-brawl', taterTide:'tater-tide', neonGetaway:'neon-getaway', rainline:'rainline', spudLaunch:'spud-launch',
     spudSlopes:'spud-slopes', metalMayhem:'metal-mayhem', bigFishEnergy:'big-fish-energy', neonDrift:'neon-drift',
     bubblePop:'bubble-pop', neonSlice:'neon-slice', spuddyTurf:'spuddy-turf', skyTownFlyer:'sky-town', earnlyStreetRacing:'street-racing',
     spuddyDefense:'spuddy-defense', spudsKitchen:'spuds-kitchen'
@@ -61,7 +65,8 @@
   const shortNames = {bigFishEnergy:'Big Fish Energy', spudsKitchen:'Spud’s Kitchen'};
   // Wide covers keep their subject when they are cropped to a square.
   const focus = {taterTide:'60%', snake:'62%', neonSlice:'55%', spudsKitchen:'40%', spuddyEvolution:'50% 46%'};
-  if (typeof module !== 'undefined' && module.exports) { module.exports = {types, typeNames, lines, words, paysCoins, clips, heroes, focus}; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = {types, typeNames, lines, words, paysCoins, bodyPlay, clips, heroes, focus}; return; }
+  if (window.Capacitor?.isNativePlatform?.() || !navigator.mediaDevices?.getUserMedia) bodyPlay.clear();
 
   const calm = () => document.documentElement.classList.contains('reduce-motion') ||
     matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
@@ -152,6 +157,6 @@
     return image;
   }
 
-  window.EarnlyHub = {types, typeNames, lines, words, paysCoins, clips, heroes, focus, calm, video, wake, rest, only, soon, watch, cover,
+  window.EarnlyHub = {types, typeNames, lines, words, paysCoins, bodyPlay, clips, heroes, focus, calm, video, wake, rest, only, soon, watch, cover,
     label: game => shortNames[game.key] || game.name};
 })();

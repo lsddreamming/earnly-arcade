@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sky Town Flyer</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="EarnlyArcade"><meta property="og:title" content="Sky Town Flyer"><meta property="og:description" content="Fly a jet over the real map of any town."><meta property="og:url" content="https://earnlyarcade.com/skytown.html"><meta property="og:image" content="https://earnlyarcade.com/game-preview-sky-town-flyer.webp">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="preconnect" href="https://tiles.maps.eox.at" crossorigin>
@@ -898,7 +899,7 @@ function warpStep(t,dt){
   pos.lat=p2/D; pos.lng=((pos.lng+dl/D+540)%360)-180;
   const r=heading*D, k=Math.max(.05,Math.cos(pos.lat*D)), pitch=74, H=$('map').clientHeight||900, ahead=view*Math.tan(pitch*D);
   drawOrbit(view,up);
-  $('orbit').textContent=planet?'⬇️':'🌍';
+  const icon=planet?'⬇️':'🌍'; if($('orbit').textContent!==icon)$('orbit').textContent=icon;   // rewriting it every frame makes Safari drop taps
   if(up<1)  map.jumpTo({center:[pos.lng+Math.sin(r)*ahead/(M*k),Math.max(-84,Math.min(84,pos.lat+Math.cos(r)*ahead/M))],
     bearing:heading,pitch,zoom:Math.log2(1.5*H*Math.cos(pitch*D)*40075016*k/(512*view))});
   levels(view);
@@ -1720,5 +1721,5 @@ let ready=false;
 map.on('load',()=>{ready=true;$('takeoff').disabled=$('go').disabled=$('me').disabled=false;});
 setTimeout(()=>{if(!ready)say('The map is blocked or not loading. Open this page from a web host in Safari or Chrome, not a file preview.');},10000);
 </script>
-</body>
+<script src="game-share.js" defer></script></body>
 </html>

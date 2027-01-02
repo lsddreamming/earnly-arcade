@@ -27,7 +27,7 @@
 
   function showGuest() {
     name.textContent = '';
-    greeting.textContent = '40 free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.';
+    greeting.textContent = '41 free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.';
     avatar.replaceChildren(guestAvatar);
     showBalance(localStorage.getItem('earnlyLocalProgressOwner') ? undefined : Arcade.number('points'));
   }
