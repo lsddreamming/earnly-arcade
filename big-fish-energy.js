@@ -15,7 +15,9 @@ const SHIP=new Set(['buoy','rowboat','speedboat','sail','trawler','yacht','patro
 const BITS={jelly:['#ff9ef0','#b467ff'],lantern:['#7dfff0','#3c58a8'],squid:['#e0537f','#ffc2cf'],shrimp:['#ff8a5c'],tangB:['#2f7dff','#ffd21f'],tangY:['#ffe34d','#ff9d00'],tangP:['#ff6fb5','#7a2fd0'],turtle:['#a5843d','#7da04a'],cinder:['#ff6a1c','#ffb02e'],ember:['#c9341a','#ffe36a'],royal:['#22b5a5','#ffd23c'],goldy:['#ffd23c','#fff'],penguin:['#fff','#1b2230']};
 
 /* ---------- renderer ---------- */
-let R;try{R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});}catch(e){$('err').hidden=false;throw e;}
+// A phone short on memory can drop the first 3D picture at once. Try again on a fresh canvas, asking for less, before giving up.
+let R;try{R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});}
+catch(_){try{const old=$('c'),c=old.cloneNode(false);old.replaceWith(c);R=new T.WebGLRenderer({canvas:c,antialias:false});}catch(e){$('err').hidden=false;throw e;}}
 R.info.autoReset=false;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.08,420);
 const U={uT:{value:0},uLow:{value:new T.Color()},uMid:{value:new T.Color()},uHigh:{value:new T.Color()},uDen:{value:.03},uCa:{value:1},uSurf:{value:0},uSun:{value:new T.Vector3(.35,.8,-.45).normalize()},uSunC:{value:new T.Color('#fff')},uP:{value:new T.Vector3()},uFl:{value:0},uLamp:{value:0},uMoss:{value:new T.Color('#4f7a3a')},uMoss2:{value:new T.Color('#c97a9a')}};

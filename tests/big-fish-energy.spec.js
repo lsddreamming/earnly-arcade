@@ -1,10 +1,10 @@
 const {test,expect}=require('@playwright/test');
 
 // The game exposes its controls only when a test asks for them before it loads.
-// Some test Macs have no 3D at all. There the game must say so and offer a way back, and that is
+// Some test Macs have no 3D at all, or offer it and drop it at once. There the game must say so and offer a way back, and that is
 // all that can be checked; the full game is checked on the machines that can draw it.
 async function no3D(page){
-  if(await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2')))return false;
+  if(await page.evaluate(()=>{const g=document.createElement('canvas').getContext('webgl2');return !!g&&!g.isContextLost()&&!!g.getShaderPrecisionFormat(g.VERTEX_SHADER,g.HIGH_FLOAT);}))return false;
   await expect(page.locator('#err')).toBeVisible();
   await expect(page.locator('#err a[href="games.html"]')).toBeVisible();
   return true;
@@ -89,4 +89,11 @@ test('Big Fish Energy shows the whole game prize and marks levels beaten before 
   await page.locator('#levels').click();await expect(page.locator('.prize')).toContainText('5,000 Arcade Coins');
   await expect(page.locator('#seas .owe')).toHaveCount(2);await expect(page.locator('#lhint')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth));
+});
+test('Big Fish Energy tries again when the first 3D picture is dropped, and says so only when both fail',async({page,context})=>{
+  // Stands in for a phone short on memory: the first picture (or every one) comes back already lost.
+  const drop=times=>{const real=HTMLCanvasElement.prototype.getContext;let n=0;HTMLCanvasElement.prototype.getContext=function(kind,...a){const g=real.call(this,kind,...a);if(g&&kind==='webgl2'&&this.id==='c'&&n++<times)g.getShaderPrecisionFormat=()=>null;return g;};};
+  await page.addInitScript(drop,1);await open(page);await expect(page.locator('#err')).toBeHidden();
+  const other=await context.newPage();await other.addInitScript(drop,99);await other.goto('/big-fish-energy.html');
+  await expect(other.locator('#err')).toBeVisible();await expect(other.locator('#err a[href="games.html"]')).toBeVisible();
 });

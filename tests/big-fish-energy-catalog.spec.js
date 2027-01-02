@@ -19,7 +19,7 @@ for(const prefix of ['/', '/www/']){
   await featured.locator('.game-play-button').click();
   await expect(page).toHaveTitle('Big Fish Energy');
   // Test Macs without 3D get the game's own message and a way back instead.
-  if(!await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'))){
+  if(!await page.evaluate(()=>{const g=document.createElement('canvas').getContext('webgl2');return !!g&&!g.isContextLost()&&!!g.getShaderPrecisionFormat(g.VERTEX_SHADER,g.HIGH_FLOAT);})){
    await expect(page.locator('#err')).toBeVisible();await expect(page.locator('#err a[href="games.html"]')).toBeVisible();return;
   }
   await expect(page.locator('#play')).toBeInViewport();
