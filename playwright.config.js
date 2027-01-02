@@ -19,7 +19,7 @@ module.exports = defineConfig({
     video: 'retain-on-failure'
   },
   webServer: {
-    command: 'python3 -u -m http.server 4173 --bind 127.0.0.1',
+    command: 'python3 -u scripts/test-server.py',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: true,
     timeout: 120000
