@@ -774,3 +774,16 @@ test('Big Fish Energy rankings exist in every leaderboard layer and only the ser
   }
   expect(read('big-fish-energy-levels.js')).toBe(read('supabase/functions/big-fish-energy/levels.js'));
 });
+
+test('a package.json version bump on main starts every check the Studio release gate needs', () => {
+  const fs = require('node:fs'), gate = fs.readFileSync('scripts/studio-ios-archive-gate.mjs', 'utf8');
+  const needed = [...gate.match(/qaNames = \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+  expect(needed.length).toBe(8);
+  const workflows = fs.readdirSync('.github/workflows').map(name => fs.readFileSync('.github/workflows/' + name, 'utf8'));
+  for (const name of needed) {
+    const source = workflows.find(text => text.startsWith('name: ' + name + '\n'));
+    expect(source, name).toBeTruthy();
+    const push = source.split(/^  push:\n/m)[1].split(/^(?:  )?\w[\w-]*:/m)[0];
+    expect(!push.includes('paths:') || push.includes("'package.json'"), name).toBe(true);
+  }
+});
