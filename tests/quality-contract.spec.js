@@ -775,3 +775,36 @@ test('a package.json version bump on main starts every check the Studio release 
     expect(!push.includes('paths:') || push.includes("'package.json'"), name).toBe(true);
   }
 });
+
+test('every browser test group runs in full and counts towards the checks main requires', () => {
+  const fs = require('node:fs'), flow = fs.readFileSync('.github/workflows/playwright.yml', 'utf8');
+  const jobs = Object.fromEntries(flow.split(/^jobs:\n/m)[1].split(/^(?=  [\w-]+:\n)/m).filter(text => /^  [\w-]+:\n/.test(text)).map(text => [text.match(/^  ([\w-]+):/)[1], text]));
+  expect(Object.keys(jobs)).toEqual(['simulation-and-contracts', 'smoke', 'phones-3d', 'results']);
+  // all parts of each split are there
+  for (const project of ['desktop-chromium', 'mobile-webkit']) {
+    const parts = [...jobs.smoke.matchAll(new RegExp(`project: ${project}\\n(?:            .*\\n)*?            shard: (\\d+)/(\\d+)`, 'g'))].map(match => [Number(match[1]), Number(match[2])]);
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts).toEqual(parts.map((_, index) => [index + 1, parts.length]));
+  }
+  // a step is either split between the parts or tied to one part that exists
+  for (const step of jobs.smoke.split(/^      - /m).filter(text => text.includes('npx playwright test'))) {
+    if (step.includes('--shard=${{ matrix.shard }}')) { expect(step).not.toMatch(/^        if:/m); continue; }
+    const [, project, shard] = step.match(/if: matrix\.project == '([\w-]+)' && matrix\.shard == '([\d/]+)'/) || [];
+    expect(jobs.smoke, step.slice(0, 80)).toMatch(new RegExp(`project: ${project}\\n(?:            .*\\n)*?            shard: ${shard}\\n`));
+  }
+  expect(jobs['phones-3d']).toContain("REQUIRE_3D: '1'");
+  // the required names wait for everything and still report when something failed
+  expect(jobs.results).toContain('needs: [smoke, phones-3d]'); expect(jobs.results).toContain('if: always()');
+  for (const name of ['desktop-chromium, shard 1/1', 'mobile-webkit, shard 1/3', 'mobile-webkit, shard 2/3', 'mobile-webkit, shard 3/3']) expect(jobs.results).toContain(`'${name}'`);
+});
+
+test('tests are started again only when GitHub had no Mac, never after a real failure', () => {
+  const {shouldRerun} = require('../scripts/rerun-missing-macs.cjs');
+  const job = (id, name, conclusion) => ({id, name, conclusion}), none = ['The job was not acquired by Runner of type hosted even after multiple attempts'];
+  const ok = job(1, 'phones (part 1 of 4)', 'success'), gone = job(2, 'phones (3D)', 'cancelled'), bad = job(3, 'desktop (part 1 of 3)', 'failure'), result = job(4, 'smoke (mobile-webkit, shard 1/3)', 'failure');
+  expect(shouldRerun([ok, gone, result], {2: none}, 1)).toBe(true);
+  expect(shouldRerun([ok, gone, bad, result], {2: none, 3: ['Process completed with exit code 1.']}, 1)).toBe(false);
+  expect(shouldRerun([ok, gone], {2: ['The operation was canceled.']}, 1)).toBe(false);
+  expect(shouldRerun([ok, gone, result], {2: none}, 4)).toBe(false);
+  expect(shouldRerun([ok], {}, 1)).toBe(false);
+});
