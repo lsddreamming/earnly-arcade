@@ -2,7 +2,7 @@
 (() => {
   // racing, action, puzzle or strategy ("Build & Battle"). Games tags must match; a contract test checks it.
   const types = {
-    goldenAcres:'strategy', boltBrawl:'action', taterTide:'racing', neonGetaway:'racing', rainline:'racing', spudLaunch:'action',
+    kaijolotl:'action', goldenAcres:'strategy', boltBrawl:'action', taterTide:'racing', neonGetaway:'racing', rainline:'racing', spudLaunch:'action',
     spudSlopes:'racing', skyTownFlyer:'racing', earnlyStreetRacing:'racing', bubblePop:'puzzle', metalMayhem:'action',
     spudsKitchen:'strategy', neonBreach:'action', spuddyDefense:'strategy', neonDrift:'racing', blockDrop:'puzzle',
     bigFishEnergy:'action', crystalCommand:'strategy', snake:'action', neonSlice:'action', spuddyEvolution:'strategy',
@@ -13,6 +13,7 @@
   };
   const typeNames = {racing:'Racing', action:'Action', puzzle:'Puzzle', strategy:'Build & Battle'};
   const lines = {
+    kaijolotl:'Be the giant monster. Smash the city.',
     goldenAcres:'Mow lawns and fix up your farm.',
     boltBrawl:'Giant robots. Big punches. Flying bolts.', taterTide:'Ride a jet ski through a giant wave.',
     neonGetaway:'Outrun the whole police force at night.', rainline:'Fly downhill on a skateboard.',
@@ -34,6 +35,7 @@
   };
   // Extra search words, so "car", "robot" or "food" finds the right games.
   const words = {
+    kaijolotl:'monster kaiju axolotl dinosaur bigfoot gorilla robot city destroy smash giant',
     goldenAcres:'farm grass mower lawn tractor cow chicken fishing house decorate',
     boltBrawl:'robot boxing fight', taterTide:'jet ski water boat potato', neonGetaway:'motorcycle bike police chase',
     rainline:'skateboard skating', spudLaunch:'cannon daily potato', spudSlopes:'snowboard snow daily potato',
@@ -56,7 +58,7 @@
   // Games with an optional "play with your body" mode: the camera follows the player. Website only for now.
   const bodyPlay = new Set(['boltBrawl','rainline','spudSlopes','taterTide']);
   const clips = {
-    goldenAcres:'golden-acres', boltBrawl:'bolt-brawl', taterTide:'tater-tide', neonGetaway:'neon-getaway', rainline:'rainline', spudLaunch:'spud-launch',
+    kaijolotl:'kaijolotl', goldenAcres:'golden-acres', boltBrawl:'bolt-brawl', taterTide:'tater-tide', neonGetaway:'neon-getaway', rainline:'rainline', spudLaunch:'spud-launch',
     spudSlopes:'spud-slopes', metalMayhem:'metal-mayhem', bigFishEnergy:'big-fish-energy', neonDrift:'neon-drift',
     bubblePop:'bubble-pop', neonSlice:'neon-slice', spuddyTurf:'spuddy-turf', skyTownFlyer:'sky-town', earnlyStreetRacing:'street-racing',
     spuddyDefense:'spuddy-defense', spudsKitchen:'spuds-kitchen'

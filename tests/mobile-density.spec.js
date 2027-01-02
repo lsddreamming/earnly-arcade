@@ -61,7 +61,7 @@ test('Home starts with direct game choices; extras and progress stay secondary',
  const firstPicks=await page.locator('.home-game-card').evaluateAll(cards=>cards.map(card=>card.getAttribute('href')));
  expect(new Set(firstPicks).size).toBe(6);
  const publishedHrefs=new Set(require('../home-featured.js').catalog.map(game=>game.href));
- expect(publishedHrefs.size).toBe(41);
+ expect(publishedHrefs.size).toBe(42);
  for(const href of firstPicks) expect(publishedHrefs.has(href)).toBe(true);
  await page.reload();
  await expect(page.locator('.home-game-card')).toHaveCount(6);
@@ -89,7 +89,7 @@ test('Home header shows the guest avatar and updates after claiming the existing
   await page.addInitScript(() => localStorage.setItem('points','2232'));
   await page.goto('/index.html');
   await expect(page.getByRole('heading',{name:'Earnly Arcade',exact:true})).toBeVisible();
-  await expect(page.locator('#homeHeaderGreeting')).toHaveText('41 free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.');
+  await expect(page.locator('#homeHeaderGreeting')).toHaveText('42 free browser arcade games, Spud skins, and social rooms. Play as a guest, no download needed.');
   await expect(page.locator('#homeHeaderAvatar img')).toHaveAttribute('src','cosmetic-cream-potato.svg');
   await expect(page.locator('#points')).toHaveText('2,232');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
@@ -231,8 +231,8 @@ for (const width of [320, 390, 440]) {
     test(`catalog badges and Snake reward copy: ${prefix || 'root/'} ${width}px`, async ({ page, baseURL }, testInfo) => {
       await page.setViewportSize({ width, height: 956 });
       await page.goto(new URL('/' + prefix + 'games.html', process.env.EARNLY_CATALOG_BASE_URL || baseURL).href);
-      await expect(page.locator('#games > .catalog-tile')).toHaveCount(41);
-      await expect(page.locator('#games .hub-art')).toHaveCount(41);
+      await expect(page.locator('#games > .catalog-tile')).toHaveCount(42);
+      await expect(page.locator('#games .hub-art')).toHaveCount(42);
       await expect(page.getByRole('button', { name: 'Add Snake favorite', exact: true })).toBeVisible();
       // Coins badges only on games that really pay, New only while a release is new.
       const {paysCoins} = require('../game-hub.js'), {isNewGame} = require('../home-featured.js');
@@ -264,7 +264,7 @@ for (const [width,height] of [[320,568],[390,844],[440,956]]) {
   test(`catalog puts a complete Play card on the first phone screen ${width}px`, async ({page,baseURL})=>{
     await page.setViewportSize({width,height});
     await page.goto(new URL('/games.html', process.env.EARNLY_CATALOG_BASE_URL || baseURL).href);
-    await expect(page.locator('#games > .catalog-tile')).toHaveCount(41);
+    await expect(page.locator('#games > .catalog-tile')).toHaveCount(42);
     const bounds=await page.locator('#games > .catalog-tile').first().locator('.game-play-button').boundingBox();
     expect(bounds.y).toBeGreaterThan(0);
     expect(bounds.y+bounds.height).toBeLessThanOrEqual(height-64);

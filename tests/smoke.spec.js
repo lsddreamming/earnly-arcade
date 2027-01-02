@@ -287,7 +287,7 @@ test('games page links into playable games', async ({ page }) => {
 for (const prefix of ['', 'www/']) {
 test('games catalog keeps Play readable, disabled actions readable, and avoids duplicate mobile Home control '+(prefix||'root/'), async ({ page }) => {
   await openGuestGamePage(page, '/'+prefix+'games.html');
-  await expect(page.locator('#games .game-play-button')).toHaveCount(41);
+  await expect(page.locator('#games .game-play-button')).toHaveCount(42);
   await expect(page.locator('#games h2').first()).toHaveCSS('color', 'rgb(243, 248, 255)');
 
   // Coin runs used: the cover still opens the game, because playing is unlimited.
@@ -313,7 +313,7 @@ test('mobile catalog shows regular three-across game covers', async ({ page }) =
   test.skip((page.viewportSize()?.width || 1280) >= 700, 'Phone layout only');
   await page.goto('/games.html');
   const cards = page.locator('#games .catalog-tile');
-  await expect(cards).toHaveCount(41);
+  await expect(cards).toHaveCount(42);
   await expect(cards.first()).toHaveAttribute('data-game', 'earnlyStreetRacing');
   const [first, second, third, fourth] = await Promise.all([0,1,2,3].map(index => cards.nth(index).boundingBox()));
   expect(Math.abs(first.y - third.y)).toBeLessThan(2);
@@ -2487,11 +2487,11 @@ test('Profile keeps primary progress scannable and secondary data collapsed', as
   }
 });
 
-test('Crystal Command belongs to the 41-game catalog as a free searchable strategy beta', async ({page}) => {
+test('Crystal Command belongs to the 42-game catalog as a free searchable strategy beta', async ({page}) => {
   await page.goto('/games.html');
   await page.locator('[data-filter=all]').click();
-  await expect(page.locator('#games .catalog-tile')).toHaveCount(41);
-  await expect(page.locator('#gameBrowseCount')).toHaveText('41 games');
+  await expect(page.locator('#games .catalog-tile')).toHaveCount(42);
+  await expect(page.locator('#gameBrowseCount')).toHaveText('42 games');
   await page.locator('[data-filter=strategy]').click();
   const card=page.locator('#games [data-game=crystalCommand]');
   const strategy = page.locator('#games .catalog-tile');
@@ -2799,7 +2799,7 @@ for (const prefix of ['/', '/www/']) {
   test(prefix + 'browsing Games spends nothing and a cover opens its game', async ({ page }) => {
     await page.goto(prefix + 'games.html');
     const cards = page.locator('#games .catalog-tile');
-    await expect(cards).toHaveCount(41);
+    await expect(cards).toHaveCount(42);
     const state = () => page.evaluate(() => ({coins:Arcade.number('points'), plays:Arcade.remaining('snake')}));
     const before = await state();
     await page.locator('[data-filter=coins]').click();
@@ -2840,7 +2840,7 @@ for (const prefix of ['/', '/www/']) {
       await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
       const picks=await keys();expect(new Set(picks).size).toBe(6);seen.push(...picks);
     }
-    expect(new Set(seen).size).toBe(41);
+    expect(new Set(seen).size).toBe(42);
     const last=await keys();await page.reload();
     await expect(cards.first()).toHaveAttribute('data-game', /.+/);
     const next=await keys();expect(next.some(key=>last.includes(key))).toBe(false);
