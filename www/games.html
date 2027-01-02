@@ -95,6 +95,7 @@
       <section class="card game-card compact-game catalog-tile" data-game="neonMaze"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">⚡</span><h2>Neon Maze</h2></div></div><p class="reward-rule">Collect energy cells · evade sentry drones</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="neonmaze.html" aria-label="Play Neon Maze">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="crystalCommand"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">◈</span><h2>Crystal Command</h2></div></div><p class="reward-rule">Full battle wins · 10–25 Coins</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="crystal-command.html" aria-label="Play Crystal Command">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="bubblePop"><div class="game-title-row"><h2>🫧 Bubble Pop</h2></div><p class="reward-rule">1,000 levels · First clears earn 15–35 Coins + milestones</p><a class="wide game-play-button" href="bubble-pop.html">Play</a></section>
+      <section class="card game-card compact-game catalog-tile" data-game="kaijolotl"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🦖</span><h2>Kaijolotl</h2></div></div><p class="reward-rule">3D giant monster city smashing · 50 levels · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="kaijolotl.html" aria-label="Play Kaijolotl">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="goldenAcres"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🚜</span><h2>Golden Acres</h2></div></div><p class="reward-rule">First-person farm and lawn mowing · progress saves on this device · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="golden-acres.html" aria-label="Play Golden Acres">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="boltBrawl"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🥊</span><h2>Bolt Brawl</h2></div></div><p class="reward-rule">3D robot boxing · world leaderboard · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="bolt-brawl.html" aria-label="Play Bolt Brawl">Play</a></div></section>
       <section class="card game-card compact-game catalog-tile" data-game="taterTide"><div class="game-title-row"><div class="game-name-wrap"><span class="game-icon-bubble" aria-hidden="true">🌊</span><h2>Tater Tide</h2></div></div><p class="reward-rule">3D jet ski racing · world leaderboard · no Arcade Coin rewards</p><div class="game-card-footer no-best"><a class="wide game-play-button" href="tater-tide.html" aria-label="Play Tater Tide">Play</a></div></section>
@@ -170,6 +171,7 @@
       { key:'starDefender', icon:'👾', name:'Star Defender', note:'Retro alien waves · dodge and fire', href:'stardefender.html?sd=20260925d' },
       { key:'neonMaze', icon:'⚡', name:'Neon Maze', note:'Collect energy cells · evade sentry drones', href:'neonmaze.html' },
       { key:'spuddyTurf', icon:'🗺️', name:'Spuddy Turf', note:'Claim land · cut bot trails · free solo territory battles', href:'spuddy-turf.html', freeBeta:true },
+      { key:'kaijolotl', icon:'🦖', name:'Kaijolotl', note:'3D giant monster city smashing · 50 levels and robot bosses · no Arcade Coin rewards', href:'kaijolotl.html', freeBeta:true },
       { key:'goldenAcres', icon:'🚜', name:'Golden Acres', note:'First-person farm and lawn mowing · progress saves on this device · no Arcade Coin rewards', href:'golden-acres.html', freeBeta:true },
       { key:'boltBrawl', icon:'🥊', name:'Bolt Brawl', note:'3D robot boxing · combos, knockdowns and flying bolts · no Arcade Coin rewards', href:'bolt-brawl.html', freeBeta:true },
       { key:'taterTide', icon:'🌊', name:'Tater Tide', note:'3D jet ski racing · big waves, ramps and rings · no Arcade Coin rewards', href:'tater-tide.html', freeBeta:true },
@@ -190,6 +192,7 @@
     function catalogFavorite(info) { return info.freeBeta ? localStorage.getItem(info.key==='crystalCommand'?'crystalCatalogFavorite':info.key+'CatalogFavorite') === '1' : Arcade.isFavorite(info.key); }
     const byKey = Object.fromEntries(gameInfo.map(game => [game.key, game]));
     const gameTags = {
+      kaijolotl:['action'],
       goldenAcres:['strategy'],
       boltBrawl:['action'],
       taterTide:['racing'],
@@ -236,9 +239,10 @@
     // Add newly launched large games (like Spuddy Defense) only after release.
     const deepPlayKeys = new Set([
       'bubblePop','crystalCommand','neonBreach','spuddyTurf',
-      'goldenAcres','boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
+      'kaijolotl','goldenAcres','boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'
     ]);
     const gamePreviews = {
+      kaijolotl: {src:'kaijolotl.webp', label:'Smash the city', description:'Be a giant monster, flatten whole cities and fight huge robots across 50 levels.'},
       goldenAcres: {src:'golden-acres.webp', label:'Mow, farm and fix it up', description:'Cut grass for cash, care for your animals and fix up an old farmhouse in first person.'},
       boltBrawl: {src:'bolt-brawl.webp', label:'Knock some bolts loose', description:'Box giant robots in a packed stadium where every big punch sends bolts flying.'},
       taterTide: {src:'tater-tide.webp', label:'Ride the big wave', description:'Race potato people on jet skis around a tropical island and through a giant curling wave.'},
@@ -312,7 +316,7 @@
     }
 
     // Newest first, then a mix that puts big favorites up front.
-    const browseOrder = ['earnlyStreetRacing','goldenAcres','boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer',
+    const browseOrder = ['earnlyStreetRacing','kaijolotl','goldenAcres','boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer',
       'bubblePop','metalMayhem','neonSlice','spudsKitchen','neonBreach','spuddyDefense','neonDrift','blockDrop','bigFishEnergy','crystalCommand',
       'snake','spuddyEvolution','spudsEmpire','brickBreaker','mergeRush','starDefender','spuddyTurf','laneRunner','trafficEscape','jungleHopper'];
     const browseRank = key => (browseOrder.indexOf(key) + 1 || 100) - (isNewGame(key) ? 1000 : 0);

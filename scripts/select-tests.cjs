@@ -19,6 +19,7 @@ const GAMES = [
   // Golden Acres keeps its first name, Back Forty, in its file names.
   [/^(golden-acres|back-forty)/, [], 'golden.?acres'],
   [/^(jungle-?hopper)/, ['junglehopper-polish'], 'jungle.?hopper'],
+  [/^kaijolotl/, [], 'kaijolotl'],
   [/^(lane-?runner|shape-fit)/, ['gameplay-depth'], 'lane.?runner|shape.?fit'],
   [/^memory/, ['memory-polish'], 'memory'],
   [/^merge-?rush/, ['merge-rush'], 'merge.?rush'],

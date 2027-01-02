@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const deep=['goldenAcres','boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','bubblePop','crystalCommand','neonBreach','spuddyTurf','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'];
+const deep=['kaijolotl','goldenAcres','boltBrawl','taterTide','neonGetaway','rainline','spudLaunch','spudSlopes','skyTownFlyer','bubblePop','crystalCommand','neonBreach','spuddyTurf','spuddyDefense','earnlyStreetRacing','spuddyEvolution','bigFishEnergy','metalMayhem','spudsKitchen','spudsEmpire'];
 for(const prefix of ['/','/www/']){
  for(const [width,height] of [[320,568],[390,844],[1024,844]]){
   test(`games paths and search ${prefix} ${width}px`,async({page,baseURL})=>{

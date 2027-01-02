@@ -13,6 +13,7 @@ test('discovery uses canonical categories, destinations and expiring release bad
     }
   }
   const releases = {
+    kaijolotl: '2027-01-02',
     goldenAcres: '2027-01-01',
     boltBrawl: '2026-12-29',
     taterTide: '2026-12-29',

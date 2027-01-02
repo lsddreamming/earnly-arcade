@@ -22,8 +22,8 @@ for(const prefix of ['/','/www/']){
         expect(await keys(),filter).toEqual(catalog.map(game=>game.key).filter(wanted).sort());
       }
       await page.locator('[data-filter=all]').click();
-      await expect(page.locator('#gameBrowseCount')).toHaveText('41 games');
-      await expect(page.locator('#games > .catalog-tile')).toHaveCount(41);
+      await expect(page.locator('#gameBrowseCount')).toHaveText('42 games');
+      await expect(page.locator('#games > .catalog-tile')).toHaveCount(42);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
   }
